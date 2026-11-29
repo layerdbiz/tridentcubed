@@ -23,7 +23,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { slide } from 'svelte/transition';
 	import { glide, ProgressBar } from '@layerd/ui';
-	import { toneOf, type MetricsType } from './look.state.svelte';
+	import { toneOf, type MetricsType } from '#lib';
 	import Percent from './percent.svelte';
 	import ProgressRing from './progress-ring.svelte';
 

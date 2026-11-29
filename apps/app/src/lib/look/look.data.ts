@@ -2,30 +2,28 @@
 // starting data (the organization Trident Cubed here; its customers come from the database since #183, its team
 // since #185), and the helpers every screen reads. Carried over from the look prototype (#161); since V1 (#180) no
 // sample projects, transports or facilities ship (Justin's rule of 2026-11-10: every value on screen is real).
+import type { CropType } from '#lib/components/photo/photo.types.js';
+import { toAttachmentType } from '#lib/files/files.schema.js';
+import { IDLE_MINUTES, ONLINE_MINUTES } from '#lib/presence/presence.constants.js';
 import {
-	type CropType,
-	toAttachmentType,
-	IDLE_MINUTES,
-	ONLINE_MINUTES,
 	DEFAULT_LAYOUT,
 	type DirectionType,
 	type FitType,
 	type PageLayoutType,
-	type RatioType,
-	toDuration,
-	ORGANIZATION,
-	type OrganizationType
-} from '#lib';
-import type { EditType, PageGridType } from './attachments';
-import { cityStateOf } from './location';
-import { seen, touch } from './registry.svelte';
-import type { GridType } from './spreadsheet';
+	type RatioType
+} from '#lib/report/report.constants.js';
+import { toDuration } from '#lib/presence/presence.utils.js';
+import { ORGANIZATION } from '#lib/start/organization.js';
+import type { EditType, PageGridType } from '../../routes/(app)/look/attachments';
+import { cityStateOf } from './look.location';
+import { seen, touch } from './look.registry.svelte';
+import type { GridType } from '../../routes/(app)/look/spreadsheet';
 // Run 16 (Justin, 2026-11-10: "no dummy data left ... the next step is connecting a real database"): nothing shown
 // is made up by code any more. A project and every record carry when they were made and last changed (`created`,
 // `updated`), which the charts, Recent and "Updated" read; a project's number comes from its customer's code and its
 // day; a customer has several contacts; the online dot comes from when someone was last in the app.
 import { initialsOf, toCode, toInitialsPicture } from '@layerd/ui';
-import { photoOfMember, type PresenceType, type TeamMemberType } from './team.data';
+import { photoOfMember, type PresenceType, type TeamMemberType } from './look.team';
 
 export type StatusType =
 	| 'Draft'
@@ -779,9 +777,6 @@ function field(
 ): FieldType {
 	return { id: createId('field'), label, type, value, ...extra };
 }
-
-// Trident Cubed itself (lib/start/organization.ts): what the screens show until the server's rows load (#184).
-export { ORGANIZATION, type OrganizationType };
 
 export const PROJECT_TYPES = ['Cargo', 'Vessel Condition', 'Warehousing', 'Draft Survey', 'Bunker'];
 

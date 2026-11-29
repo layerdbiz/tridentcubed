@@ -10,14 +10,21 @@
 	// the pages they have always had, and Email Signature one's Team page at its Preview (#354), whose back comes back
 	// here; What's New opens its window.
 	import { Avatar, Button, Chip, ListRow, mq, Scroller } from '@layerd/ui';
-	import { signOut, HowTo, install, VERSION_LABEL, whatsNew } from '#lib';
+	import {
+		signOut,
+		HowTo,
+		install,
+		VERSION_LABEL,
+		whatsNew,
+		getLook,
+		type AccountSectionType,
+		faceOf,
+		NEW_DAYS,
+		ROLE_LABELS
+	} from '#lib';
 	import { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
 	import ActivityLog from './activity-log.svelte';
 	import Back from './back.svelte';
-	import { getLook, type AccountSectionType } from './look.state.svelte';
-	import { faceOf } from './marks';
-	import { NEW_DAYS } from './seen';
-	import { ROLE_LABELS } from './team.data';
 
 	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).

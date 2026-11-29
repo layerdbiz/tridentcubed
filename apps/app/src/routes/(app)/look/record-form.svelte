@@ -6,10 +6,8 @@
 	// record-fields.svelte, shared with the + sheet, so this is only where their changes go (`look.patch`) and Delete.
 	import type { Snippet } from 'svelte';
 	import { Button } from '@layerd/ui';
-	import { DATASETS } from './look.data';
-	import { getLook } from './look.state.svelte';
+	import { DATASETS, getLook, customerOf, type RecordType } from '#lib';
 	import RecordFields from './record-fields.svelte';
-	import { customerOf, type RecordType } from './records.data';
 
 	let {
 		record,

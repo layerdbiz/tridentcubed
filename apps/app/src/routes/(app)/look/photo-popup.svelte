@@ -60,7 +60,10 @@
 		fileDetailsOf,
 		pagePictureOf,
 		toLengthLabel,
-		toVideoLink
+		toVideoLink,
+		type GroupType,
+		type PhotoType,
+		getLook
 	} from '#lib';
 	import {
 		PHOTO_CROP_RATIOS,
@@ -84,8 +87,6 @@
 		type FrameType,
 		type HandleType
 	} from './attachments';
-	import type { GroupType, PhotoType } from './look.data';
-	import { getLook } from './look.state.svelte';
 	import { pictureAspectOf } from './shapes';
 	import { Button, Menu, mq, type MenuOptionType } from '@layerd/ui';
 

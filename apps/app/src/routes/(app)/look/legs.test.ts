@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { addLeg, addRow, legsOf, moveRow, removeLeg, removeStop, setTransport } from './legs';
-import type { StopType } from './look.data';
+import type { StopType } from '#lib';
 
 let count = 0;
 

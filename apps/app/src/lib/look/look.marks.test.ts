@@ -1,9 +1,9 @@
 // The app's faces and logos for the library avatar (#379): what each name shows, worked out once for the avatar,
 // the face stacks and the logo stacks alike (#355).
 import { describe, expect, it } from 'vite-plus/test';
-import { faceOf, facesOf, logoOf } from './marks';
+import { faceOf, facesOf, logoOf } from './look.marks';
 import { registerCustomer, resetPeople } from './look.data';
-import type { TeamMemberType } from './team.data';
+import type { TeamMemberType } from './look.team';
 
 function member(name: string, extra: Partial<TeamMemberType> = {}): TeamMemberType {
 	const base = { rank: 0, title: '', label: '', phone: '', email: '', location: '', href: '' };

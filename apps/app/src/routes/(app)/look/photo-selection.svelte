@@ -7,8 +7,7 @@
 	// selection itself is selection.svelte.ts; selecting is in the photo tiles (panel-body.svelte, sortable.ts).
 	import { Button, Dialog, Input, mq, SelectionBar, Textarea } from '@layerd/ui';
 	import { fade } from 'svelte/transition';
-	import { groupWordOf } from './look.data';
-	import { getLook } from './look.state.svelte';
+	import { groupWordOf, getLook } from '#lib';
 	import type { SelectionSourceType } from './selection.svelte';
 	import { countLabelOf, deletePhotos, describePhotos, movePhotos } from './photos';
 	import { countsOfPhotos } from './counts';

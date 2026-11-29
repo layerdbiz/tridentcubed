@@ -79,9 +79,9 @@
 		type PageGridType
 	} from './attachments';
 	import Group from './group.svelte';
-	import { faceOf, logoOf } from './marks';
-	import TransportLegs from './variants/transport-legs.svelte';
 	import {
+		faceOf,
+		logoOf,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
 		ATTACHMENT_NOUNS,
@@ -95,13 +95,7 @@
 		type PageLayoutType,
 		GRID_LIMIT,
 		INTRODUCTION_LIMIT,
-		pageCountOf
-	} from '#lib';
-	import ImageField from './image-field.svelte';
-	import { generatedOf, INTRODUCTION_LABEL } from './introduction';
-	import ItemBox from './item-box.svelte';
-	import ItemTable from './item-table.svelte';
-	import {
+		pageCountOf,
 		attach,
 		createdDayOf,
 		createId,
@@ -119,9 +113,22 @@
 		todayIso,
 		type AttachmentType,
 		type PanelType,
-		type PhotoType
-	} from './look.data';
-	import { getLook, type LookState } from './look.state.svelte';
+		type PhotoType,
+		getLook,
+		type LookState,
+		createPhotoToast,
+		contactsOf,
+		SAMPLE_LIST,
+		toSampleDay,
+		toSamplePhotos,
+		sortable,
+		type PickType
+	} from '#lib';
+	import TransportLegs from './variants/transport-legs.svelte';
+	import ImageField from './image-field.svelte';
+	import { generatedOf, INTRODUCTION_LABEL } from './introduction';
+	import ItemBox from './item-box.svelte';
+	import ItemTable from './item-table.svelte';
 	import PhotoPanel from './photo-panel.svelte';
 	import { LINK_LABEL, linkNameOf, toPanelLink } from './link';
 	import { countsOfPhotos } from './counts';
@@ -136,11 +143,7 @@
 		movePhoto,
 		uploadOf
 	} from './photos';
-	import { createPhotoToast } from './toasts';
-	import { contactsOf } from './records.data';
 	import { stageNumbersOf } from './report-flow';
-	import { SAMPLE_LIST, toSampleDay, toSamplePhotos } from './samples';
-	import { sortable, type PickType } from './sortable';
 	import { readFile, readText, toGrid, toSaved, toTable, type SkippedType } from './spreadsheet';
 	import { MARKED_LABELS, sectionsOf, valuesOf } from './tally';
 	import { focusInput, inputIn } from './focus';

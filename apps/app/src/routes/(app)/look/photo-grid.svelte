@@ -22,7 +22,7 @@
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
 	import { croppedAspect, editOf, keptAspectOf } from './attachments';
-	import type { PhotoType } from './look.data';
+	import type { PhotoType } from '#lib';
 	import { pictureAspectOf } from './shapes';
 
 	type CellType = { class?: string } & Record<`data-${string}`, string | undefined>;

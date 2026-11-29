@@ -6,9 +6,9 @@ import {
 	draftOf,
 	draftPanel,
 	type FacilityType,
-	type TransportType
-} from './look.data';
-import { LookState } from './look.state.svelte';
+	type TransportType,
+	LookState
+} from '#lib';
 import { searchOf } from './search';
 
 function addCustomer(look: LookState, name: string, city = '', kind = '') {

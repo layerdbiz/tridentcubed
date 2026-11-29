@@ -6,10 +6,8 @@
 	// in that colour too (themeOf, #335).
 	import { flip } from 'svelte/animate';
 	import { Button } from '@layerd/ui';
-	import { STATUS } from './look.data';
-	import { getLook, themeOf } from './look.state.svelte';
+	import { STATUS, getLook, themeOf, sortable } from '#lib';
 	import PanelItem from './panel-item.svelte';
-	import { sortable } from './sortable';
 
 	let { style = 'soft' }: { style?: 'soft' | 'flat' | 'ring' } = $props();
 

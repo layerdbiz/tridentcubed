@@ -11,9 +11,9 @@ import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { draftPanel, newPerson, numberOf, type PanelType } from './look.data';
-import { LookState, metricsOf } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
+import { draftPanel, newPerson, numberOf, type PanelType } from '../look.data';
+import { LookState, metricsOf } from '../look.state.svelte';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './look.mapper';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };

@@ -3,7 +3,7 @@
 // editing, that panel becomes the Operations panel: it keeps every group and what is in it, takes the new title
 // unless someone had given it their own, and gets each starting stage it has no group named for. Its key changes
 // with it, which is what makes this happen once: a stage renamed or removed afterwards is never added again.
-import { groupOf, PANEL_NAMES, STAGES, type PanelType } from './look.data';
+import { groupOf, PANEL_NAMES, STAGES, type PanelType } from '../look.data';
 
 const OLD_KEY = 'inspection';
 const OLD_NAME = 'Inspection';

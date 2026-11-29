@@ -5,7 +5,8 @@
 //
 // Stops load with the lists (registry scope `organization`), so the lists can show a project's route and the
 // Transport Mode and Facility pages the projects that call on them before the project opens.
-import { toPageLayout, type RowType } from '#lib';
+import { toPageLayout } from '#lib/report/report.utils.js';
+import type { RowType } from '#lib/rows/rows.schema.js';
 import {
 	type AttachmentType,
 	type DayType,
@@ -15,10 +16,10 @@ import {
 	type ProjectType,
 	type StopType,
 	typeOfMode
-} from './look.data';
-import type { LookState } from './look.state.svelte';
-import { toFacilityId, toFacilityName, toTransportId, toTransportName } from './mapper.lists';
-import { byPosition, text } from './mapper.utils';
+} from '../look.data';
+import type { LookState } from '../look.state.svelte';
+import { toFacilityId, toFacilityName, toTransportId, toTransportName } from './look.mapper.lists';
+import { byPosition, text } from './look.mapper.utils';
 
 /** The rows of what one panel holds, by its kind: stops, items and attachments, or days and entries. */
 export function toPanelRows(look: LookState, projectId: string, panel: PanelType): RowType[] {

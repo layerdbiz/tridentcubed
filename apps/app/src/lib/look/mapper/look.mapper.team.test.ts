@@ -10,10 +10,10 @@ import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { draftOf } from './look.data';
-import { LookState } from './look.state.svelte';
-import { takeRows, toLookRows } from './mapper';
-import type { TeamMemberType } from './team.data';
+import { draftOf } from '../look.data';
+import { LookState } from '../look.state.svelte';
+import { takeRows, toLookRows } from './look.mapper';
+import type { TeamMemberType } from '../look.team';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 

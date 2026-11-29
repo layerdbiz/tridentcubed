@@ -3,10 +3,15 @@
 // transport modes and facilities their icons.
 import { describe, expect, it } from 'vite-plus/test';
 import { pinOfProject, pinOfRecord } from './chart.data';
-import { PAGE_ICONS, registerCustomer, resetPeople, type ProjectType } from './look.data';
-import { LookState } from './look.state.svelte';
-import type { RecordType } from './records.data';
-import type { TeamMemberType } from './team.data';
+import {
+	PAGE_ICONS,
+	registerCustomer,
+	resetPeople,
+	type ProjectType,
+	LookState,
+	type RecordType,
+	type TeamMemberType
+} from '#lib';
 
 const TONE = { stroke: '', fill: '', text: '', bg: 'bg-label-sky' };
 

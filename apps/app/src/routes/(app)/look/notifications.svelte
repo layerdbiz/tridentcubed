@@ -9,9 +9,8 @@
 	// the page). The heading stays put while the list scrolls in the library Scroller, fading at its top and bottom
 	// like every list, under the day headings that stick to its top on a desktop as on a phone.
 	import { Button, Scroller } from '@layerd/ui';
-	import { whatsNew } from '#lib';
+	import { whatsNew, getLook } from '#lib';
 	import ActivityList, { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
-	import { getLook } from './look.state.svelte';
 	import type { NotificationsState } from './bell.svelte';
 
 	let {

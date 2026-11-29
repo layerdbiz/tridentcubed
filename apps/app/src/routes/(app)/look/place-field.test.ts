@@ -4,7 +4,7 @@
 // suggestion saves the place with its coordinates; words typed and never picked are kept, with no pin.
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { withLook, type LookState } from './look.state.svelte';
+import { withLook, type LookState } from '#lib';
 import type { MapPlaceType } from './map.data';
 import PlaceField from './place-field.svelte';
 

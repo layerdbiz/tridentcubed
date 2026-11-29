@@ -15,12 +15,19 @@
 	// project's Edit has, with how complete their profile is (project-bar.svelte on a desktop, the page header's
 	// percent and bar on a phone). A tap on that percent lists everything still empty.
 	import { Email, mq } from '@layerd/ui';
-	import { cityStateOf } from './location';
+	import {
+		cityStateOf,
+		DATASETS,
+		getLook,
+		metricsFrom,
+		customerOf,
+		photosOf,
+		type RecordType,
+		ROLE_LABELS
+	} from '#lib';
 	import { pinOfRecord, pinsAt } from './chart.data';
 	import Back from './back.svelte';
 	import Chips from './chips.svelte';
-	import { DATASETS } from './look.data';
-	import { getLook, metricsFrom } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import PageHeader from './page-header.svelte';
 	import SaveCloud from './save-cloud.svelte';
@@ -29,12 +36,10 @@
 	import RecordForm from './record-form.svelte';
 	import RecordMark from './record-mark.svelte';
 	import RecordView from './record-view.svelte';
-	import { customerOf, photosOf, type RecordType } from './records.data';
 	import SignatureCanvas from './signature-canvas.svelte';
 	import { SignatureState } from './signature.svelte';
 	import { teamPanelsOf } from './tally';
 	import TeamEdit from './team-edit.svelte';
-	import { ROLE_LABELS } from './team.data';
 
 	let { record }: { record: RecordType } = $props();
 

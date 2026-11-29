@@ -4,12 +4,10 @@
 	// where it is; its projects are the badge on its icon. The ⋮ sits top right and the › under it, as on a project's
 	// row; a tap opens its own page.
 	import { Stack } from '@layerd/ui';
-	import { facesOf, logoOf } from './marks';
-	import { getLook } from './look.state.svelte';
+	import { facesOf, logoOf, getLook, type RecordType } from '#lib';
 	import MoreMenu from './more-menu.svelte';
 	import PlaceLine from './place-line.svelte';
 	import RecordMark from './record-mark.svelte';
-	import type { RecordType } from './records.data';
 	import Chips from './chips.svelte';
 
 	let { record, size = 44 }: { record: RecordType; size?: number } = $props();

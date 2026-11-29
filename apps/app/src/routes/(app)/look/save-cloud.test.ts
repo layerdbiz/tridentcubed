@@ -2,7 +2,7 @@
 // this draws the cloud with a look state set around it, as the layout does, and checks that it follows that one.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vite-plus/test';
-import { LookState, withLook } from './look.state.svelte';
+import { LookState, withLook } from '#lib';
 import SaveCloud from './save-cloud.svelte';
 
 function show(change: (look: LookState) => void = () => {}) {

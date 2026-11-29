@@ -20,7 +20,7 @@ import {
 	type PanelType,
 	type ProjectType
 } from './look.data';
-import type { TeamMemberType } from './team.data';
+import type { TeamMemberType } from './look.team';
 
 // A Team record last seen `seenAgo` minutes ago, on a visit that began `sinceAgo` minutes ago.
 function member(name: string, seenAgo?: number, sinceAgo?: number): TeamMemberType {

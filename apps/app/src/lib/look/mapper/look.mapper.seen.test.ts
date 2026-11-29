@@ -9,9 +9,9 @@ import { readActivity } from '#lib/server/activity.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { LookState } from './look.state.svelte';
-import { takeRows, toLookRows } from './mapper';
-import { LOG_LINE, NEW_DAYS, logSeenAt, markLogSeen, markSeen, unseenOf } from './seen';
+import { LookState } from '../look.state.svelte';
+import { takeRows, toLookRows } from './look.mapper';
+import { LOG_LINE, NEW_DAYS, logSeenAt, markLogSeen, markSeen, unseenOf } from '../look.seen';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 

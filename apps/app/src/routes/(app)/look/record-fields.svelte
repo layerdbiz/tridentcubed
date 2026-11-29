@@ -19,12 +19,18 @@
 		type ContactType,
 		type FacilityKindType,
 		type FacilityType,
-		type TransportType
-	} from './look.data';
-	import { getLook, type RecordDraftType } from './look.state.svelte';
+		type TransportType,
+		getLook,
+		type RecordDraftType,
+		CUSTOMER_TYPES,
+		TEAM_LABELS,
+		typesOf,
+		type PageType,
+		labelsOf,
+		ROLE_LABELS,
+		type TeamMemberType
+	} from '#lib';
 	import PlaceField from './place-field.svelte';
-	import { CUSTOMER_TYPES, TEAM_LABELS, typesOf, type PageType } from './records.data';
-	import { labelsOf, ROLE_LABELS, type TeamMemberType } from './team.data';
 
 	let {
 		page,

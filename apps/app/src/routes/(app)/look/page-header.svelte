@@ -10,8 +10,14 @@
 	// lists its empty inputs (#305).
 	import type { Snippet } from 'svelte';
 	import { ProgressBar } from '@layerd/ui';
-	import { DATASETS, type DatasetType, type PanelStatusType, type StatusType } from './look.data';
-	import { getLook, progressToneOf } from './look.state.svelte';
+	import {
+		DATASETS,
+		type DatasetType,
+		type PanelStatusType,
+		type StatusType,
+		getLook,
+		progressToneOf
+	} from '#lib';
 	import Back from './back.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import Percent from './percent.svelte';

@@ -9,9 +9,19 @@
 	import { flip } from 'svelte/animate';
 	import Board from './board.svelte';
 	import { mq, Scroller, Stack } from '@layerd/ui';
-	import { facesOf, logoOf } from './marks';
-	import { DATASETS, type DatasetType, type ProjectType } from './look.data';
-	import { getLook } from './look.state.svelte';
+	import {
+		facesOf,
+		logoOf,
+		DATASETS,
+		type DatasetType,
+		type ProjectType,
+		getLook,
+		lookColumnsOf,
+		hasLabel,
+		shownProjects,
+		shownRecords,
+		type RecordType
+	} from '#lib';
 	import MoreMenu from './more-menu.svelte';
 	import PlaceLine from './place-line.svelte';
 	import ProjectCard from './project-card.svelte';
@@ -25,13 +35,6 @@
 	import Chips from './chips.svelte';
 	import { countsOf } from './counts';
 	import FileCounts from './file-counts.svelte';
-	import {
-		lookColumnsOf,
-		hasLabel,
-		shownProjects,
-		shownRecords,
-		type RecordType
-	} from './records.data';
 
 	let { page }: { page?: DatasetType } = $props();
 

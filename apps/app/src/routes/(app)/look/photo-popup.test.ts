@@ -7,8 +7,7 @@
 // the ⋮.
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import type { GroupType } from './look.data';
-import { withLook, type LookState } from './look.state.svelte';
+import { type GroupType, withLook, type LookState } from '#lib';
 import PhotoPopup from './photo-popup.svelte';
 
 const FILE_ID = '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b';

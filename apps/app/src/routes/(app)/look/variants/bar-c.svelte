@@ -15,8 +15,7 @@
 	// A desktop's dashboard has the sidebar for the pages, so no bar.
 	import { tick, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
-	import { DATASETS, PAGE_ICONS, PAGES, type DatasetType } from '../look.data';
-	import { getLook, type TabType } from '../look.state.svelte';
+	import { DATASETS, PAGE_ICONS, PAGES, type DatasetType, getLook, type TabType } from '#lib';
 	import { Button, mq, Tabs } from '@layerd/ui';
 
 	let {

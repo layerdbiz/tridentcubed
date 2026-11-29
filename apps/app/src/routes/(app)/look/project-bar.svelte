@@ -17,9 +17,11 @@
 		STATUS,
 		type DatasetType,
 		type PanelStatusType,
-		type StatusType
-	} from './look.data';
-	import { getLook, progressToneOf, themeOf } from './look.state.svelte';
+		type StatusType,
+		getLook,
+		progressToneOf,
+		themeOf
+	} from '#lib';
 	import MoreMenu from './more-menu.svelte';
 	import Percent from './percent.svelte';
 	import SaveCloud from './save-cloud.svelte';

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { SAMPLE_DAY, toSampleDate, toSampleDay, toSamplePhotos } from './samples';
+import { SAMPLE_DAY, toSampleDate, toSampleDay, toSamplePhotos } from './look.samples';
 
 function counter() {
 	let next = 0;

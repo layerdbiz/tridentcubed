@@ -10,9 +10,9 @@ import {
 	type InitialsToneType,
 	type StackItemType
 } from '@layerd/ui';
-import { toCrossOrigin } from '#lib';
+import { toCrossOrigin } from '#lib/files/files.schema.js';
 import { clientOf, PAGE_ICONS, lookPersonOf, presenceOf } from './look.data';
-import type { PresenceType } from './team.data';
+import type { PresenceType } from './look.team';
 
 type FaceOptionsType = {
 	// Whose initials these are when there is no photo, in place of the Team record's role: a project's Personnel.

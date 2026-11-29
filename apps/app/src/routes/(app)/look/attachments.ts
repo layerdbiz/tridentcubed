@@ -24,12 +24,14 @@ import {
 	type DirectionType,
 	type FitType,
 	type PageLayoutType,
-	type RatioType,
+	type RatioType
+} from '#lib/report/report.constants.js';
+import {
 	keptAspectOf,
 	RATIO_VALUES,
 	type EditType,
 	type FrameType
-} from '#lib';
+} from '#lib/components/photo/edit.js';
 
 export type { CropRatioType, DirectionType, FitType, RatioType };
 export * from '#lib/components/photo/edit.js';

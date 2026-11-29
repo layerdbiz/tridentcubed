@@ -9,10 +9,10 @@ import { readActivity } from '#lib/server/activity.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { draftPanel } from './look.data';
-import { LookState } from './look.state.svelte';
-import { takeRows, toLookRows } from './mapper';
-import { isPinnable, isPinned, pinnedOf, togglePin } from './pins';
+import { draftPanel } from '../look.data';
+import { LookState } from '../look.state.svelte';
+import { takeRows, toLookRows } from './look.mapper';
+import { isPinnable, isPinned, pinnedOf, togglePin } from '../../../routes/(app)/look/pins';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 

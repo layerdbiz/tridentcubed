@@ -2,8 +2,7 @@
 	// PROTOTYPE (#161): where a project's trip starts, an arrow in the colour of its state, and where it ends
 	// (Justin, 2026-10-26 19:22), from the Start and End stops of its Transport panel. `isLight` for over a photo.
 	// Run 14 (note 3): a trip of two stops starts with the map marker too, in the state's colour, like a trip of one.
-	import { routeOf, STATUS, type ProjectType } from './look.data';
-	import { getLook } from './look.state.svelte';
+	import { routeOf, STATUS, type ProjectType, getLook } from '#lib';
 
 	let { project, isLight = false }: { project: ProjectType; isLight?: boolean } = $props();
 

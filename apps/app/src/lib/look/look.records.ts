@@ -21,9 +21,9 @@ import {
 	type RecentType,
 	type StatusType
 } from './look.data';
-import { cityStateOf } from './location';
+import { cityStateOf } from './look.location';
 import type { LookState } from './look.state.svelte';
-import { labelsOf as labelsOfMember, SEEDED, type TeamMemberType } from './team.data';
+import { labelsOf as labelsOfMember, SEEDED, type TeamMemberType } from './look.team';
 
 export type PageType = Exclude<DatasetType, 'projects'>;
 

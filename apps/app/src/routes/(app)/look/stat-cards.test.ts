@@ -3,8 +3,7 @@
 // card as it was; a tap anywhere else on a card still picks it.
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import type { DatasetType } from './look.data';
-import { withLook, type LookState } from './look.state.svelte';
+import { type DatasetType, withLook, type LookState } from '#lib';
 import StatCards from './stat-cards.svelte';
 
 // jsdom scrolls nothing: the row's scroll to the picked card does nothing here.

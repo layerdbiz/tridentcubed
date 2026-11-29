@@ -73,6 +73,9 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
 src/lib/start/files.server.ts  the starting files' built addresses, for routes/start and the signature pictures;
                                server-only, so the app's barrel leaves its pictures out of what an installed app keeps
+src/lib/look/                  the look state every signed-in screen reads (look.state.svelte.ts, made in
+                               routes/(app)/+layout.svelte), what it holds (look.data.ts, look.records.ts,
+                               look.team.ts, the samples) and the mapper between it and the rows (mapper/) (#462)
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with
@@ -103,7 +106,8 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
   library's `sideEffects` line, so the build leaves out what a page does not
   use, and a file outside `src/lib` imports the app's pieces from the one
   barrel, `import { PageDetail } from '#lib'`, and so does a component
-  inside it. A TypeScript module inside `src/lib` imports another by path
+  inside it. A TypeScript module inside `src/lib`, or inside
+  `routes/(app)/look/` while that folder lasts, imports another by path
   (`./x`, `#lib/<folder>/<file>.js`): the barrel imported from inside
   itself makes a loop, and a value a module builds as it loads came out
   empty when the file it reads had not run yet. Also by path: a lazy `import()`, what the barrel
@@ -147,11 +151,14 @@ the look state holds moves into the address, remote functions and small
 states of each place, until it is gone. The browser-only Report Generator they replaced is
 in `.archive/apps/app`.
 
-The mapper there is split the same way: `mapper.ts` and its parts named for
-what they map (`mapper.lists.ts`, `mapper.trip.ts`, `mapper.photos.ts`),
-with what they share in `mapper.utils.ts`. Each round trip test sits beside
-the mapper as `mapper.<part>.test.ts` (`mapper.projects.test.ts`,
-`mapper.team.test.ts`), even when no `<part>.ts` exists.
+The look state, its data and the mapper moved first, to `src/lib/look/`
+(#462). The mapper is split the same way in `src/lib/look/mapper/`:
+`look.mapper.ts` and its parts named for what they map
+(`look.mapper.lists.ts`, `look.mapper.trip.ts`, `look.mapper.photos.ts`),
+with what they share in `look.mapper.utils.ts`. Each round trip test sits
+beside the mapper as `look.mapper.<part>.test.ts`
+(`look.mapper.projects.test.ts`, `look.mapper.team.test.ts`), even when no
+`<part>.ts` exists.
 
 ## Saving to the database
 
@@ -192,9 +199,9 @@ the why is in ADR 0002, 0003 and 0005.
   parent, its scope), its Drizzle table (with `rowColumns()` and
   `organizationPolicy`) named in `DRIZZLE_TABLES` of `src/lib/server/rows.ts`, and a
   rule in the one permission check only if it has one of its own. Then
-  teach the mapper (`routes/(app)/look/mapper.ts`) both directions (screen
+  teach the mapper (`src/lib/look/mapper/look.mapper.ts`) both directions (screen
   state to rows, rows to screen state) and add a round trip test at the save
-  seam (`mapper.test.ts`): state through the mapper, the save command and
+  seam (`look.mapper.test.ts`): state through the mapper, the save command and
   the queries back to equal state, order included. The save command and the
   queries read the registry, so they need no change.
 - **Ids are UUIDs made on the device**, and the server sets created and

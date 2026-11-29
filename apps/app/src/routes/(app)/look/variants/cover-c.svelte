@@ -6,7 +6,7 @@
 	// begin there, however long a value is. Customer and Company lead with their logo, Team with the team's own
 	// faces. Looks A and B are kept beside it as they were.
 	import { Avatar } from '@layerd/ui';
-	import { faceOf, logoOf } from '../marks';
+	import { faceOf, logoOf } from '#lib';
 
 	export type CoverLineType = {
 		label: string;

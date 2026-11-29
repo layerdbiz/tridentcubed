@@ -3,7 +3,7 @@
 	// itself, so Retry only sends it now. A refused change is held back while other changes still save; Retry sends
 	// it again with the rest, and if the server refuses it again it is put back to what the server has (story 36).
 	import { Button, Dialog } from '@layerd/ui';
-	import { getLook } from './look.state.svelte';
+	import { getLook } from '#lib';
 
 	const look = getLook();
 

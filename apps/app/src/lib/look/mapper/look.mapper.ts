@@ -4,7 +4,8 @@
 //
 // `toLookRows` must give back exactly what `takeRows` took in (order included), so the sync loop's difference after a
 // load is empty. A new table adds its part to both, and a round trip to `mapper.test.ts`.
-import { toDeviceKind, type RowType, type SavedRowType } from '#lib';
+import { toDeviceKind } from '#lib/presence/presence.utils.js';
+import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
 import {
 	type ClientType,
 	type ContactType,
@@ -17,18 +18,16 @@ import {
 	resetCustomers,
 	resetPeople,
 	type StatusType
-} from './look.data';
-import { FROZEN, type LookState, percentOf } from './look.state.svelte';
-import { takeListRows, toListRows } from './mapper.lists';
-import { takePhotos, toPhotoRows } from './mapper.photos';
-import { stopsByProject, takePanelRows, toPanelRows, toTrip } from './mapper.trip';
-import { byPosition, text, toRecordId, toRecordName, toStamp } from './mapper.utils';
-import { customerOf } from './records.data';
-import { fromSaved, toSaved } from './spreadsheet';
-import { upgradeOperations } from './stages';
-import type { TeamMemberType } from './team.data';
-
-export { toFacilityId, toFacilityName, toTransportId, toTransportName } from './mapper.lists';
+} from '../look.data';
+import { FROZEN, type LookState, percentOf } from '../look.state.svelte';
+import { takeListRows, toListRows } from './look.mapper.lists';
+import { takePhotos, toPhotoRows } from './look.mapper.photos';
+import { stopsByProject, takePanelRows, toPanelRows, toTrip } from './look.mapper.trip';
+import { byPosition, text, toRecordId, toRecordName, toStamp } from './look.mapper.utils';
+import { customerOf } from '../look.records';
+import { fromSaved, toSaved } from '../../../routes/(app)/look/spreadsheet';
+import { upgradeOperations } from './look.mapper.stages';
+import type { TeamMemberType } from '../look.team';
 
 /** The screens' state as rows: every table the state holds, parents before their children. */
 export function toLookRows(look: LookState): RowType[] {

@@ -10,7 +10,7 @@ import {
 	toLocation,
 	toWorkBefore
 } from './look.state.svelte';
-import { sectionsOf, tallyOf } from './tally';
+import { sectionsOf, tallyOf } from '../../routes/(app)/look/tally';
 
 // The tests run on Svelte's server build, where LookState's effects do nothing: what is checked here is the state
 // itself, not what the screens draw from it.

@@ -18,10 +18,10 @@
 		toTypeLabel,
 		fileDetailsOf,
 		toLengthLabel,
-		toEditWords
+		toEditWords,
+		type PhotoType
 	} from '#lib';
 	import { editOf } from './attachments';
-	import type { PhotoType } from './look.data';
 	import type { uploadOf } from './photos';
 
 	let {

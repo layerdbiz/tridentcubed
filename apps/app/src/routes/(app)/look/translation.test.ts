@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { groupOf, itemOf, panelOf, type PanelType } from './look.data';
+import { groupOf, itemOf, panelOf, type PanelType } from '#lib';
 import {
 	isSpanish,
 	isTranslating,

@@ -9,9 +9,7 @@
 	import Chips from './chips.svelte';
 	import { countsOf } from './counts';
 	import FileCounts from './file-counts.svelte';
-	import type { ProjectType } from './look.data';
-	import { getLook } from './look.state.svelte';
-	import { facesOf } from './marks';
+	import { type ProjectType, getLook, facesOf } from '#lib';
 	import ProjectProgress from './project-progress.svelte';
 	import ProjectRoute from './project-route.svelte';
 

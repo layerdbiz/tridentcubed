@@ -13,10 +13,8 @@
 	// the email, and a tap on it there goes to its link.
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
 	import Group from './group.svelte';
-	import { getLook } from './look.state.svelte';
-	import type { GroupType, PhotoType } from './look.data';
+	import { getLook, type GroupType, type PhotoType, toCountLabel } from '#lib';
 	import PhotoPanel, { type PanelSelectingType } from './photo-panel.svelte';
-	import { toCountLabel } from './look.utils';
 	import type { SignatureState } from './signature.svelte';
 	import { valuesOf, type SectionType } from './tally';
 

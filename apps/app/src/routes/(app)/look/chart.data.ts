@@ -3,11 +3,17 @@
 // projects or records had been made by then, from their `created` stamps, so the right edge still matches the card
 // and the list (run 12 note 13: one number everywhere). The pie's slices are the page's labels, the same as the
 // board's columns (note 11).
-import { cityStateOf } from './location';
-import { clientOf, PAGE_ICONS, STATUS, type DatasetType, type ProjectType } from './look.data';
-import type { LookState } from './look.state.svelte';
+import { cityStateOf } from '#lib/look/look.location.js';
+import {
+	clientOf,
+	PAGE_ICONS,
+	STATUS,
+	type DatasetType,
+	type ProjectType
+} from '#lib/look/look.data.js';
+import type { LookState } from '#lib/look/look.state.svelte.js';
 import type { MapPlaceType } from './map.data';
-import { faceOf, logoOf } from './marks';
+import { faceOf, logoOf } from '#lib/look/look.marks.js';
 import {
 	lookColumnsOf,
 	countOf,
@@ -16,7 +22,7 @@ import {
 	shownRecords,
 	type RecordType,
 	type ToneType
-} from './records.data';
+} from '#lib/look/look.records.js';
 
 export type RangeType = '24h' | '7d' | '30d' | 'qtr' | '6m' | '1y' | '5y' | 'all';
 export type ChartKindType = 'area' | 'bar' | 'pie' | 'map';

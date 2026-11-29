@@ -8,17 +8,23 @@
 	// page (look.addFor), with no list; what is added is picked in the dropdown and nothing else opens.
 	import { scale } from 'svelte/transition';
 	import { Button, Dialog, ListRow, mq } from '@layerd/ui';
-	import { DATASETS, draftOf, draftPanel, PAGE_ICONS, PAGES, type DatasetType } from './look.data';
-	import { getLook, type RecordDraftType } from './look.state.svelte';
-	import PanelBody from './panel-body.svelte';
-	import RecordFields from './record-fields.svelte';
-	import type { PageType } from './records.data';
 	import {
+		DATASETS,
+		draftOf,
+		draftPanel,
+		PAGE_ICONS,
+		PAGES,
+		type DatasetType,
+		getLook,
+		type RecordDraftType,
+		type PageType,
 		addSampleProjects,
 		finishSampleProjects,
 		hasSamples,
 		unfinishedSamples
-	} from './samples.projects';
+	} from '#lib';
+	import PanelBody from './panel-body.svelte';
+	import RecordFields from './record-fields.svelte';
 
 	const look = getLook();
 

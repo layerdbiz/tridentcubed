@@ -8,9 +8,9 @@ import {
 	STAGES,
 	type PanelType,
 	type ProjectType
-} from './look.data';
-import { LookState, metricsOf } from './look.state.svelte';
-import { upgradeOperations } from './stages';
+} from '../look.data';
+import { LookState, metricsOf } from '../look.state.svelte';
+import { upgradeOperations } from './look.mapper.stages';
 
 function oldPanel(groups: PanelType['groups'] = [], name = 'Inspection') {
 	const panel = panelOf({

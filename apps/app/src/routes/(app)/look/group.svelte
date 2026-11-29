@@ -20,7 +20,7 @@
 	import { Accordion, Avatar, Switch } from '@layerd/ui';
 	import { totalOf, type CountType } from './counts';
 	import FileCounts from './file-counts.svelte';
-	import { FOLD_LOOK } from './fold';
+	import { FOLD_LOOK } from '#lib';
 	import { toPanelTally } from './tally';
 
 	// The Delete at a group's foot: the theme's red words and bin on no box (#384).
