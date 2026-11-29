@@ -117,10 +117,6 @@ export function heightOf(heights: number[], page: number[]) {
 // Each page knows which of its group's pages it is (`part`, from 0) and how many the group has (`parts`, #259).
 export type PhotoPageType = { group: number; part: number; parts: number; isContinued: boolean };
 
-// A stage's spots and how they are dealt into pages are attachments.ts's (#295): a set number to a page, a grid
-// picked on its own, All, and an attachment popped out onto pages of its own.
-export { spotsOf, type SpotType } from '#lib/photo/photo.attachments.js';
-
 export function photoPagesOf(
 	groups: (StageLayoutType & { isEnabled: boolean; photos: readonly unknown[] })[]
 ): PhotoPageType[] {

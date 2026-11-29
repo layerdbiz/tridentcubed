@@ -38,7 +38,6 @@ src/lib/pdf/                   PDFs in photo groups (#327): pdf.utils.ts (PDF.js
                                stored PDF's page count read from the PDF itself, for an Items PDF, #295)
 src/lib/video/                 videos in photo groups (#327): video.utils.ts (the length and the Thumbnail
                                made on the device, the app address that plays one)
-src/lib/components/attachment/ pdf-page.svelte: one page of a stored PDF in its spot on the Preview
 src/lib/metadata/              metadata.utils.ts: every metadata field of a picture carried byte for byte into
                                the shrunk copy, the original's field list for the File row (#292), and the
                                time and place the file says; the test pictures in fixtures/ (drawn, no
@@ -56,7 +55,11 @@ src/routes/video/[id]/         plays a stored video: what a video's Thumbnail li
 src/routes/local-files/        the local folder store's signed addresses (no Supabase settings only)
 src/routes/report/             a report's link, /report/<project>/<page>: what a report page's QR code
                                holds; sends the browser on to that project's Preview (behind sign-in)
-src/lib/report/                the report link: report.utils.ts builds it and the app address it opens
+src/lib/report/                the report (#468): its Preview (report-preview.svelte) and pages (pages/), a stored
+                               PDF's page in its spot (report-pdf-page.svelte), the trip line, the zoom bar,
+                               the page strip, presenting, the PDF download and how a panel flows into pages
+                               (report.flow.ts); and the report link: report.utils.ts builds it and the app
+                               address it opens
 src/lib/activity/              the Activity (#306): activity.remote.ts (`fetchActivity`, an Admin's only;
                                `recordActivity`, a project opened or its PDF downloaded), activity.note.ts
                                (`noteActivity`, which loads that command when first used), activity.types.ts
@@ -84,7 +87,6 @@ src/lib/<place>/               the app's own pieces for one place, by place (Jus
                                components, utils, types and state together, every name starting with
                                the place (lib/page/page-detail.svelte, page.utils.ts); a piece many places
                                use gets a folder named for what it is (lib/photo/)
-src/lib/components/<name>/     the older home of app-only pieces; each moves into its place folder
 src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <route>.<role>.ts beside it
 ```
 

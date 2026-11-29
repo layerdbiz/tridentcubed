@@ -13,11 +13,11 @@ import {
 	photoPagesOf,
 	sheetsOf,
 	rangeOf,
-	spotsOf,
 	spanOf,
 	stageNumbersOf,
 	targetOf
-} from './report-flow';
+} from './report.flow';
+import { spotsOf } from '#lib/photo/photo.attachments.js';
 
 describe('paginate', () => {
 	it('keeps everything on one page while it fits', () => {

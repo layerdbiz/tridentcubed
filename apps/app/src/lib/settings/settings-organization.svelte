@@ -12,10 +12,9 @@
 	import { Button, Input, mq, Textarea } from '@layerd/ui';
 	import Group from '../../routes/(app)/look/group.svelte';
 	import ImageField from '../../routes/(app)/look/image-field.svelte';
-	import { getLook, cityStateOf } from '#lib';
+	import { getLook, cityStateOf, ReportPreview } from '#lib';
 	import PageHeader from '../../routes/(app)/look/page-header.svelte';
 	import PlaceField from '../../routes/(app)/look/place-field.svelte';
-	import ReportPreview from '../../routes/(app)/look/report-preview.svelte';
 	import { organizationSectionsOf, valuesOf } from '../../routes/(app)/look/tally';
 
 	const look = getLook();

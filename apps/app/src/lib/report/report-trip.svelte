@@ -26,9 +26,15 @@
 		TRIP_PAD,
 		TRIP_RING,
 		TRIP_SIZES
-	} from './trip.constants';
-	import type { TripLegType, TripMeasureType, TripStripType } from './trip.types';
-	import { toTripArc, toTripRun, tripDepthsOf, tripLayoutOf, tripSlotOf } from './trip.utils';
+	} from './report.trip.constants';
+	import type { TripLegType, TripMeasureType, TripStripType } from './report.trip.types';
+	import {
+		toTripArc,
+		toTripRun,
+		tripDepthsOf,
+		tripLayoutOf,
+		tripSlotOf
+	} from './report.trip.utils';
 
 	export type TripProps = {
 		/** The trip: each leg's Transport Mode and the facilities it calls at, in order. */

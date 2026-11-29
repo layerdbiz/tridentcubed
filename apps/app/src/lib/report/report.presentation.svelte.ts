@@ -5,7 +5,7 @@
 // page when let go past a sixth of the way or flicked. The mouse wheel anywhere turns as many pages as it is turned,
 // one notch a page. Auto-play shows each page four seconds and stops at the last. The bar fades when nothing moves.
 import type { Attachment } from 'svelte/attachments';
-import { tapOn, type RectType } from './viewport.svelte';
+import { tapOn, type RectType } from './report.viewport.svelte';
 
 export type ReportSizeType = { width: number; height: number };
 // How the preview lays its pages out: one under another (Stack), spread out in rows (Spread), or one at a time.

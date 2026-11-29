@@ -1,6 +1,6 @@
 // The trip strip's sizes and set lengths (trip.svelte, trip.utils.ts), as Justin settled them on the prototype's
 // Stops look, 2026-11-22 (#273). Every number is in points, at full size, on the 595 wide page.
-import type { TripPointType } from './trip.types';
+import type { TripPointType } from './report.trip.types';
 
 export const TRIP_SIZES = {
 	/** A Transport Mode's name. */

@@ -129,7 +129,8 @@
 		filesLabelOf,
 		hasFiles,
 		movePhoto,
-		uploadOf
+		uploadOf,
+		stageNumbersOf
 	} from '#lib';
 	import Group from './group.svelte';
 	import TransportLegs from './variants/transport-legs.svelte';
@@ -139,7 +140,6 @@
 	import ItemTable from './item-table.svelte';
 	import { LINK_LABEL, linkNameOf, toPanelLink } from './link';
 	import { countsOfPhotos } from './counts';
-	import { stageNumbersOf } from './report-flow';
 	import { readFile, readText, toGrid, toSaved, toTable, type SkippedType } from './spreadsheet';
 	import { MARKED_LABELS, sectionsOf, valuesOf } from './tally';
 	import { focusInput, inputIn } from './focus';

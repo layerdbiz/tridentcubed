@@ -19,7 +19,7 @@ import {
 	toSlimType,
 	toSlimWidth,
 	toTurn
-} from './download';
+} from './report.download';
 
 const MB = 1024 * 1024;
 // The host's cap on one request, which no part may reach.
