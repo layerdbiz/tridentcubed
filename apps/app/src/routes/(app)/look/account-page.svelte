@@ -253,7 +253,8 @@
 						/>{/snippet}
 					{#snippet faceEnd()}{#if role}<Chip
 								label={role}
-								class="bg-primary/10 text-primary"
+								primary
+								lite
 							/>{/if}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-neutral-500"
 						></span>{/snippet}
 					<ListRow
