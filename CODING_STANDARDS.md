@@ -71,13 +71,47 @@ row), the swipe and load times are measured before and after too.
 
 Justin's rule, 2026-11-29 (#449): every screen a person opens, such as a
 project, a customer or Settings, is its own SvelteKit route under `routes/`
-with its own address (`/project/42`, `/settings`), and so is each dashboard
-list (#448). Its `+page.svelte` stays thin: it hands its `params` to the
-remote functions that fetch the screen's data and draws the screen's
-component from the app's place folder. The signed-in app is one route today:
-the look prototype's one screen was carried into the app whole (#180), a
-known exception in `apps/app/AGENTS.md`; the screen addresses work that
-follows #449 gives each screen its route.
+with its own address, and so is each dashboard list (#448). Its
+`+page.svelte` stays thin: it hands its `params` to the remote functions
+that fetch the screen's data and draws the screen's component from the
+app's place folder.
+
+The addresses use the words on screen (Justin, 2026-11-29, #476): the list
+as the menu names it, then one project or record under it, then the tab.
+
+| Screen | Address |
+|---|---|
+| The Dashboard, where you land | `/` |
+| A list | `/projects`, `/customers`, `/team`, `/transport`, `/facilities` |
+| A project's Page, Edit, Preview | `/projects/<id>`, `/projects/<id>/edit`, `/projects/<id>/preview` |
+| A record's Page and Edit | `/customers/<name>`, `/customers/<name>/edit` |
+| A Team member's Email Signature | `/team/<name>/signature` |
+| Organization | `/organization` |
+| Settings, each User's own | `/settings`, `/settings/activity`, `/settings/notifications` |
+
+- **`/` stays `/`.** The Dashboard keeps its own address and never sends
+  you on; until its map view is built it shows the Projects list.
+- **The path names the screen, the record and the tab.** How the screen is
+  set goes after the `?`: the view, range, chart, open panel, the photo in
+  the photo editor, the report page a link asked for
+  (`/customers?view=board`). A filter and a sheet stay out of the address.
+- **Back.** A new screen, project or record adds a step; a tab, view,
+  list, panel or range replaces the one there. The app's back arrow does
+  what the phone's Back does, and goes up a level only when the screen was
+  opened straight from a link. A sheet that covers the screen takes a Back
+  step of its own through shallow routing, without changing the address;
+  small popups such as menus take none.
+- **One layout under every screen.** `routes/(app)/+layout.svelte` draws
+  the menu and the Dashboard once and every screen over them, so changing
+  lists or going back never draws the Dashboard again. A screen that must
+  not sit over it gets a route group of its own.
+- **Old addresses are not kept.** `?screen=` links stop working as their
+  screens move; the report link in a QR code, `/report/<project>/<page>`,
+  stays and opens the Preview.
+
+The signed-in app is one route today: the look prototype's one screen was
+carried into the app whole (#180), a known exception in `apps/app/AGENTS.md`;
+the tickets that follow #476 give each screen its route.
 
 ## Library components (`packages/ui`)
 
