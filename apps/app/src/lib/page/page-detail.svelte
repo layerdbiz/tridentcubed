@@ -11,10 +11,10 @@
 	// scrolling, so a sideways swipe on it reaches the tabs.
 	import type { Snippet } from 'svelte';
 	import { Scroller, Tabs } from '@layerd/ui';
-	import Back from './back.svelte';
-	import type { DashboardPinType } from './chart.data';
+	import Back from './page-back.svelte';
+	import type { DashboardPinType } from '../../routes/(app)/look/chart.data';
 	import { PhotoDots as Dots, Slides, MapWorld as WorldMap } from '#lib';
-	import Split from './split.svelte';
+	import Split from './page-split.svelte';
 
 	let {
 		photos,

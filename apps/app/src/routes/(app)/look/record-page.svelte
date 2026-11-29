@@ -26,15 +26,15 @@
 		ROLE_LABELS,
 		SignatureCanvas,
 		SignatureState,
-		teamPanelsOf
+		teamPanelsOf,
+		PageBack as Back,
+		PageMore as MoreMenu,
+		PageHeader,
+		PageSaveState as SaveCloud,
+		PageDetail as PageView
 	} from '#lib';
 	import { pinOfRecord, pinsAt } from './chart.data';
-	import Back from './back.svelte';
 	import Chips from './chips.svelte';
-	import MoreMenu from './more-menu.svelte';
-	import PageHeader from './page-header.svelte';
-	import SaveCloud from './save-cloud.svelte';
-	import PageView from './page-view.svelte';
 	import ProjectBar from './project-bar.svelte';
 	import RecordForm from './record-form.svelte';
 	import RecordMark from './record-mark.svelte';

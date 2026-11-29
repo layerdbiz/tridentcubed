@@ -21,10 +21,10 @@
 		faceOf,
 		NEW_DAYS,
 		ROLE_LABELS,
-		ActivityLog
+		ActivityLog,
+		PageBack as Back
 	} from '#lib';
 	import { HEADING_HEIGHT, KEEP } from '#lib/activity/activity-list.svelte';
-	import Back from '../../routes/(app)/look/back.svelte';
 
 	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).

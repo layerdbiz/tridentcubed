@@ -10,8 +10,8 @@
 	// #403 (Justin, 2026-11-28): anything saved offers View Activity, its own Activity Log in a window
 	// (activity-sheet.svelte).
 	import { DATASETS, type DatasetType, FROZEN, getLook, type ActivityTableType } from '#lib';
-	import { isPinnable, isPinned, recordIdOf, togglePin } from './pins';
-	import { IS_TRANSLATING } from './translation';
+	import { isPinnable, isPinned, recordIdOf, togglePin } from '../../routes/(app)/look/pins';
+	import { IS_TRANSLATING } from '../../routes/(app)/look/translation';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 
 	let {

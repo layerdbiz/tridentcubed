@@ -13,11 +13,11 @@
 		getLook,
 		projectPhotosOf,
 		PhotoDots as Dots,
-		Slides
+		Slides,
+		PageMore as MoreMenu
 	} from '#lib';
 	import ProjectLines from './project-lines.svelte';
 	import ProjectLogo from './project-logo.svelte';
-	import MoreMenu from './more-menu.svelte';
 
 	let { project }: { project: ProjectType } = $props();
 

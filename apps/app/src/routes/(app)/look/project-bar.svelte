@@ -11,8 +11,8 @@
 	// the open project's.
 	import type { Snippet } from 'svelte';
 	import { ProgressBar } from '@layerd/ui';
-	import Back from './back.svelte';
 	import {
+		PageBack as Back,
 		DATASETS,
 		STATUS,
 		type DatasetType,
@@ -21,10 +21,10 @@
 		getLook,
 		progressToneOf,
 		themeOf,
-		PanelPercent as Percent
+		PanelPercent as Percent,
+		PageMore as MoreMenu,
+		PageSaveState as SaveCloud
 	} from '#lib';
-	import MoreMenu from './more-menu.svelte';
-	import SaveCloud from './save-cloud.svelte';
 
 	let {
 		title = undefined,
