@@ -108,6 +108,8 @@
 				<img
 					src={shown}
 					alt=""
+					loading="lazy"
+					decoding="async"
 					draggable="false"
 					class="size-full {look.fit} {upload?.isUploading || upload?.isFailed ? 'opacity-60' : ''}"
 					onerror={() => {

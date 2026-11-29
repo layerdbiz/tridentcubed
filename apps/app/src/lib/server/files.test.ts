@@ -7,7 +7,14 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { UploadRequestType } from '#lib/files/files.schema.js';
 import type { ActorType } from './db/claims';
 import * as schema from './db/schema';
-import { createUpload, findFileLink, readFieldList, readFile, readFileDetails } from './files';
+import {
+	answerFile,
+	createUpload,
+	findFileLink,
+	readFieldList,
+	readFile,
+	readFileDetails
+} from './files';
 import { saveBatch } from './rows';
 import { createLocalStore, type LocalStoreType } from './store';
 import { createTestSignIn } from './testing';
@@ -376,6 +383,60 @@ describe('who may open a file', () => {
 		expect(await findFileLink(test.claims, theirs, store, id)).toBeUndefined();
 		expect(await findFileLink(test.claims, team, store, crypto.randomUUID())).toBeUndefined();
 		expect(await findFileLink(test.claims, team, store, 'not-an-id')).toBeUndefined();
+	});
+
+	it('sends a member a picture itself, for their device to keep for good (#481)', async () => {
+		const { id } = await upload(team, logoOf());
+		const { actor: other } = await test.signIn('mia@tridentcubed.com');
+
+		const answer = await answerFile(test.claims, other, store, id);
+
+		expect(answer?.status).toBe(200);
+		expect(answer?.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+		expect(answer?.headers.get('content-type')).toBe('image/webp');
+		expect(new Uint8Array(await answer!.arrayBuffer())).toEqual(PICTURE);
+	});
+
+	it('sends a signed-out visitor, a Guest, another organization and a guessed address nothing (#481)', async () => {
+		const { id } = await upload(team, logoOf());
+		const { actor: guest } = await test.signIn('someone@personal.example');
+		const theirs = await addOrganization();
+
+		expect(await answerFile(test.claims, undefined, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, guest, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, theirs, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, team, store, crypto.randomUUID())).toBeUndefined();
+		expect(await answerFile(test.claims, team, store, 'not-an-id')).toBeUndefined();
+	});
+
+	it('sends anything a device should not keep yet on to a short-lived link, kept a few minutes (#481)', async () => {
+		const attachment = { table: 'item_attachment', column: 'file', id: crypto.randomUUID() };
+		const toConvert = await upload(team, {
+			...logoOf(),
+			for: { table: 'customer', column: 'picture' },
+			name: 'koga.heic',
+			type: 'image/heic'
+		});
+		const bigger = await upload(team, { ...logoOf(), width: 4032, height: 3024 });
+		const pdf = await upload(team, {
+			...logoOf(),
+			for: attachment,
+			name: 'list.pdf',
+			type: 'application/pdf'
+		});
+		const heavy = await upload(team, {
+			...logoOf(),
+			for: { ...attachment, id: crypto.randomUUID() },
+			name: 'list.webp',
+			size: 5 * 1024 * 1024
+		});
+
+		for (const { id } of [toConvert, bigger, pdf, heavy]) {
+			const answer = await answerFile(test.claims, team, store, id);
+			expect(answer?.status).toBe(302);
+			expect(answer?.headers.get('cache-control')).toBe('private, max-age=300');
+			expect(await store.send(answer!.headers.get('location')!)).toEqual(PICTURE);
+		}
 	});
 
 	it('gives nothing for a link that was changed, used for the wrong thing or ran out', async () => {

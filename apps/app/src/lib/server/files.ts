@@ -3,6 +3,7 @@
 // then a file row is written (through the claims helper, so it is the User's organization's) and the store makes a
 // short-lived address the device sends the bytes to, straight to storage. `findFileLink` is what the app's address of
 // a file does: a member of the file's organization gets a short-lived signed link; anyone else gets nothing.
+// `answerFile` is that address's answer (#481): a picture the member's device keeps for good, else that link.
 // `readFieldList` reads the original's full field list a photo keeps (#292), which nothing else reads.
 // `readFileDetails` reads what the photo pop-up's Details and a tile's type say of a file (#343, #349).
 import { eq, getTableColumns, inArray, sql } from 'drizzle-orm';
@@ -11,6 +12,8 @@ import {
 	type FieldListType,
 	type FileDetailsType,
 	type FileFactsType,
+	isShownType,
+	isToConvert,
 	isTypeAllowed,
 	MAX_FILE_BYTES,
 	type TakenType,
@@ -223,4 +226,52 @@ export async function findFileLink(
 ) {
 	const found = await readFile(claims, actor, id);
 	return found ? store.toLink(found.path, seconds) : undefined;
+}
+
+/** The biggest picture the app's server sends itself: Vercel answers at most 4.5 MB in one go. */
+const MAX_SENT_BYTES = 4 * 1024 * 1024;
+
+/** A picture the device keeps for good, on that device only: a path is never written twice. */
+const KEPT = 'private, max-age=31536000, immutable';
+
+/** How long a device keeps the way on to a short-lived link: half the link's life. */
+const PASSED_ON = `private, max-age=${LINK_SECONDS / 2}`;
+
+// Whether a device may keep this file for good: a picture it shows as it is, done converting (#294), small enough to
+// send in one answer. A photo the server still converts gets a new path once it has, so it is kept only after.
+function isKeptForGood(file: FileType) {
+	const kind = file.for.column === 'logo' ? 'logo' : 'photo';
+	return isShownType(file.type) && !isToConvert(file, kind) && file.size <= MAX_SENT_BYTES;
+}
+
+/**
+ * What the app's address of a file answers (#481): nothing for anyone but a member of its organization. A member gets
+ * a picture itself, which their device keeps for good, so it is downloaded once; anything else (a video, a PDF, a
+ * photo still being converted) goes on to a short-lived link, as before.
+ */
+export async function answerFile(
+	claims: ClaimsType,
+	actor: ActorType | undefined,
+	store: FileStoreType,
+	id: string
+) {
+	if (!actor) return undefined;
+	const found = await readFile(claims, actor, id);
+	if (!found) return undefined;
+	if (!isKeptForGood(found)) {
+		const link = await store.toLink(found.path, LINK_SECONDS);
+		return new Response(null, {
+			status: 302,
+			headers: { location: link, 'cache-control': PASSED_ON }
+		});
+	}
+	const bytes = await store.read(found.path);
+	return new Response(bytes, {
+		headers: {
+			'content-type': found.type,
+			'content-length': String(bytes.byteLength),
+			'cache-control': KEPT,
+			'x-content-type-options': 'nosniff'
+		}
+	});
 }

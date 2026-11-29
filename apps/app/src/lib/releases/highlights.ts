@@ -147,6 +147,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				points: ['Every box you type in now has a ? that tells you what goes in it.']
 			},
 			{
+				title: 'Photos load faster',
+				points: [
+					'Photos further down a page load as you scroll to them, so pages open sooner.',
+					'A photo you have seen stays on your phone, so it is not downloaded again.'
+				]
+			},
+			{
 				title: "Smoother What's New",
 				points: [
 					"What's New shows each update as a short list of features, like this one.",
