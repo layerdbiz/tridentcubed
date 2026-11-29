@@ -13,7 +13,7 @@
 // permission check is handed the project's status (the freeze), a change inside it moves its updated time, and
 // deleting it sends its rows to the Trash with it. The server sets who made a project and its J count (unless one
 // was typed, #217), remembers its status before Sent, and moves a Draft to In Progress once its Project panel is complete.
-import { and, asc, eq, isNull, max, ne, sql } from 'drizzle-orm';
+import { and, asc, eq, inArray, isNull, max, ne, sql } from 'drizzle-orm';
 import type { PgColumn, PgTable } from 'drizzle-orm/pg-core';
 import {
 	checkValues,
@@ -497,29 +497,37 @@ export async function readRows(
 	return claims.run(actor, (tx) => readScope(tx, scope));
 }
 
-// The rows of every table of a scope, or with `projectId`, of every table inside that project whatever its scope.
+// The rows of every table of a scope, or with `projectIds`, of every table inside those projects whatever its scope;
+// each table's oldest first. The tables are read together, not one after another (#480): the driver sends every read
+// down the transaction's one connection at once, so the database is asked once instead of once per table, and each
+// table's rows still come back in its place.
 async function readScope(
 	tx: TransactionType,
 	scope: 'organization' | 'project',
-	projectId?: string
+	projectIds?: string[]
 ): Promise<SavedRowType[]> {
-	const rows: SavedRowType[] = [];
-	for (const table of TABLE_NAMES) {
-		const spec = SPECS[table];
-		if (projectId ? !INSIDE_PROJECT.includes(table) : spec.scope !== scope) continue;
-		const found = await tx
-			.select()
-			.from(DRIZZLE_TABLES[table])
-			.where(
-				and(
-					'isNamed' in spec ? undefined : isNull(columnOf(table, 'deletedAt')),
-					projectId ? eq(columnOf(table, 'projectId'), projectId) : undefined
-				)
+	const tables = TABLE_NAMES.filter((table) =>
+		projectIds ? INSIDE_PROJECT.includes(table) : SPECS[table].scope === scope
+	);
+	const found = await Promise.all(tables.map((table) => readTable(tx, table, projectIds)));
+	return tables.flatMap((table, index) =>
+		found[index].map((row) => toSaved(table, row as StoredRowType))
+	);
+}
+
+// One table's rows, oldest first, out of the Trash unless its rows are named; with `projectIds`, only theirs.
+function readTable(tx: TransactionType, table: TableNameType, projectIds?: string[]) {
+	const spec = SPECS[table];
+	return tx
+		.select()
+		.from(DRIZZLE_TABLES[table])
+		.where(
+			and(
+				'isNamed' in spec ? undefined : isNull(columnOf(table, 'deletedAt')),
+				projectIds ? inArray(columnOf(table, 'projectId'), projectIds) : undefined
 			)
-			.orderBy(asc(columnOf(table, 'createdAt')), asc(columnOf(table, 'id')));
-		for (const row of found) rows.push(toSaved(table, row as StoredRowType));
-	}
-	return rows;
+		)
+		.orderBy(asc(columnOf(table, 'createdAt')), asc(columnOf(table, 'id')));
 }
 
 /** What opening a project loads: the project as it is now and every row inside it, or why there is none. */
@@ -527,34 +535,57 @@ export type ProjectRowsType =
 	| { isFound: true; project: SavedRowType; rows: SavedRowType[] }
 	| { isFound: false; isTrashed: boolean; reason: string };
 
+const NOT_THERE: ProjectRowsType = {
+	isFound: false,
+	isTrashed: false,
+	reason: 'This project is no longer there.'
+};
+
 /**
- * One project's rows (#186): the project row and every row inside it (its Team Assigned, personnel and panels, and
- * what #188 and #189 put in them), or why there are none: it went to the Trash, or it is not there.
+ * Projects' rows (#186), for every project asked for at once (#480: `fetchProject` is a `query.batch`, so the
+ * Projects list's counts come in one request): for each id, the project row and every row inside it (its Team
+ * Assigned, personnel and panels, and what #188 and #189 put in them), or why there are none: it went to the Trash,
+ * or it is not there. One read per table however many projects are asked for, all of them together.
  */
+export async function readProjects(
+	claims: ClaimsType,
+	actor: ActorType,
+	ids: string[]
+): Promise<(id: string) => ProjectRowsType> {
+	if (!actor.organizationId || !ids.length) return () => NOT_THERE;
+	const found = await claims.run(actor, async (tx) => {
+		const [projects, inside] = await Promise.all([
+			tx.select().from(project).where(inArray(project.id, ids)),
+			readScope(tx, 'project', ids)
+		]);
+		const rows = Map.groupBy(inside, (row) => String(row.values.projectId));
+		return new Map(projects.map((row) => [row.id, toProjectRows(row, rows.get(row.id))]));
+	});
+	return (id) => found.get(id) ?? NOT_THERE;
+}
+
+/** One project's rows (#186), as `readProjects` gives them for a project asked for on its own. */
 export async function readProject(
 	claims: ClaimsType,
 	actor: ActorType,
 	id: string
 ): Promise<ProjectRowsType> {
-	const gone = 'This project is no longer there.';
-	if (!actor.organizationId) return { isFound: false, isTrashed: false, reason: gone };
-	return claims.run(actor, async (tx) => {
-		const [found] = await tx.select().from(project).where(eq(project.id, id));
-		if (!found) return { isFound: false, isTrashed: false, reason: gone };
-		if (found.deletedAt) {
-			const title = found.title.trim() || 'Untitled project';
-			return {
-				isFound: false,
-				isTrashed: true,
-				reason: `"${title}" was moved to the Trash by someone else.`
-			};
-		}
-		return {
-			isFound: true,
-			project: toSaved('project', found as StoredRowType),
-			rows: await readScope(tx, 'project', id)
-		};
-	});
+	return (await readProjects(claims, actor, [id]))(id);
+}
+
+// A project row as opening it gives it: with the rows inside it, or the reason it has none, in the Trash.
+function toProjectRows(
+	row: typeof project.$inferSelect,
+	rows: SavedRowType[] = []
+): ProjectRowsType {
+	if (!row.deletedAt)
+		return { isFound: true, project: toSaved('project', row as StoredRowType), rows };
+	const title = row.title.trim() || 'Untitled project';
+	return {
+		isFound: false,
+		isTrashed: true,
+		reason: `"${title}" was moved to the Trash by someone else.`
+	};
 }
 
 /**
