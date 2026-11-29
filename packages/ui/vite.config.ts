@@ -19,10 +19,10 @@ export default defineConfig({
 			adapter: adapter({ runtime: 'nodejs24.x' }),
 			// `kit.alias` is deprecated in Kit 3 (svelte-check prints
 			// config_option_deprecated_alias on every run), but it stays until
-			// "UI library cleanup" (#33): svelte-package 2.5.8 rewrites only
-			// `kit.alias` into relative paths in dist, so the `@layerd/ui`
-			// self-imports under src/lib cannot move to `package.json#imports`
-			// the way the apps did on #83 without breaking the built package.
+			// "UI library cleanup" (#33) moves the `@layerd/ui` self-imports
+			// under src/lib to `package.json#imports`, the way the apps did on
+			// #83. svelte-package 3 (#478) rewrites `kit.alias` and `#` imports
+			// alike into relative paths in dist, so nothing else holds the move.
 			alias: {
 				'@layerd/ui': resolve('./src/lib'),
 				'@layerd/ui/base': resolve('./src/lib/base'),

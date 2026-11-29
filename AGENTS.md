@@ -242,6 +242,20 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   is the import plus the app's overrides, and a new app, including one from
   `sv create`, replaces its generated `vite.config.ts` with that import.
   `packages/ui` keeps its own config.
+- **Packages stay on their newest releases (Justin, 2026-11-29, #477).**
+  Keep every package on its newest release that works with the others.
+  Before one goes in, check its peer ranges (`pnpm peers check`), its
+  release notes, and our own notes on it: research docs, config comments
+  and the `patches` folder (a patch moves to the new version only when it
+  still applies; one no longer needed is deleted). Small updates go
+  together; a big jump (a new major, or a new 0.x minor) goes alone, on
+  its own ticket, once its peer ranges and release notes say it fits. Code
+  a new version needs follows Plans before building. `pnpm outdated -r`
+  lists what is behind. A package held back is named in its pull request
+  with the reason. The root `package.json` lists TypeScript, jsdom and
+  the Node types itself, so every workspace and the test runner share one
+  copy (#478); the Node types follow the Node the apps run on
+  (`engines.node`), not the newest Node.
 - **Stale code goes.** Code that no longer runs or is no longer used is
   deleted, not kept; git history is the archive. `.archive/` holds only
   prototype material someone may still port concepts from (decided

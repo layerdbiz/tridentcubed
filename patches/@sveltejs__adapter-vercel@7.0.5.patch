@@ -1,8 +1,8 @@
 diff --git a/index.js b/index.js
-index 7cec5f02109a9ace9d9c13463775257925636f75..dc7a57a0ccd4aa71584fa8c6fc2e731c59633061 100644
+index a0ae20d7d57c92269adc36d0dc842a4926c33223..067033840eae09ec9ba93bc0ec6aa1aa080283cc 100644
 --- a/index.js
 +++ b/index.js
-@@ -530,6 +530,24 @@ function static_vercel_config(builder, config, dir) {
+@@ -532,6 +532,24 @@ function static_vercel_config(builder, config) {
  	};
  }
  
@@ -27,7 +27,7 @@ index 7cec5f02109a9ace9d9c13463775257925636f75..dc7a57a0ccd4aa71584fa8c6fc2e731c
  /**
   * @param {import('@sveltejs/kit').Builder} builder
   * @param {string} entry
-@@ -542,11 +560,14 @@ async function create_function_bundle(builder, entry, dir, config) {
+@@ -544,11 +562,14 @@ async function create_function_bundle(builder, entry, dir, config) {
  	let base = entry;
  	while (base !== (base = path.dirname(base)));
  
