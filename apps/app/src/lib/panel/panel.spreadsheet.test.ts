@@ -8,7 +8,7 @@ import {
 	toSaved,
 	toTable,
 	type LineType
-} from './spreadsheet';
+} from './panel.spreadsheet';
 
 describe('rows pasted from a spreadsheet', () => {
 	it('reads tab-separated rows as cells', () => {

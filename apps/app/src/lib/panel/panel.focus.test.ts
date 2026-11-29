@@ -2,7 +2,7 @@
 // Finding the input an entry of the empty-inputs list names (#305) among the inputs a panel draws: by its section, its
 // label and which of that section's inputs with the label it is, as tally.ts lists them.
 import { describe, expect, it } from 'vite-plus/test';
-import { inputIn } from './focus';
+import { inputIn } from './panel.focus';
 
 function draw(html: string) {
 	const root = document.createElement('fieldset');

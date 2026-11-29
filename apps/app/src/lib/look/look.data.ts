@@ -18,7 +18,7 @@ import { type PageGridType } from '#lib/photo/photo.attachments.js';
 import { type EditType } from '#lib/photo/photo.edit.js';
 import { cityStateOf } from './look.location';
 import { seen, touch } from './look.registry.svelte';
-import type { GridType } from '../../routes/(app)/look/spreadsheet';
+import type { GridType } from '#lib/panel/panel.spreadsheet.js';
 // Run 16 (Justin, 2026-11-10: "no dummy data left ... the next step is connecting a real database"): nothing shown
 // is made up by code any more. A project and every record carry when they were made and last changed (`created`,
 // `updated`), which the charts, Recent and "Updated" read; a project's number comes from its customer's code and its

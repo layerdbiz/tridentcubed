@@ -25,7 +25,7 @@ import { takePhotos, toPhotoRows } from './look.mapper.photos';
 import { stopsByProject, takePanelRows, toPanelRows, toTrip } from './look.mapper.trip';
 import { byPosition, text, toRecordId, toRecordName, toStamp } from './look.mapper.utils';
 import { customerOf } from '../look.records';
-import { fromSaved, toSaved } from '../../../routes/(app)/look/spreadsheet';
+import { fromSaved, toSaved } from '#lib/panel/panel.spreadsheet.js';
 import { upgradeOperations } from './look.mapper.stages';
 import type { TeamMemberType } from '../look.team';
 

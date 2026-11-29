@@ -24,8 +24,8 @@
 	import { slide } from 'svelte/transition';
 	import { glide, ProgressBar } from '@layerd/ui';
 	import { toneOf, type MetricsType } from '#lib';
-	import Percent from './percent.svelte';
-	import ProgressRing from './progress-ring.svelte';
+	import Percent from './panel-percent.svelte';
+	import ProgressRing from './panel-ring.svelte';
 
 	let {
 		name,

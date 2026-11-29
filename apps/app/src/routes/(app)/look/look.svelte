@@ -26,7 +26,8 @@
 		toLookRows,
 		downloadToast,
 		photoToasts,
-		ActivitySheet
+		ActivitySheet,
+		toEmptyNote
 	} from '#lib';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';
@@ -34,7 +35,6 @@
 	import StatusSheet from './status-sheet.svelte';
 	import TranslateSheet from './translate-sheet.svelte';
 	import { IS_TRANSLATING } from './translation';
-	import { toEmptyNote } from './tally';
 
 	type ProjectRowsType = Awaited<ReturnType<typeof fetchProject>>;
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { toPdfText, toWordText } from './log-files';
+import { toPdfText, toWordText } from './panel.log-files';
 
 describe('the words of a Word file', () => {
 	it('keeps each paragraph a line, a table row a line of cells, and a tab and a line break as written', () => {

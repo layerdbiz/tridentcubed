@@ -2,7 +2,7 @@
 // same check as pasted text (log-import.ts). Pasted text, a text file, a Word file (.docx), a PDF with text in it
 // and a spreadsheet are read here. A scanned PDF and a photo of a handwritten log hold no text to read: their writing
 // needs reading (OCR), which is not built, so the person is told to type or paste it.
-import { readFile as readSheet } from './spreadsheet';
+import { readFile as readSheet } from './panel.spreadsheet';
 
 /** The words a file holds, or why none could be read. */
 export type LogFileReadType = { text: string } | { reason: string };

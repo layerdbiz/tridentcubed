@@ -12,11 +12,17 @@
 	// that we have ... there has to be a help icon next to it"). The photo is the signature's own, always a circle in
 	// the email, and a tap on it there goes to its link.
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
-	import Group from '../../routes/(app)/look/group.svelte';
-	import { getLook, type GroupType, type PhotoType, toCountLabel } from '#lib';
+	import {
+		PanelGroup as Group,
+		getLook,
+		type GroupType,
+		type PhotoType,
+		toCountLabel,
+		valuesOf,
+		type SectionType
+	} from '#lib';
 	import PhotoPanel, { type PanelSelectingType } from '#lib/photo/photo-panel.svelte';
 	import type { SignatureState } from './signature.state.svelte';
-	import { valuesOf, type SectionType } from '../../routes/(app)/look/tally';
 
 	let {
 		signature,

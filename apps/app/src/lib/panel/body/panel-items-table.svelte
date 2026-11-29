@@ -32,7 +32,7 @@
 	// how it fits that room. With `fit` it draws one part at those sizes. With neither it is the table as it lies,
 	// for a box that scrolls.
 	import type { Attachment } from 'svelte/attachments';
-	import type { PanelColumnType, LineType, TableType } from './spreadsheet';
+	import type { PanelColumnType, LineType, TableType } from '#lib';
 
 	let {
 		table,

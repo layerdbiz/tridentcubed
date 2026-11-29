@@ -28,9 +28,9 @@
 		createPhotoToast,
 		addPhotos,
 		filesLabelOf,
-		hasFiles
+		hasFiles,
+		PanelBody
 	} from '#lib';
-	import PanelBody from './panel-body.svelte';
 	import PanelCard from './panel-card.svelte';
 
 	let {

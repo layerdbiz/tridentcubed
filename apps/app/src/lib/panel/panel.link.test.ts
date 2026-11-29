@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { linkNameOf, toPanelLink } from './link';
+import { linkNameOf, toPanelLink } from './panel.link';
 
 describe('the address a typed link opens', () => {
 	it('is the link as pasted', () => {

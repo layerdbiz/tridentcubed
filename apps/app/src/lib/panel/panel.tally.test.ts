@@ -18,7 +18,7 @@ import {
 	toPercent,
 	toPanelTally,
 	valuesOf
-} from './tally';
+} from './panel.tally';
 
 // A new project's panels, as the app makes them.
 function panelsOf() {

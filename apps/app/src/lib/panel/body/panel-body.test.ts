@@ -15,8 +15,8 @@ import {
 	contactsOf
 } from '#lib';
 import PanelBody from './panel-body.svelte';
-import { inputIn } from './focus';
-import { MARKED_LABELS, sectionsOf } from './tally';
+import { inputIn } from '../panel.focus';
+import { MARKED_LABELS, sectionsOf } from '../panel.tally';
 
 const CUSTOMER = {
 	name: 'Gulf Lines',

@@ -13,16 +13,18 @@
 	// says its end in the activity, "Loading (until 02:15)". The pasted text and the file are not kept: the Time Log
 	// has no place for a file yet. A photo of a handwritten log, or a scan, needs its writing read, which is not built.
 	import { Accordion, Button, Compact, Dialog, Icon, Switch, Textarea } from '@layerd/ui';
-	import { WindowHead, type DayType, toCountLabel } from '#lib';
-	import { readLogFile } from './log-files';
 	import {
+		WindowHead,
+		type DayType,
+		toCountLabel,
+		readLogFile,
 		notesOf,
 		readLog,
 		toPanelImportRows,
 		toTypedClock,
 		type ImportRowType,
 		type SkippedLineType
-	} from './log-import';
+	} from '#lib';
 
 	let {
 		days,

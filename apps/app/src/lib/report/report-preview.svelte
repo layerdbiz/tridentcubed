@@ -72,14 +72,19 @@
 		labelsOf,
 		getLook,
 		stagePagesOf,
-		ReportPhotos as StageRoom
+		ReportPhotos as StageRoom,
+		introductionOf,
+		listOf,
+		legsOf,
+		type LegType,
+		LINK_TITLE,
+		linkNameOf,
+		toPanelLink,
+		fromSaved,
+		toSaved,
+		toTable
 	} from '#lib';
-	import { introductionOf, listOf } from '../../routes/(app)/look/introduction';
-	import ItemTable, {
-		type FitType,
-		type PartType
-	} from '../../routes/(app)/look/item-table.svelte';
-	import { legsOf, type LegType } from '../../routes/(app)/look/legs';
+	import ItemTable, { type FitType, type PartType } from '#lib/panel/body/panel-items-table.svelte';
 	import {
 		DownloadError,
 		joinPdfs,
@@ -94,7 +99,6 @@
 		toSlimType,
 		toSlimWidth
 	} from './report.download';
-	import { LINK_TITLE, linkNameOf, toPanelLink } from '../../routes/(app)/look/link';
 	import {
 		createFollower,
 		columnsFitOf,
@@ -114,7 +118,6 @@
 		targetOf,
 		type ContentLineType
 	} from './report.flow';
-	import { fromSaved, toSaved, toTable } from '../../routes/(app)/look/spreadsheet';
 	import { IS_TRANSLATING, toEnglish } from '../../routes/(app)/look/translation';
 	import Qr from './report-qr.svelte';
 	import CoverC, { type CoverLineType as CoverCLineType } from './pages/report-cover.svelte';
