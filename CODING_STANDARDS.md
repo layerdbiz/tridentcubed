@@ -28,6 +28,14 @@ theme class (`bg-surface`, `text-base-500`, or a pairing such as
 and never a palette name (`white`, `black`, `slate-500`), which skips the
 theme and stays the same in dark mode (Justin, 2026-11-29).
 
+## Load only what is used
+
+Justin's rule, 2026-11-29, for every app and package: nothing is loaded for
+a screen that does not use it. A big package (the Globe's three.js, the
+charts' chart package) is loaded only when the piece that needs it is
+drawn, with a dynamic `import()`, on the dev server as well as in the
+built app.
+
 ## Changing a component that is used
 
 Justin's rule, 2026-11-29: before changing a component other screens or
@@ -63,8 +71,12 @@ what it cannot see:
    (info, success, warning, danger), surface, scrim, grab, and shade and
    on-shade (the dark over a picture and what is drawn on it, black and
    white unless a theme says). A default look is a prop default
-   (`color = 'primary'`), so a caller can change it. With none given, a
-   component may be bare (the Accordion).
+   (`color = 'primary'`), so a caller can change it. Every component has
+   one: with no props it wears its theme default, and it is bare only where
+   Justin chose that (today the Chip and the Accordion). When a library
+   piece takes over from something on a screen, its colours are the theme
+   colours that best match what the screen shows today, so nothing visibly
+   changes (Justin, 2026-11-29).
 4. **Pieces inside are library pieces, set from outside too.** A Delete
    inside is the library Button, and the caller reaches it through a prop
    (`deleteButton`, the Toggle's `button`); an icon is the library Icon.
@@ -82,3 +94,14 @@ what it cannot see:
    light path, which keeps a list row quick. If it is still slow, measure
    it and bring him the numbers. An exception he agrees to
    is written in `packages/ui/look.json` with his name and the date.
+9. **Empty, it shows its name.** A component given nothing to show draws
+   its own name (`chip`, `footer`), set by a prop, so it can be seen while a
+   screen is being scaffolded; any content replaces it (Justin, 2026-11-29).
+10. **Many jobs, organised.** A component may do a lot behind a small set of
+    props, the deep module of Matt Pocock's `/codebase-design` (one Views
+    piece that switches between cards, list, table and board), as long as
+    each job is its own file in the component's folder. One long file
+    switching between unrelated jobs, as the Toggle's six modes do, is the
+    mistake (Justin, 2026-11-29).
+11. **Only what shows is drawn.** What is hidden is not drawn: the Accordion
+    draws what it holds only while it is open.

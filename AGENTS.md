@@ -45,8 +45,10 @@ Oneezy skills and any other skill where they disagree.
   hand when it reaches `dev`.
 
 ### Starting work
-Use Matt Pocock's skills. At the start of new work, run `/ask-matt` (user-only:
-Read its SKILL.md) to pick the course of action. Separate tasks get separate threads.
+Use Matt Pocock's skills. At the start of every thread, and every time a
+direction has to be decided, run `/ask-matt` (user-only: Read its SKILL.md)
+and say which of his skills fits before choosing one (Justin, 2026-11-29).
+Separate tasks get separate threads.
 
 ### Before and after pictures
 Once a round of changes is in, picture each change unasked, one image per
