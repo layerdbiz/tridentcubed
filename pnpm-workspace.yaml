@@ -10,7 +10,7 @@ catalog:
   vite: npm:@voidzero-dev/vite-plus-core@8.3.8001
   vite-plus: 1.8.0
 patchedDependencies:
-  '@sveltejs/adapter-vercel@7.0.0': patches/@sveltejs__adapter-vercel@7.0.0.patch
+  '@sveltejs/adapter-vercel@7.0.5': patches/@sveltejs__adapter-vercel@7.0.5.patch
 peerDependencyRules:
   allowAny:
     - vite
