@@ -9,7 +9,7 @@
 	// soft fields: Details, Disclaimer, Sign-off. The signed-in person's profile is their Team page, reached from
 	// the same menu. On a desktop Edit keeps its floating column and the report it changes shows beside it.
 	// #377: its text fields are the library's, the label on the border and the ? beside it, as the Project panel's are.
-	import { Button, Input, Textarea } from '@layerd/ui';
+	import { Button, Input, mq, Textarea } from '@layerd/ui';
 	import Group from './group.svelte';
 	import ImageField from './image-field.svelte';
 	import type { LookState } from './look.state.svelte';
@@ -19,7 +19,9 @@
 	import ReportPreview from './report-preview.svelte';
 	import { organizationSectionsOf, valuesOf } from './tally';
 
-	let { look, isWide }: { look: LookState; isWide: boolean } = $props();
+	let { look }: { look: LookState } = $props();
+	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
+	const isWide = $derived(!mq.sm);
 
 	const FLOAT =
 		'rounded-[28px] bg-white/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-white/70 backdrop-blur-xl';

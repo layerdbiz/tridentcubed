@@ -10,7 +10,7 @@
 	import type { SaveStatusType } from '#lib/rows/rows.state.svelte.js';
 	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
 	import WhatsNew from '#lib/releases/whats-new.svelte';
-	import { Button } from '@layerd/ui';
+	import { Button, mq } from '@layerd/ui';
 	import { FOLD_LOOK } from './look/fold';
 	import Look from './look/look.svelte';
 
@@ -40,7 +40,6 @@
 	};
 
 	let shown = $state<PageType>();
-	let innerWidth = $state(0);
 
 	// The name of the page on screen, as its own header would say it.
 	const name = $derived.by(() => {
@@ -51,7 +50,7 @@
 		if (shown.screen === 'signature') return 'Email Signature';
 		if (shown.screen === 'record' && shown.record) return shown.record.key;
 		if (shown.screen === 'dashboard') return SECTIONS[shown.navSection] ?? 'Projects';
-		if (shown.tab === 'preview' && innerWidth < 768) return 'Preview';
+		if (shown.tab === 'preview' && mq.sm) return 'Preview';
 		return shown.project.title;
 	});
 
@@ -60,8 +59,6 @@
 		shown = look;
 	}
 </script>
-
-<svelte:window bind:innerWidth />
 
 <svelte:head><title>{name || 'Report Generator'} · Trident Cubed</title></svelte:head>
 
