@@ -32,9 +32,10 @@
 		PageHeader,
 		PageSaveState as SaveCloud,
 		PageDetail as PageView,
-		ProjectBar
+		ProjectBar,
+		pinOfRecord,
+		pinsAt
 	} from '#lib';
-	import { pinOfRecord, pinsAt } from '../../routes/(app)/look/chart.data';
 	import Chips from './record-labels.svelte';
 	import RecordForm from './record-form.svelte';
 	import RecordMark from './record-mark.svelte';

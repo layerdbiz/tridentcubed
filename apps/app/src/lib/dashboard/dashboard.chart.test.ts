@@ -2,7 +2,7 @@
 // everywhere else, never a letter of its own or a page icon; a project its customer's logo or the project icon;
 // transport modes and facilities their icons.
 import { describe, expect, it } from 'vite-plus/test';
-import { pinOfProject, pinOfRecord } from './chart.data';
+import { pinOfProject, pinOfRecord } from './dashboard.chart';
 import {
 	PAGE_ICONS,
 	registerCustomer,

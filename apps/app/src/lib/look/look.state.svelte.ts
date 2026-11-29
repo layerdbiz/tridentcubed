@@ -17,7 +17,7 @@ import {
 	DEFAULT_CHART,
 	type ChartKindType,
 	type RangeType
-} from '../../routes/(app)/look/chart.data';
+} from '#lib/dashboard/dashboard.chart.js';
 import {
 	clientOf as clientOfName,
 	createPanels,

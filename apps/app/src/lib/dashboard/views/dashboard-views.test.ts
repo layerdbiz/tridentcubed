@@ -5,7 +5,7 @@ import { render, screen, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterAll, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
-import DashboardList from './dashboard-list.svelte';
+import DashboardList from './dashboard-views.svelte';
 import { withLook, type LookState } from '#lib';
 
 const CUSTOMERS = ['Gulf Freight', 'Harbor Lines', 'Port Star'];

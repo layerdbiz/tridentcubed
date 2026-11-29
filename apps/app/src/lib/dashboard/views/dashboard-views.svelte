@@ -7,7 +7,7 @@
 	// heading in shell.svelte, so a page swipe slides the title and the list but never the menus. Rows run edge to edge
 	// and fade out at the bottom of the sheet.
 	import { flip } from 'svelte/animate';
-	import Board from './board.svelte';
+	import Board from './dashboard-board.svelte';
 	import { mq, Scroller, Stack } from '@layerd/ui';
 	import {
 		facesOf,

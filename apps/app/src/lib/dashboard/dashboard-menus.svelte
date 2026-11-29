@@ -3,7 +3,7 @@
 	// and 4): chart type, time range, view and filter, as plain icons with no ring and no background. They stay put
 	// while a page swipe slides the title and the list under them (note 3; shell.svelte). The filter offers the page's
 	// labels, the same as its board's columns and its pie's slices.
-	import { CHART_KINDS, RANGE_NAMES, RANGES, type ChartKindType } from './chart.data';
+	import { CHART_KINDS, RANGE_NAMES, RANGES, type ChartKindType } from './dashboard.chart';
 	import { DATASETS, getLook, type ViewType, lookColumnsOf, countOf } from '#lib';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 

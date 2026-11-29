@@ -4,7 +4,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { type DatasetType, withLook, type LookState } from '#lib';
-import StatCards from './stat-cards.svelte';
+import StatCards from './dashboard-stats.svelte';
 
 // jsdom scrolls nothing: the row's scroll to the picked card does nothing here.
 beforeAll(() => {
