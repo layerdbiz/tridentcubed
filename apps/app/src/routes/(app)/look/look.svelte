@@ -14,6 +14,7 @@
 	import { fetchLists, fetchProject, saveRows } from '#lib/rows/rows.remote.js';
 	import { type RowType, type SavedRowType, TABLES } from '#lib/rows/rows.schema.js';
 	import { SyncLoop } from '#lib/rows/rows.state.svelte.js';
+	import { askInParts } from '#lib/rows/rows.utils.js';
 	import { LookState } from './look.state.svelte';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';
@@ -28,6 +29,11 @@
 	import { toEmptyNote } from './tally';
 
 	type SelfType = { userId: string; role: LookState['role'] | null; isSuperAdmin: boolean };
+	type ProjectRowsType = Awaited<ReturnType<typeof fetchProject>>;
+
+	// How many projects one request asks for at most (#480): a project holds about 30 KB of rows today, and Vercel
+	// turns away an answer over 4.5 MB, so 25 stay well under it even for projects full of photos.
+	const PROJECTS_PER_REQUEST = 25;
 
 	let {
 		rows,
@@ -95,10 +101,13 @@
 	});
 
 	// The Cards view shows each project's photos, and those are among the rows a project loads as it opens. So
-	// while the cards are on screen, every project not loaded yet is loaded, three at a time, saying nothing if one
-	// does not come (Justin, 2026-11-17: after a reload, "all I see is a bunch of no photos yet"). #350: every list of
-	// projects shows how many photos, videos, PDFs and spreadsheets each holds, counted from those rows too, so the
-	// list, the board and a record's own projects load them as the cards do.
+	// while the cards are on screen, every project not loaded yet is loaded, saying nothing if one does not come
+	// (Justin, 2026-11-17: after a reload, "all I see is a bunch of no photos yet"). #350: every list of projects
+	// shows how many photos, videos, PDFs and spreadsheets each holds, counted from those rows too, so the list, the
+	// board and a record's own projects load them as the cards do. #480: they are asked for together, so
+	// `fetchProject` (a `query.batch`) sends them as one request, or one for every PROJECTS_PER_REQUEST side by side,
+	// and each request's projects are taken in as one merge, so the screens and the sync loop work them out once, not
+	// once a project.
 	let isFilling = false;
 	$effect(() => {
 		const isProjects = look.screen === 'dashboard' && look.dataset === 'projects';
@@ -112,40 +121,73 @@
 	async function fill(ids: string[]) {
 		if (isFilling) return;
 		isFilling = true;
-		const waiting = [...ids];
-		async function next() {
-			for (let id = waiting.shift(); id; id = waiting.shift()) await openProject(id, true);
-		}
-		await Promise.all([next(), next(), next()]);
+		await afterPaint();
+		await askInParts(
+			ids,
+			(id) => fetchProject(id),
+			PROJECTS_PER_REQUEST,
+			(asked, answers) => {
+				const takes = answers.flatMap((found, index) =>
+					found ? (toTake(asked[index], found, false, true) ?? []) : []
+				);
+				if (!takes.length) return;
+				sync.merge(
+					takes.flatMap((each) => each.rows),
+					(row) => takes.some((each) => each.isPart(row)),
+					() => {
+						for (const each of takes) each.take();
+					}
+				);
+			}
+		);
 		isFilling = false;
 	}
 
-	// Quiet: for the Cards view, which asks for projects nobody opened. It says nothing and takes nothing away.
-	async function openProject(id: string, isQuiet = false) {
+	// Once the screen has drawn what it holds now: taking in many projects at once is a long task, so the list shows
+	// before it, not after.
+	function afterPaint() {
+		return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
+	}
+
+	async function openProject(id: string) {
 		const isLoaded = look.isLoaded(id);
 		if (isLoaded && sync.isPending) return;
-		let found: Awaited<ReturnType<typeof fetchProject>>;
+		let found: ProjectRowsType;
 		try {
 			const query = fetchProject(id);
 			if (isLoaded) await query.refresh();
 			found = await query;
 		} catch {
-			if (!look.isLoaded(id) && !isQuiet)
+			if (!look.isLoaded(id))
 				look.say('This project could not load. Check the connection and open it again.');
 			return;
 		}
+		const opened = toTake(id, found, isLoaded, false);
+		if (opened) sync.merge(opened.rows, opened.isPart, opened.take);
+	}
+
+	// What a project's rows bring to the screens as they come (#186): the rows, which of the confirmed rows they stand
+	// for, and how the screens take them; or nothing to take. Quiet: for a project nobody opened (the Cards view), which
+	// says nothing and takes nothing away.
+	function toTake(id: string, found: ProjectRowsType, wasLoaded: boolean, isQuiet: boolean) {
 		if (!found.isFound && isQuiet) return;
 		// Not there at all yet is a project made here whose first save has not arrived.
-		if (!found.isFound)
-			return found.isTrashed || !isLoaded ? loseProject(id, found.reason) : undefined;
+		if (!found.isFound) {
+			if (found.isTrashed || !wasLoaded) loseProject(id, found.reason);
+			return;
+		}
 		// While a change waits to be sent, the project's row and Team Assigned stay as they are on screen; what is
 		// inside it has nothing waiting, since it had not loaded.
 		const isIdle = !sync.isPending;
 		if (look.isLoaded(id) && !isIdle) return;
-		const isPart = isOfProject(id);
-		const isInside = (row: RowType) => isPart(row) && TABLES[row.table].scope === 'project';
+		const isProject = isOfProject(id);
+		const isInside = (row: RowType) => isProject(row) && TABLES[row.table].scope === 'project';
 		const rows = [found.project, ...found.rows].filter((row) => isIdle || isInside(row));
-		sync.merge(rows, isIdle ? isPart : isInside, (taken) => takeProject(look, id, taken));
+		return {
+			rows,
+			isPart: isIdle ? isProject : isInside,
+			take: () => takeProject(look, id, rows)
+		};
 	}
 
 	// A project someone else moved to the Trash: the User is told, and it leaves the screens.
