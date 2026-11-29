@@ -9,8 +9,7 @@
 	// (Justin, 2026-11-27): the whole screen on a phone, with no grab handle and nothing of the page behind it showing,
 	// a 36rem box from md up, the search field staying put while the results scroll.
 	import { Avatar, Button, Chip, Dialog } from '@layerd/ui';
-	import { PAGE_ICONS, STATUS, getLook, logoOf, openItem } from '#lib';
-	import RecordMark from './record-mark.svelte';
+	import { PAGE_ICONS, STATUS, getLook, logoOf, openItem, RecordMark } from '#lib';
 	import { searchOf, type SearchRowType } from './search';
 
 	let { onclose }: { onclose: () => void } = $props();

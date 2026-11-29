@@ -5,9 +5,9 @@
 	// row; a tap opens its own page.
 	import { Stack } from '@layerd/ui';
 	import { facesOf, logoOf, getLook, type RecordType, PageMore as MoreMenu } from '#lib';
-	import PlaceLine from './place-line.svelte';
+	import PlaceLine from './record-location.svelte';
 	import RecordMark from './record-mark.svelte';
-	import Chips from './chips.svelte';
+	import Chips from './record-labels.svelte';
 
 	let { record, size = 44 }: { record: RecordType; size?: number } = $props();
 

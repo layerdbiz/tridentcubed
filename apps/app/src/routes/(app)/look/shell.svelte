@@ -35,7 +35,8 @@
 		PhotoSelection,
 		ReportPreview,
 		PanelList,
-		PageSplit as Split
+		PageSplit as Split,
+		RecordPage
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -49,7 +50,6 @@
 	import { freeText, holdText } from './hold';
 	import ProjectBar from './project-bar.svelte';
 	import ProjectPage from './project-page.svelte';
-	import RecordPage from './record-page.svelte';
 	import SearchPopup from './search-popup.svelte';
 	import BarC from './variants/bar-c.svelte';
 	import Sidebar from './sidebar.svelte';

@@ -150,10 +150,10 @@
 		inputIn,
 		addToLog,
 		toTypedClock,
-		type ImportRowType
+		type ImportRowType,
+		RecordImageField as ImageField
 	} from '#lib';
 	import TransportLegs from './panel-transport.svelte';
-	import ImageField from '../../../routes/(app)/look/image-field.svelte';
 	import ItemBox from './panel-items-box.svelte';
 	import ItemTable from './panel-items-table.svelte';
 	import { countsOfPhotos } from '../../../routes/(app)/look/counts';

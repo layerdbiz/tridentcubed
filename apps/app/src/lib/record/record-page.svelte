@@ -33,13 +33,13 @@
 		PageSaveState as SaveCloud,
 		PageDetail as PageView
 	} from '#lib';
-	import { pinOfRecord, pinsAt } from './chart.data';
-	import Chips from './chips.svelte';
-	import ProjectBar from './project-bar.svelte';
+	import { pinOfRecord, pinsAt } from '../../routes/(app)/look/chart.data';
+	import Chips from './record-labels.svelte';
+	import ProjectBar from '../../routes/(app)/look/project-bar.svelte';
 	import RecordForm from './record-form.svelte';
 	import RecordMark from './record-mark.svelte';
 	import RecordView from './record-view.svelte';
-	import TeamEdit from './team-edit.svelte';
+	import TeamEdit from './record-team-edit.svelte';
 
 	let { record }: { record: RecordType } = $props();
 

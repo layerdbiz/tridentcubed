@@ -6,10 +6,9 @@
 	// #350 (Justin, 2026-11-27): the type line ends with how many photos, videos, PDFs and spreadsheets the project
 	// holds, once its panels have loaded (look.svelte loads them while a list shows).
 	import { Stack } from '@layerd/ui';
-	import Chips from './chips.svelte';
+	import { RecordLabels as Chips, type ProjectType, getLook, facesOf } from '#lib';
 	import { countsOf } from './counts';
 	import FileCounts from './file-counts.svelte';
-	import { type ProjectType, getLook, facesOf } from '#lib';
 	import ProjectProgress from './project-progress.svelte';
 	import ProjectRoute from './project-route.svelte';
 

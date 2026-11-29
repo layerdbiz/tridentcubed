@@ -22,9 +22,9 @@
 		finishSampleProjects,
 		hasSamples,
 		unfinishedSamples,
-		PanelBody
+		PanelBody,
+		RecordFields
 	} from '#lib';
-	import RecordFields from './record-fields.svelte';
 
 	const look = getLook();
 

@@ -21,18 +21,18 @@
 		shownProjects,
 		shownRecords,
 		type RecordType,
-		PageMore as MoreMenu
+		PageMore as MoreMenu,
+		RecordLocation as PlaceLine,
+		RecordCard,
+		RecordMark,
+		RecordRow,
+		RecordLabels as Chips
 	} from '#lib';
-	import PlaceLine from './place-line.svelte';
 	import ProjectCard from './project-card.svelte';
 	import ProjectLogo from './project-logo.svelte';
 	import ProjectProgress from './project-progress.svelte';
 	import ProjectRoute from './project-route.svelte';
 	import ProjectRow from './project-row.svelte';
-	import RecordCard from './record-card.svelte';
-	import RecordMark from './record-mark.svelte';
-	import RecordRow from './record-row.svelte';
-	import Chips from './chips.svelte';
 	import { countsOf } from './counts';
 	import FileCounts from './file-counts.svelte';
 
