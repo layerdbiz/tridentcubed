@@ -4,7 +4,7 @@
 // visit; any other field can take it the same way. The saved places are the Select's known choices, so they show at
 // once and are never looked up.
 import type { LookupType, SelectOptionType } from '@layerd/ui';
-import type { MapPlaceType } from './map.data';
+import type { MapPlaceType } from '#lib/map/map.data.js';
 
 // Every place the server has found this visit, by name, so a pick can be saved with its coordinates.
 const FOUND = new Map<string, MapPlaceType>();

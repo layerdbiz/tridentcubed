@@ -16,7 +16,7 @@
 	import Dots from './dots.svelte';
 	import { Slides } from './slides.svelte';
 	import Split from './split.svelte';
-	import WorldMap from './world-map.svelte';
+	import { MapWorld as WorldMap } from '#lib';
 
 	let {
 		photos,

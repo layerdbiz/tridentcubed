@@ -31,7 +31,7 @@
 	import { Avatar } from '@layerd/ui';
 	import { mount, onMount, unmount, untrack } from 'svelte';
 	import { on } from 'svelte/events';
-	import type { PinItemType, DashboardPinType } from './chart.data';
+	import type { PinItemType, DashboardPinType } from '../../routes/(app)/look/chart.data';
 	import {
 		extentOf,
 		mapGapOf,

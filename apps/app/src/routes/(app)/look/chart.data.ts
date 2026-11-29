@@ -12,7 +12,7 @@ import {
 	type ProjectType
 } from '#lib/look/look.data.js';
 import type { LookState } from '#lib/look/look.state.svelte.js';
-import type { MapPlaceType } from './map.data';
+import type { MapPlaceType } from '#lib/map/map.data.js';
 import { faceOf, logoOf } from '#lib/look/look.marks.js';
 import {
 	lookColumnsOf,

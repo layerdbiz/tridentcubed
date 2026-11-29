@@ -5,8 +5,8 @@
 import { render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { DashboardPinType } from './chart.data';
-import WorldMap from './world-map.svelte';
+import type { DashboardPinType } from '../../routes/(app)/look/chart.data';
+import WorldMap from './map-world.svelte';
 
 type CallType = { name: string; args: unknown[] };
 type HandlerType = (event?: unknown) => void;
