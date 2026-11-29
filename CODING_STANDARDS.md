@@ -55,6 +55,14 @@ what could change for each. Then check the change everywhere it is used, on
 a phone and a desktop, so every place stays the same, and show the before
 and after pictures. Nothing changes for a caller unless Justin asked for it.
 
+A change meant to look and act the same, such as moving files (`git mv`,
+only the import lines change) or swapping a hand-made piece for a library
+piece, is proven by script (Justin, 2026-11-29): the build and the tests
+pass, tests written first cover what each screen does, every screen it
+reaches is photographed on a phone and a desktop before and after and
+compared pixel by pixel, and load and swipe times are measured before and
+after. Justin sees one summary, with pictures only where something differs.
+
 ## Library components (`packages/ui`)
 
 Justin's rule, 2026-11-26: every component in the UI library is reusable, and

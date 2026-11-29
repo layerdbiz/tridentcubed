@@ -54,15 +54,18 @@ names and paths.
    Utilities`, `🚀 CLI Files`). Only the sections the plan touches, each
    with one short description of its work.
 3. **One count line before each tree**, pencil first:
-   `✏️ 2 files  ❓ 3 files`. Count distinct files once; folders and unmarked
-   context count zero; show a zero; write `1 file` for one.
+   `✏️ 2 files  ❓ 3 files`, and `🗑️ 3 files` last when the plan removes
+   any. Count distinct files once; folders and unmarked context count zero;
+   show a zero for ✏️ and ❓; write `1 file` for one.
 4. **One compact tree per section** in a `text` block. The first line is the
    nearest useful parent path and ` ➜`, the only place levels collapse; then
    `├─`, `└─` and `│`, each folder on its own line ending in `/`, each file
    under its folder, no annotations.
 5. **Marks before the name**: `✏️` an existing file edited, `❓` a new file or
-   folder; the component's folder takes the mark too when the whole piece is
-   under review; unchanged context stays unmarked. When adapting a piece and
+   folder, `🗑️` a file or folder removed; a moved file shows `🗑️` at its old
+   path and `❓` at its new one (Justin, 2026-11-29). The component's folder
+   takes the mark too when the whole piece is under review; unchanged
+   context stays unmarked. When adapting a piece and
    adding a new one are both possible, show both, and the section's
    description says which one A picks.
 6. **Names follow the neighbouring files** and start with the place they
