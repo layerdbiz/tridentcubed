@@ -4,6 +4,16 @@ Read when reviewing a change (`/code-review` reads this file). What a check can
 catch is a check, not a line here: this file holds the judgement calls the
 checks cannot make. `AGENTS.md` points here.
 
+## Design every component with `/codebase-design`
+
+Justin's rule, 2026-11-29: every component, in the library and in an app,
+is designed with Matt Pocock's `/codebase-design` before it is built or
+changed. It is a deep module: a lot of behaviour behind a small set of
+props, its inside split into small parts that are not part of those props.
+The deletion test decides whether a piece earns its keep: if deleting it
+only makes its code reappear in each place that used it, it does; if
+nothing reappears, it was a pass-through and goes.
+
 ## Library first (the apps and the library)
 
 Justin's rule, 2026-11-29: before writing anything by hand, reach for what

@@ -90,7 +90,13 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 - Route-colocated components are kebab nouns (`photo-grid.svelte`).
   Route-local types end in `Type`.
 - Imports: `@layerd/ui` for the library, the `#lib/...js` subpath import for app code
-  (Kit 3 replaced the `$lib` alias with `package.json#imports`).
+  (Kit 3 replaced the `$lib` alias with `package.json#imports`). Decided
+  2026-11-29 (#430): app code moves to the app's own barrel, `import {
+  PageDetail } from '#lib'`, once `apps/app/package.json` carries the same
+  `sideEffects` line as `packages/ui/package.json`, which keeps unused
+  styles out of the build; until that line lands, import by path.
+- Every app component is designed with `/codebase-design` (root
+  `CODING_STANDARDS.md`).
 
 ## Data
 
