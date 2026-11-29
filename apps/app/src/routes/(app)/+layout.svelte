@@ -29,7 +29,14 @@
 		takeRows,
 		toLookRows
 	} from '#lib';
-	import { Button, LoadingScreen, LoadingScreenState, mq, setLoadingScreen } from '@layerd/ui';
+	import {
+		Button,
+		Icon,
+		LoadingScreen,
+		LoadingScreenState,
+		mq,
+		setLoadingScreen
+	} from '@layerd/ui';
 
 	let { children } = $props();
 
@@ -44,7 +51,6 @@
 
 	const look = setLook(new LookState());
 	const loading = setLoadingScreen(new LoadingScreenState());
-	const starting = loading.hold();
 	// What is saved (#183) starts from the server's rows and goes back through the sync loop: the mapper turns the
 	// state into rows, and the loop sends the difference (look/look.svelte tells it of each change).
 	const sync = setSyncLoop(
@@ -64,25 +70,21 @@
 	// Whether the app has started: its lists are in and its page is drawn.
 	let isStarted = $state(false);
 	const started = start();
+	// A failure lets go of it too, so the way to try again shows.
+	loading.holdUntil(started);
 
 	async function start() {
-		try {
-			const [rows, self] = await Promise.all([fetchLists(), fetchSelf()]);
-			// Who is signed in (#185), before the rows are taken in, so their own Team record is known as they are.
-			look.userId = self.userId;
-			look.role = self.role ?? '';
-			look.isSuperAdmin = self.isSuperAdmin;
-			sync.load(rows);
-			look.sync = sync;
-			openAddress(look, page.url.searchParams);
-			// The release history: the bell counts a new release among its Notifications.
-			const reading = loading.hold();
-			void whatsNew.start().then(reading, reading);
-			isStarted = true;
-		} finally {
-			// A failure lifts it too, so the way to try again shows.
-			starting();
-		}
+		const [rows, self] = await Promise.all([fetchLists(), fetchSelf()]);
+		// Who is signed in (#185), before the rows are taken in, so their own Team record is known as they are.
+		look.userId = self.userId;
+		look.role = self.role ?? '';
+		look.isSuperAdmin = self.isSuperAdmin;
+		sync.load(rows);
+		look.sync = sync;
+		openAddress(look, page.url.searchParams);
+		// The release history: the bell counts a new release among its Notifications.
+		loading.holdUntil(whatsNew.start());
+		isStarted = true;
 	}
 
 	// The name of the page on screen, as its own header would say it.
@@ -99,7 +101,21 @@
 
 <svelte:head><title>{name || 'Report Generator'} · Trident Cubed</title></svelte:head>
 
-{#await started then}
+{#await started}
+	<!-- Past the Loading screen's time limit, the lists are still on their way. -->
+	{#if loading.isLifted}
+		<div
+			class="flex min-h-dvh items-center justify-center"
+			role="status"
+			aria-label="Loading"
+		>
+			<Icon
+				icon="icon-[svg-spinners--ring-resize]"
+				class="size-8 text-base-400"
+			/>
+		</div>
+	{/if}
+{:then}
 	{@render children()}
 	{#if loading.isLifted}
 		<WhatsNew

@@ -572,14 +572,14 @@
 
 	// The Loading screen over the map, held from the moment the map is drawn until its first full view is (#486).
 	const loading = getLoadingScreen();
-	let drawn = () => {};
+	let letGo = () => {};
 	let isGone = false;
 	let isStarted = false;
 	let observer: ResizeObserver | undefined;
 	let viewer: ResizeObserver | undefined;
 
 	onMount(() => {
-		drawn = loading.hold(view);
+		letGo = loading.hold(view);
 		// A panel held still is not fitted to; once it is let go, a move made while it was held is.
 		const offs = [
 			on(window, 'pointerdown', () => (isHeld = true), { capture: true }),
@@ -597,7 +597,7 @@
 		];
 		return () => {
 			isGone = true;
-			drawn();
+			letGo();
 			for (const off of offs) off();
 			clearTimeout(settling);
 			observer?.disconnect();
@@ -644,7 +644,7 @@
 					if (isSpread) spread(target);
 					fit(0);
 					// Its first full view: drawn, with every piece of the world in view loaded.
-					target.once('idle', () => drawn());
+					target.once('idle', () => letGo());
 				});
 				target.on('render', () => sync(target));
 				target.on('zoom', () => fan(target));
@@ -677,7 +677,7 @@
 				map = target;
 			})
 			// No map (its code did not arrive, or the device cannot draw one): the screen does not wait for it.
-			.catch(() => drawn());
+			.catch(() => letGo());
 	}
 
 	// New pins or a new route: show them, and fit to them again, even if someone had moved the map themselves. So

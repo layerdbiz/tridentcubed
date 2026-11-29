@@ -252,11 +252,7 @@ describe('the map on the first screen', () => {
 
 	it('holds the Loading screen until its first full view is drawn', async () => {
 		const loading = new LoadingScreenState();
-		function Place(...args: Parameters<typeof WorldMap>) {
-			setLoadingScreen(loading);
-			return WorldMap(...args);
-		}
-		render(Place, { props: { pins: PINS, padding: PADDING } });
+		render(underLoadingScreen(loading), { props: { pins: PINS, padding: PADDING } });
 		expect(loading.isHeld).toBe(true);
 
 		await vi.waitFor(() => expect(maps).toHaveLength(1));
@@ -266,19 +262,24 @@ describe('the map on the first screen', () => {
 
 		maps[0].fire('idle');
 		expect(loading.isHeld).toBe(false);
+		await vi.waitFor(() => expect(loading.isLifted).toBe(true));
 	});
 
 	it('does not hold it from under another screen', async () => {
 		const loading = new LoadingScreenState();
-		function Place(...args: Parameters<typeof WorldMap>) {
-			setLoadingScreen(loading);
-			return WorldMap(...args);
-		}
 		const under = document.createElement('div');
 		under.setAttribute('inert', '');
 		document.body.append(under);
-		render(Place, { props: { pins: PINS, isWaiting: true }, target: under });
+		render(underLoadingScreen(loading), { props: { pins: PINS, isWaiting: true }, target: under });
 		await tick();
 		expect(loading.isHeld).toBe(false);
 	});
 });
+
+// The map drawn inside a place that set this Loading screen, as the app's layout does.
+function underLoadingScreen(loading: LoadingScreenState) {
+	return function Place(...args: Parameters<typeof WorldMap>) {
+		setLoadingScreen(loading);
+		return WorldMap(...args);
+	};
+}

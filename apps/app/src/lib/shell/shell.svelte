@@ -61,14 +61,13 @@
 
 	const look = getLook();
 	const loading = getLoadingScreen();
-	const listDrawn = loading.hold();
-	const counted = loading.hold();
+	const letGoOfList = loading.hold();
 	// The first list is on screen: the map may start.
 	let isListDrawn = $state(false);
 	onMount(() => {
 		void afterPaint().then(() => {
 			isListDrawn = true;
-			listDrawn();
+			letGoOfList();
 		});
 	});
 
@@ -83,7 +82,7 @@
 	const notifications = new NotificationsState(() => look, whatsNew);
 	let isBellPage = $state(false);
 	$effect(() => {
-		void notifications.read().then(counted);
+		loading.holdUntil(notifications.read());
 		const timer = setInterval(() => void notifications.read(), NOTIFICATIONS_EVERY_MS);
 		return () => clearInterval(timer);
 	});

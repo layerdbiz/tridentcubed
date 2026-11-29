@@ -39,6 +39,12 @@ export class LoadingScreenState {
 		};
 	}
 
+	/** Holds it until `work` is done, or has failed: for a piece that is whole once what it asked for is here. */
+	holdUntil(work: PromiseLike<unknown>) {
+		const letGo = this.hold();
+		void work.then(letGo, letGo);
+	}
+
 	/**
 	 * Lifts it once nothing holds it: after a frame for what the last piece let go brought on screen (it may hold it
 	 * too, as the map does after the list), and the photos in view decoded, unless something held it again meanwhile.
@@ -46,11 +52,16 @@ export class LoadingScreenState {
 	 */
 	async settle() {
 		const round = this.#round;
-		const isStill = () => !this.isLifted && !this.isHeld && round === this.#round;
 		await afterPaint();
-		if (!isStill()) return;
-		await Promise.allSettled(photosInView().map((image) => image.decode()));
-		if (isStill()) this.lift();
+		if (!this.#isStill(round)) return;
+		const photos = await photosInView();
+		await Promise.allSettled(photos.map((image) => image.decode()));
+		if (this.#isStill(round)) this.lift();
+	}
+
+	// Whether nothing has held it since the wait that began at this round, and it is still up.
+	#isStill(round: number) {
+		return !this.isLifted && !this.isHeld && round === this.#round;
 	}
 
 	/** Lifts it now, whatever still holds it: its time limit. */
@@ -64,26 +75,31 @@ function isCovered(node: Element) {
 	return Boolean(node.closest('[inert]'));
 }
 
-// The photos a person will see the moment it lifts: inside the window, and not under another screen.
-function photosInView() {
-	return [...document.images].filter((image) => {
-		if (!image.getAttribute('src') || isCovered(image)) return false;
-		const box = image.getBoundingClientRect();
-		return (
-			box.width > 0 &&
-			box.height > 0 &&
-			box.bottom > 0 &&
-			box.right > 0 &&
-			box.top < window.innerHeight &&
-			box.left < window.innerWidth
-		);
+// The photos a person will see the moment it lifts: the ones the browser shows in the window, not cut off by a part
+// that scrolls (a lazy photo there is never fetched, so it never decodes), and not under another screen.
+function photosInView(): Promise<HTMLImageElement[]> {
+	const photos = [...document.images].filter(
+		(image) => image.getAttribute('src') && !isCovered(image)
+	);
+	if (!photos.length) return Promise.resolve([]);
+	return new Promise((resolve) => {
+		// Its first report, a frame on, holds every photo it was given.
+		const observer = new IntersectionObserver((entries) => {
+			observer.disconnect();
+			resolve(
+				entries.flatMap((entry) =>
+					entry.isIntersecting && entry.target instanceof HTMLImageElement ? [entry.target] : []
+				)
+			);
+		});
+		for (const photo of photos) observer.observe(photo);
 	});
 }
 
 const [getContext, setContext, hasContext] = createContext<LoadingScreenState>();
 // What a piece holds when no Loading screen is over it: one that has lifted already, so its holds do nothing.
-const NONE = new LoadingScreenState();
-NONE.lift();
+const LIFTED = new LoadingScreenState();
+LIFTED.lift();
 
 /** Makes this the Loading screen of every piece drawn inside the component that calls it (the app's layout). */
 export function setLoadingScreen(loading: LoadingScreenState) {
@@ -92,5 +108,5 @@ export function setLoadingScreen(loading: LoadingScreenState) {
 
 /** The Loading screen over the component that calls it, to hold it; outside one, a lifted one that holds nothing. */
 export function getLoadingScreen() {
-	return hasContext() ? getContext() : NONE;
+	return hasContext() ? getContext() : LIFTED;
 }

@@ -76,7 +76,7 @@
 		if (look.screen !== 'workspace' || !look.projectId) return;
 		const id = look.projectId;
 		untrack(() => {
-			void openProject(id);
+			loading.holdUntil(openProject(id));
 			noteActivity({ kind: 'open', projectId: id });
 		});
 	});
@@ -96,13 +96,12 @@
 		const ids = look.projects
 			.filter((project) => !look.isLoaded(project.id))
 			.map((each) => each.id);
-		if (ids.length) untrack(() => void fill(ids));
+		if (ids.length) untrack(() => loading.holdUntil(fill(ids)));
 	});
 
 	async function fill(ids: string[]) {
 		if (isFilling) return;
 		isFilling = true;
-		const filled = loading.hold();
 		await afterPaint();
 		await askInParts(
 			ids,
@@ -123,21 +122,11 @@
 			}
 		);
 		isFilling = false;
-		filled();
 	}
 
 	async function openProject(id: string) {
 		const isLoaded = look.isLoaded(id);
 		if (isLoaded && sync.isPending) return;
-		const opening = loading.hold();
-		try {
-			await takeOpened(id, isLoaded);
-		} finally {
-			opening();
-		}
-	}
-
-	async function takeOpened(id: string, isLoaded: boolean) {
 		let found: ProjectRowsType;
 		try {
 			const query = fetchProject(id);

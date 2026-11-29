@@ -37,7 +37,7 @@
 	const look = getLook();
 	// Whether the next chart drawn is the first, under the Loading screen.
 	let isUnderCover = !getLoadingScreen().isLifted;
-	const still: Attachment<HTMLElement> = (node) => {
+	const skipGrowIn: Attachment<HTMLElement> = (node) => {
 		if (isUnderCover) node.classList.add('chart-still');
 		isUnderCover = false;
 	};
@@ -202,7 +202,7 @@
 			<div
 				class="absolute inset-0"
 				in:fade={{ duration: 260 }}
-				{@attach still}
+				{@attach skipGrowIn}
 			>
 				{#if look.chart === 'pie'}
 					{@const size = Math.max(60, Math.min(sectionHeight - 12, 220))}

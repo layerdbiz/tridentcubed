@@ -21,6 +21,7 @@ describe('LoadingScreen', () => {
 	});
 	afterEach(() => {
 		vi.useRealTimers();
+		vi.unstubAllGlobals();
 		document.body.innerHTML = '';
 	});
 
@@ -76,14 +77,34 @@ describe('LoadingScreen', () => {
 		expect(cover()).toBeNull();
 	});
 
+	it('holds it until the work it waits for is done, or has failed', async () => {
+		const loading = new LoadingScreenState();
+		let answered = () => {};
+		let failed = (_: Error) => {};
+		loading.holdUntil(new Promise<void>((done) => (answered = done)));
+		loading.holdUntil(new Promise<void>((_, fail) => (failed = fail)));
+		render(LoadingScreen, { props: { loading } });
+
+		answered();
+		await nextFrame();
+		await nextFrame();
+		expect(cover()).not.toBeNull();
+
+		failed(new Error('offline'));
+		await nextFrame();
+		await nextFrame();
+		expect(cover()).toBeNull();
+	});
+
 	it('waits for the photos in view to decode, and not for those out of view', async () => {
+		vi.stubGlobal('IntersectionObserver', Watch);
 		const loading = new LoadingScreenState();
 		render(LoadingScreen, { props: { loading } });
 		let decoded = () => {};
-		const shown = photo({ top: 100 }, new Promise<void>((done) => (decoded = done)));
-		photo({ top: 2000 }, new Promise<void>(() => {}));
-		photo({ top: 100, isUnder: true }, new Promise<void>(() => {}));
-		expect(shown.isConnected).toBe(true);
+		photo({ isInView: true }, new Promise<void>((done) => (decoded = done)));
+		// Cut off by a scrolling part, or below the window: a lazy photo the browser never fetches, so never decoded.
+		photo({ isInView: false }, new Promise<void>(() => {}));
+		photo({ isInView: true, isUnder: true }, new Promise<void>(() => {}));
 
 		await nextFrame();
 		await nextFrame();
@@ -97,7 +118,7 @@ describe('LoadingScreen', () => {
 	it('lifts at its time limit whatever still holds it', async () => {
 		const loading = new LoadingScreenState();
 		loading.hold();
-		render(LoadingScreen, { props: { loading, limit: 10_000 } });
+		render(LoadingScreen, { props: { loading } });
 
 		await vi.advanceTimersByTimeAsync(9_900);
 		expect(cover()).not.toBeNull();
@@ -146,15 +167,41 @@ describe('LoadingScreen', () => {
 	});
 });
 
-// A photo on the page, `top` px down the window (jsdom's is 1024 by 768), whose decoding finishes when `decoding` does.
+// The photos the browser shows in view: jsdom draws nothing, so a test says which.
+const inView = new WeakSet<Element>();
+
+// The browser's watch on what is in view, for jsdom, which has none: it reports every photo it was given at once.
+class Watch {
+	#report: IntersectionObserverCallback;
+	#targets: Element[] = [];
+	constructor(report: IntersectionObserverCallback) {
+		this.#report = report;
+	}
+	observe(target: Element) {
+		this.#targets.push(target);
+		if (this.#targets.length > 1) return;
+		queueMicrotask(() =>
+			this.#report(
+				this.#targets.map(
+					(each) =>
+						({ target: each, isIntersecting: inView.has(each) }) as IntersectionObserverEntry
+				),
+				this as unknown as IntersectionObserver
+			)
+		);
+	}
+	disconnect() {}
+}
+
+// A photo on the page, in view or not, whose decoding finishes when `decoding` does.
 function photo(
-	{ top, isUnder = false }: { top: number; isUnder?: boolean },
+	{ isInView, isUnder = false }: { isInView: boolean; isUnder?: boolean },
 	decoding: Promise<void>
 ) {
 	const image = document.createElement('img');
 	image.src = '/files/photo';
 	image.decode = () => decoding;
-	image.getBoundingClientRect = () => new DOMRect(0, top, 390, 200);
+	if (isInView) inView.add(image);
 	const parent = document.createElement('div');
 	if (isUnder) parent.setAttribute('inert', '');
 	parent.append(image);

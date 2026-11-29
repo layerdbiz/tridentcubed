@@ -6,7 +6,7 @@
 	// screen is all there, then fades out once and shows that screen complete; nothing on the screen fades in after it
 	// (Justin, 2026-11-29, #448). What it waits for is its state (loading-screen.svelte.ts): the place that draws it
 	// makes one with `setLoadingScreen`, and each piece that is not whole yet holds it with `getLoadingScreen().hold()`.
-	// It lifts at its time limit (`limit`, 10 seconds) whatever still holds it, so a bad connection never keeps anyone
+	// It lifts at its time limit (10 seconds) whatever still holds it, so a bad connection never keeps anyone
 	// behind it; what is late then comes in its place with no fade. Taps reach the screen the moment it starts to fade.
 	//
 	// Its look is set from outside (Justin, 2026-11-26): it is the base component, and `color`, `appearance`, their
@@ -30,10 +30,6 @@
 		loading?: LoadingScreenState;
 		/** Read out while it shows. */
 		label?: string;
-		/** How long it stays at most, in milliseconds. */
-		limit?: number;
-		/** How long it takes to fade out, in milliseconds. */
-		duration?: number;
 		/** Any Icon prop for its spinner: another icon, a size. */
 		spinner?: Partial<IconProps>;
 	}
@@ -43,8 +39,6 @@
 	let {
 		loading = context,
 		label = 'Loading',
-		limit = LOADING_SCREEN_LIMIT_MS,
-		duration = 300,
 		spinner = {},
 		...props
 	}: LoadingScreenProps = $props();
@@ -52,7 +46,7 @@
 	// Drawn, it lifts once nothing holds it, or at its time limit, counted from now.
 	onMount(() => {
 		void loading.settle();
-		const timer = setTimeout(() => loading.lift(), limit);
+		const timer = setTimeout(() => loading.lift(), LOADING_SCREEN_LIMIT_MS);
 		return () => clearTimeout(timer);
 	});
 </script>
@@ -68,11 +62,11 @@
 					: 'bg-surface text-base-400'} {look}"
 				role="status"
 				aria-label={label}
-				out:fade={{ duration }}
+				out:fade={{ duration: 300 }}
 			>
 				<Icon
 					icon="icon-[svg-spinners--ring-resize]"
-					class="size-8"
+					class="size-[2em]"
 					{...spinner}
 				/>
 			</div>
