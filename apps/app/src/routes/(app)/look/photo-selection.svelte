@@ -8,13 +8,15 @@
 	import { Button, Dialog, Input, mq, SelectionBar, Textarea } from '@layerd/ui';
 	import { fade } from 'svelte/transition';
 	import { groupWordOf } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import type { SelectionSourceType } from './selection.svelte';
 	import { countLabelOf, deletePhotos, describePhotos, movePhotos } from './photos';
 	import { countsOfPhotos } from './counts';
 	import FileCounts from './file-counts.svelte';
 
-	let { look, left }: { look: LookState; left: string } = $props();
+	let { left }: { left: string } = $props();
+
+	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 

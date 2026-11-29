@@ -10,21 +10,19 @@
 	// #403 (Justin, 2026-11-28): anything saved offers View Activity, its own Activity Log in a window
 	// (activity-sheet.svelte).
 	import { DATASETS, type DatasetType } from './look.data';
-	import { FROZEN, type LookState } from './look.state.svelte';
+	import { FROZEN, getLook } from './look.state.svelte';
 	import type { ActivityTableType } from '#lib/activity/activity.types.js';
 	import { isPinnable, isPinned, recordIdOf, togglePin } from './pins';
 	import { IS_TRANSLATING } from './translation';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 
 	let {
-		look,
 		page,
 		id,
 		isOpenable = false,
 		tone = 'plain',
 		onact
 	}: {
-		look: LookState;
 		page: DatasetType;
 		// A project's id, or a record's name.
 		id: string;
@@ -33,6 +31,8 @@
 		// Runs after any pick, so a drawer the menu sits in can close (the menu's Recent, run 14).
 		onact?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	// The table each page's things are kept in.
 	const TABLE_OF_PAGE: Record<DatasetType, ActivityTableType> = {

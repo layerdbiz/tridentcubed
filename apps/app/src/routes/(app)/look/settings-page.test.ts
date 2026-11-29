@@ -5,7 +5,7 @@ import { syncMqState } from '@layerd/ui';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 import SettingsPage from './settings-page.svelte';
 
 // The organization as the seed starts it, cut short: two points are enough to tell one from the other.
@@ -70,7 +70,7 @@ beforeAll(() => {
 
 function show(isEditable = true) {
 	const look = lookOf(isEditable);
-	const view = render(SettingsPage, { props: { look } });
+	const view = render(withLook(SettingsPage, () => look));
 	return { ...view, look };
 }
 

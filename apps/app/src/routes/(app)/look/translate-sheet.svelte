@@ -11,7 +11,7 @@
 	// (phones, Safari, Firefox) the English is typed here, or the project is opened in Chrome or Edge on a computer.
 	import { Accordion, Button, Dialog, Icon, Textarea } from '@layerd/ui';
 	import WindowHead from '#lib/releases/window-head.svelte';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { toCountLabel } from './look.utils';
 	import {
 		englishBySource,
@@ -25,15 +25,15 @@
 	import { createTranslator, hasTranslator } from './translator';
 
 	let {
-		look,
 		projectId,
 		onclose
 	}: {
-		look: LookState;
 		/** The project whose texts are put into English, its panels loaded. */
 		projectId: string;
 		onclose: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	// The project's panels as they are now: opening a project loads them again, in new objects, after the sheet has
 	// opened, so nothing here holds on to the first ones.

@@ -4,14 +4,17 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import type { ProjectType } from './look.data';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 import StatusPill from './status-pill.svelte';
 
 function show(status: ProjectType['status'] = 'Draft') {
 	const project = { id: 'p1', title: 'Barge loadout survey', status } as ProjectType;
 	const setStatus = vi.fn();
 	const look = { setStatus } as unknown as LookState;
-	render(StatusPill, { props: { look, project } });
+	render(
+		withLook(StatusPill, () => look),
+		{ props: { project } }
+	);
 	return { project, setStatus };
 }
 

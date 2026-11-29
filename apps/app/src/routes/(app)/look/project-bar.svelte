@@ -19,13 +19,12 @@
 		type PanelStatusType,
 		type StatusType
 	} from './look.data';
-	import { progressToneOf, themeOf, type LookState } from './look.state.svelte';
+	import { getLook, progressToneOf, themeOf } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import Percent from './percent.svelte';
 	import SaveCloud from './save-cloud.svelte';
 
 	let {
-		look,
 		title = undefined,
 		kind = '',
 		mark = undefined,
@@ -36,7 +35,6 @@
 		id = undefined,
 		onprogress = undefined
 	}: {
-		look: LookState;
 		/** Whose bar it is: the open project's when left out. */
 		title?: string;
 		/** A second line under the name: "Team". */
@@ -53,6 +51,8 @@
 		/** A tap on the percent: what is still empty. */
 		onprogress?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	const shown = $derived({
 		title: title ?? look.project.title,
@@ -80,7 +80,7 @@
 				<span class="block truncate font-semibold text-secondary">{shown.title}</span>
 				{#if kind}<span class="block truncate text-xs text-base-500">{kind}</span>{/if}
 			</span>
-			<SaveCloud {look} />
+			<SaveCloud />
 			<Percent
 				percent={shown.percent}
 				status={shown.status}
@@ -99,7 +99,6 @@
 	</div>
 	<span class="flex size-10 shrink-0 items-center justify-center"
 		><MoreMenu
-			{look}
 			{page}
 			id={shown.id}
 		/></span

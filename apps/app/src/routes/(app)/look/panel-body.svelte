@@ -121,7 +121,7 @@
 		type PanelType,
 		type PhotoType
 	} from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook, type LookState } from './look.state.svelte';
 	import PhotoPanel from './photo-panel.svelte';
 	import { LINK_LABEL, linkNameOf, toLink } from './link';
 	import { countsOfPhotos } from './counts';
@@ -152,15 +152,15 @@
 	const TYPING = { autocapitalize: 'sentences', autocorrect: 'on', spellcheck: true } as const;
 
 	let {
-		look,
 		panel,
 		isDraft = false
 	}: {
-		look: LookState;
 		panel: PanelType;
 		// A project not made yet (the + sheet): typing saves nothing and no other project's lock applies.
 		isDraft?: boolean;
 	} = $props();
+
+	const look = getLook();
 
 	function save() {
 		if (!isDraft) look.saved();
@@ -1276,7 +1276,6 @@
 		{@render teamBlock()}
 	{:else if panel.kind === 'transport'}
 		<TransportLegs
-			{look}
 			{panel}
 			onsave={save}
 		/>
@@ -1818,7 +1817,6 @@
 						/>
 						{@render stageLayout(group)}
 						<PhotoPanel
-							{look}
 							{group}
 							sortKey="photos-{group.id}"
 							{word}

@@ -46,7 +46,9 @@ src/lib/metadata/              metadata.utils.ts: every metadata field of a pict
 src/lib/start/                 the starting files the seed's rows point at, served at /start/... (routes/start)
 src/routes/login/              the login page (server-rendered; emailed code, then Google/Microsoft)
 src/routes/waiting/            Waiting for access, where a Guest is kept (server-rendered)
-src/routes/(app)/              the signed-in app, drawn on the device (ssr off in its +layout.ts)
+src/routes/(app)/              the signed-in app, drawn on the device (ssr off in its +layout.ts); its
+                               +layout.svelte makes the one look state and the one sync loop and starts them
+                               (#460), and every piece inside reads them (`getLook()`, `getSyncLoop()`)
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
 src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture itself, kept
                                on the device for good, or anything else on to a signed link (#481)
@@ -126,7 +128,8 @@ modules named for what they hold (`look.data.ts`, `chart.data.ts`,
 (2026-11-29): the dead looks the prototype selector used to switch were
 cleaned out on #459, so each part draws the one look it shows;
 `routes/(app)/+layout.svelte` makes the one look state and pieces read
-it with `getLook()`; every file moves to its place folder in `src/lib/`
+it with `getLook()` (#460: no piece takes a `look` prop, and a test draws
+one with `withLook`); every file moves to its place folder in `src/lib/`
 under the names in `docs/research/2026-11-29-look-folder-tree.md`, and the
 folder is deleted. Every screen then gets its own route at the addresses in root
 `CODING_STANDARDS.md`, "Every screen is its own route" (#476), and what

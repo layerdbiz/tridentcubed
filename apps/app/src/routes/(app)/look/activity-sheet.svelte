@@ -11,9 +11,9 @@
 	import WindowHead from '#lib/releases/window-head.svelte';
 	import { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
 	import ActivityLog from './activity-log.svelte';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	// How tall the Log's controls are, stuck to the top: the fade starts under them and a day heading.
 	let top = $state(0);
@@ -44,7 +44,6 @@
 		<div class="pt-3 pb-4">
 			{#key `${of.about.table}/${of.about.rowId}`}
 				<ActivityLog
-					{look}
 					about={of.about}
 					ontap={close}
 					bind:top

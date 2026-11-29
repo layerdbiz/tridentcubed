@@ -4,11 +4,13 @@
 	// through the app's own status change (look.setStatus), which saves it, says so, and keeps archiving to an Admin.
 	// The Change Status sheet (status-sheet.svelte) stays for the ⋮ menu's Change Status.
 	import { STATUS, type ProjectType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { STATES } from './records.data';
 	import { Chip, Menu, type MenuOptionType } from '@layerd/ui';
 
-	let { look, project }: { look: LookState; project: ProjectType } = $props();
+	let { project }: { project: ProjectType } = $props();
+
+	const look = getLook();
 
 	const OPTIONS: MenuOptionType[] = STATES.map((status) => ({
 		id: status,

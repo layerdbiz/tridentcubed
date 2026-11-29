@@ -33,7 +33,7 @@
 	import { PIN_SIZES, type ClosenessType } from './map.utils';
 	import { faceOf } from './marks';
 	import { freeText, holdText } from './hold';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import PanelList from './panel-list.svelte';
 	import PhotoSelection from './photo-selection.svelte';
 	import ProjectBar from './project-bar.svelte';
@@ -52,7 +52,7 @@
 	import WorkspacePhone from './workspace-phone.svelte';
 	import WorldMap from './world-map.svelte';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	// Where the phone's sheet rests (split.svelte): the map stands closer, with bigger markers, the lower it is
 	// (Justin, 2026-11-16). A desktop has no rests, so its map stays at the middle one.
@@ -353,7 +353,6 @@
 				bind:isOpen={isBellOpen}
 			>
 				<Notifications
-					{look}
 					{notifications}
 					onclose={() => (isBellOpen = false)}
 					onall={() => {
@@ -415,7 +414,6 @@
 			style="width: {side}px"
 		>
 			<Sidebar
-				{look}
 				isCollapsed={side < 150}
 				onsearch={() => (isSearchOpen = true)}
 			/>
@@ -463,7 +461,6 @@
 			onclickcapture={swallowClick}
 		>
 			<Sidebar
-				{look}
 				onnavigate={() => (drawer = 0)}
 				onsearch={() => {
 					drawer = 0;
@@ -518,10 +515,7 @@
 						     2026-11-25: "for the desktop only"); the sidebar keeps its picture as well. -->
 						<div class="flex items-center gap-2">
 							{#if isWide}{@render bellButton()}{/if}
-							<AccountMenu
-								{look}
-								align="right"
-							>
+							<AccountMenu align="right">
 								{#snippet picture(isOpen)}
 									<span
 										class="flex rounded-full transition {isOpen ? 'ring-2 ring-primary/50' : ''}"
@@ -536,7 +530,7 @@
 						</div>
 					</header>
 					<div class="min-h-0 flex-1 pt-1 md:pt-0">
-						<HeroChart {look} />
+						<HeroChart />
 					</div>
 					{#if hasCards}
 						<div
@@ -544,7 +538,7 @@
 							bind:clientHeight={cardsHeight}
 							transition:fade={{ duration: 150 }}
 						>
-							<div class={COLUMN}><StatCards {look} /></div>
+							<div class={COLUMN}><StatCards /></div>
 						</div>
 					{/if}
 				{/snippet}
@@ -556,7 +550,7 @@
 					<div
 						class="absolute top-0 right-0 z-10 bg-[linear-gradient(to_right,transparent,white_2.5rem)] pr-3.5 pl-12 md:top-4 md:pr-0"
 					>
-						<ListMenus {look} />
+						<ListMenus />
 					</div>
 					<div
 						class="grid min-h-0 flex-1 touch-pan-y grid-cols-[minmax(0,1fr)] grid-rows-[minmax(0,1fr)] overflow-clip"
@@ -572,7 +566,7 @@
 								in:slideIn
 								out:slideOut
 							>
-								<DashboardList {look} />
+								<DashboardList />
 							</div>
 						{/key}
 						{#if neighbour}
@@ -582,10 +576,7 @@
 								inert
 								aria-hidden="true"
 							>
-								<DashboardList
-									{look}
-									page={neighbour}
-								/>
+								<DashboardList page={neighbour} />
 							</div>
 						{/if}
 					</div>
@@ -599,10 +590,7 @@
 			class="fixed inset-0 z-50"
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
-			<RecordPage
-				{look}
-				{record}
-			/>
+			<RecordPage {record} />
 		</div>
 	{/if}
 
@@ -611,7 +599,7 @@
 			class="fixed inset-0 z-50"
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
-			<SettingsPage {look} />
+			<SettingsPage />
 		</div>
 	{/if}
 
@@ -622,7 +610,7 @@
 			class="fixed inset-0 z-50"
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
-			<AccountPage {look} />
+			<AccountPage />
 		</div>
 	{/if}
 
@@ -632,7 +620,6 @@
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
 			<WorkspacePhone
-				{look}
 				panels="ring"
 				surface={CANVAS}
 				preview={{ ...PREVIEW, start: 'column' }}
@@ -644,14 +631,12 @@
 				<div class="fixed inset-0 bg-neutral-200">
 					{#if look.tab === 'page'}
 						<ProjectPage
-							{look}
 							project={look.project}
 							isWide
 							buttons="ghost"
 						/>
 					{:else if look.tab === 'edit'}
 						<ReportPreview
-							{look}
 							highlight={look.panelId}
 							{...PREVIEW}
 							start="spread"
@@ -660,7 +645,6 @@
 						/>
 					{:else}
 						<ReportPreview
-							{look}
 							{...PREVIEW}
 							start="spread"
 						/>
@@ -671,13 +655,10 @@
 						class="fixed top-3 bottom-3 left-3 z-40 flex w-[420px] flex-col overflow-hidden {FLOAT}"
 					>
 						<div class="pt-4 pr-3 pb-4 pl-4">
-							<ProjectBar {look} />
+							<ProjectBar />
 						</div>
 						<div class="flex-1 overflow-y-auto px-4 pb-4">
-							<PanelList
-								{look}
-								style="ring"
-							/>
+							<PanelList style="ring" />
 						</div>
 					</aside>
 				{/if}
@@ -693,15 +674,9 @@
 			: ''}"
 		inert={isSelecting || look.screen === 'account'}
 	>
-		<BarC
-			{look}
-			left={barLeft()}
-		/>
+		<BarC left={barLeft()} />
 	</div>
-	<PhotoSelection
-		{look}
-		left={barLeft()}
-	/>
+	<PhotoSelection left={barLeft()} />
 	<!-- Run 14 (note 11): a desktop dashboard has no floating bar (the sidebar has the pages), so its + floats on its
 	     own at the bottom right. -->
 	{#if isWide && look.screen === 'dashboard'}
@@ -720,18 +695,14 @@
 			/>
 		</div>
 	{/if}
-	<AddSheet {look} />
-	{#if isSearchOpen}<SearchPopup
-			{look}
-			onclose={() => (isSearchOpen = false)}
-		/>{/if}
+	<AddSheet />
+	{#if isSearchOpen}<SearchPopup onclose={() => (isSearchOpen = false)} />{/if}
 	{#if isBellPage && !isWide}
 		<div
 			class="fixed inset-0 z-[70] bg-surface"
 			transition:fly={{ x: 40, duration: 180, easing: cubicOut }}
 		>
 			<Notifications
-				{look}
 				{notifications}
 				hasBack
 				onclose={(hasOpened) => {

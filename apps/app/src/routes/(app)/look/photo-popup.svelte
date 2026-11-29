@@ -83,12 +83,11 @@
 		type HandleType
 	} from './attachments';
 	import type { GroupType, PhotoType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { pictureAspectOf } from './shapes';
 	import { Button, Menu, mq, type MenuOptionType } from '@layerd/ui';
 
 	let {
-		look,
 		group,
 		id,
 		mode: firstMode = 'view',
@@ -101,7 +100,6 @@
 		onsave,
 		onclose
 	}: {
-		look: LookState;
 		group: GroupType;
 		/** The attachment it opens on. */
 		id: string;
@@ -121,6 +119,8 @@
 		onsave: () => void;
 		onclose: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	// Room kept round the picture for the frame's grips; the room between attachments as the picture slides on; how
 	// far the dial's lines are apart, a degree to each.

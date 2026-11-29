@@ -13,7 +13,7 @@
 	// the email, and a tap on it there goes to its link.
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
 	import Group from './group.svelte';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import type { GroupType, PhotoType } from './look.data';
 	import PhotoPanel, { type PanelSelectingType } from './photo-panel.svelte';
 	import { toCountLabel } from './look.utils';
@@ -21,13 +21,11 @@
 	import { valuesOf, type SectionType } from './tally';
 
 	let {
-		look,
 		signature,
 		sections,
 		open,
 		ontoggle
 	}: {
-		look: LookState;
 		signature: SignatureState;
 		/** What its sections hold, for the lines under their names (tally.ts, `teamPanelsOf`). */
 		sections: SectionType[];
@@ -35,6 +33,8 @@
 		open: string[];
 		ontoggle: (id: string) => void;
 	} = $props();
+
+	const look = getLook();
 
 	type KindType = 'photo' | 'banner';
 	const PANELS: Record<KindType, string> = {
@@ -125,7 +125,6 @@
 
 {#snippet panel(kind: KindType, group: GroupType)}
 	<PhotoPanel
-		{look}
 		{group}
 		sortKey={PANELS[kind]}
 		word="signature"

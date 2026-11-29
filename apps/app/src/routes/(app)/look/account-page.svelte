@@ -18,12 +18,12 @@
 	import { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
 	import ActivityLog from './activity-log.svelte';
 	import Back from './back.svelte';
-	import type { AccountSectionType, LookState } from './look.state.svelte';
+	import { getLook, type AccountSectionType } from './look.state.svelte';
 	import { faceOf } from './marks';
 	import { NEW_DAYS } from './seen';
 	import { ROLE_LABELS } from './team.data';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
@@ -173,10 +173,7 @@
 {/snippet}
 
 {#snippet section(id: AccountSectionType)}
-	{#if id === 'activity'}<ActivityLog
-			{look}
-			bind:top={logTop}
-		/>{:else}{@render notifications()}{/if}
+	{#if id === 'activity'}<ActivityLog bind:top={logTop} />{:else}{@render notifications()}{/if}
 {/snippet}
 
 <!-- A row of the menu: its icon on a soft square, its name, a note (the version), and a chevron on a phone. -->
@@ -231,10 +228,7 @@
 				<!-- The space above the controls sits inside the scrolling part, not on it: a stuck piece stops below a
 				scroller's own padding, which left a strip of the list showing above the controls (Justin, 2026-11-28). -->
 				<div class="pt-3">
-					<ActivityLog
-						{look}
-						bind:top={logTop}
-					/>
+					<ActivityLog bind:top={logTop} />
 				</div>
 			</Scroller>
 		{:else}

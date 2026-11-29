@@ -20,7 +20,7 @@
 	import Back from './back.svelte';
 	import Chips from './chips.svelte';
 	import { DATASETS } from './look.data';
-	import { metricsFrom, type LookState } from './look.state.svelte';
+	import { getLook, metricsFrom } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import PageHeader from './page-header.svelte';
 	import SaveCloud from './save-cloud.svelte';
@@ -36,7 +36,9 @@
 	import TeamEdit from './team-edit.svelte';
 	import { ROLE_LABELS } from './team.data';
 
-	let { look, record }: { look: LookState; record: RecordType } = $props();
+	let { record }: { record: RecordType } = $props();
+
+	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
@@ -117,7 +119,6 @@
 {#snippet header()}
 	{#if record.member}
 		<ProjectBar
-			{look}
 			title={record.key}
 			kind={DATASETS[record.page].one}
 			percent={profile.percent}
@@ -152,9 +153,8 @@
 				<span class="block truncate text-xs text-base-500">{DATASETS[record.page].one}</span>
 			</span>
 			<!-- The save cloud is up here, not in the bar. -->
-			<SaveCloud {look} />
+			<SaveCloud />
 			<MoreMenu
-				{look}
 				page={record.page}
 				id={record.key}
 			/>
@@ -174,12 +174,8 @@
 
 {#snippet form()}
 	{#if record.member}
-		<RecordForm
-			{look}
-			{record}
-		>
+		<RecordForm {record}>
 			<TeamEdit
-				{look}
 				{record}
 				{panels}
 				{signature}
@@ -187,10 +183,7 @@
 			/>
 		</RecordForm>
 	{:else}
-		<RecordForm
-			{look}
-			{record}
-		/>
+		<RecordForm {record} />
 	{/if}
 {/snippet}
 
@@ -198,7 +191,6 @@
 {#snippet preview(top: number)}
 	{#if signature.html}
 		<SignatureCanvas
-			{look}
 			html={signature.html}
 			{top}
 		/>
@@ -234,7 +226,6 @@
 	>
 		{#snippet actions()}
 			<MoreMenu
-				{look}
 				page={record.page}
 				id={record.key}
 				tone="bare"
@@ -274,10 +265,7 @@
 				</div>
 			</div>
 		{/snippet}
-		<RecordView
-			{look}
-			{record}
-		/>
+		<RecordView {record} />
 	</PageView>
 {/snippet}
 
@@ -297,7 +285,6 @@
 	<div class="relative h-dvh overflow-clip bg-neutral-200">
 		<!-- The Page's picture is always dark (a photo, or the dark map), so the header's two icons over it are white. -->
 		<PageHeader
-			{look}
 			page={record.page}
 			id={record.key}
 			title={record.key}

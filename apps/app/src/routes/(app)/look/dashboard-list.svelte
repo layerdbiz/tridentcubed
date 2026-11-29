@@ -11,7 +11,7 @@
 	import { mq, Scroller, Stack } from '@layerd/ui';
 	import { facesOf, logoOf } from './marks';
 	import { DATASETS, type DatasetType, type ProjectType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import PlaceLine from './place-line.svelte';
 	import ProjectCard from './project-card.svelte';
@@ -33,7 +33,9 @@
 		type RecordType
 	} from './records.data';
 
-	let { look, page }: { look: LookState; page?: DatasetType } = $props();
+	let { page }: { page?: DatasetType } = $props();
+
+	const look = getLook();
 
 	// `page` shows another page as it opens, unfiltered, peeking in beside this one while a finger swipes the list
 	// sideways (shell.svelte); without it the list is the page on show.
@@ -69,7 +71,6 @@
 
 {#snippet projectCard(project: ProjectType)}
 	<ProjectRow
-		{look}
 		{project}
 		size={38}
 	/>
@@ -77,7 +78,6 @@
 
 {#snippet recordCard(record: RecordType)}
 	<RecordRow
-		{look}
 		{record}
 		size={38}
 	/>
@@ -141,19 +141,13 @@
 				{#if dataset === 'projects'}
 					{#each projects as project (project.id)}
 						<div animate:flip={{ duration: 200 }}>
-							<ProjectCard
-								{look}
-								{project}
-							/>
+							<ProjectCard {project} />
 						</div>
 					{/each}
 				{:else}
 					{#each records as record (record.key)}
 						<div animate:flip={{ duration: 200 }}>
-							<RecordCard
-								{look}
-								{record}
-							/>
+							<RecordCard {record} />
 						</div>
 					{/each}
 				{/if}
@@ -208,12 +202,7 @@
 								<td class="py-3 {CELL_PADDING}"
 									><Chips labels={project.type ? [project.type] : []} /></td
 								>
-								<td class="max-w-56 py-3 {CELL_PADDING}"
-									><ProjectRoute
-										{look}
-										{project}
-									/></td
-								>
+								<td class="max-w-56 py-3 {CELL_PADDING}"><ProjectRoute {project} /></td>
 								<td class="py-3 {CELL_PADDING}"
 									><Stack
 										items={facesOf(project.team, { isMuted: isArchived })}
@@ -224,19 +213,13 @@
 								<td class="py-3 {CELL_PADDING} pr-4"
 									><FileCounts count={countsOf(look.workspaces[project.id] ?? [])} /></td
 								>
-								<td class="py-3 {CELL_PADDING} pr-4"
-									><ProjectProgress
-										{look}
-										{project}
-									/></td
-								>
+								<td class="py-3 {CELL_PADDING} pr-4"><ProjectProgress {project} /></td>
 								<td
 									class="py-3 {CELL_PADDING} pr-3"
 									onclick={(event) => event.stopPropagation()}
 								>
 									<span class="flex items-center justify-end">
 										<MoreMenu
-											{look}
 											page="projects"
 											id={project.id}
 											isOpenable
@@ -303,7 +286,6 @@
 								>
 									<span class="flex items-center justify-end">
 										<MoreMenu
-											{look}
 											page={record.page}
 											id={record.key}
 											isOpenable
@@ -322,19 +304,13 @@
 				{#if dataset === 'projects'}
 					{#each projects as project (project.id)}
 						<li animate:flip={{ duration: 200 }}>
-							<ProjectRow
-								{look}
-								{project}
-							/>
+							<ProjectRow {project} />
 						</li>
 					{/each}
 				{:else}
 					{#each records as record (record.key)}
 						<li animate:flip={{ duration: 200 }}>
-							<RecordRow
-								{look}
-								{record}
-							/>
+							<RecordRow {record} />
 						</li>
 					{/each}
 				{/if}

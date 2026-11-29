@@ -18,12 +18,12 @@
 	import { fade } from 'svelte/transition';
 	import { chartOf, headlineAt, RANGE_NAMES, RANGES, slicesOf } from './chart.data';
 	import { DATASETS } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { countOf, createdOf } from './records.data';
 
 	// The number and what changed sit in the row above this chart, in the centre between the menu and the bell, on
 	// every chart (Justin, 2026-11-11). The pie then shows the page's icon in its hole, not the number.
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	let width = $state(0);
 	let height = $state(0);

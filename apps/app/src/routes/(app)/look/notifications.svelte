@@ -11,17 +11,15 @@
 	import { Button, Scroller } from '@layerd/ui';
 	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
 	import ActivityList, { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import type { NotificationsState } from './bell.svelte';
 
 	let {
-		look,
 		notifications,
 		hasBack = false,
 		onclose,
 		onall
 	}: {
-		look: LookState;
 		notifications: NotificationsState;
 		// A phone's: the page's back arrow.
 		hasBack?: boolean;
@@ -30,6 +28,8 @@
 		// "Activity Log": the full Log in Settings (Justin, 2026-11-27: in the cog's place), everyone's for an Admin.
 		onall?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	// The library Button in the type picked on #386, as the shell's.
 	const ROUND = { secondary: true, ghost: true, md: true };
@@ -98,7 +98,6 @@
 			</p>
 		{:else}
 			<ActivityList
-				{look}
 				events={notifications.events}
 				unread={notifications.unread}
 				releases={notifications.releases}

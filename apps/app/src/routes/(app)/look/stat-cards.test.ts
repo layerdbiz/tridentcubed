@@ -4,7 +4,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import type { DatasetType } from './look.data';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 import StatCards from './stat-cards.svelte';
 
 // jsdom scrolls nothing: the row's scroll to the picked card does nothing here.
@@ -25,7 +25,7 @@ function show(dataset: DatasetType = 'projects') {
 		transports: [],
 		facilities: []
 	} as unknown as LookState;
-	render(StatCards, { props: { look } });
+	render(withLook(StatCards, () => look));
 	return { pick };
 }
 

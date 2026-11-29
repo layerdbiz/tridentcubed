@@ -3,13 +3,11 @@
 	// (Justin, 2026-10-26 19:22), from the Start and End stops of its Transport panel. `isLight` for over a photo.
 	// Run 14 (note 3): a trip of two stops starts with the map marker too, in the state's colour, like a trip of one.
 	import { routeOf, STATUS, type ProjectType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 
-	let {
-		look,
-		project,
-		isLight = false
-	}: { look: LookState; project: ProjectType; isLight?: boolean } = $props();
+	let { project, isLight = false }: { project: ProjectType; isLight?: boolean } = $props();
+
+	const look = getLook();
 
 	const route = $derived(routeOf(project, look.facilities));
 </script>

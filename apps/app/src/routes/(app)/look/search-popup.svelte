@@ -10,13 +10,15 @@
 	// a 36rem box from md up, the search field staying put while the results scroll.
 	import { Avatar, Button, Chip, Dialog } from '@layerd/ui';
 	import { PAGE_ICONS, STATUS } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { logoOf } from './marks';
 	import RecordMark from './record-mark.svelte';
 	import { openItem } from './records.data';
 	import { searchOf, type SearchRowType } from './search';
 
-	let { look, onclose }: { look: LookState; onclose: () => void } = $props();
+	let { onclose }: { onclose: () => void } = $props();
+
+	const look = getLook();
 
 	let query = $state('');
 	let active = $state(0);

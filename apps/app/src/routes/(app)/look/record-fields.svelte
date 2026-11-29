@@ -21,13 +21,12 @@
 		type FacilityType,
 		type TransportType
 	} from './look.data';
-	import type { LookState, RecordDraftType } from './look.state.svelte';
+	import { getLook, type RecordDraftType } from './look.state.svelte';
 	import PlaceField from './place-field.svelte';
 	import { CUSTOMER_TYPES, TEAM_LABELS, typesOf, type PageType } from './records.data';
 	import { labelsOf, ROLE_LABELS, type TeamMemberType } from './team.data';
 
 	let {
-		look,
 		page,
 		value,
 		set,
@@ -35,7 +34,6 @@
 		section = undefined,
 		onname
 	}: {
-		look: LookState;
 		page: PageType;
 		value: RecordDraftType;
 		set: (change: Record<string, unknown>) => void;
@@ -47,6 +45,8 @@
 		// A record that exists is renamed when the name field is left; false puts the old name back.
 		onname?: (name: string) => boolean;
 	} = $props();
+
+	const look = getLook();
 
 	// How each kind of input is typed into: words with capitals and spelling help; an email, a phone or a web address
 	// on its own keyboard, without.
@@ -174,7 +174,6 @@
 <!-- Where it is: one field everywhere, which suggests places and saves the one picked (place-field.svelte). -->
 {#snippet place(label: string, key: string, current: string, oninput: (text: string) => void)}
 	<PlaceField
-		{look}
 		{label}
 		help={look.helpOf(key)}
 		value={current}

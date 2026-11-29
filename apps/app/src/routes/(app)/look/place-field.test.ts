@@ -4,7 +4,7 @@
 // suggestion saves the place with its coordinates; words typed and never picked are kept, with no pin.
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 import type { PlaceType } from './map.data';
 import PlaceField from './place-field.svelte';
 
@@ -58,17 +58,19 @@ afterEach(() => {
 function show(value = '') {
 	const look = lookOf();
 	const typed: string[] = [];
-	const view = render(PlaceField, {
-		props: {
-			look: look as unknown as LookState,
-			label: 'City',
-			value,
-			oninput: (text: string) => {
-				typed.push(text);
-				void view.rerender({ value: text });
+	const view = render(
+		withLook(PlaceField, () => look as unknown as LookState),
+		{
+			props: {
+				label: 'City',
+				value,
+				oninput: (text: string) => {
+					typed.push(text);
+					void view.rerender({ value: text });
+				}
 			}
 		}
-	});
+	);
 	return { ...view, look, typed, input: screen.getByRole('combobox', { name: 'City' }) };
 }
 

@@ -10,11 +10,11 @@
 	// ? right after the label and what changed up on the chart again; no hover effect and no shadow or glow at all.
 	// #376: the ? is the library's Help, the same ? as every input's: a pop-up by it with a mouse, a sheet on a phone.
 	import { DATASETS, PAGES, type DatasetType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { countOf } from './records.data';
 	import { Help, Tabs } from '@layerd/ui';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	const SETS = PAGES;
 	const HELP: Record<string, string> = {

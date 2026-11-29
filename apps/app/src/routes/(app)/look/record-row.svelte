@@ -5,18 +5,16 @@
 	// row; a tap opens its own page.
 	import { Stack } from '@layerd/ui';
 	import { facesOf, logoOf } from './marks';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import PlaceLine from './place-line.svelte';
 	import RecordMark from './record-mark.svelte';
 	import type { RecordType } from './records.data';
 	import Chips from './chips.svelte';
 
-	let {
-		look,
-		record,
-		size = 44
-	}: { look: LookState; record: RecordType; size?: number } = $props();
+	let { record, size = 44 }: { record: RecordType; size?: number } = $props();
+
+	const look = getLook();
 </script>
 
 <div class="relative">
@@ -64,7 +62,6 @@
 	</button>
 	<div class="absolute top-2 right-1.5">
 		<MoreMenu
-			{look}
 			page={record.page}
 			id={record.key}
 			isOpenable

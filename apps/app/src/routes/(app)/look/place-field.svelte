@@ -8,11 +8,10 @@
 	// a place without picking still keeps the words; it just has no pin, which the line under it says. Since #373 it is
 	// the notched field, its label on the border, on every form that has it.
 	import { Select } from '@layerd/ui';
-	import type { LookState } from './look.state.svelte';
+	import { getLook, type LookState } from './look.state.svelte';
 	import { foundPlace, PLACES, toSavedChoice } from './places';
 
 	let {
-		look,
 		label,
 		value,
 		oninput,
@@ -20,7 +19,6 @@
 		isRequired = false,
 		class: className = undefined
 	}: {
-		look: LookState;
 		label: string;
 		value: string;
 		oninput: (text: string) => void;
@@ -29,6 +27,8 @@
 		isRequired?: boolean;
 		class?: string;
 	} = $props();
+
+	const look = getLook();
 
 	const saved = $derived(look.places.map(toSavedChoice));
 	const pinned = $derived(look.placeOf(value));

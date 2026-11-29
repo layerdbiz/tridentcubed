@@ -3,16 +3,14 @@
 	// customer's logo with the state as a dot on it, the title and team, where the trip starts and ends, and the bar.
 	// The ⋮ sits top right and the › under it, the same as every other page's rows (record-row.svelte).
 	import type { ProjectType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import ProjectLines from './project-lines.svelte';
 	import ProjectLogo from './project-logo.svelte';
 
-	let {
-		look,
-		project,
-		size = 44
-	}: { look: LookState; project: ProjectType; size?: number } = $props();
+	let { project, size = 44 }: { project: ProjectType; size?: number } = $props();
+
+	const look = getLook();
 
 	const isArchived = $derived(project.status === 'Archived');
 </script>
@@ -29,14 +27,10 @@
 			{size}
 			isMuted={isArchived}
 		/>
-		<ProjectLines
-			{look}
-			{project}
-		/>
+		<ProjectLines {project} />
 	</button>
 	<div class="absolute top-2 right-1.5">
 		<MoreMenu
-			{look}
 			page="projects"
 			id={project.id}
 			isOpenable

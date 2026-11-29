@@ -17,7 +17,7 @@
 	import type { Snippet } from 'svelte';
 	import AccountMenu from './account-menu.svelte';
 	import { DATASETS, NAV, type DatasetType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { faceOf } from './marks';
 	import MenuPanel from './menu-panel.svelte';
 	import OnlineList from './online-list.svelte';
@@ -26,13 +26,11 @@
 	import { ROLE_LABELS } from './team.data';
 
 	let {
-		look,
 		isCollapsed = false,
 		onnavigate,
 		onsearch,
 		bell
 	}: {
-		look: LookState;
 		isCollapsed?: boolean;
 		onnavigate?: () => void;
 		// Opens the search pop-up (#345).
@@ -40,6 +38,8 @@
 		// The phone's menu: the notification bell, at the top right beside the name (Justin, 2026-11-16).
 		bell?: Snippet;
 	} = $props();
+
+	const look = getLook();
 
 	// The signed-in person's Team record; until it has loaded, their role alone.
 	const me = $derived(look.me ?? { name: '', role: look.role });
@@ -134,7 +134,6 @@
 		>
 			{#if pinned.length}
 				<RecentList
-					{look}
 					items={pinned}
 					size={32}
 					width={56}
@@ -154,7 +153,6 @@
 			words={WORDS}
 		>
 			<RecentList
-				{look}
 				size={32}
 				width={56}
 				words={WORDS}
@@ -168,7 +166,6 @@
 			words={WORDS}
 		>
 			<OnlineList
-				{look}
 				size={32}
 				width={56}
 				words={WORDS}
@@ -180,7 +177,6 @@
 	<div class="flex w-full items-center gap-1 px-3 pt-3 pb-[max(1rem,env(safe-area-inset-bottom))]">
 		<div class="min-w-0 flex-1">
 			<AccountMenu
-				{look}
 				isWide
 				{onnavigate}
 			>

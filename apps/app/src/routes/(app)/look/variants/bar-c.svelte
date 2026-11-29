@@ -16,16 +16,16 @@
 	import { tick, untrack } from 'svelte';
 	import { fade } from 'svelte/transition';
 	import { DATASETS, PAGE_ICONS, PAGES, type DatasetType } from '../look.data';
-	import type { LookState, TabType } from '../look.state.svelte';
+	import { getLook, type TabType } from '../look.state.svelte';
 	import { Button, mq, Tabs } from '@layerd/ui';
 
 	let {
-		look,
 		left
 	}: {
-		look: LookState;
 		left: string;
 	} = $props();
+
+	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 

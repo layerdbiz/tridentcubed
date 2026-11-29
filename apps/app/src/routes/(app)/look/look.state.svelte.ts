@@ -12,7 +12,7 @@
 // onto the project's row as they change, so its Page, rows and cards follow Edit); every project and record keeps
 // when it was made and last changed; one `add` and one `patch` serve the + sheet and every Edit tab. Run 17: the
 // places picked in location fields are kept with their coordinates (`places`), and the map pins read them.
-import { untrack } from 'svelte';
+import { createContext, untrack, type Component } from 'svelte';
 import { DEFAULT_CHART, type ChartKindType, type RangeType } from './chart.data';
 import {
 	clientOf as clientOfName,
@@ -306,13 +306,13 @@ export class LookState {
 		transports: TransportType[];
 		facilities: FacilityType[];
 	} = { customers: [], team: [], transports: [], facilities: [] };
-	// What the header's cloud shows: the sync loop's save state once look.svelte has started it (#183).
+	// What the header's cloud shows: the sync loop's save state once the app's layout has started it (#183).
 	sync: SaveStatusType = { state: 'saved', reason: '', retry() {} };
 	// The Not saved sheet, opened from the red cloud.
 	isSaveSheetOpen = $state(false);
 	// The Team records (#185: the server's rows, through mapper.ts).
 	members = $state<TeamMemberType[]>([]);
-	// Who is signed in (#185): their User id and their membership's role, from the server (look.svelte). Their Team
+	// Who is signed in (#185): their User id and their membership's role, from the server (the app's layout). Their Team
 	// record is `me`; a new project's Team Lead is them.
 	userId = $state('');
 	role = $state<TeamMemberType['role'] | ''>('');
@@ -1013,4 +1013,25 @@ export class LookState {
 		this.panels.splice(to, 0, panel);
 		this.saved();
 	}
+}
+
+/**
+ * The one look state of the signed-in app (#460): `routes/(app)/+layout.svelte` makes it and sets it, and every piece
+ * inside reads it with `getLook()`; none is handed it. A piece drawn outside that layout has none, and says so.
+ */
+export const [getLook, setLook] = createContext<LookState>();
+
+/**
+ * A piece with a look state set around it, as the app's layout sets it: what a test draws (Svelte docs, "Mounting
+ * components with context"). `make` runs as the piece starts, so it may make a real look state, whose effects need a
+ * component around them.
+ */
+export function withLook<Props extends Record<string, unknown>>(
+	piece: Component<Props>,
+	make: () => LookState
+): Component<Props> {
+	return function Wrapper(internals, props) {
+		setLook(make());
+		return piece(internals, props);
+	};
 }

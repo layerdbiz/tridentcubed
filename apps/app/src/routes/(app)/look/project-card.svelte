@@ -8,7 +8,7 @@
 	// bar included, so nothing runs along the card's bottom edge; the ⋮ is bare white dots with no circle behind.
 	import { Button, Chip } from '@layerd/ui';
 	import { STATUS, type ProjectType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import ProjectLines from './project-lines.svelte';
 	import ProjectLogo from './project-logo.svelte';
 	import Dots from './dots.svelte';
@@ -16,7 +16,9 @@
 	import { projectPhotosOf } from './records.data';
 	import { Slides } from './slides.svelte';
 
-	let { look, project }: { look: LookState; project: ProjectType } = $props();
+	let { project }: { project: ProjectType } = $props();
+
+	const look = getLook();
 
 	const status = $derived(STATUS[project.status]);
 	const isArchived = $derived(project.status === 'Archived');
@@ -116,7 +118,6 @@
 					isMuted={isArchived}
 				/>
 				<ProjectLines
-					{look}
 					{project}
 					isLight
 				/>
@@ -129,7 +130,6 @@
 	/>
 	<div class="absolute top-2 right-2">
 		<MoreMenu
-			{look}
 			page="projects"
 			id={project.id}
 			isOpenable

@@ -6,7 +6,7 @@ import { tick } from 'svelte';
 import { afterAll, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
 import DashboardList from './dashboard-list.svelte';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 
 const CUSTOMERS = ['Gulf Freight', 'Harbor Lines', 'Port Star'];
 
@@ -62,21 +62,21 @@ function expectDesktopTable() {
 describe('the dashboard list', () => {
 	it('builds only the phone rows on a phone', async () => {
 		await resizeTo(390);
-		render(DashboardList, { props: { look: createLook() } });
+		render(withLook(DashboardList, createLook));
 
 		expectPhoneList();
 	});
 
 	it('builds only the table rows on a desktop', async () => {
 		await resizeTo(1440);
-		render(DashboardList, { props: { look: createLook() } });
+		render(withLook(DashboardList, createLook));
 
 		expectDesktopTable();
 	});
 
 	it('switches layout when a desktop window turns narrow and back, with no reload', async () => {
 		await resizeTo(1440);
-		render(DashboardList, { props: { look: createLook() } });
+		render(withLook(DashboardList, createLook));
 		expectDesktopTable();
 
 		await resizeTo(767);

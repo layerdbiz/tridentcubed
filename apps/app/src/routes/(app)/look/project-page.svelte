@@ -20,7 +20,7 @@
 		STATUS,
 		type ProjectType
 	} from './look.data';
-	import { metricsOf, themeOf, toneOf, type LookState } from './look.state.svelte';
+	import { getLook, metricsOf, themeOf, toneOf } from './look.state.svelte';
 	import { faceOf, facesOf, logoOf } from './marks';
 	import MoreMenu from './more-menu.svelte';
 	import PageView from './page-view.svelte';
@@ -30,19 +30,19 @@
 	import StatusPill from './status-pill.svelte';
 
 	let {
-		look,
 		project,
 		isWide,
 		left = 0,
 		buttons
 	}: {
-		look: LookState;
 		project: ProjectType;
 		isWide: boolean;
 		left?: number;
 		// Goes straight to page-view.svelte: who draws the back chevron and the ⋮.
 		buttons: 'ghost' | 'none';
 	} = $props();
+
+	const look = getLook();
 
 	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
 	const HEADING = 'mb-2 px-1 text-sm font-semibold text-secondary';
@@ -104,7 +104,6 @@
 >
 	{#snippet actions()}
 		<MoreMenu
-			{look}
 			page="projects"
 			id={project.id}
 			tone="bare"
@@ -112,10 +111,7 @@
 	{/snippet}
 	{#snippet overlay()}
 		<div class="pointer-events-auto mb-3 w-fit">
-			<StatusPill
-				{look}
-				{project}
-			/>
+			<StatusPill {project} />
 		</div>
 		<div class="flex items-center gap-3">
 			<ProjectLogo
@@ -132,7 +128,6 @@
 				</p>
 				<span class="flex items-center justify-between gap-2">
 					<ProjectRoute
-						{look}
 						{project}
 						isLight
 					/>

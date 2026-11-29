@@ -85,12 +85,11 @@
 	import { ICON_192 } from '#lib/install/install.constants.js';
 	import { toDeviceIcons } from '#lib/presence/presence.utils.js';
 	import { PAGE_ICONS, STATUS, presenceOf, toPresenceText } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { faceOf } from './marks';
 	import type { PageType } from './records.data';
 
 	let {
-		look,
 		events,
 		isFull = false,
 		tabs = TABS,
@@ -102,7 +101,6 @@
 		ontap = undefined,
 		onrelease = undefined
 	}: {
-		look: LookState;
 		events: ActivityEventType[];
 		// The Log's: the three sorts, Group and the filters. The bell has none.
 		isFull?: boolean;
@@ -121,6 +119,8 @@
 		releases?: ReleaseLineType[];
 		onrelease?: (release: ReleaseLineType) => void;
 	} = $props();
+
+	const look = getLook();
 
 	type KindType = ActivityEventType['kind'];
 

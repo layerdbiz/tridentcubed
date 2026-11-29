@@ -9,7 +9,7 @@
 	import { scale } from 'svelte/transition';
 	import { Button, Dialog, ListRow, mq } from '@layerd/ui';
 	import { DATASETS, draftOf, draftPanel, PAGE_ICONS, PAGES, type DatasetType } from './look.data';
-	import type { LookState, RecordDraftType } from './look.state.svelte';
+	import { getLook, type RecordDraftType } from './look.state.svelte';
 	import PanelBody from './panel-body.svelte';
 	import RecordFields from './record-fields.svelte';
 	import type { PageType } from './records.data';
@@ -20,7 +20,7 @@
 		unfinishedSamples
 	} from './samples.projects';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	const HINTS: Record<DatasetType, string> = {
 		projects: 'The same Project panel it opens with. The rest is added inside.',
@@ -41,7 +41,6 @@
 
 	let kind = $derived<DatasetType>(look.adding ?? 'projects');
 	let drafts = $state(fresh());
-	// svelte-ignore state_referenced_locally
 	let panel = $state(draftPanel(look.organization.name, look.me?.name ?? ''));
 
 	// Every time the sheet opens it starts empty, with the organization as it is named now.
@@ -233,14 +232,12 @@
 				</div>
 				{#if kind === 'projects'}
 					<PanelBody
-						{look}
 						{panel}
 						isDraft
 					/>
 				{:else}
 					{#key kind}
 						<RecordFields
-							{look}
 							page={kind}
 							value={drafts[kind]}
 							set={(change) => Object.assign(drafts[kind as PageType], change)}
