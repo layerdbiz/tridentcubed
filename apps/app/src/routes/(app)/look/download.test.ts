@@ -16,6 +16,7 @@ import {
 	toDrawing,
 	toPageLink,
 	toParts,
+	toSlimType,
 	toSlimWidth,
 	toTurn
 } from './download';
@@ -125,6 +126,12 @@ describe('a picture as it goes into the PDF (#517)', () => {
 		expect(toSlimWidth(pictureOf([2048, 1536], [250, 330]))).toBe(1320);
 	});
 
+	it('goes at three times the size it shows at when it is shown whole in a spot of another shape', () => {
+		// A wide logo in a square 40 px spot shows 40 px wide, and goes at 120.
+		expect(toSlimWidth(pictureOf([1024, 256], [40, 40]), 'contain')).toBe(120);
+		expect(toSlimWidth(pictureOf([1024, 256], [40, 40]), 'scale-down')).toBe(120);
+	});
+
 	it('stays as it is when it is not drawn, or is a drawing that stays sharp at any size', () => {
 		for (const picture of [
 			pictureOf([0, 0], [200, 150]),
@@ -134,6 +141,22 @@ describe('a picture as it goes into the PDF (#517)', () => {
 			pictureOf([24, 24], [40, 40], 'data:image/svg+xml,%3Csvg%3E')
 		])
 			expect(toSlimWidth(picture)).toBe(0);
+	});
+});
+
+describe('what a picture goes into the PDF as (#517)', () => {
+	// The see-through value of each dot of a small drawing of the picture, as a canvas reads it: red, green, blue, see-through.
+	function dotsOf(...alphas: number[]) {
+		return new Uint8ClampedArray(alphas.flatMap((alpha) => [10, 20, 30, alpha]));
+	}
+
+	it('is a JPEG when every dot is solid', () => {
+		expect(toSlimType(dotsOf(255, 255, 255, 250))).toBe('image/jpeg');
+	});
+
+	it('is a PNG, keeping its see-through ground, when any dot can be seen through', () => {
+		expect(toSlimType(dotsOf(255, 255, 0, 255))).toBe('image/png');
+		expect(toSlimType(dotsOf(255, 249))).toBe('image/png');
 	});
 });
 

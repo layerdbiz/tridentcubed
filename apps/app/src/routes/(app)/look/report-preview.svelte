@@ -86,6 +86,7 @@
 		sizeOf,
 		toPageLink,
 		toParts,
+		toSlimType,
 		toSlimWidth
 	} from './download';
 	import { LINK_TITLE, linkNameOf, toPanelLink } from './link';
@@ -1113,26 +1114,23 @@
 	// (download.ts); a toast shows how far it is from the click until the file is saved (the library's Toast, #293).
 	let canvas: HTMLDivElement | undefined = $state();
 
-	// Every picture is sent drawn again as a JPEG, at most three times its printed size (`toSlimWidth`), so the PDF
+	// Every picture is sent drawn again as a JPEG, at most three times the size it prints at (`toSlimWidth`), so the PDF
 	// stays small enough to email and each part's PDF fits the host's answer (#517): the export browser keeps any
-	// other picture whole. A logo with a see-through ground keeps it as a PNG; a drawing goes as it is.
+	// other picture whole. A logo with a see-through ground keeps it as a PNG (`toSlimType`); a drawing goes as it is.
 	function slimOf(image: HTMLImageElement) {
-		const wide = toSlimWidth(image);
+		const wide = toSlimWidth(image, getComputedStyle(image).objectFit);
 		if (!wide) return undefined;
 		const board = document.createElement('canvas');
 		board.width = wide;
 		board.height = Math.round((image.naturalHeight * wide) / image.naturalWidth);
 		board.getContext('2d')?.drawImage(image, 0, 0, board.width, board.height);
 		try {
-			// A logo with a see-through ground keeps it (PNG); a photo goes as a JPEG.
 			const probe = document.createElement('canvas');
 			probe.width = probe.height = 24;
 			const pen = probe.getContext('2d');
 			pen?.drawImage(image, 0, 0, 24, 24);
-			const dots = pen?.getImageData(0, 0, 24, 24).data ?? [];
-			let isClear = false;
-			for (let at = 3; at < dots.length; at += 4) if (dots[at] < 250) isClear = true;
-			return isClear ? board.toDataURL('image/png') : board.toDataURL('image/jpeg', 0.82);
+			// A JPEG's quality; a PNG keeps every dot.
+			return board.toDataURL(toSlimType(pen?.getImageData(0, 0, 24, 24).data ?? []), 0.82);
 		} catch {
 			return undefined;
 		}

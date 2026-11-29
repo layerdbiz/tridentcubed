@@ -377,11 +377,15 @@ describe('who may open a file', () => {
 			height: 1536
 		};
 		const { id } = await upload(team, photo);
+		const before = await readFile(test.claims, team, id);
 
 		const answer = await answerFile(test.claims, team, store, id);
 
 		expect(answer?.status).toBe(200);
 		expect(answer?.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+		expect(new Uint8Array(await answer!.arrayBuffer())).toEqual(PICTURE);
+		// Left as it was kept: opening it converts nothing.
+		expect(await readFile(test.claims, team, id)).toEqual(before);
 	});
 
 	it('sends a signed-out visitor, a Guest, another organization and a guessed address nothing (#481)', async () => {
