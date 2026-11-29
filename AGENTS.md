@@ -157,7 +157,9 @@ hold what is specific to `packages/ui`, `apps/app`, `apps/site` and
 - **Library components** are built on the base component, as the Button
   is, with their look set from outside (Justin, 2026-11-26): what that
   means is in `CODING_STANDARDS.md`, and the look check stops a commit that
-  breaks it.
+  breaks it. Before writing anything by hand, in an app or the library,
+  reach for a library component or helper first (`CODING_STANDARDS.md`,
+  "Library first").
 - **Barrels are generated.** Every `src/lib/index.ts` and the UI package's
   four sub-barrels are written by the barrels generator. Edit the source
   file; the generator rewrites the barrel. A hand edit is overwritten.
@@ -165,7 +167,9 @@ hold what is specific to `packages/ui`, `apps/app`, `apps/site` and
   kebab-case only when a second word is unavoidable (`photo-grid.svelte`).
   Props the same, with camelCase as the fallback. Values camelCase,
   constants SCREAMING_SNAKE, types `<Name>Props` and `<Name>Type`, booleans
-  `is`/`has`/`should`, converters `to*`, factories `create*`.
+  `is`/`has`/`should`, converters `to*`, factories `create*`. A name
+  starts with the place it belongs to: `page-detail`, `page-edit`, never
+  `detail-page` (Justin, 2026-11-29).
 - **Functions.** Named `function` declarations for anything exported or
   reused; arrows for callbacks and SvelteKit handlers; `for...of` loops.
   Named imports; `import * as` only for a namespace by design (`valibot as v`).

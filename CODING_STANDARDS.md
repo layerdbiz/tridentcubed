@@ -4,6 +4,24 @@ Read when reviewing a change (`/code-review` reads this file). What a check can
 catch is a check, not a line here: this file holds the judgement calls the
 checks cannot make. `AGENTS.md` points here.
 
+## Library first (the apps and the library)
+
+Justin's rule, 2026-11-29: before writing anything by hand, reach for what
+the library already has: a component, a helper, a theme colour. Don't repeat
+yourself; the library's components and helpers exist so nothing is done
+twice. Phone or desktop is the `mq` helper's answer, not the window width
+read by hand; a colour is the theme's, not a palette colour typed in.
+
+1. **Use the library piece as it is** when it does the job, set from
+   outside with its props.
+2. **Make the library piece more general** when it almost does: a prop or a
+   snippet any app could use, added in the library. If a helper does not
+   behave as expected, fix the helper, not the place that uses it.
+3. **Only then an app component.** It starts by importing the library piece
+   it builds on and adds only what that app knows, as the app's Edit panel
+   group adds its icon, tally and switch to the Accordion. It lives in the
+   app and is never moved into the library.
+
 ## Library components (`packages/ui`)
 
 Justin's rule, 2026-11-26: every component in the UI library is reusable, and
