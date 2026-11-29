@@ -166,6 +166,10 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Photo editor buttons',
 				points: ['Crop, Text and Reset stay in the same place.']
+			},
+			{
+				title: 'Smooth map on the dashboard',
+				points: ['The map no longer blinks and reloads while you drag the list panel up or down.']
 			}
 		]
 	}

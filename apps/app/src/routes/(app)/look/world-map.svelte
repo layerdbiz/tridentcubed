@@ -14,6 +14,12 @@
 	// shows. Things that share a place are scattered round it, close together and in no pattern (map.utils.ts);
 	// zoomed in by hand they move apart. The map always fits every place: only a person zooms past that. How
 	// close it stands follows `closeness`: where the sheet under it rests (RESTS). Its markers keep one size (`size`).
+	// 2026-11-29 (#456, Justin: the map "disappears for a second and reloads" while the list panel moves): the map is
+	// drawn the height of the screen, on down under the panel, so moving the panel never changes its size. A new size
+	// wipes the map's drawing, and the fit after it jumped to a new zoom and fetched its pieces again, on every frame
+	// of a drag. Only the part above the panel shows (`view`); the part under it is the map's own padding (`hide`),
+	// so the map fits and moves as if it were only the part that shows. Once the panel has stopped, the map eases its
+	// markers into the part that shows now.
 	import { partsOf } from './location';
 	import type {
 		ExpressionSpecification,
@@ -24,6 +30,7 @@
 	} from 'maplibre-gl';
 	import { Avatar } from '@layerd/ui';
 	import { mount, onMount, unmount, untrack } from 'svelte';
+	import { on } from 'svelte/events';
 	import type { PinItemType, PinType } from './chart.data';
 	import { PAGE_ICONS } from './look.data';
 	import {
@@ -85,6 +92,8 @@
 	];
 
 	let node: HTMLDivElement | undefined = $state();
+	// The part of the map that shows, above the panel. It follows the panel; the map in it does not.
+	let view: HTMLDivElement | undefined = $state();
 	let map = $state<MapType>();
 	let isReady = $state(false);
 	let isFree = false;
@@ -108,6 +117,20 @@
 	const rest = $derived(RESTS[shown]);
 	// The colours the pins use, as the map needs them, in the order `tone` numbers them.
 	let palette: string[] = [];
+	// How long the part that shows keeps still before the map fits to it again: the panel has stopped.
+	const STILL_MS = 200;
+	// How long a let-go of the sheet waits: its slide to a rest takes 300 ms (split.svelte).
+	const LET_GO_MS = 320;
+	// A finger or the mouse is down: a panel still held is not fitted to, even while it pauses.
+	let isHeld = false;
+	// The part that shows changed size since the map last fitted to it, and the height it has now.
+	let hasMoved = false;
+	let viewHeight = 0;
+	// One fit once things stop, however many asked for it on the way: the latest time any of them asked for wins.
+	// A let-go of the sheet (`refit`) also takes the rest it settled at, and fits even if someone moved the map.
+	let settling: ReturnType<typeof setTimeout> | undefined;
+	let settleAt = 0;
+	let isLetGo = false;
 
 	// The theme's blue as rgb, which the map's paint needs.
 	function rgbOf(color: string) {
@@ -420,10 +443,10 @@
 		});
 	}
 
-	// Leave room around the pins, but never more than the map has, or it cannot fit them at all.
+	// Leave room around the pins, but never more than the part that shows has, or it cannot fit them at all.
 	function room(): PaddingType {
 		const width = node?.clientWidth ?? 0;
-		const height = node?.clientHeight ?? 0;
+		const height = view?.clientHeight ?? node?.clientHeight ?? 0;
 		// What the fit must always keep for the places themselves. Spread, the markers' own room is counted apart.
 		const keep = isSpread ? 16 : 48;
 		const scale = (space: number, a: number, b: number) =>
@@ -470,6 +493,19 @@
 		return { top: top * v, bottom: bottom * v, left: left * h, right: right * h };
 	}
 
+	// The map runs on under the panel. That part is the map's own padding, so its middle, its fits and how far it
+	// may be moved all go by the part that shows, as they did when the map was only that tall. The padding is set
+	// with the middle moved to the place on screen now there, so nothing on screen moves; a fit eases on from there.
+	function hide(target: MapType) {
+		const height = node?.clientHeight ?? 0;
+		const hidden = Math.max(0, height - (view?.clientHeight ?? height));
+		if (target.getPadding().bottom === hidden) return;
+		target.jumpTo({
+			center: target.unproject([(node?.clientWidth ?? 0) / 2, (height - hidden) / 2]),
+			padding: { top: 0, bottom: hidden, left: 0, right: 0 }
+		});
+	}
+
 	function fit(duration = 600) {
 		if (!map || !isReady) return;
 		const points: LngLatLike[] = [
@@ -477,6 +513,7 @@
 			...route
 		];
 		const closest = maxZoom + rest.zoom;
+		hide(map);
 		const space = room();
 		// No place, or one: the map is moved to it with an offset that puts it in the middle of the part that shows.
 		// It used to be given the padding, which the map then keeps as its own; every fit after that had the padding
@@ -505,9 +542,49 @@
 		);
 	}
 
+	// Asks for one fit `delay` from now, or later if something already asked for later.
+	function settleIn(delay: number, isLetGoNow = false) {
+		isLetGo ||= isLetGoNow;
+		settleAt = Math.max(settleAt, Date.now() + delay);
+		clearTimeout(settling);
+		settling = setTimeout(settle, settleAt - Date.now());
+	}
+
+	// Things have stopped: the map eases its markers into the part that shows, unless someone moved it themselves
+	// and the sheet was not let go since. A panel grabbed again waits for its next let-go.
+	function settle() {
+		settleAt = 0;
+		if (isHeld) return;
+		hasMoved = false;
+		if (isLetGo) {
+			shown = closeness;
+			isFree = false;
+			isLetGo = false;
+		}
+		if (isFree) return;
+		if (map) fan(map);
+		fit(700);
+	}
+
 	onMount(() => {
 		let isGone = false;
 		let observer: ResizeObserver | undefined;
+		let viewer: ResizeObserver | undefined;
+		// A panel held still is not fitted to; once it is let go, a move made while it was held is.
+		const offs = [
+			on(window, 'pointerdown', () => (isHeld = true), { capture: true }),
+			...(['pointerup', 'pointercancel'] as const).map((type) =>
+				on(
+					window,
+					type,
+					() => {
+						isHeld = false;
+						if (hasMoved) settleIn(STILL_MS);
+					},
+					{ capture: true }
+				)
+			)
+		];
 		void Promise.all([
 			import('maplibre-gl'),
 			import('maplibre-gl/dist/maplibre-gl-worker.mjs?raw'),
@@ -548,16 +625,30 @@
 				const [lng, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates;
 				target.easeTo({ center: [lng, lat], zoom: target.getZoom() + 2 });
 			});
+			// The map's own size changes only with the screen's (a turned phone, a resized window).
 			observer = new ResizeObserver(() => {
 				target.resize();
 				if (!isFree) fit(0);
 			});
 			observer.observe(node);
+			// The part that shows follows the panel: the map stays as it is until it stops.
+			viewHeight = view?.clientHeight ?? 0;
+			viewer = new ResizeObserver(() => {
+				const height = view?.clientHeight ?? 0;
+				if (height === viewHeight) return;
+				viewHeight = height;
+				hasMoved = true;
+				if (!isHeld) settleIn(STILL_MS);
+			});
+			if (view) viewer.observe(view);
 			map = target;
 		});
 		return () => {
 			isGone = true;
+			for (const off of offs) off();
+			clearTimeout(settling);
 			observer?.disconnect();
+			viewer?.disconnect();
 			clearMarkers();
 			map?.remove();
 		};
@@ -594,21 +685,15 @@
 	});
 
 	// The sheet was let go (`refit`), at another rest or the same one: once it has settled, the map eases back to
-	// all its markers at how close that rest stands, even if someone had moved the
-	// map themselves. Until then it keeps fitting what it was showing, so it does not jump.
+	// all its markers at how close that rest stands, even if someone had moved the map themselves. Until then it
+	// stays as it is, so it does not jump.
 	let isSettled = false;
 	$effect(() => {
-		const next = closeness;
+		void closeness;
 		void refit;
 		// Not as the map is first drawn: there is nothing to come back from.
 		if (!isSettled) return void (isSettled = true);
-		const timer = setTimeout(() => {
-			shown = next;
-			isFree = false;
-			if (map) fan(map);
-			fit(700);
-		}, 320);
-		return () => clearTimeout(timer);
+		untrack(() => settleIn(LET_GO_MS, true));
 	});
 
 	export function zoomBy(by: number) {
@@ -616,10 +701,14 @@
 	}
 </script>
 
-<div class="relative size-full">
+<!-- The part that shows clips the map, which is the height of the screen whatever the panel does. -->
+<div
+	bind:this={view}
+	class="relative size-full overflow-clip"
+>
 	<div
 		bind:this={node}
-		class="size-full {isDark ? 'bg-secondary' : 'bg-neutral-200'}"
+		class="h-dvh min-h-full w-full {isDark ? 'bg-secondary' : 'bg-neutral-200'}"
 		style:--pin={size}
 		role="region"
 		aria-label="Map"
