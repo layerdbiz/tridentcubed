@@ -144,7 +144,10 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			},
 			{
 				title: 'A faster app',
-				points: ['Lists open and swipe faster, most of all on a phone.']
+				points: [
+					'Lists open and swipe faster, most of all on a phone.',
+					'The pictures at the top of customer and transport pages load much faster. They look the same.'
+				]
 			},
 			{
 				title: 'Help on every box',
@@ -166,12 +169,6 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Photo editor buttons',
 				points: ['Crop, Text and Reset stay in the same place.']
-			},
-			{
-				title: 'Faster page pictures',
-				points: [
-					'The pictures at the top of customer and transport pages load much faster. They look the same.'
-				]
 			}
 		]
 	}
