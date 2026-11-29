@@ -6,8 +6,8 @@
 	// runs from 0 to 1 and shows the rest: at 0 (the Page) nothing else, so the picture runs to the top; at 1 (Edit,
 	// Preview) the white blurred bar with the name, the save cloud and, for a project, its percent, state and
 	// progress. In between they fade, so it follows a swipe. `isLight` says the Page is showing a photo, where the
-	// two icons are white. `hasChevron` (Header C) draws back as a chevron, not an arrow. `onprogress` makes the
-	// percent a button: a project's lists its empty inputs (#305).
+	// two icons are white. Back is a chevron, not an arrow. `onprogress` makes the percent a button: a project's
+	// lists its empty inputs (#305).
 	import type { Snippet } from 'svelte';
 	import { ProgressBar } from '@layerd/ui';
 	import { DATASETS, type DatasetType, type PanelStatusType, type StatusType } from './look.data';
@@ -29,7 +29,6 @@
 		reveal = 1,
 		isLight = false,
 		hasCloud = false,
-		hasChevron = false,
 		height = $bindable(0),
 		mark,
 		onprogress
@@ -50,7 +49,6 @@
 		reveal?: number;
 		isLight?: boolean;
 		hasCloud?: boolean;
-		hasChevron?: boolean;
 		height?: number;
 		// A logo or a face before the name.
 		mark?: Snippet;
@@ -83,7 +81,7 @@
 		<Back
 			label={page ? `Back to ${DATASETS[page].label}` : 'Back'}
 			over={isLight && !isBar ? 'dark' : 'white'}
-			{hasChevron}
+			hasChevron
 			class="pointer-events-auto shrink-0"
 			onclick={() => look.home()}
 		/>

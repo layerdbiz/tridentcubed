@@ -5,10 +5,10 @@
 	// over it, the way a project card lays them over its photo. A switch at the top changes the picture for a map of
 	// where it is (a ship's last port, a project's trip). With several photos they swipe sideways. A team member's
 	// photo is too small to fill the screen, so it shows blurred behind them, with their face in front. Without a
-	// photo the map shows first. Run 25 (Justin, 2026-11-11), Picture B: with no photo a dark placeholder stands in,
-	// so the Page always opens on a picture; what is written over the picture is the same over a photo and over the
-	// map, white on a dark fade, with no card behind it. `isDarkMap` is Map B, the dark map. The sheet below holds
-	// only up-and-down scrolling, so a sideways swipe on it reaches the tabs.
+	// photo the map shows first. Run 25 (Justin, 2026-11-11): with no photo a dark placeholder stands in, so the Page
+	// always opens on a picture; what is written over the picture is the same over a photo and over the map, white on
+	// a dark fade, with no card behind it, and the map is the dark one. The sheet below holds only up-and-down
+	// scrolling, so a sideways swipe on it reaches the tabs.
 	import type { Snippet } from 'svelte';
 	import { Scroller, Tabs } from '@layerd/ui';
 	import Back from './back.svelte';
@@ -27,11 +27,7 @@
 		left = 0,
 		onback,
 		backLabel,
-		buttons = 'glass',
-		picture = 'A',
-		isDarkMap = false,
-		hasChevron = false,
-		onphoto,
+		buttons,
 		actions,
 		overlay,
 		children
@@ -45,19 +41,12 @@
 		left?: number;
 		onback: () => void;
 		backLabel: string;
-		// The back arrow and the ⋮ at the top. 'glass' (Header A): each in a round glass button, Photo and Map at the
-		// right. 'ghost' (Header B): bare icons, Photo and Map in the centre. 'none': the screen's own header
-		// (page-header.svelte) draws the two in the same place, so only Photo and Map are here, in the centre.
-		buttons?: 'glass' | 'ghost' | 'none';
-		// The Picture and Map letters, and Header C's chevron for back.
-		picture?: string;
-		isDarkMap?: boolean;
-		hasChevron?: boolean;
-		// Told whether the picture is dark (a photo, or the dark map), so a header over it can turn its icons white.
-		onphoto?: (isPhoto: boolean) => void;
+		// The back chevron and the ⋮ at the top. 'ghost': bare white icons, Photo and Map in the centre. 'none': the
+		// screen's own header (page-header.svelte) draws the two in the same place, so only Photo and Map are here.
+		buttons: 'ghost' | 'none';
 		actions: Snippet;
-		// What sits over the bottom of the picture; `true` while it is over a photo (white words), `false` over the map.
-		overlay: Snippet<[boolean]>;
+		// What sits over the bottom of the picture, in white words on its dark fade.
+		overlay: Snippet;
 		children: Snippet;
 	} = $props();
 
@@ -72,24 +61,10 @@
 	// Which photo is in view, the dots for it, and which photos have their picture yet (slides.svelte.ts).
 	const slides = new Slides();
 	let overlayHeight = $state(0);
-	const isAlike = $derived(picture !== 'A');
-	const isPhoto = $derived(!isMap && (photos.length > 0 || isAlike));
-	// Dark behind the top buttons; white words over the bottom.
-	const isDark = $derived(isPhoto || isDarkMap);
-	const isOver = $derived(isPhoto || isAlike);
-	const GLASS = $derived(
-		isDark
-			? 'bg-secondary-600/35 text-on-shade backdrop-blur-md'
-			: 'bg-surface/85 text-secondary shadow-sm backdrop-blur-md'
-	);
-
-	const GHOST = $derived(
-		isDark ? 'text-on-shade drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]' : 'text-secondary'
-	);
-
-	$effect(() => {
-		onphoto?.(isDark);
-	});
+	const isPhoto = $derived(!isMap);
+	// The picture is always dark, a photo or the dark map: white on glass behind the switch, white icons at the top.
+	const GLASS = 'bg-secondary-600/35 text-on-shade backdrop-blur-md';
+	const GHOST = 'text-on-shade drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]';
 </script>
 
 {#snippet backdrop()}
@@ -136,21 +111,17 @@
 		</div>
 	{:else}
 		<div class="relative size-full">
-			{#key isDarkMap}
-				<WorldMap
-					{pins}
-					{route}
-					maxZoom={8}
-					isSpread
-					isDark={isDarkMap}
-					padding={{ top: 80, bottom: overlayHeight + 88, left: left + 32, right: 32 }}
-				/>
-			{/key}
-			{#if isAlike}
-				<div
-					class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-secondary-600/90 via-secondary-600/45 to-transparent"
-				></div>
-			{/if}
+			<WorldMap
+				{pins}
+				{route}
+				maxZoom={8}
+				isSpread
+				isDark
+				padding={{ top: 80, bottom: overlayHeight + 88, left: left + 32, right: 32 }}
+			/>
+			<div
+				class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-secondary-600/90 via-secondary-600/45 to-transparent"
+			></div>
 		</div>
 	{/if}
 {/snippet}
@@ -162,52 +133,44 @@
 >
 	{#snippet head()}
 		<div
-			class="flex shrink-0 items-center {buttons === 'glass'
-				? 'gap-2 px-3 pt-[max(0.75rem,env(safe-area-inset-top))]'
-				: 'gap-1 px-1.5 pt-[calc(env(safe-area-inset-top)+0.5rem)]'}"
-			style="padding-left: {left + (buttons === 'glass' ? 12 : 6)}px"
+			class="flex shrink-0 items-center gap-1 px-1.5 pt-[calc(env(safe-area-inset-top)+0.5rem)]"
+			style="padding-left: {left + 6}px"
 		>
 			{#if buttons === 'none'}
 				<span class="size-10 shrink-0"></span>
 			{:else}
 				<Back
 					label={backLabel}
-					over={buttons === 'glass' ? 'glass' : isDark ? 'dark' : 'white'}
-					{hasChevron}
+					over="dark"
+					hasChevron
 					class="pointer-events-auto shrink-0"
 					onclick={onback}
 				/>
 			{/if}
 			<span class="flex-1"></span>
-			{#if photos.length || isAlike}
-				<Tabs
-					class="pointer-events-auto flex rounded-full p-1 {GLASS}"
-					label="Picture or map"
-					options={VIEWS}
-					value={VIEWS[Number(isMap)]}
-					onpick={(view) => (picked = view.isMap)}
-				>
-					{#snippet option({ value: view, isOn, props })}
-						<button
-							{...props}
-							class="flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition {isOn
-								? isDark
-									? 'bg-surface text-secondary'
-									: 'bg-secondary text-on-shade'
-								: ''}"><span class="{view.icon} size-4"></span>{view.label}</button
-						>
-					{/snippet}
-				</Tabs>
-			{/if}
-			{#if buttons !== 'glass'}<span class="flex-1"></span>{/if}
+			<Tabs
+				class="pointer-events-auto flex rounded-full p-1 {GLASS}"
+				label="Picture or map"
+				options={VIEWS}
+				value={VIEWS[Number(isMap)]}
+				onpick={(view) => (picked = view.isMap)}
+			>
+				{#snippet option({ value: view, isOn, props })}
+					<button
+						{...props}
+						class="flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition {isOn
+							? 'bg-surface text-secondary'
+							: ''}"><span class="{view.icon} size-4"></span>{view.label}</button
+					>
+				{/snippet}
+			</Tabs>
+			<span class="flex-1"></span>
 			{#if buttons === 'none'}
 				<span class="size-10 shrink-0"></span>
 			{:else}
 				<span
-					class="pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-full {buttons ===
-					'glass'
-						? GLASS
-						: GHOST}">{@render actions()}</span
+					class="pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-full {GHOST}"
+					>{@render actions()}</span
 				>
 			{/if}
 		</div>
@@ -225,12 +188,8 @@
 					/>
 				</div>
 			{/if}
-			<div
-				class="max-w-3xl {isOver
-					? ''
-					: 'pointer-events-auto rounded-3xl bg-surface/85 p-3 shadow-sm backdrop-blur-md'}"
-			>
-				{@render overlay(isOver)}
+			<div class="max-w-3xl">
+				{@render overlay()}
 			</div>
 		</div>
 	{/snippet}

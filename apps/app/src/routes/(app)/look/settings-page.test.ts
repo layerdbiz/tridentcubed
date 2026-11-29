@@ -48,7 +48,6 @@ function lookOf(isEditable: boolean) {
 		helpOf: (key: string) => `Help for ${key}.`,
 		placeOf: () => undefined,
 		keepPlace: vi.fn(),
-		variant: () => 'A',
 		home: vi.fn(),
 		flash: vi.fn(),
 		confirm: vi.fn(),

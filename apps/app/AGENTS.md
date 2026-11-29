@@ -122,10 +122,10 @@ The signed-in app is the look prototype's screens (#161), carried across
 whole by #180: `src/routes/(app)/look/` holds about ninety parts with one
 state class (`look.state.svelte.ts`), several 1,000-line files, support
 modules named for what they hold (`look.data.ts`, `chart.data.ts`,
-`legs.ts`) rather than by role, and the code of looks the prototype
-selector used to switch (`look.constants.ts` fixes each part's look).
-How they go was decided on #449 (2026-11-29): the dead looks are cleaned
-out; `routes/(app)/+layout.svelte` makes the one look state and pieces read
+`legs.ts`) rather than by role. How they go was decided on #449
+(2026-11-29): the dead looks the prototype selector used to switch were
+cleaned out on #459, so each part draws the one look it shows;
+`routes/(app)/+layout.svelte` makes the one look state and pieces read
 it with `getLook()`; every file moves to its place folder in `src/lib/`
 under the names in `docs/research/2026-11-29-look-folder-tree.md`, and the
 folder is deleted. Every screen then gets its own route at the addresses in root

@@ -45,7 +45,6 @@ import type { ActivityAboutType } from '#lib/activity/activity.types.js';
 import type { RowType } from '#lib/rows/rows.schema.js';
 import { toStableId } from '#lib/rows/rows.utils.js';
 import type { SaveStatusType } from '#lib/rows/rows.state.svelte.js';
-import { lookOf } from './look.constants';
 import { contactsOf, type PageType } from './records.data';
 import { Selection } from './selection.svelte';
 import {
@@ -405,14 +404,12 @@ export class LookState {
 		return panels ? percentOf(panels, this) : project.progress;
 	}
 
-	// A count card picks what the chart and the list show, and the chart that suits it. The view (list, cards or
-	// board) stays as it is: every page has all three since run 12.
+	// A count card picks what the list shows and what the chart counts; the chart picked stays for every page (run
+	// 22). The view (list, cards or board) stays as it is: every page has all three since run 12.
 	pick(dataset: DatasetType) {
 		this.slide = Math.sign(PAGES.indexOf(dataset) - PAGES.indexOf(this.dataset));
 		this.navSection = dataset;
 		this.dataset = dataset;
-		// Chart Choice B (run 22): the chart picked stays for every page; A gives each page its own.
-		if (this.variant('chart-choice') === 'A') this.chart = DEFAULT_CHART[dataset];
 		this.filter = 'All';
 	}
 
@@ -491,11 +488,6 @@ export class LookState {
 		const tabs = this.recordTabs;
 		this.tab = tabs.includes(tab) ? tab : 'page';
 		this.tabProgress = tabs.indexOf(this.tab);
-	}
-
-	// The look a part of the app shows (look.constants.ts): the one Justin settled on in the prototype.
-	variant(id: string) {
-		return lookOf(id);
 	}
 
 	// The saved place a location's words name, whatever their capitals.

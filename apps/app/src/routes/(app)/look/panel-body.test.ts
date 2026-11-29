@@ -260,7 +260,6 @@ describe('the inputs the empty-inputs list may name in the other panels', () => 
 		const look = Object.assign(lookOf(panel), {
 			transports: [],
 			facilities: [],
-			variant: () => 'A',
 			has: () => false
 		});
 		const view = render(PanelBody, { props: { look, panel } });

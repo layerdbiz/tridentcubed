@@ -43,9 +43,7 @@
 	// header is tapped. Only one that is switched on, as Move to… lists only those.
 	const isOpen = $derived(look.panelId === panel.id || look.selection.alsoOpen === panel.id);
 	const frozen = $derived(look.isFrozen ? look.project.status : undefined);
-	const isQuiet = $derived(
-		look.variant('panels') !== 'A' && !frozen && panel.isEnabled && metrics.status === 'To do'
-	);
+	const isQuiet = $derived(!frozen && panel.isEnabled && metrics.status === 'To do');
 	const isLocked = $derived(panel.control === 'locked');
 	const TRACKS = {
 		'To do': 'bg-base-400',
