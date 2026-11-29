@@ -4,7 +4,7 @@
 	// and with none of any it draws nothing. Each is the library Chip, bare, its icon the library Icon; the colours are
 	// the app's (counts.ts). `isLight` over a photo, `isBig` on a project's own page.
 	import { Chip, Icon } from '@layerd/ui';
-	import { FILE_KINDS, type CountType } from './counts';
+	import { FILE_KINDS, type CountType } from './project.counts';
 
 	let {
 		count,

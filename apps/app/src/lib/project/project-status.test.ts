@@ -4,7 +4,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { type ProjectType, withLook, type LookState } from '#lib';
-import StatusPill from './status-pill.svelte';
+import StatusPill from './project-status.svelte';
 
 function show(status: ProjectType['status'] = 'Draft') {
 	const project = { id: 'p1', title: 'Barge loadout survey', status } as ProjectType;

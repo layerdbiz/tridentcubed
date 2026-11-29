@@ -1,7 +1,7 @@
 // What a project holds, counted by kind (#350): the photos, videos and PDFs in its photo groups and the files
 // attached to its Items panel, as the lists, the cards, the board, its page and each photo group show them.
 import { describe, expect, it } from 'vite-plus/test';
-import { countsOf, countsOfPhotos, totalOf } from './counts';
+import { countsOf, countsOfPhotos, totalOf } from './project.counts';
 import { groupOf, newPanel, type AttachmentType, type PanelType, type PhotoType } from '#lib';
 
 function photo(kind?: PhotoType['kind']): PhotoType {

@@ -5,8 +5,8 @@
 	// card shows (state, customer, title, percent, where the trip runs, the team); and in the sheet below, the rest to
 	// read: its numbers, its details, the team, the trip stop by stop and each panel's progress. A panel opens on Edit.
 	import { Avatar, ListRow, ProgressBar, Stack } from '@layerd/ui';
-	import { countsOf } from './counts';
-	import FileCounts from './file-counts.svelte';
+	import { countsOf } from './project.counts';
+	import FileCounts from './project-counts.svelte';
 	import {
 		cityStateOf,
 		agoOf,
@@ -30,10 +30,10 @@
 		PageMore as MoreMenu,
 		PageDetail as PageView
 	} from '#lib';
-	import { pinOfRecord, pinsAt } from './chart.data';
+	import { pinOfRecord, pinsAt } from '../../routes/(app)/look/chart.data';
 	import ProjectLogo from './project-logo.svelte';
 	import ProjectRoute from './project-route.svelte';
-	import StatusPill from './status-pill.svelte';
+	import StatusPill from './project-status.svelte';
 
 	let {
 		project,

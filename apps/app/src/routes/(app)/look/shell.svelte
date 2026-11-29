@@ -36,7 +36,10 @@
 		ReportPreview,
 		PanelList,
 		PageSplit as Split,
-		RecordPage
+		RecordPage,
+		ProjectBar,
+		ProjectPage,
+		ProjectPhone as WorkspacePhone
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -48,13 +51,10 @@
 	import { pinsOf } from './chart.data';
 	import ListMenus from './list-menus.svelte';
 	import { freeText, holdText } from './hold';
-	import ProjectBar from './project-bar.svelte';
-	import ProjectPage from './project-page.svelte';
 	import SearchPopup from './search-popup.svelte';
 	import BarC from './variants/bar-c.svelte';
 	import Sidebar from './sidebar.svelte';
 	import StatCards from './stat-cards.svelte';
-	import WorkspacePhone from './workspace-phone.svelte';
 
 	const look = getLook();
 

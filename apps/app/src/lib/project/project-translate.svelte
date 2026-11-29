@@ -19,8 +19,8 @@
 		toTranslations,
 		translateText,
 		type TranslateType
-	} from './translation';
-	import { createTranslator, hasTranslator } from './translator';
+	} from './project.translation';
+	import { createTranslator, hasTranslator } from './project.translator';
 
 	let {
 		projectId,

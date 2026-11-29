@@ -151,12 +151,12 @@
 		addToLog,
 		toTypedClock,
 		type ImportRowType,
-		RecordImageField as ImageField
+		RecordImageField as ImageField,
+		countsOfPhotos
 	} from '#lib';
 	import TransportLegs from './panel-transport.svelte';
 	import ItemBox from './panel-items-box.svelte';
 	import ItemTable from './panel-items-table.svelte';
-	import { countsOfPhotos } from '../../../routes/(app)/look/counts';
 	import LogImport from './panel-timelog-import.svelte';
 
 	// Words people type in sentences keep the phone's own help: a capital to start, autocorrect and spelling. The

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { createTranslator, hasTranslator } from './translator';
+import { createTranslator, hasTranslator } from './project.translator';
 
 function withTranslator(api: unknown) {
 	vi.stubGlobal('Translator', api);
