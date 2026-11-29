@@ -45,8 +45,10 @@ Oneezy skills and any other skill where they disagree.
   hand when it reaches `dev`.
 
 ### Starting work
-Use Matt Pocock's skills. At the start of new work, run `/ask-matt` (user-only:
-Read its SKILL.md) to pick the course of action. Separate tasks get separate threads.
+Use Matt Pocock's skills. At the start of every thread, and every time a
+direction has to be decided, run `/ask-matt` (user-only: Read its SKILL.md)
+and say which of his skills fits before choosing one (Justin, 2026-11-29).
+Separate tasks get separate threads.
 
 ### Before and after pictures
 Once a round of changes is in, picture each change unasked, one image per
@@ -137,27 +139,39 @@ into each task; return findings and results.
 
 ## Local servers
 
-When you start an app's dev or preview server, start it with `--host`, leave
-it running, and report every Network URL it prints, without being asked, in
-every kind of session (local, cloud, remote, SSH). For Trident that is four
-URLs: app dev, app preview, site dev, site preview. Give each app its own
-port and run the servers in the background, for example
-`pnpm exec vp dev --host --port 5173` and
-`pnpm exec vp preview --host --port 4173` inside `apps/site`, and 5174 and
-4174 inside `apps/app`. Preview needs a `vp build` first. A localhost-only
-run that is fetched with curl and then killed does not count as running the
-app.
+When you start an app's dev or preview server, start it from the monorepo
+root with `--host` (Justin opens them from his phone), leave it running, and
+report every Network URL it prints, without being asked, in every kind of
+session (local, cloud, remote, SSH). For Trident that is four URLs: app dev,
+app preview, site dev, site preview. Run the servers in the background:
+`pnpm --filter site exec vp dev --host` and
+`pnpm --filter site exec vp preview --host`, and the same with `app`. No
+`--port`: each server takes the next free port by itself (Justin,
+2026-11-29). Preview needs `pnpm --filter <app> exec vp build` first. A
+localhost-only run that is fetched with curl and then killed does not count
+as running the app.
 
 ## Authoring conventions
 
 Decided on "Codify authoring conventions" (#7). Scoped `AGENTS.md` files
 hold what is specific to `packages/ui`, `apps/app`, `apps/site` and
-`apps/play`; read the one for the folder you are editing. Shared by all:
+`apps/play`; read the one for the folder you are editing. A `CLAUDE.md`
+beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
+(Justin, 2026-11-29). Shared by all:
 
 - **Library components** are built on the base component, as the Button
   is, with their look set from outside (Justin, 2026-11-26): what that
   means is in `CODING_STANDARDS.md`, and the look check stops a commit that
-  breaks it.
+  breaks it. Before writing anything by hand, in an app or the library,
+  reach for a library component or helper first (`CODING_STANDARDS.md`,
+  "Library first"). Every component, library or app, is designed with
+  Matt Pocock's `/codebase-design` (Justin, 2026-11-29).
+- **Plans before building.** Before any component, utility, route or other
+  set of files is created or changed, show Justin the plan in the format of
+  `docs/agents/component-plans.md` and wait for his yes (A).
+- **Work from the monorepo root.** Never `cd` into an app or a package;
+  reach a workspace with `pnpm --filter <name>` (Justin, 2026-11-28). The
+  glossaries, standards and AGENTS files are read from the root.
 - **Barrels are generated.** Every `src/lib/index.ts` and the UI package's
   four sub-barrels are written by the barrels generator. Edit the source
   file; the generator rewrites the barrel. A hand edit is overwritten.
@@ -165,7 +179,9 @@ hold what is specific to `packages/ui`, `apps/app`, `apps/site` and
   kebab-case only when a second word is unavoidable (`photo-grid.svelte`).
   Props the same, with camelCase as the fallback. Values camelCase,
   constants SCREAMING_SNAKE, types `<Name>Props` and `<Name>Type`, booleans
-  `is`/`has`/`should`, converters `to*`, factories `create*`.
+  `is`/`has`/`should`, converters `to*`, factories `create*`. A name
+  starts with the place it belongs to: `page-detail`, `page-edit`, never
+  `detail-page` (Justin, 2026-11-29).
 - **Functions.** Named `function` declarations for anything exported or
   reused; arrows for callbacks and SvelteKit handlers; `for...of` loops.
   Named imports; `import * as` only for a namespace by design (`valibot as v`).

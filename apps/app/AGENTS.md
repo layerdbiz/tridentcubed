@@ -70,19 +70,33 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
 src/lib/start/files.ts         the starting files' built addresses, for routes/start and the signature pictures
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
-src/lib/components/<name>/     app-only components (business-shaped, so not @layerd/ui)
+src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
+                               components, utils, types and state together, every name starting with
+                               the place (lib/page/page-detail.svelte, page.utils.ts); a piece many places
+                               use gets a folder named for what it is (lib/photo/)
+src/lib/components/<name>/     the older home of app-only pieces; each moves into its place folder
 src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <route>.<role>.ts beside it
 ```
 
 - A feature starts beside its route and moves to `src/lib/<feature>/` when
   a second route imports it.
+- An app-only component starts by importing the library component it builds
+  on, and is made only when no library component does the job as it is or
+  made more general (root `CODING_STANDARDS.md`, "Library first"). It never
+  lives in `routes/(app)/look/`; new ones go in `src/lib/<place>/`.
 - Support modules are `<folder>.<role>.ts` with the roles `remote`, `types`,
   `utils`, `schema`, `state`, `constants`. A colocated module that must stay
   server-only takes `.server.ts`.
 - Route-colocated components are kebab nouns (`photo-grid.svelte`).
   Route-local types end in `Type`.
 - Imports: `@layerd/ui` for the library, the `#lib/...js` subpath import for app code
-  (Kit 3 replaced the `$lib` alias with `package.json#imports`).
+  (Kit 3 replaced the `$lib` alias with `package.json#imports`). Decided
+  2026-11-29 (#430): app code moves to the app's own barrel, `import {
+  PageDetail } from '#lib'`, once `apps/app/package.json` carries the same
+  `sideEffects` line as `packages/ui/package.json`, which keeps unused
+  styles out of the build; until that line lands, import by path.
+- Every app component is designed with `/codebase-design` (root
+  `CODING_STANDARDS.md`).
 
 ## Data
 

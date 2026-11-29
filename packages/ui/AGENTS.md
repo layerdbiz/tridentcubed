@@ -26,6 +26,15 @@ unfinished and stay unused.
   piece that repeats in every list row stays on it too: the base
   component's light path (`base/light.ts`) draws a component that asks for
   no layout without Root, as quick as a plain element (measured 2026-11-26).
+- Every component is designed with Matt Pocock's `/codebase-design`
+  first (root `CODING_STANDARDS.md`).
+- Pieces to copy (Justin, 2026-11-29): a new atom is built the way the
+  Chip is (`atoms/chip`), handing its props to the base component so it
+  draws the one element; it writes its own markup, as the Button does, only
+  when one element is not enough. A molecule is built the way the Accordion
+  is (`molecules/accordion`), its inner pieces library pieces the caller
+  sets through a prop (`deleteButton`). No organism is a reference yet; the
+  shared page shell becomes one once Justin approves it.
 - Props type `<Name>Props extends ComponentProps`; base props never change
   a component's own layout. Canonical rail names and `icon=` in new code.
 - `variant` is the component's own union of looks (button, toggle and
