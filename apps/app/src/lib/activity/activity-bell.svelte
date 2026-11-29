@@ -11,7 +11,7 @@
 	import { Button, Scroller } from '@layerd/ui';
 	import { whatsNew, getLook } from '#lib';
 	import ActivityList, { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
-	import type { NotificationsState } from './bell.svelte';
+	import type { NotificationsState } from './activity.bell.svelte';
 
 	let {
 		notifications,

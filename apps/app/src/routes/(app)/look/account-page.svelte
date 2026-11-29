@@ -20,10 +20,10 @@
 		type AccountSectionType,
 		faceOf,
 		NEW_DAYS,
-		ROLE_LABELS
+		ROLE_LABELS,
+		ActivityLog
 	} from '#lib';
-	import { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
-	import ActivityLog from './activity-log.svelte';
+	import { HEADING_HEIGHT, KEEP } from '#lib/activity/activity-list.svelte';
 	import Back from './back.svelte';
 
 	const look = getLook();

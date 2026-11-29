@@ -25,13 +25,13 @@
 		takeProject,
 		toLookRows,
 		downloadToast,
-		photoToasts
+		photoToasts,
+		ActivitySheet
 	} from '#lib';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';
 	import Shell from './shell.svelte';
 	import StatusSheet from './status-sheet.svelte';
-	import ActivitySheet from './activity-sheet.svelte';
 	import TranslateSheet from './translate-sheet.svelte';
 	import { IS_TRANSLATING } from './translation';
 	import { toEmptyNote } from './tally';

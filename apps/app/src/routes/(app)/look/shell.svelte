@@ -26,7 +26,10 @@
 		recordOf,
 		PIN_SIZES,
 		type ClosenessType,
-		MapWorld as WorldMap
+		MapWorld as WorldMap,
+		ActivityBell as Notifications,
+		NOTIFICATIONS_EVERY_MS,
+		NotificationsState
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -43,8 +46,6 @@
 	import PhotoSelection from './photo-selection.svelte';
 	import ProjectBar from './project-bar.svelte';
 	import ProjectPage from './project-page.svelte';
-	import Notifications from './notifications.svelte';
-	import { NOTIFICATIONS_EVERY_MS, NotificationsState } from './bell.svelte';
 	import RecordPage from './record-page.svelte';
 	import SearchPopup from './search-popup.svelte';
 	import SettingsPage from './settings-page.svelte';
