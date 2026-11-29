@@ -18,7 +18,7 @@ import type {
 } from '#lib/signature/signature.types.js';
 import { toSignatureLink } from '#lib/signature/signature.utils.js';
 import type { GroupType } from '#lib/look/look.data.js';
-import type { SelectionSourceType } from './selection.svelte';
+import type { SelectionSourceType } from '../../routes/(app)/look/selection.svelte';
 
 export type SignaturePartType = 'photo' | 'banner' | 'groups';
 type PanelKindType = 'photo' | 'banner';
