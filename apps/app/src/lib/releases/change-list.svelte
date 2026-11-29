@@ -32,7 +32,7 @@
 			kind: 'housekeeping',
 			label: 'Housekeeping',
 			icon: 'icon-[mdi--broom]',
-			tone: 'text-neutral-500 after:bg-neutral-400/60'
+			tone: 'text-neutral-600 after:bg-neutral/60'
 		}
 	];
 
