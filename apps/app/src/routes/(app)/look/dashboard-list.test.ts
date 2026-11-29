@@ -18,7 +18,6 @@ function createLook() {
 		dataset: 'customers',
 		filter: 'All',
 		view: 'table',
-		variant: () => 'A',
 		projects: [],
 		customers: CUSTOMERS,
 		added: [],

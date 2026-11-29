@@ -56,14 +56,12 @@
 >
 	<!-- Every card is as wide as the widest needs (Transport Mode on one line), and on a wide screen they share the
 	     row equally; when they cannot all fit, the row scrolls rather than a card squeezing its words out (2026-11-10). -->
-	<!-- Stat Cards B (run 22): on a desktop the cards wrap onto a second row when they cannot all fit, so none is cut
+	<!-- Run 22: on a desktop the cards wrap onto a second row when they cannot all fit, so none is cut
 	     off at the edge. -->
 	<!-- #382: the cards are the library's Tabs, so the arrow keys move from card to card. Each card is a box rather
 	     than a button, since it holds the ? button, whose taps and keys open its help and leave the picked card be. -->
 	<Tabs
-		class="grid gap-2 2xl:gap-3 {look.variant('stats') === 'B'
-			? 'w-max min-w-full auto-cols-fr grid-flow-col md:w-full md:auto-cols-auto md:grid-flow-row md:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))]'
-			: 'w-max min-w-full auto-cols-fr grid-flow-col'}"
+		class="grid w-max min-w-full auto-cols-fr grid-flow-col gap-2 md:w-full md:auto-cols-auto md:grid-flow-row md:grid-cols-[repeat(auto-fit,minmax(10.5rem,1fr))] 2xl:gap-3"
 		label="What to count"
 		options={SETS}
 		value={look.dataset}

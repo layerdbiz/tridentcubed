@@ -19,7 +19,6 @@ function show(dataset: DatasetType = 'projects') {
 	const look = {
 		dataset,
 		pick,
-		variant: () => 'A',
 		projects: [],
 		customers: [],
 		members: [],

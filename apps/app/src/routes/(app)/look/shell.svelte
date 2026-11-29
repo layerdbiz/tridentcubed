@@ -81,13 +81,10 @@
 	// "above" them). `cardsHeight` keeps the cards' last height while they are away.
 	const CHART_ROOM = 96;
 	let sheetAt = $state(0);
-	// Run 22 variants (look.constants.ts). Sidebar B: fixed from top to bottom on a desktop, so nothing sits beside it
-	// and the map stops at its edge. Bottom Half B: more room at the sides and a higher heading; flat on a desktop.
-	const isDocked = $derived(look.variant('sidebar') === 'B');
-	const gutter = $derived(isDocked ? 0 : 24);
-	const isHalfB = $derived(look.variant('half') === 'B');
+	// Run 22: on a desktop the sidebar is fixed from top to bottom, so nothing sits beside it and the map stops at its
+	// edge; the bottom half has more room at the sides and a higher heading, and is flat on a desktop.
 	const hasCards = $derived(
-		!(isHalfB && isWide) || !sheetAt || sheetAt >= headHeight + cardsHeight + CHART_ROOM
+		!isWide || !sheetAt || sheetAt >= headHeight + cardsHeight + CHART_ROOM
 	);
 	// Where the desktop's bar centres: in what is left beside the sidebar, or beside a project's panels.
 	function barLeft() {
@@ -95,7 +92,7 @@
 		// Inside something open, Edit keeps its column on the left, so the bar centres in what is beside it.
 		if (look.screen !== 'dashboard')
 			return look.tab === 'edit' ? 'calc(444px + (100vw - 444px) / 2)' : '50%';
-		return `calc(${side + gutter}px + (100vw - ${side + gutter}px) / 2)`;
+		return `calc(${side}px + (100vw - ${side}px) / 2)`;
 	}
 	const record = $derived(
 		look.record ? recordOf(look, look.record.page, look.record.key) : undefined
@@ -109,17 +106,11 @@
 	const COLUMN = 'mx-auto w-full max-w-[1600px]';
 	const FLOAT =
 		'rounded-[28px] bg-surface/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-surface/70 backdrop-blur-xl';
-	// The menu and the bell at the top: the library Button in the types picked on #386, black icons on no shape
-	// (Header A, and the bell on the menu's white).
+	// The bell on the phone menu's white: the library Button in the types picked on #386, a black icon on no shape.
 	const ROUND = { secondary: true, ghost: true, md: true };
-	// Dashboard Header B (Justin, 2026-11-11): the menu and the bell are black circles with white icons, and the
-	// number with what changed sits between them, in the centre (hero-chart.svelte draws it there).
-	const ROUND_B = { secondary: true, heavy: true, md: true };
-	// Dashboard Header C (run 33): back to black icons, each on a white circle that blurs what is behind it.
-	const ROUND_C = { glass: true, md: true };
-	const topLook = $derived(look.variant('dash-header'));
-	const isTopB = $derived(topLook !== 'A');
-	const round = $derived(topLook === 'C' ? ROUND_C : topLook === 'B' ? ROUND_B : ROUND);
+	// The menu and the bell at the top of the dashboard (run 33): black icons, each on a white circle that blurs what
+	// is behind it, with the number and what changed between them, in the centre (hero-chart.svelte draws it there).
+	const ROUND_GLASS = { glass: true, md: true };
 	const PREVIEW = {
 		days: 'timeline',
 		surface: CANVAS
@@ -354,7 +345,7 @@
 				align="right"
 				class="w-[420px]"
 				button={{
-					...round,
+					...ROUND_GLASS,
 					icon: 'icon-[mdi--bell-outline]',
 					title: 'Notifications',
 					onclick: () => {
@@ -380,11 +371,7 @@
 					count={notifications.count}
 					danger
 					xs
-					class="ring-2 {isPlain || topLook === 'C'
-						? 'ring-surface'
-						: topLook === 'B'
-							? 'ring-shade'
-							: 'ring-neutral-200'}"
+					class="ring-2 ring-surface"
 				/></span
 			>
 		{/if}
@@ -398,7 +385,7 @@
 {#snippet mapBackdrop()}
 	<WorldMap
 		pins={pinsOf(look, look.dataset, look.filter)}
-		isSpread={look.variant('map') === 'B'}
+		isSpread
 		closeness={(isWide ? 1 : sheetRest) as ClosenessType}
 		refit={sheetMoves}
 		size={isWide ? PIN_SIZES.desktop : PIN_SIZES.phone}
@@ -410,7 +397,7 @@
 		padding={{
 			top: headHeight + 64,
 			bottom: (hasCards ? cardsHeight : 0) + 76,
-			left: isWide && !isDocked ? side + 48 : 28,
+			left: 28,
 			right: 28
 		}}
 	/>
@@ -422,9 +409,7 @@
 		style="--side: {side}px"
 	>
 		<aside
-			class="group/side fixed z-40 hidden overflow-hidden md:block {isDocked
-				? 'inset-y-0 left-0 bg-surface'
-				: `top-3 bottom-3 left-3 ${FLOAT}`} {isSizing
+			class="group/side fixed inset-y-0 left-0 z-40 hidden overflow-hidden bg-surface md:block {isSizing
 				? ''
 				: 'transition-[width] duration-200 ease-out'}"
 			style="width: {side}px"
@@ -449,9 +434,7 @@
 				<span
 					class="h-full transition-[width,background-color] group-hover/edge:w-0.5 group-hover/edge:bg-primary {isSizing
 						? 'w-0.5 bg-primary'
-						: isDocked
-							? 'w-px bg-neutral-300'
-							: 'w-px bg-transparent'}"
+						: 'w-px bg-neutral-300'}"
 				></span>
 			</div>
 		</aside>
@@ -499,36 +482,31 @@
 		></div>
 
 		<main
-			class="h-dvh overflow-hidden {isDocked
-				? 'md:pl-[var(--side)]'
-				: 'md:pl-[calc(var(--side)+24px)]'} {isSizing
+			class="h-dvh overflow-hidden md:pl-[var(--side)] {isSizing
 				? ''
 				: 'transition-[padding] duration-200 ease-out'}"
 		>
 			<Split
 				{isWide}
 				sheetClass="md:px-8"
-				backdropClass={isDocked ? '' : 'md:-left-[calc(var(--side)+24px)]'}
-				isTight={isHalfB}
-				isFlat={isHalfB && isWide}
-				isLined={isHalfB && isWide}
+				isTight
+				isFlat={isWide}
+				isLined={isWide}
 				bind:rest={sheetRest}
 				bind:at={sheetAt}
 				least={headHeight + CHART_ROOM}
-				room={isHalfB && isWide ? headHeight + cardsHeight + CHART_ROOM : 0}
+				room={isWide ? headHeight + cardsHeight + CHART_ROOM : 0}
 				onsettle={() => (sheetMoves += 1)}
 				backdrop={look.chart === 'map' ? mapBackdrop : undefined}
 			>
 				{#snippet head()}
 					<header
-						class="pointer-events-auto flex shrink-0 items-center justify-between {isTopB
-							? 'px-4 pt-[max(0.5rem,env(safe-area-inset-top))]'
-							: 'px-2 pt-[max(0.25rem,env(safe-area-inset-top))]'} md:justify-end md:px-6 md:pt-5"
+						class="pointer-events-auto flex shrink-0 items-center justify-between px-4 pt-[max(0.5rem,env(safe-area-inset-top))] md:justify-end md:px-6 md:pt-5"
 						bind:clientHeight={headHeight}
 					>
 						<span class="contents md:hidden">
 							<Button
-								{...round}
+								{...ROUND_GLASS}
 								icon="icon-[mdi--menu]"
 								aria-label="Open menu"
 								title="Open menu"
@@ -558,10 +536,7 @@
 						</div>
 					</header>
 					<div class="min-h-0 flex-1 pt-1 md:pt-0">
-						<HeroChart
-							{look}
-							isCentred={isTopB}
-						/>
+						<HeroChart {look} />
 					</div>
 					{#if hasCards}
 						<div
@@ -575,11 +550,7 @@
 				{/snippet}
 				<!-- One page at a time; on a change the new one slides in from its side and the old one out the other. The
 				     four menus sit over the pages' heading row and never move. -->
-				<div
-					class="{COLUMN} relative flex min-h-0 flex-1 flex-col {isHalfB
-						? 'px-2.5 md:px-0 md:pt-4'
-						: ''}"
-				>
+				<div class="{COLUMN} relative flex min-h-0 flex-1 flex-col px-2.5 md:px-0 md:pt-4">
 					<!-- White behind the menus, fading in from the left, so a title sliding under them goes out of sight. On a
 					     desktop they sit lower, on the line of the heading (Justin, 2026-11-16). -->
 					<div
@@ -676,7 +647,7 @@
 							{look}
 							project={look.project}
 							isWide
-							buttons={look.variant('header') === 'A' ? 'glass' : 'ghost'}
+							buttons="ghost"
 						/>
 					{:else if look.tab === 'edit'}
 						<ReportPreview

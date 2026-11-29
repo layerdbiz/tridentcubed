@@ -34,16 +34,14 @@
 		project,
 		isWide,
 		left = 0,
-		buttons = 'glass',
-		onphoto
+		buttons
 	}: {
 		look: LookState;
 		project: ProjectType;
 		isWide: boolean;
 		left?: number;
-		// Both go straight to page-view.svelte: who draws the back arrow and the ⋮, and word of a photo showing.
-		buttons?: 'glass' | 'ghost' | 'none';
-		onphoto?: (isPhoto: boolean) => void;
+		// Goes straight to page-view.svelte: who draws the back chevron and the ⋮.
+		buttons: 'ghost' | 'none';
 	} = $props();
 
 	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
@@ -101,10 +99,6 @@
 	{isWide}
 	{left}
 	{buttons}
-	picture={look.variant('page-picture')}
-	isDarkMap={look.variant('page-map') === 'B'}
-	hasChevron={look.variant('header') === 'C'}
-	{onphoto}
 	onback={() => look.home()}
 	backLabel="Back to Projects"
 >
@@ -116,7 +110,7 @@
 			tone="bare"
 		/>
 	{/snippet}
-	{#snippet overlay(isLight)}
+	{#snippet overlay()}
 		<div class="pointer-events-auto mb-3 w-fit">
 			<StatusPill
 				{look}
@@ -131,21 +125,16 @@
 			<div class="min-w-0 flex-1 space-y-1.5">
 				<p class="flex items-baseline gap-2">
 					<span
-						class="line-clamp-2 min-w-0 flex-1 text-2xl leading-tight font-semibold {isLight
-							? 'text-on-shade'
-							: 'text-secondary'}">{project.title}</span
+						class="line-clamp-2 min-w-0 flex-1 text-2xl leading-tight font-semibold text-on-shade"
+						>{project.title}</span
 					>
-					<span
-						class="shrink-0 text-lg font-semibold tabular-nums {isLight
-							? 'text-on-shade'
-							: 'text-secondary'}">{progress}%</span
-					>
+					<span class="shrink-0 text-lg font-semibold text-on-shade tabular-nums">{progress}%</span>
 				</p>
 				<span class="flex items-center justify-between gap-2">
 					<ProjectRoute
 						{look}
 						{project}
-						{isLight}
+						isLight
 					/>
 					<Stack
 						items={facesOf(project.team)}
@@ -156,7 +145,7 @@
 				<!-- #350: how many photos, videos, PDFs and spreadsheets the project holds. -->
 				<FileCounts
 					count={countsOf(look.workspaces[project.id] ?? [])}
-					{isLight}
+					isLight
 					isBig
 				/>
 			</div>
@@ -164,7 +153,7 @@
 		<ProgressBar
 			value={progress}
 			label="Project progress"
-			track={isLight ? 'bg-on-shade/20' : 'bg-secondary/10'}
+			track="bg-on-shade/20"
 			fill={status.bar}
 			class="mt-3"
 			sm

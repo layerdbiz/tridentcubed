@@ -22,7 +22,6 @@
 		isWide,
 		first = 0.35,
 		sheetClass = '',
-		backdropClass = '',
 		isTight = false,
 		isFlat = false,
 		isLined = false,
@@ -39,7 +38,6 @@
 		// The first rest, as a share of the screen's height.
 		first?: number;
 		sheetClass?: string;
-		backdropClass?: string;
 		// Tight: a shorter grip, so the sheet's heading sits higher. Flat: a plain white lower half with no rounding
 		// or shadow (a desktop). Lined: a flat lower half is sized by dragging the grey line along its top.
 		isTight?: boolean;
@@ -153,7 +151,7 @@
 <div class="relative flex h-full min-h-0 flex-col">
 	{#if backdrop}
 		<div
-			class="absolute inset-x-0 top-0 overflow-hidden transition-[height] {motion} {backdropClass}"
+			class="absolute inset-x-0 top-0 overflow-hidden transition-[height] {motion}"
 			style="height: {top + UNDER}px"
 		>
 			{@render backdrop()}

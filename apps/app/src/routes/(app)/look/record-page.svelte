@@ -4,8 +4,8 @@
 	// between or picked on the floating bar. Run 13 (2026-11-07 22:21): the Page is built like the dashboard
 	// (page-view.svelte): its picture or a map of where it is on top, its name and labels over the picture, and the
 	// rest in the sheet below. On a desktop the Edit form sits in the floating column on the left and the Page fills
-	// the rest. Run 24 (Justin, 2026-11-11): with Header B the phone's top is page-header.svelte, the one a project
-	// uses, over both tabs: a bare back arrow and ⋮ on the Page, and the bar with the name from Edit on.
+	// the rest. Run 24 (Justin, 2026-11-11): the phone's top is page-header.svelte, the one a project uses, over both
+	// tabs: a bare back chevron and ⋮ on the Page, and the bar with the name from Edit on.
 	// #354 (Justin, 2026-11-28: "I want to include the email signature into the main edit page of the team member"):
 	// a Team member whose Email Signature the signed-in person may see (their own, or anyone's for an Admin) has its
 	// Photo and Banners on Edit, under their details, and a third tab, Preview, the signature on the report's canvas
@@ -49,11 +49,7 @@
 	// The header shows only the city and state (#320); a company's whole address is in its Details.
 	const pins = $derived(pinsAt(look.places, [pinOfRecord(look, record, city)]));
 
-	const isShared = $derived(look.variant('header') !== 'A');
-	let isPhoto = $state(false);
 	let top = $state(0);
-	// How tall the Edit tab's own header is, with Header A: a panel that glides to the top stops under it (#412).
-	let headerHeight = $state(0);
 
 	// A Team member's Email Signature, when it may be shown: its Edit and its Preview read the one state.
 	const hasSignature = $derived(look.isSignatureOpen);
@@ -232,11 +228,7 @@
 		isBlurred={record.page === 'team'}
 		{isWide}
 		{left}
-		buttons={!isShared ? 'glass' : isWide ? 'ghost' : 'none'}
-		picture={look.variant('page-picture')}
-		isDarkMap={look.variant('page-map') === 'B'}
-		hasChevron={look.variant('header') === 'C'}
-		onphoto={(value) => (isPhoto = value)}
+		buttons={isWide ? 'ghost' : 'none'}
 		onback={() => look.home()}
 		backLabel="Back to {DATASETS[record.page].label}"
 	>
@@ -248,7 +240,7 @@
 				tone="bare"
 			/>
 		{/snippet}
-		{#snippet overlay(isLight)}
+		{#snippet overlay()}
 			<div class="flex items-center gap-3">
 				<RecordMark
 					{record}
@@ -256,29 +248,21 @@
 					hasBadge={false}
 				/>
 				<div class="min-w-0 flex-1 space-y-1.5">
-					<h1
-						class="line-clamp-2 text-2xl leading-tight font-semibold {isLight
-							? 'text-on-shade'
-							: 'text-secondary'}"
-					>
+					<h1 class="line-clamp-2 text-2xl leading-tight font-semibold text-on-shade">
 						{record.key}
 					</h1>
 					{#if record.member}
-						<p class="truncate text-sm {isLight ? 'text-on-shade/80' : 'text-base-500'}">
+						<p class="truncate text-sm text-on-shade/80">
 							{[record.member.title, ROLE_LABELS[record.member.role]].filter(Boolean).join(' · ')}
 						</p>
 					{/if}
 					<Chips
 						labels={record.sub ? [...record.labels, record.sub] : record.labels}
 						isWrapped
-						{isLight}
+						isLight
 					/>
 					{#if city}
-						<p
-							class="flex items-center gap-0.5 text-sm {isLight
-								? 'text-on-shade/85'
-								: 'text-secondary-400'}"
-						>
+						<p class="flex items-center gap-0.5 text-sm text-on-shade/85">
 							<span class="icon-[mdi--map-marker] size-4 shrink-0 {record.tone.text}"></span>
 							<span class="truncate"
 								>{record.page === 'transport'
@@ -311,32 +295,30 @@
 {:else}
 	<!-- Clipped, not hidden: a clipped box can never be slid sideways by the browser. -->
 	<div class="relative h-dvh overflow-clip bg-neutral-200">
-		{#if isShared}
-			<PageHeader
-				{look}
-				page={record.page}
-				id={record.key}
-				title={record.key}
-				kind={DATASETS[record.page].one}
-				progress={record.member ? profile.percent : undefined}
-				status={record.member ? profile.status : undefined}
-				whose="this profile"
-				onprogress={record.member ? showEmpty : undefined}
-				reveal={look.tabProgress}
-				isLight={isPhoto}
-				hasCloud
-				hasChevron={look.variant('header') === 'C'}
-				bind:height={top}
-			>
-				{#snippet mark()}
-					<RecordMark
-						{record}
-						size={36}
-						hasBadge={false}
-					/>
-				{/snippet}
-			</PageHeader>
-		{/if}
+		<!-- The Page's picture is always dark (a photo, or the dark map), so the header's two icons over it are white. -->
+		<PageHeader
+			{look}
+			page={record.page}
+			id={record.key}
+			title={record.key}
+			kind={DATASETS[record.page].one}
+			progress={record.member ? profile.percent : undefined}
+			status={record.member ? profile.status : undefined}
+			whose="this profile"
+			onprogress={record.member ? showEmpty : undefined}
+			reveal={look.tabProgress}
+			isLight
+			hasCloud
+			bind:height={top}
+		>
+			{#snippet mark()}
+				<RecordMark
+					{record}
+					size={36}
+					hasBadge={false}
+				/>
+			{/snippet}
+		</PageHeader>
 		<div
 			bind:this={swiper}
 			class="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
@@ -346,17 +328,9 @@
 			<!-- A panel that glides to the top (#412) stops under the header, where the first one starts. -->
 			<div
 				class="h-full w-full shrink-0 snap-start overflow-y-auto pb-[calc(env(safe-area-inset-bottom)+96px)]"
-				style:padding-top={isShared ? `${top}px` : undefined}
-				style:scroll-padding-top="{(isShared ? top : headerHeight) + 12}px"
+				style:padding-top="{top}px"
+				style:scroll-padding-top="{top + 12}px"
 			>
-				{#if !isShared}
-					<header
-						class="sticky top-0 z-20 bg-surface/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150"
-						bind:clientHeight={headerHeight}
-					>
-						<div class="px-1.5 py-2">{@render header()}</div>
-					</header>
-				{/if}
 				<div class="px-4 pt-3">{@render form()}</div>
 			</div>
 			{#if hasSignature}

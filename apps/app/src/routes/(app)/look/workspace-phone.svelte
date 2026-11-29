@@ -8,16 +8,15 @@
 	// (note 21). Run 11 (2026-10-26 19:22): Panels and Preview moved into the one floating bar (nav-bar.svelte then, variants/bar-c.svelte now), which
 	// sets look.tab; the panes follow it, and their scroll drives the bar's highlight through look.tabProgress. Run 13
 	// (2026-11-07 22:21): a Page pane comes first (project-page.svelte), with its own picture and buttons, so the
-	// header shows from Edit on; the left edge of the Page swipes the project away. Run 24 (Justin, 2026-11-11): Header
-	// B is page-header.svelte, the same header every other page uses: its bare back arrow and ⋮ stay put on all
+	// header shows from Edit on; the left edge of the Page swipes the project away. Run 24 (Justin, 2026-11-11): the
+	// header is page-header.svelte, the same header every other page uses: its bare back arrow and ⋮ stay put on all
 	// three tabs, and the bar with the title and the progress fades in from Edit on, so the Page's picture still
-	// runs to the top. Header A is the two separate tops it had.
+	// runs to the top.
 	import type { ComponentProps } from 'svelte';
 	import { PROJECT_TABS, type LookState, type TabType } from './look.state.svelte';
 	import ProjectPage from './project-page.svelte';
 	import PanelList from './panel-list.svelte';
 	import PageHeader from './page-header.svelte';
-	import ProjectBar from './project-bar.svelte';
 	import ReportPreview from './report-preview.svelte';
 
 	let {
@@ -31,10 +30,6 @@
 		preview: Omit<ComponentProps<typeof ReportPreview>, 'look'>;
 		surface?: string;
 	} = $props();
-
-	const isShared = $derived(look.variant('header') !== 'A');
-	// Whether the Page is showing a photo (page-view.svelte says), where the header's two icons are white.
-	let isPhoto = $state(false);
 
 	let swiper: HTMLDivElement | undefined = $state();
 	let top = $state(0);
@@ -123,36 +118,20 @@
 		: ''}"
 	style:transform={pull ? `translateX(${pull}px)` : undefined}
 >
-	{#if isShared}
-		<PageHeader
-			{look}
-			page="projects"
-			id={look.project.id}
-			title={look.project.title}
-			progress={look.overall}
-			status={look.project.status}
-			reveal={look.tabProgress}
-			isLight={isPhoto}
-			hasCloud
-			hasChevron={look.variant('header') === 'C'}
-			onprogress={() => look.showEmpty()}
-			bind:height={top}
-		/>
-	{:else}
-		<header
-			class="absolute inset-x-0 top-0 z-20 bg-surface/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 {look.tabProgress <
-			0.5
-				? 'pointer-events-none'
-				: ''}"
-			style:opacity={Math.min(1, Math.max(0, look.tabProgress))}
-			inert={look.tabProgress < 0.5}
-			bind:clientHeight={top}
-		>
-			<div class="py-2 pr-1.5 pl-1.5">
-				<ProjectBar {look} />
-			</div>
-		</header>
-	{/if}
+	<!-- The Page's picture is always dark (a photo, or the dark map), so the header's two icons over it are white. -->
+	<PageHeader
+		{look}
+		page="projects"
+		id={look.project.id}
+		title={look.project.title}
+		progress={look.overall}
+		status={look.project.status}
+		reveal={look.tabProgress}
+		isLight
+		hasCloud
+		onprogress={() => look.showEmpty()}
+		bind:height={top}
+	/>
 
 	<div
 		bind:this={swiper}
@@ -164,8 +143,7 @@
 				{look}
 				project={look.project}
 				isWide={false}
-				buttons={isShared ? 'none' : 'glass'}
-				onphoto={(value) => (isPhoto = value)}
+				buttons="none"
 			/>
 		</div>
 		<!-- A panel that glides to the top (#412) stops under the header, where the first one starts. -->

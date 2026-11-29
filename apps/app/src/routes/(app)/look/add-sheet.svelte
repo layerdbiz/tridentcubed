@@ -59,13 +59,13 @@
 
 	const canAdd = $derived(kind === 'projects' || Boolean(drafts[kind].name.trim()));
 
-	// Add C (Justin, 2026-11-12): the + opens no form, only a small pop-up of what can be added. A pick makes the
+	// Justin, 2026-11-12: the + opens no form, only a small pop-up of what can be added. A pick makes the
 	// thing at once, under a name to be changed ("New Customer"), and opens its Edit to fill in. "Add new" in a
 	// dropdown still opens the form, since what it adds is picked the moment it has a name.
 	// On a phone the pop-up is the sheet every other one is, sliding up from the bottom (the library's Dialog); on a
 	// desktop it is a small menu over the + button.
 	const isWide = $derived(!mq.sm);
-	const isMenu = $derived(look.variant('add') === 'C' && !look.isAddLocked);
+	const isMenu = $derived(!look.isAddLocked);
 
 	function startAdding(id: DatasetType) {
 		// A new project's Team Lead is whoever makes it (#185).
@@ -266,7 +266,7 @@
 					width="full"
 					class="flex-1"
 					type="submit"
-					label={kind === 'projects' && look.variant('add') === 'A' ? 'Create' : 'Add'}
+					label="Add"
 					disabled={!canAdd}
 				/>
 			</div>

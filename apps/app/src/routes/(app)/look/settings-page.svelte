@@ -385,7 +385,6 @@
 				title="Organization"
 				kind={organization.name}
 				hasCloud
-				hasChevron={look.variant('header') === 'C'}
 			/>
 		</div>
 		<div class="flex-1 overflow-y-auto px-4 pb-4">{@render form()}</div>
@@ -400,7 +399,6 @@
 			reveal={look.tabProgress}
 			isLight
 			hasCloud
-			hasChevron={look.variant('header') === 'C'}
 			bind:height={top}
 		/>
 		<div
