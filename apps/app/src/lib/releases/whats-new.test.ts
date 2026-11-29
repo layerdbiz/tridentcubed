@@ -4,7 +4,7 @@
 // notes on GitHub (#400).
 import { fireEvent, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { HistoryType } from './history.utils';
+import { QUIET, type HistoryType } from './history.utils';
 import { HISTORY_PATH } from './releases.constants';
 import { whatsNew } from './releases.state.svelte';
 import { toReleaseUrl } from './releases.utils';
@@ -171,6 +171,38 @@ describe("What's New with releases", () => {
 		await fireEvent.click((await findByText('2026-11-25')).closest('[aria-expanded]')!);
 		expect(await findByText('A pin shows once')).toBeTruthy();
 		await vi.waitFor(() => expect(queryByText('Pin anything')).toBeNull());
+	});
+});
+
+describe("What's New with a version that has nothing to see", () => {
+	it('names it on top, and says it is work behind the scenes', async () => {
+		whatsNew.close();
+		const quiet = {
+			day: '2026-11-28',
+			from: '2026-11-29T04:23:00Z',
+			to: '2026-11-29T04:23:00Z',
+			release: { version: '1.2.0-next.31', url: toReleaseUrl('1.2.0-next.31') },
+			isQuiet: true,
+			changes: []
+		};
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				Response.json({
+					...RELEASED,
+					version: 'v1.2.0-next.31',
+					batches: [quiet, ...RELEASED.batches]
+				})
+			)
+		);
+		whatsNew.seen = 'c'.repeat(40);
+
+		const { findByRole, findByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		whatsNew.openAll();
+
+		expect(await findByRole('heading', { name: 'v1.2.0-next.31' })).toBeTruthy();
+		expect(await findByText(QUIET)).toBeTruthy();
+		expect(await findByText('2026-11-28 · Behind the scenes')).toBeTruthy();
 	});
 });
 
