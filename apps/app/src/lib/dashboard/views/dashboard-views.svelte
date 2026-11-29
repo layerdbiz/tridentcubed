@@ -8,7 +8,7 @@
 	// and fade out at the bottom of the sheet.
 	import { flip } from 'svelte/animate';
 	import Board from './dashboard-board.svelte';
-	import { mq, Scroller, Stack } from '@layerd/ui';
+	import { List, mq, Scroller, Stack } from '@layerd/ui';
 	import {
 		facesOf,
 		logoOf,
@@ -58,6 +58,12 @@
 	// The desktop table's side room in each cell, 4/7 of the cell's text size: the library's text styles gave it to
 	// every table cell in the app until they were limited to `.prose` (#371). A cell's own pl- or pr- wins over it.
 	const CELL_PADDING = 'px-[0.5714286em]';
+	// The Customers list builds only the rows on screen and one screen more each way (#484), through the library's
+	// List; the other lists follow (#485). A row's height with its line, on a phone and in the desktop's table, and
+	// the table's columns: the widths the table gave them by itself while it still built every row.
+	const ROW_HEIGHT = { phone: 101, desktop: 68 };
+	const CUSTOMER_COLUMNS =
+		'4rem minmax(0, 3097fr) minmax(0, 2391fr) minmax(0, 2513fr) minmax(0, 1439fr) 5rem';
 </script>
 
 <!-- A record's customers as overlapping logos, the library's stack (#379). -->
@@ -84,6 +90,85 @@
 		{record}
 		size={38}
 	/>
+{/snippet}
+
+<!-- The desktop table's heading cells, and one record's cells: the same for the table that builds every row and the
+     Customers table, which builds only the rows on screen. -->
+{#snippet headCells()}
+	<th class="w-16 py-3 pl-4"></th>
+	<th class="py-3">{info.one}</th>
+	{#if dataset === 'projects'}
+		<th class="py-3">Labels</th>
+		<th class="py-3">Route</th>
+		<th class="py-3">Team</th>
+		<th class="py-3">Files</th>
+		<th class="w-52 py-3">Progress</th>
+	{:else}
+		<th class="py-3">Labels</th>
+		<th class="py-3">Place</th>
+		{#if dataset === 'team'}<th class="py-3">Contact</th>{/if}
+		<th class="py-3">{dataset === 'customers' ? 'Team' : 'Customers'}</th>
+	{/if}
+	<th class="w-20 py-3 pr-4"></th>
+{/snippet}
+
+{#snippet recordCells(record: RecordType)}
+	<td class="py-3 {CELL_PADDING} pl-4"
+		><RecordMark
+			{record}
+			size={38}
+		/></td
+	>
+	<td class="py-3 {CELL_PADDING} font-medium text-secondary group-hover:text-primary"
+		>{record.key}</td
+	>
+	<td class="py-3 {CELL_PADDING}"
+		><Chips
+			labels={record.sub ? [...record.labels, record.sub] : record.labels}
+			isWrapped
+		/></td
+	>
+	<td class="py-3 {CELL_PADDING}"
+		><PlaceLine
+			place={record.location}
+			tone={record.tone.text}
+			isPlaced={record.page !== 'transport'}
+		/></td
+	>
+	{#if dataset === 'team'}
+		<td
+			class="py-3 {CELL_PADDING} text-xs leading-5"
+			onclick={(event) => event.stopPropagation()}
+		>
+			<a
+				class="block text-secondary-400 hover:text-primary"
+				href="tel:{record.member?.phone.replace(/[^+\d]/g, '')}">{record.member?.phone}</a
+			>
+			<a
+				class="block text-base-400 hover:text-primary"
+				href="mailto:{record.member?.email}">{record.member?.email}</a
+			>
+		</td>
+	{/if}
+	<td class="py-3 {CELL_PADDING}"
+		>{#if record.people.length}<Stack
+				items={facesOf(record.people)}
+				size={28}
+			/>{:else}{@render logoStack(record.logos)}{/if}</td
+	>
+	<td
+		class="py-3 {CELL_PADDING} pr-3"
+		onclick={(event) => event.stopPropagation()}
+	>
+		<span class="flex items-center justify-end">
+			<MoreMenu
+				page={record.page}
+				id={record.key}
+				isOpenable
+			/>
+			<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
+		</span>
+	</td>
 {/snippet}
 
 <div class="flex h-full min-h-0 flex-col">
@@ -155,29 +240,31 @@
 					{/each}
 				{/if}
 			</div>
+		{:else if isWide && dataset === 'customers'}
+			<!-- Desktop, Customers: the table below, with only the rows on screen built -->
+			<List
+				variant="table"
+				class="w-full text-sm"
+				headClass="border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase"
+				columns={CUSTOMER_COLUMNS}
+				items={records}
+				key={(record) => record.key}
+				rowHeight={ROW_HEIGHT.desktop}
+				rowProps={(record) => ({
+					class: 'group cursor-pointer transition hover:bg-neutral-100',
+					onclick: () => look.openRecord(record.page, record.key)
+				})}
+				head={headCells}
+			>
+				{#snippet children(record)}{@render recordCells(record)}{/snippet}
+			</List>
 		{:else if isWide}
 			<!-- Desktop: the same data as the phone's rows, in columns -->
 			<table class="w-full text-sm">
 				<thead
 					class="border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase"
 				>
-					<tr>
-						<th class="w-16 py-3 pl-4"></th>
-						<th class="py-3">{info.one}</th>
-						{#if dataset === 'projects'}
-							<th class="py-3">Labels</th>
-							<th class="py-3">Route</th>
-							<th class="py-3">Team</th>
-							<th class="py-3">Files</th>
-							<th class="w-52 py-3">Progress</th>
-						{:else}
-							<th class="py-3">Labels</th>
-							<th class="py-3">Place</th>
-							{#if dataset === 'team'}<th class="py-3">Contact</th>{/if}
-							<th class="py-3">{dataset === 'customers' ? 'Team' : 'Customers'}</th>
-						{/if}
-						<th class="w-20 py-3 pr-4"></th>
-					</tr>
+					<tr>{@render headCells()}</tr>
 				</thead>
 				<tbody class="divide-y divide-neutral-200">
 					{#if dataset === 'projects'}
@@ -239,68 +326,21 @@
 								animate:flip={{ duration: 200 }}
 								onclick={() => look.openRecord(record.page, record.key)}
 							>
-								<td class="py-3 {CELL_PADDING} pl-4"
-									><RecordMark
-										{record}
-										size={38}
-									/></td
-								>
-								<td class="py-3 {CELL_PADDING} font-medium text-secondary group-hover:text-primary"
-									>{record.key}</td
-								>
-								<td class="py-3 {CELL_PADDING}"
-									><Chips
-										labels={record.sub ? [...record.labels, record.sub] : record.labels}
-										isWrapped
-									/></td
-								>
-								<td class="py-3 {CELL_PADDING}"
-									><PlaceLine
-										place={record.location}
-										tone={record.tone.text}
-										isPlaced={record.page !== 'transport'}
-									/></td
-								>
-								{#if dataset === 'team'}
-									<td
-										class="py-3 {CELL_PADDING} text-xs leading-5"
-										onclick={(event) => event.stopPropagation()}
-									>
-										<a
-											class="block text-secondary-400 hover:text-primary"
-											href="tel:{record.member?.phone.replace(/[^+\d]/g, '')}"
-											>{record.member?.phone}</a
-										>
-										<a
-											class="block text-base-400 hover:text-primary"
-											href="mailto:{record.member?.email}">{record.member?.email}</a
-										>
-									</td>
-								{/if}
-								<td class="py-3 {CELL_PADDING}"
-									>{#if record.people.length}<Stack
-											items={facesOf(record.people)}
-											size={28}
-										/>{:else}{@render logoStack(record.logos)}{/if}</td
-								>
-								<td
-									class="py-3 {CELL_PADDING} pr-3"
-									onclick={(event) => event.stopPropagation()}
-								>
-									<span class="flex items-center justify-end">
-										<MoreMenu
-											page={record.page}
-											id={record.key}
-											isOpenable
-										/>
-										<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
-									</span>
-								</td>
+								{@render recordCells(record)}
 							</tr>
 						{/each}
 					{/if}
 				</tbody>
 			</table>
+		{:else if dataset === 'customers'}
+			<!-- Phone, Customers: the rows below, with only the ones on screen built -->
+			<List
+				items={records}
+				key={(record) => record.key}
+				rowHeight={ROW_HEIGHT.phone}
+			>
+				{#snippet children(record)}<RecordRow {record} />{/snippet}
+			</List>
 		{:else}
 			<!-- Phone: one row under the other -->
 			<ul class="divide-y divide-neutral-200">

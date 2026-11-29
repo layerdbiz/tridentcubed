@@ -306,6 +306,10 @@ _Avoid_: meter (a reading, not work being done), loading bar, Progress (the Toas
 One line of a list: a picture, icon or dot at its start, a line or two of words, and a mark at its end (a chevron, a tick, a device). The same in every list: Recents, Online, the Activity's sign-ins, a project's team, Change Status and Add (#383). A tap of its own when it is a button. Plain and light, since a list draws it many times.
 _Avoid_: Row (a grid's row), list item, menu item (a Menu's own row)
 
+**List**:
+Rows one under the other that builds only the rows on screen and a strip above and below, however many it is given, so a list of thousands scrolls like a list of ten. It is set inside a Scroller, and is a list of rows or a table with a heading row. A line stands where every row will be, so a hard flick shows rows filling in, never an empty hole (Justin, 2026-11-29, #484).
+_Avoid_: virtual list, virtual scroller, windowing, Table (the older piece, which builds every row)
+
 **Stack**:
 A few avatars overlapping, the first in front and each of the others tucked behind the one before, then a count of the rest: a project's team, a customer's logos (#379).
 _Avoid_: avatar group, face pile

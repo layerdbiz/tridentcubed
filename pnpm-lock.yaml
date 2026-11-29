@@ -622,6 +622,9 @@ importers:
       three:
         specifier: ^0.183.2
         version: 0.183.2
+      virtua:
+        specifier: ^0.56.0
+        version: 0.56.0(svelte@5.59.2)
     devDependencies:
       '@csstools/postcss-light-dark-function':
         specifier: ^3.0.9
@@ -4583,6 +4586,35 @@ packages:
       typescript:
         optional: true
 
+  virtua@0.56.0:
+    resolution: {integrity: sha512-KwXPzgT98ZsBn6qhv+OQDnsp7D/UvGmfkaa1dsOF7RGXef7LdlAHdYo0SxOMPQhHlZQBZnOZxjE1uvvBVKLF6Q==}
+    peerDependencies:
+      '@angular/common': '>=20.0.0'
+      '@angular/core': '>=20.0.0'
+      '@solidjs/web': '>=2.0'
+      react: '>=16.14.0'
+      react-dom: '>=16.14.0'
+      solid-js: '>=2.0'
+      svelte: '>=5.0'
+      vue: '>=3.2'
+    peerDependenciesMeta:
+      '@angular/common':
+        optional: true
+      '@angular/core':
+        optional: true
+      '@solidjs/web':
+        optional: true
+      react:
+        optional: true
+      react-dom:
+        optional: true
+      solid-js:
+        optional: true
+      svelte:
+        optional: true
+      vue:
+        optional: true
+
   vite-imagetools@12.0.2:
     resolution: {integrity: sha512-P51U4uThQNEHaJzB/LFb6DfiAL9lS+XP7MS2B6DyOLXxJ6kqG5yWAMpeyRVv8toFt/+Z8Ll/xMcHB5T85qK6dA==}
     engines: {node: '>=22.0.0'}
@@ -8090,6 +8122,10 @@ snapshots:
   valibot@1.5.0(typescript@6.0.3):
     optionalDependencies:
       typescript: 6.0.3
+
+  virtua@0.56.0(svelte@5.59.2):
+    optionalDependencies:
+      svelte: 5.59.2
 
   vite-imagetools@12.0.2(@types/node@24.19.4)(@voidzero-dev/vite-plus-core@8.3.8001(@types/node@24.19.4)(esbuild@0.28.2)(jiti@2.7.0)(publint@0.3.25)(tsx@4.23.15)(typescript@6.0.3)):
     dependencies:
