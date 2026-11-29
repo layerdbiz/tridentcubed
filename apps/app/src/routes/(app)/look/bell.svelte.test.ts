@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { HistoryBatchType } from '#lib/releases/history.utils.js';
+import { QUIET, type HistoryBatchType } from '#lib/releases/history.utils.js';
 import type { WhatsNewState } from '#lib/releases/releases.state.svelte.js';
 import { toReleaseLines } from './bell.svelte';
 
@@ -57,6 +57,18 @@ describe("the bell's new versions (#403)", () => {
 			'v1.0.0-next.3',
 			'v1.0.0-next.2'
 		]);
+	});
+
+	it('tells a version with nothing to see as work behind the scenes, never new', () => {
+		const quiet = {
+			...batch('2026-11-28', '2026-11-29T04:23:00Z', '1.2.0-next.31'),
+			isQuiet: true,
+			changes: []
+		};
+		const [line] = toReleaseLines(whatsNewOf([quiet], 0));
+		expect(line.title).toBe('v1.2.0-next.31');
+		expect(line.words).toBe(QUIET);
+		expect(line.isNew).toBe(false);
 	});
 
 	it('names what is not released yet by its day', () => {

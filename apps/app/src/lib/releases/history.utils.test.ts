@@ -13,6 +13,7 @@ import {
 	toNewSince,
 	toPlainLines,
 	toReleaseNotes,
+	QUIET,
 	toSectionInView,
 	type HistoryBatchType,
 	type LandedType
@@ -366,6 +367,50 @@ describe("What's New's history", () => {
 		).toBeUndefined();
 	});
 
+	it("gives each of next's versions a section, one with nothing to see too, never counted as new", () => {
+		const quiet = (at: string, landed: number, release: string): LandedType => ({
+			subject: '♻️ refactor(app): read phone or desktop from mq',
+			at,
+			landed,
+			release
+		});
+		const landed = [
+			{ ...feature('2026-11-28T15:00:00Z', 'Group', 0), release: '1.2.0-next.29' },
+			quiet('2026-11-29T02:56:00Z', 1, '1.2.0-next.30'),
+			quiet('2026-11-29T04:23:00Z', 2, '1.2.0-next.31')
+		];
+		const history = toHistory('abc', ['a', 'b', 'c'], landed, {
+			releases: ['1.2.0-next.29', '1.2.0-next.30', '1.2.0-next.31'].map((version) => ({
+				version,
+				url: `https://example.com/v${version}`
+			})),
+			version: 'v1.2.0-next.31'
+		});
+
+		expect(
+			history.batches.map((batch) => [
+				batch.day,
+				batch.release?.version,
+				batch.isQuiet ?? false,
+				batch.changes.map((change) => change.text)
+			])
+		).toEqual([
+			['2026-11-28', '1.2.0-next.31', true, []],
+			['2026-11-28', '1.2.0-next.30', true, []],
+			['2026-11-28', '1.2.0-next.29', false, ['Group']]
+		]);
+		expect(toNewSince(history, 'a')).toEqual([]);
+	});
+
+	it('gives no section to work with nothing to see that no version holds yet', () => {
+		const landed = [
+			{ ...feature('2026-11-28T15:00:00Z', 'Group', 0), release: '1.2.0-next.29' },
+			{ subject: '♻️ refactor(app): tidy', at: '2026-11-29T02:56:00Z', landed: 1 }
+		];
+
+		expect(toHistory('abc', ['a', 'b'], landed).batches).toHaveLength(1);
+	});
+
 	it('knows a release made without its highlights, and never asks them of a prerelease', () => {
 		const highlights = { '1.1.0': { features: [], fixes: [] } };
 
@@ -526,6 +571,15 @@ describe('the release notes on GitHub', () => {
 				''
 			].join('\n')
 		);
+	});
+
+	it('say a version with nothing to see is work behind the scenes', () => {
+		expect(
+			toReleaseNotes({
+				batches: [{ day: '2026-11-28', from: '', to: '', isQuiet: true, changes: [] }],
+				others: []
+			})
+		).toBe(['## 2026-11-28', '', `${QUIET}`, ''].join('\n'));
 	});
 
 	it('still say something when a release holds nothing to list', () => {

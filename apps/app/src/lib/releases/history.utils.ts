@@ -62,6 +62,8 @@ export type HistoryBatchType = {
 	release?: ReleaseRefType;
 	/** The highlights of the release to come, in next.app's release notes before it reaches dev: Coming to dev. */
 	isUpcoming?: boolean;
+	/** One of next's versions with nothing people will see: it says so (`QUIET`) and holds no changes. */
+	isQuiet?: boolean;
 	changes: HistoryChangeType[];
 };
 
@@ -84,6 +86,9 @@ export type HistoryType = {
 
 /** Plain words for the changes made before the `What's New:` rule, by the commit's title words; the rest stay out. */
 export type PlainType = Record<string, string>;
+
+/** What a version with nothing people will see says, in What's New, the bell and its GitHub notes. */
+export const QUIET = 'Work behind the scenes. Nothing looks different.';
 
 /** How many letters of a commit the chain keeps. */
 export const SHORT = 12;
@@ -275,6 +280,18 @@ function toNotes(
 	return notes;
 }
 
+/** One of next's versions with nothing people will see, dated the day its last commit landed. */
+function toQuietBatch(own: LandedType[], timeZone: string): HistoryBatchType {
+	const last = own.at(-1)!;
+	return {
+		day: toDay(last.at, timeZone),
+		from: own[0].at,
+		to: last.at,
+		isQuiet: true,
+		changes: []
+	};
+}
+
 /** Whether a release on dev is being made without its highlights (highlights.ts); a prerelease needs none. */
 export function isMissingHighlights(version: string, highlights: Record<string, HighlightsType>) {
 	return !isPrerelease(version) && !highlights[version];
@@ -312,6 +329,7 @@ export function toHistory(
 	// A release on dev with its highlights is told in them, in place of its lines.
 	const isTold = (each: LandedType) =>
 		each.release !== undefined && !isPrerelease(each.release) && each.release in highlights;
+	// Each section with the last commit it holds and the version that brought it.
 	const sections = toBatches(
 		toHistoryChanges(
 			landed.filter((each) => !isTold(each)),
@@ -319,20 +337,34 @@ export function toHistory(
 			hidden
 		),
 		timeZone
-	).map((batch) => ({ ...batch, changes: batch.changes.toReversed() }));
+	).map((batch) => ({
+		batch: { ...batch, changes: batch.changes.toReversed() },
+		last: Math.max(...batch.changes.map((change) => change.landed)),
+		release: batch.changes[0].release
+	}));
 	for (const told of new Set(landed.filter(isTold).map((each) => each.release!))) {
 		const own = landed.filter((each) => each.release === told);
-		sections.push(toHighlightBatch(own, highlights[told], told, timeZone));
+		sections.push({
+			batch: toHighlightBatch(own, highlights[told], told, timeZone),
+			last: own.at(-1)!.landed,
+			release: told
+		});
 	}
-	// Oldest first, by the last change each holds, then each with the release that brought it.
-	const last = (batch: HistoryBatchType) =>
-		Math.max(...batch.changes.map((change) => change.landed));
+	// Each of next's versions with nothing to see says so (Justin, 2026-11-29: told a version was out, he looked for
+	// it and found nothing).
+	const shown = new Set(sections.map((section) => section.release));
+	for (const quiet of new Set(landed.map((each) => each.release))) {
+		if (!quiet || !isPrerelease(quiet) || shown.has(quiet)) continue;
+		const own = landed.filter((each) => each.release === quiet);
+		sections.push({ batch: toQuietBatch(own, timeZone), last: own.at(-1)!.landed, release: quiet });
+	}
+	// Oldest first, by the last commit each holds, then each with the release that brought it.
 	const batches = sections
-		.toSorted((a, b) => last(a) - last(b))
-		.map((batch) =>
+		.toSorted((a, b) => a.last - b.last)
+		.map(({ batch, release }) =>
 			toReleased(
 				batch,
-				releases.find((each) => each.version === batch.changes[0]?.release),
+				releases.find((each) => each.version === release),
 				timeZone
 			)
 		);
@@ -432,6 +464,7 @@ export function toReleaseNotes({ summary, batches, others }: ReleaseNotesType) {
 	const blocks = summary ? [summary] : [];
 	for (const batch of batches) {
 		blocks.push(`## ${batch.day}`);
+		if (batch.isQuiet) blocks.push(QUIET);
 		for (const section of SECTIONS) {
 			const lines = batch.changes
 				.filter((change) => change.kind === section.kind)
