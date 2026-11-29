@@ -11,6 +11,7 @@ export * from "./mq/mq.svelte.ts";
 export { default as Mq } from "./mq/mq.svelte";
 export * from "./persist/adapters/noop.ts";
 export * from "./observe.svelte.ts";
+export * from "./paint.ts";
 export * from "./persist/persist.svelte.ts";
 export * from "./rails.svelte.ts";
 export * from "./scroll.svelte.ts";

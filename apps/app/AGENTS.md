@@ -47,7 +47,9 @@ src/routes/login/              the login page (server-rendered; emailed code, th
 src/routes/waiting/            Waiting for access, where a Guest is kept (server-rendered)
 src/routes/(app)/              the signed-in app, drawn on the device (ssr off in its +layout.ts); its
                                +layout.svelte makes the one look state and the one sync loop and starts them
-                               (#460), and every piece inside reads them (`getLook()`, `getSyncLoop()`)
+                               (#460), and every piece inside reads them (`getLook()`, `getSyncLoop()`); it also
+                               makes the library's Loading screen (#486), which a piece on the first screen holds
+                               until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows)
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
 src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture itself, kept
                                on the device for good, or anything else on to a signed link (#481)

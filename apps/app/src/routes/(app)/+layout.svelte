@@ -8,6 +8,10 @@
 	// here, in the signed-in app only, so it never shows on the login page. It opens once the app is on screen, when a
 	// release is new to this device, and the moment a newer version is out: its button is the one way to update
 	// (Justin, 2026-11-27: no "New version, tap to update" note).
+	// The Loading screen (#486, library) covers all of it while the app starts and stays until the first screen is
+	// whole: this layout holds it until the lists, who is signed in and the release history are here, and each piece
+	// on the first screen holds it until it is whole (the shell's list, the map, a project's rows). It then fades out
+	// once, and What's New may open only after it.
 	import { page } from '$app/state';
 	import {
 		fetchSelf,
@@ -25,7 +29,7 @@
 		takeRows,
 		toLookRows
 	} from '#lib';
-	import { Button, mq } from '@layerd/ui';
+	import { Button, LoadingScreen, LoadingScreenState, mq, setLoadingScreen } from '@layerd/ui';
 
 	let { children } = $props();
 
@@ -39,6 +43,8 @@
 	};
 
 	const look = setLook(new LookState());
+	const loading = setLoadingScreen(new LoadingScreenState());
+	const starting = loading.hold();
 	// What is saved (#183) starts from the server's rows and goes back through the sync loop: the mapper turns the
 	// state into rows, and the loop sends the difference (look/look.svelte tells it of each change).
 	const sync = setSyncLoop(
@@ -60,16 +66,23 @@
 	const started = start();
 
 	async function start() {
-		const [rows, self] = await Promise.all([fetchLists(), fetchSelf()]);
-		// Who is signed in (#185), before the rows are taken in, so their own Team record is known as they are.
-		look.userId = self.userId;
-		look.role = self.role ?? '';
-		look.isSuperAdmin = self.isSuperAdmin;
-		sync.load(rows);
-		look.sync = sync;
-		openAddress(look, page.url.searchParams);
-		whatsNew.start();
-		isStarted = true;
+		try {
+			const [rows, self] = await Promise.all([fetchLists(), fetchSelf()]);
+			// Who is signed in (#185), before the rows are taken in, so their own Team record is known as they are.
+			look.userId = self.userId;
+			look.role = self.role ?? '';
+			look.isSuperAdmin = self.isSuperAdmin;
+			sync.load(rows);
+			look.sync = sync;
+			openAddress(look, page.url.searchParams);
+			// The release history: the bell counts a new release among its Notifications.
+			const reading = loading.hold();
+			void whatsNew.start().then(reading, reading);
+			isStarted = true;
+		} finally {
+			// A failure lifts it too, so the way to try again shows.
+			starting();
+		}
 	}
 
 	// The name of the page on screen, as its own header would say it.
@@ -86,20 +99,14 @@
 
 <svelte:head><title>{name || 'Report Generator'} · Trident Cubed</title></svelte:head>
 
-{#await started}
-	<div
-		class="flex min-h-dvh items-center justify-center"
-		role="status"
-	>
-		<span class="icon-[svg-spinners--ring-resize] size-8 text-base-400"></span>
-		<span class="sr-only">Loading</span>
-	</div>
-{:then}
+{#await started then}
 	{@render children()}
-	<WhatsNew
-		save={sync}
-		fold={FOLD_LOOK}
-	/>
+	{#if loading.isLifted}
+		<WhatsNew
+			save={sync}
+			fold={FOLD_LOOK}
+		/>
+	{/if}
 {:catch}
 	<div class="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
 		<p class="text-base-600">
@@ -114,3 +121,4 @@
 		/>
 	</div>
 {/await}
+<LoadingScreen />

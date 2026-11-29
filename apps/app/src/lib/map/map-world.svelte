@@ -20,6 +20,9 @@
 	// of a drag. Only the part above the panel shows (`view`); the part under it is the map's own padding (`hide`),
 	// so the map fits and moves as if it were only the part that shows. Once the panel has stopped, the map eases its
 	// markers into the part that shows now.
+	// 2026-11-29 (#486, the Loading screen): on the first screen the map holds the Loading screen until its first full
+	// view is drawn (its style, its markers and the pieces of the world in view), unless it is under another screen.
+	// The dashboard has it wait (`isWaiting`) until its list is drawn, so its code and its work never hold up the list.
 	import { partsOf, PAGE_ICONS, type PinItemType, type DashboardPinType } from '#lib';
 	import type {
 		ExpressionSpecification,
@@ -28,7 +31,7 @@
 		Map as MapType,
 		Marker as MarkerType
 	} from 'maplibre-gl';
-	import { Avatar } from '@layerd/ui';
+	import { Avatar, getLoadingScreen } from '@layerd/ui';
 	import { mount, onMount, unmount, untrack } from 'svelte';
 	import { on } from 'svelte/events';
 	import {
@@ -53,6 +56,7 @@
 		closeness = 1,
 		size = 1,
 		refit = 0,
+		isWaiting = false,
 		onpick
 	}: {
 		pins: DashboardPinType[];
@@ -71,6 +75,8 @@
 		// Any change to this fits the map to its markers again, even after someone moved it themselves: the
 		// dashboard counts each time its sheet is let go.
 		refit?: number;
+		// Loads nothing until this turns false: the dashboard's list is drawn first (#486).
+		isWaiting?: boolean;
 		// Page Map B (run 25): OpenFreeMap's dark style, pulled toward the app's slate. Set once, as the map is made.
 		isDark?: boolean;
 	} = $props();
@@ -564,10 +570,16 @@
 		fit(700);
 	}
 
+	// The Loading screen over the map, held from the moment the map is drawn until its first full view is (#486).
+	const loading = getLoadingScreen();
+	let drawn = () => {};
+	let isGone = false;
+	let isStarted = false;
+	let observer: ResizeObserver | undefined;
+	let viewer: ResizeObserver | undefined;
+
 	onMount(() => {
-		let isGone = false;
-		let observer: ResizeObserver | undefined;
-		let viewer: ResizeObserver | undefined;
+		drawn = loading.hold(view);
 		// A panel held still is not fitted to; once it is let go, a move made while it was held is.
 		const offs = [
 			on(window, 'pointerdown', () => (isHeld = true), { capture: true }),
@@ -583,66 +595,9 @@
 				)
 			)
 		];
-		void Promise.all([
-			import('maplibre-gl'),
-			import('maplibre-gl/dist/maplibre-gl-worker.mjs?raw'),
-			import('maplibre-gl/dist/maplibre-gl.css')
-		]).then(([maplibre, worker]) => {
-			if (isGone || !node) return;
-			// Its helper script runs from its own text, untouched by the bundler, which would otherwise lose it.
-			workerUrl ??= URL.createObjectURL(new Blob([worker.default], { type: 'text/javascript' }));
-			maplibre.setWorkerUrl(workerUrl);
-			Marker = maplibre.Marker;
-			const target = new maplibre.Map({
-				container: node,
-				style: isDark ? DARK : STYLE,
-				center: [-92, 31],
-				zoom: 3,
-				attributionControl: false,
-				dragRotate: false,
-				pitchWithRotate: false,
-				touchPitch: false
-			});
-			target.touchZoomRotate.disableRotation();
-			target.on('style.load', () => {
-				restyle(target);
-				addLayers(target);
-				isReady = true;
-				if (isSpread) spread(target);
-				fit(0);
-			});
-			target.on('render', () => sync(target));
-			target.on('zoom', () => fan(target));
-			// Once someone moves or zooms it, the map stays where they left it.
-			target.on('movestart', (event) => {
-				if ((event as { originalEvent?: Event }).originalEvent) isFree = true;
-			});
-			target.on('click', 'pin', (event) => {
-				const feature = event.features?.[0];
-				if (!feature?.properties?.point_count) return;
-				const [lng, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates;
-				target.easeTo({ center: [lng, lat], zoom: target.getZoom() + 2 });
-			});
-			// The map's own size changes only with the screen's (a turned phone, a resized window).
-			observer = new ResizeObserver(() => {
-				target.resize();
-				if (!isFree) fit(0);
-			});
-			observer.observe(node);
-			// The part that shows follows the panel: the map stays as it is until it stops.
-			viewHeight = view?.clientHeight ?? 0;
-			viewer = new ResizeObserver(() => {
-				const height = view?.clientHeight ?? 0;
-				if (height === viewHeight) return;
-				viewHeight = height;
-				hasMoved = true;
-				if (!isHeld) settleIn(STILL_MS);
-			});
-			if (view) viewer.observe(view);
-			map = target;
-		});
 		return () => {
 			isGone = true;
+			drawn();
 			for (const off of offs) off();
 			clearTimeout(settling);
 			observer?.disconnect();
@@ -651,6 +606,79 @@
 			map?.remove();
 		};
 	});
+
+	// The map's code and its work start once nothing has it wait.
+	$effect(() => {
+		if (isWaiting || isStarted) return;
+		isStarted = true;
+		untrack(start);
+	});
+
+	function start() {
+		void Promise.all([
+			import('maplibre-gl'),
+			import('maplibre-gl/dist/maplibre-gl-worker.mjs?raw'),
+			import('maplibre-gl/dist/maplibre-gl.css')
+		])
+			.then(([maplibre, worker]) => {
+				if (isGone || !node) return;
+				// Its helper script runs from its own text, untouched by the bundler, which would otherwise lose it.
+				workerUrl ??= URL.createObjectURL(new Blob([worker.default], { type: 'text/javascript' }));
+				maplibre.setWorkerUrl(workerUrl);
+				Marker = maplibre.Marker;
+				const target = new maplibre.Map({
+					container: node,
+					style: isDark ? DARK : STYLE,
+					center: [-92, 31],
+					zoom: 3,
+					attributionControl: false,
+					dragRotate: false,
+					pitchWithRotate: false,
+					touchPitch: false
+				});
+				target.touchZoomRotate.disableRotation();
+				target.on('style.load', () => {
+					restyle(target);
+					addLayers(target);
+					isReady = true;
+					if (isSpread) spread(target);
+					fit(0);
+					// Its first full view: drawn, with every piece of the world in view loaded.
+					target.once('idle', () => drawn());
+				});
+				target.on('render', () => sync(target));
+				target.on('zoom', () => fan(target));
+				// Once someone moves or zooms it, the map stays where they left it.
+				target.on('movestart', (event) => {
+					if ((event as { originalEvent?: Event }).originalEvent) isFree = true;
+				});
+				target.on('click', 'pin', (event) => {
+					const feature = event.features?.[0];
+					if (!feature?.properties?.point_count) return;
+					const [lng, lat] = (feature.geometry as { coordinates: [number, number] }).coordinates;
+					target.easeTo({ center: [lng, lat], zoom: target.getZoom() + 2 });
+				});
+				// The map's own size changes only with the screen's (a turned phone, a resized window).
+				observer = new ResizeObserver(() => {
+					target.resize();
+					if (!isFree) fit(0);
+				});
+				observer.observe(node);
+				// The part that shows follows the panel: the map stays as it is until it stops.
+				viewHeight = view?.clientHeight ?? 0;
+				viewer = new ResizeObserver(() => {
+					const height = view?.clientHeight ?? 0;
+					if (height === viewHeight) return;
+					viewHeight = height;
+					hasMoved = true;
+					if (!isHeld) settleIn(STILL_MS);
+				});
+				if (view) viewer.observe(view);
+				map = target;
+			})
+			// No map (its code did not arrive, or the device cannot draw one): the screen does not wait for it.
+			.catch(() => drawn());
+	}
 
 	// New pins or a new route: show them, and fit to them again, even if someone had moved the map themselves. So
 	// a new page of the dashboard always shows all its markers. Only the pins, the route and the map being ready

@@ -2,6 +2,7 @@
 // so moving the panel over it never changes its size, which would wipe its drawing and jump it to a new zoom; only
 // the part above the panel shows. Its pins are fitted into that part, and fitted again once the panel stops.
 // The map library itself needs WebGL, which jsdom lacks: a stand-in records what the map is asked to do.
+import { LoadingScreenState, setLoadingScreen } from '@layerd/ui';
 import { render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -25,6 +26,16 @@ class FakeMap {
 	on(name: string, ...rest: unknown[]) {
 		this.handlers.set(name, [...(this.handlers.get(name) ?? []), rest.at(-1) as HandlerType]);
 		return this;
+	}
+	once(name: string, handler: HandlerType) {
+		const wrapped: HandlerType = (event) => {
+			this.handlers.set(
+				name,
+				(this.handlers.get(name) ?? []).filter((each) => each !== wrapped)
+			);
+			handler(event);
+		};
+		return this.on(name, wrapped);
 	}
 	fire(name: string, event?: unknown) {
 		for (const handler of this.handlers.get(name) ?? []) handler(event);
@@ -223,5 +234,51 @@ describe('the map behind the panel', () => {
 		slide(300, 200);
 		vi.advanceTimersByTime(1000);
 		expect(fitsOf(map)).toEqual([]);
+	});
+});
+
+// #486: the dashboard's map starts only once its list is drawn, and the Loading screen stays until the map's first
+// full view is drawn: its style, its pins and the pieces of the world in view.
+describe('the map on the first screen', () => {
+	it('loads nothing while it waits for the list', async () => {
+		const { rerender } = render(WorldMap, { props: { pins: PINS, isWaiting: true } });
+		await new Promise((done) => setTimeout(done, 50));
+		expect(maps).toHaveLength(0);
+		expect(screen.getByRole('region', { name: 'Map' })).toBeTruthy();
+
+		await rerender({ isWaiting: false });
+		await vi.waitFor(() => expect(maps).toHaveLength(1));
+	});
+
+	it('holds the Loading screen until its first full view is drawn', async () => {
+		const loading = new LoadingScreenState();
+		function Place(...args: Parameters<typeof WorldMap>) {
+			setLoadingScreen(loading);
+			return WorldMap(...args);
+		}
+		render(Place, { props: { pins: PINS, padding: PADDING } });
+		expect(loading.isHeld).toBe(true);
+
+		await vi.waitFor(() => expect(maps).toHaveLength(1));
+		maps[0].fire('style.load');
+		await tick();
+		expect(loading.isHeld).toBe(true);
+
+		maps[0].fire('idle');
+		expect(loading.isHeld).toBe(false);
+	});
+
+	it('does not hold it from under another screen', async () => {
+		const loading = new LoadingScreenState();
+		function Place(...args: Parameters<typeof WorldMap>) {
+			setLoadingScreen(loading);
+			return WorldMap(...args);
+		}
+		const under = document.createElement('div');
+		under.setAttribute('inert', '');
+		document.body.append(under);
+		render(Place, { props: { pins: PINS, isWaiting: true }, target: under });
+		await tick();
+		expect(loading.isHeld).toBe(false);
 	});
 });
