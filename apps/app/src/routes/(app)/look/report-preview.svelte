@@ -32,7 +32,7 @@
 	// no "Introduction", the organization's people in one row with its badge and their labels, and the trip as
 	// facility, transport, facility; a transport's page with its photo, particulars and facilities; the signature
 	// at the foot of the last page. Their one-page A versions are gone (#372).
-	import { onMount, untrack } from 'svelte';
+	import { onMount, tick, untrack } from 'svelte';
 	import { Avatar } from '@layerd/ui';
 	import { noteActivity } from '#lib/activity/activity.note.js';
 	import PdfPage from '#lib/components/attachment/pdf-page.svelte';
@@ -1129,6 +1129,29 @@
 		}
 	}
 
+	// #481: a page's photos load only as they near the screen, so before a page is sent every picture on it is
+	// fetched and drawn, again for any drawn anew meanwhile (a photo is redrawn in its frame once its shape is
+	// known), so each can be slimmed and none is left out. A picture that never arrives holds each round 15 seconds at
+	// most, so a page 45; the export browser then tries it again.
+	const PICTURE_ROUNDS = 3;
+	const PICTURE_WAIT_MS = 15000;
+	async function loadPictures(node: HTMLElement) {
+		for (let round = 0; round < PICTURE_ROUNDS; round += 1) {
+			const waiting = [...node.querySelectorAll('img')].filter(
+				(image) => image.loading === 'lazy' || !image.complete
+			);
+			if (!waiting.length) return;
+			const loaded = Promise.all(
+				waiting.map((image) => {
+					image.loading = 'eager';
+					return image.decode().catch(() => undefined);
+				})
+			);
+			await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, PICTURE_WAIT_MS))]);
+			await tick();
+		}
+	}
+
 	// One page as it is sent: its markup as drawn, at the page's own size, its big photos slimmed. #327: an attached
 	// PDF's page goes as its empty spot; its own page is put there once the report is printed (`placementsOf`). The
 	// marks that say what kind each attachment is stay on the Preview.
@@ -1141,6 +1164,8 @@
 				image.remove();
 				continue;
 			}
+			// The export browser opens every picture at once, near the screen or not (#481).
+			image.removeAttribute('loading');
 			const slim = slimOf(shown[index]);
 			if (slim) image.src = slim;
 		}
@@ -1221,6 +1246,7 @@
 					`Preparing page ${at + 1} of ${count}`
 				);
 				await pause();
+				await loadPictures(node);
 				if (!node.isConnected) {
 					throw new DownloadError(
 						'The Preview was closed before the PDF was ready. Open it and try again.'

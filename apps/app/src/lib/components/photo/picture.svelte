@@ -2,7 +2,8 @@
 	// #295: a picture in its box as its edit makes it (edit.ts): turned, mirrored, straightened about its frame's
 	// middle and cut to its frame, then covering the box (Fill) or shown whole in it (Fit). It draws a report spot, a
 	// tile in an edit panel and the editor's strip alike, so what prints is what was edited. With no edit it is the
-	// whole picture. The box's size is given, or measured.
+	// whole picture. The box's size is given, or measured, so it holds its place before the picture arrives, and the
+	// picture loads only as it nears the screen (#481).
 	import type { Snippet } from 'svelte';
 	import type { HTMLImgAttributes } from 'svelte/elements';
 	import { drawingOf, frameOf, type EditType, type FrameType } from './edit';
@@ -76,6 +77,8 @@
 					{src}
 					{alt}
 					{crossorigin}
+					loading="lazy"
+					decoding="async"
 					draggable="false"
 					class="pointer-events-none absolute block max-w-none select-none"
 					style="left: {drawn.image.left}px; top: {drawn.image.top}px; width: {drawn.image
@@ -92,6 +95,8 @@
 			{src}
 			{alt}
 			{crossorigin}
+			loading="lazy"
+			decoding="async"
 			draggable="false"
 			class="pointer-events-none absolute inset-0 size-full object-cover select-none"
 			onload={(event) => {

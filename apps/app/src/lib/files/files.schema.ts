@@ -5,7 +5,10 @@
 import * as v from 'valibot';
 import type { TableNameType } from '#lib/rows/rows.schema.js';
 
-/** The app's address of a file: what rows keep and screens show. It checks the session, then hands a signed link. */
+/**
+ * The app's address of a file: what rows keep and screens show. It checks the session, then answers a picture itself or
+ * hands a signed link (#481).
+ */
 export const FILE_PREFIX = '/files/';
 
 /** The biggest file storage takes. A shrunk photo is far smaller (ADR 0004). */
@@ -604,8 +607,8 @@ export function isFileAddress(value: string) {
 
 /**
  * How a report's picture loads (#190, review fixes): a file in storage is fetched with CORS, so the preview may draw
- * it on a canvas to shrink it before the PDF export even when its signed link is on Supabase Storage's own address
- * (which allows any origin). Anything else loads as usual.
+ * it on a canvas to shrink it before the PDF export, whether the app's address answers it itself (#481) or sends it on
+ * to a signed link on Supabase Storage's own address (which allows any origin). Anything else loads as usual.
  */
 export function toCrossOrigin(address: string) {
 	return isFileAddress(address) ? ('anonymous' as const) : undefined;

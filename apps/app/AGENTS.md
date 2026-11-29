@@ -48,7 +48,8 @@ src/routes/login/              the login page (server-rendered; emailed code, th
 src/routes/waiting/            Waiting for access, where a Guest is kept (server-rendered)
 src/routes/(app)/              the signed-in app, drawn on the device (ssr off in its +layout.ts)
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
-src/routes/files/[id]/         the app's address of a file: checks the member, sends on to a signed link
+src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture itself, kept
+                               on the device for good, or anything else on to a signed link (#481)
 src/routes/video/[id]/         plays a stored video: what a video's Thumbnail links to in the PDF (#327)
 src/routes/local-files/        the local folder store's signed addresses (no Supabase settings only)
 src/routes/report/             a report's link, /report/<project>/<page>: what a report page's QR code

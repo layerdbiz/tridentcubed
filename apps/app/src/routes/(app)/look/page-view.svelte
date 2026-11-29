@@ -106,6 +106,7 @@
 						<img
 							src={photo}
 							alt=""
+							loading="lazy"
 							decoding="async"
 							draggable="false"
 							class="size-full shrink-0 snap-center object-cover {isBlurred
