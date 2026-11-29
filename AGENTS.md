@@ -167,8 +167,9 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   "Library first"). Every component, library or app, is designed with
   Matt Pocock's `/codebase-design` (Justin, 2026-11-29).
 - **Plans before building.** Before any component, utility, route or other
-  set of files is created or changed, show Justin the plan in the format of
-  `docs/agents/component-plans.md` and wait for his yes (A).
+  set of files is created or changed, show Justin the plan as a chat reply,
+  never a file, in the format of `docs/agents/component-plans.md`, and wait
+  for his yes (A).
 - **Work from the monorepo root.** Never `cd` into an app or a package;
   reach a workspace with `pnpm --filter <name>` (Justin, 2026-11-28). The
   glossaries, standards and AGENTS files are read from the root.
@@ -190,6 +191,18 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   a change already touches, using the retire-when-touched pairs in
   `docs/research/2026-09-28-svelte-state-and-remote-functions.md`; record
   anything wider on "UI library cleanup after Report Generator V1" (#33).
+- **Svelte from its docs.** Svelte's MCP server serves the current Svelte 5
+  and SvelteKit docs: from `.mcp.json` on a PC or in a cloud session of its
+  own, and from Justin's `svelte` connector on claude.ai in a project's
+  threads, which skip `.mcp.json` (#454). Before Svelte or SvelteKit work,
+  call `list-sections`, then `get-documentation` for every section whose use
+  cases fit the task. Run `svelte-autofixer` on each `.svelte` and
+  `.svelte.ts` file you write or change until it returns no issues or
+  suggestions, passing the version in `node_modules/svelte/package.json` and,
+  for the apps, `async: true` (set in `packages/config/vite/config.ts`;
+  `packages/ui` leaves it off). When its tools are missing from your list, say
+  so in one line. Codex reads the server from each person's
+  `~/.codex/config.toml`.
 - **State.** A class with `$state` fields for per-instance state; private
   module `$state` behind exported functions for a singleton; `createContext`
   for anything server rendering may mutate. A `.svelte.ts` suffix means the

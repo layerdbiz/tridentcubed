@@ -84,6 +84,10 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
   on, and is made only when no library component does the job as it is or
   made more general (root `CODING_STANDARDS.md`, "Library first"). It never
   lives in `routes/(app)/look/`; new ones go in `src/lib/<place>/`.
+- Every export in `src/lib` lands in the one app barrel, so an exported
+  name carries its place too, right after its `to`, `fetch` or `create`
+  (`fetchActivity`, `toPanelTally`): two places' bare names clash there and
+  svelte-check fails, as a panel's `toTally` did against the Activity's.
 - Support modules are `<folder>.<role>.ts` with the roles `remote`, `types`,
   `utils`, `schema`, `state`, `constants`. A colocated module that must stay
   server-only takes `.server.ts`.
