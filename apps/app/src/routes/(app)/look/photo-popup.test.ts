@@ -8,7 +8,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import type { GroupType } from './look.data';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 import PhotoPopup from './photo-popup.svelte';
 
 const FILE_ID = '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b';
@@ -71,7 +71,12 @@ function show(photos?: unknown[], id = 'a', layout: Record<string, unknown> = {}
 	} as unknown as GroupType;
 	const onsave = vi.fn();
 	const onclose = vi.fn();
-	render(PhotoPopup, { props: { look, group, id, word: 'stage', onsave, onclose } });
+	render(
+		withLook(PhotoPopup, () => look),
+		{
+			props: { group, id, word: 'stage', onsave, onclose }
+		}
+	);
 	return { look, group, questions, onsave, onclose };
 }
 
@@ -121,9 +126,12 @@ describe("the photo pop-up's Details", () => {
 		const group = {
 			photos: [{ id: 'a', src: `/files/${FILE_ID}`, description: '' }]
 		} as unknown as GroupType;
-		render(PhotoPopup, {
-			props: { look, group, id: 'a', word: 'stage', onsave: vi.fn(), onclose: vi.fn() }
-		});
+		render(
+			withLook(PhotoPopup, () => look),
+			{
+				props: { group, id: 'a', word: 'stage', onsave: vi.fn(), onclose: vi.fn() }
+			}
+		);
 	}
 
 	it('say where it was taken, with a map of the place', async () => {

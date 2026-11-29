@@ -5,7 +5,7 @@ import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
 import { createPanels, draftPanel, itemOf, type PanelType, type ProjectType } from './look.data';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 import PanelBody from './panel-body.svelte';
 import { inputIn } from './focus';
 import { contactsOf } from './records.data';
@@ -62,7 +62,10 @@ function show(change: (panel: PanelType) => void = () => {}) {
 	panel.day = '2026-10-27';
 	change(panel);
 	const look = lookOf(panel);
-	const view = render(PanelBody, { props: { look, panel } });
+	const view = render(
+		withLook(PanelBody, () => look),
+		{ props: { panel } }
+	);
 	return { ...view, look, panel };
 }
 
@@ -262,7 +265,10 @@ describe('the inputs the empty-inputs list may name in the other panels', () => 
 			facilities: [],
 			has: () => false
 		});
-		const view = render(PanelBody, { props: { look, panel } });
+		const view = render(
+			withLook(PanelBody, () => look),
+			{ props: { panel } }
+		);
 		return { ...view, panel };
 	}
 
@@ -328,7 +334,10 @@ describe('the photo panels and the Time Log on the library’s inputs', () => {
 		const look = Object.assign(lookOf(panel), {
 			helpOf: (key: string) => `Help for ${key}.`
 		});
-		const view = render(PanelBody, { props: { look, panel } });
+		const view = render(
+			withLook(PanelBody, () => look),
+			{ props: { panel } }
+		);
 		return { ...view, look, panel };
 	}
 
@@ -486,7 +495,10 @@ describe('the Operations panel’s link on the library’s box', () => {
 		const look = Object.assign(lookOf(panel), {
 			helpOf: (key: string) => `Help for ${key}.`
 		});
-		const view = render(PanelBody, { props: { look, panel } });
+		const view = render(
+			withLook(PanelBody, () => look),
+			{ props: { panel } }
+		);
 		return { ...view, look, panel };
 	}
 
@@ -534,7 +546,10 @@ describe('the Items and Time Log rows on the library’s compact field', () => {
 			helpOf: (key: string) => `Help for ${key}.`,
 			say
 		});
-		const view = render(PanelBody, { props: { look, panel } });
+		const view = render(
+			withLook(PanelBody, () => look),
+			{ props: { panel } }
+		);
 		return { ...view, look, panel, say };
 	}
 

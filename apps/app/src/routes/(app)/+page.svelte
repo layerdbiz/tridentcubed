@@ -1,5 +1,5 @@
 <script lang="ts">
-	import App from './app.svelte';
+	import Look from './look/look.svelte';
 </script>
 
-<App />
+<Look />

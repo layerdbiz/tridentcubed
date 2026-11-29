@@ -8,12 +8,14 @@
 	// details, and shown and copied on Preview (Justin, 2026-11-28).
 	import { Avatar, ListRow, Stack } from '@layerd/ui';
 	import { DATASETS, PARTICULARS } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { facesOf, logoOf } from './marks';
 	import ProjectRow from './project-row.svelte';
 	import { customerOf, type RecordType } from './records.data';
 
-	let { look, record }: { look: LookState; record: RecordType } = $props();
+	let { record }: { record: RecordType } = $props();
+
+	const look = getLook();
 
 	const transport = $derived(
 		record.page === 'transport'
@@ -223,10 +225,7 @@
 		{#if record.projects.length}
 			<div class="divide-y divide-neutral-200 overflow-hidden {CARD}">
 				{#each record.projects as project (project.id)}
-					<ProjectRow
-						{look}
-						{project}
-					/>
+					<ProjectRow {project} />
 				{/each}
 			</div>
 		{:else}

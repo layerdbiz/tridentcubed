@@ -12,14 +12,14 @@
 	import { Button, Input, mq, Textarea } from '@layerd/ui';
 	import Group from './group.svelte';
 	import ImageField from './image-field.svelte';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import PageHeader from './page-header.svelte';
 	import { cityStateOf } from './location';
 	import PlaceField from './place-field.svelte';
 	import ReportPreview from './report-preview.svelte';
 	import { organizationSectionsOf, valuesOf } from './tally';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
@@ -138,7 +138,6 @@
 					/>
 					<!-- Where it is (#320): the one location field every record has, typed once and picked. -->
 					<PlaceField
-						{look}
 						label="Location"
 						help={look.helpOf('organization.address')}
 						value={organization.address}
@@ -367,7 +366,6 @@
 	<div class="fixed inset-0 bg-neutral-200">
 		{#if look.project}
 			<ReportPreview
-				{look}
 				highlight={part}
 				days="timeline"
 				start="column"
@@ -381,7 +379,6 @@
 	<aside class="fixed top-3 bottom-3 left-3 z-40 flex w-[420px] flex-col overflow-hidden {FLOAT}">
 		<div class="relative h-[72px] shrink-0">
 			<PageHeader
-				{look}
 				title="Organization"
 				kind={organization.name}
 				hasCloud
@@ -393,7 +390,6 @@
 	<!-- Clipped, not hidden: a clipped box can never be slid sideways by the browser. -->
 	<div class="relative h-dvh overflow-clip bg-neutral-200">
 		<PageHeader
-			{look}
 			title="Organization"
 			kind={organization.name}
 			reveal={look.tabProgress}

@@ -7,20 +7,20 @@
 	import type { Snippet } from 'svelte';
 	import { Button } from '@layerd/ui';
 	import { DATASETS } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import RecordFields from './record-fields.svelte';
 	import { customerOf, type RecordType } from './records.data';
 
 	let {
-		look,
 		record,
 		children = undefined
 	}: {
-		look: LookState;
 		record: RecordType;
 		/** What stands in place of the fields, before Delete: a Team member's panels (team-edit.svelte, 2026-11-28). */
 		children?: Snippet;
 	} = $props();
+
+	const look = getLook();
 
 	const value = $derived(
 		record.page === 'customers'
@@ -46,7 +46,6 @@
 		{@render children()}
 	{:else if value}
 		<RecordFields
-			{look}
 			page={record.page}
 			{value}
 			set={(change) => look.patch(record.page, record.key, change)}

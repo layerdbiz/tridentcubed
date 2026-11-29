@@ -11,22 +11,22 @@
 	import { fetchActivity } from '#lib/activity/activity.remote.js';
 	import type { ActivityAboutType, ActivityEventType } from '#lib/activity/activity.types.js';
 	import ActivityList, { type ActivityTabType } from './activity-list.svelte';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { logSeenAt, markLogSeen } from './seen';
 
 	let {
-		look,
 		about,
 		top = $bindable(0),
 		ontap
 	}: {
-		look: LookState;
 		about?: ActivityAboutType;
 		// How tall the sorts, Group and filters are, stuck to the top of what scrolls the Log (activity-list.svelte).
 		top?: number;
 		// Told of a tap on a row, before it opens what the row is about: View Activity's window closes.
 		ontap?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	const since = untrack(() => (about ? '' : logSeenAt(look)));
 	const tapped = untrack(() => new Set(look.seen.map((each) => each.line)));
@@ -93,7 +93,6 @@
 		<p class="px-1 py-10 text-center text-sm text-base-500">{found.reason}</p>
 	{:else}
 		<ActivityList
-			{look}
 			events={[...found.events, ...older]}
 			unread={unreadOf([...found.events, ...older])}
 			isFull

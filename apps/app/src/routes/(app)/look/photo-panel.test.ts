@@ -4,7 +4,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { GroupType } from './look.data';
-import type { LookState } from './look.state.svelte';
+import { withLook, type LookState } from './look.state.svelte';
 import PhotoPanel from './photo-panel.svelte';
 
 vi.mock('#lib/files/files.state.svelte.js', () => ({
@@ -21,17 +21,19 @@ function show(editingId = '', photos?: unknown[]) {
 			{ id: 'b', src: '/b.webp', description: '' }
 		]
 	} as unknown as GroupType;
-	render(PhotoPanel, {
-		props: {
-			look,
-			group,
-			sortKey: 'photos-g',
-			word: 'stage',
-			accept: 'image/*',
-			onfiles: vi.fn(),
-			onsave: vi.fn()
+	render(
+		withLook(PhotoPanel, () => look),
+		{
+			props: {
+				group,
+				sortKey: 'photos-g',
+				word: 'stage',
+				accept: 'image/*',
+				onfiles: vi.fn(),
+				onsave: vi.fn()
+			}
 		}
-	});
+	);
 	return { look, group };
 }
 

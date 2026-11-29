@@ -1,21 +1,21 @@
 <script lang="ts">
 	// The app: look B of the look prototype (#161), carried over whole as V1 (#180) without its prototype selector.
-	// What is on screen rides in the address (look.utils.ts), so a reload or the back button lands on the same place.
-	// What is saved (#183) starts from the server's rows (`rows`, the lists query) and goes back through the sync loop:
-	// the mapper turns the state into rows, the loop sends the difference about a second after the last change, and
-	// the header's cloud shows how that went. Coming back to the tab or opening a record takes in what others saved,
-	// while nothing here waits to be sent.
+	// The look state and the sync loop are the ones the app's layout made and started (#460, ../+layout.svelte); this
+	// keeps them going while the app is on screen. What is on screen rides in the address (look.utils.ts), so a reload
+	// or the back button lands on the same place. What is saved (#183) goes back through the sync loop: the mapper
+	// turns the state into rows, the loop sends the difference about a second after the last change, and the header's
+	// cloud shows how that went. Coming back to the tab or opening a record takes in what others saved, while nothing
+	// here waits to be sent.
 	import './look.css';
 	import { untrack } from 'svelte';
 	import { Toast } from '@layerd/ui';
-	import { page } from '$app/state';
 	import { goto } from '$app/navigation';
 	import { noteActivity } from '#lib/activity/activity.note.js';
-	import { fetchLists, fetchProject, saveRows } from '#lib/rows/rows.remote.js';
-	import { type RowType, type SavedRowType, TABLES } from '#lib/rows/rows.schema.js';
-	import { SyncLoop } from '#lib/rows/rows.state.svelte.js';
+	import { fetchProject } from '#lib/rows/rows.remote.js';
+	import { type RowType, TABLES } from '#lib/rows/rows.schema.js';
+	import { getSyncLoop } from '#lib/rows/rows.state.svelte.js';
 	import { askInParts } from '#lib/rows/rows.utils.js';
-	import { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';
 	import Shell from './shell.svelte';
@@ -24,48 +24,18 @@
 	import TranslateSheet from './translate-sheet.svelte';
 	import { IS_TRANSLATING } from './translation';
 	import { openAddress, placeOf, toAddress } from './look.utils';
-	import { isOfProject, takeProject, takeReads, takeRows, toRows } from './mapper';
+	import { isOfProject, takeProject, toRows } from './mapper';
 	import { downloadToast, photoToasts } from './toasts';
 	import { toEmptyNote } from './tally';
 
-	type SelfType = { userId: string; role: LookState['role'] | null; isSuperAdmin: boolean };
 	type ProjectRowsType = Awaited<ReturnType<typeof fetchProject>>;
 
 	// How many projects one request asks for at most (#480): a project holds about 30 KB of rows today, and Vercel
 	// turns away an answer over 4.5 MB, so 25 stay well under it even for projects full of photos.
 	const PROJECTS_PER_REQUEST = 25;
 
-	let {
-		rows,
-		self,
-		onready
-	}: { rows: SavedRowType[]; self: SelfType; onready: (look: LookState) => void } = $props();
-
-	const look = new LookState();
-	// Who is signed in (#185), before the rows arrive, so their own Team record is known as they are taken in.
-	// svelte-ignore state_referenced_locally
-	look.userId = self.userId;
-	// svelte-ignore state_referenced_locally
-	look.role = self.role ?? '';
-	// svelte-ignore state_referenced_locally
-	look.isSuperAdmin = self.isSuperAdmin;
-	const sync = new SyncLoop({
-		read: () => toRows(look),
-		take: (taken) => takeRows(look, taken),
-		takeReads: (reads) => takeReads(look, reads),
-		send: (batch) => saveRows(batch),
-		fetch: async () => {
-			const lists = fetchLists();
-			await lists.refresh();
-			return await lists;
-		}
-	});
-	// svelte-ignore state_referenced_locally
-	sync.load(rows);
-	look.sync = sync;
-	openAddress(look, page.url.searchParams);
-	// svelte-ignore state_referenced_locally
-	onready(look);
+	const look = getLook();
+	const sync = getSyncLoop();
 
 	// What keeps a percent under 100% (#305): the empty inputs the toast lists, read anew as each is filled in. Once
 	// nothing is left, or the project is left, the toast is done and goes.
@@ -242,18 +212,17 @@
 <svelte:document {onvisibilitychange} />
 
 <div class="look font-sans text-secondary [color-scheme:light]">
-	<Shell {look} />
-	<StatusSheet {look} />
-	<ActivitySheet {look} />
+	<Shell />
+	<StatusSheet />
+	<ActivitySheet />
 	{#if IS_TRANSLATING && look.translateFor && look.workspaces[look.translateFor]}
 		<TranslateSheet
-			{look}
 			projectId={look.translateFor}
 			onclose={() => (look.translateFor = undefined)}
 		/>
 	{/if}
-	<Confirm {look} />
-	<SaveSheet {look} />
+	<Confirm />
+	<SaveSheet />
 </div>
 
 <!-- The toasts, one over the other (#293): the download's progress (#240), one for each set of photos picked

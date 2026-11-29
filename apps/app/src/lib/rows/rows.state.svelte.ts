@@ -10,6 +10,7 @@
 //
 // It knows nothing of the screens: `read` (the mapper's rows), `send` (the save command), `fetch` (the lists query)
 // and `take` (the mapper writing rows into the screens) are handed to it.
+import { createContext } from 'svelte';
 import type {
 	BatchType,
 	RowChangeType,
@@ -231,3 +232,9 @@ export class SyncLoop implements SaveStatusType {
 		else this.#rest();
 	}
 }
+
+/**
+ * The signed-in app's one sync loop (#460): `routes/(app)/+layout.svelte` makes it with the look state and sets it,
+ * and the piece that keeps it going reads it with `getSyncLoop()`.
+ */
+export const [getSyncLoop, setSyncLoop] = createContext<SyncLoop>();

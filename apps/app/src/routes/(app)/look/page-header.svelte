@@ -11,14 +11,13 @@
 	import type { Snippet } from 'svelte';
 	import { ProgressBar } from '@layerd/ui';
 	import { DATASETS, type DatasetType, type PanelStatusType, type StatusType } from './look.data';
-	import { progressToneOf, type LookState } from './look.state.svelte';
+	import { getLook, progressToneOf } from './look.state.svelte';
 	import Back from './back.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import Percent from './percent.svelte';
 	import SaveCloud from './save-cloud.svelte';
 
 	let {
-		look,
 		page,
 		id,
 		title,
@@ -33,7 +32,6 @@
 		mark,
 		onprogress
 	}: {
-		look: LookState;
 		// What the ⋮ acts on: its page, and a project's id or a record's name. Left out (the Organization), there is
 		// no ⋮ and back is simply Back.
 		page?: DatasetType;
@@ -55,6 +53,8 @@
 		// What a tap on the percent does; left out, it is not a button.
 		onprogress?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	const shown = $derived(Math.min(1, Math.max(0, reveal)));
 	const isBar = $derived(shown >= 0.5);
@@ -96,7 +96,7 @@
 					<span class="block truncate font-semibold text-secondary">{title}</span>
 					{#if kind}<span class="block truncate text-xs text-base-500">{kind}</span>{/if}
 				</span>
-				{#if hasCloud}<SaveCloud {look} />{/if}
+				{#if hasCloud}<SaveCloud />{/if}
 				{#if progress !== undefined && tone}
 					<Percent
 						percent={progress}
@@ -122,7 +122,6 @@
 			<span
 				class="pointer-events-auto flex size-10 shrink-0 items-center justify-center rounded-full transition-colors {ghost}"
 				><MoreMenu
-					{look}
 					{page}
 					{id}
 					tone="bare"

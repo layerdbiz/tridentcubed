@@ -2,7 +2,8 @@
 // panel or record, the attachment open in the photo editor (Justin, 2026-11-28: "if I copy and paste a photo editor
 // panel URL into another window, I want that to open up the photo editor panel"), the report page a link asked
 // for, and the dashboard's page, range and chart ride in the
-// address's search, so a reload, the back button or a shared link lands on the same place. look.svelte reads it at start and on back or forward, and writes it.
+// address's search, so a reload, the back button or a shared link lands on the same place. The app's layout reads it
+// at start (#460); look.svelte reads it on back or forward, and writes it.
 import { toPageNumber } from '#lib/report/report.utils.js';
 import type { ChartKindType, RangeType } from './chart.data';
 import { PAGES, type DatasetType } from './look.data';

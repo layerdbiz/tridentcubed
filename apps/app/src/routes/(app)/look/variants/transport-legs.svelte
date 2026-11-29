@@ -40,12 +40,14 @@
 		type StopType
 	} from '../look.data';
 	import { cityStateOf } from '../location';
-	import type { LookState } from '../look.state.svelte';
+	import { getLook } from '../look.state.svelte';
 	import { Button, Chip, Menu, Select } from '@layerd/ui';
 	import { sortable } from '../sortable';
 	import { MARKED_LABELS, sectionsOf, valuesOf } from '../tally';
 
-	let { look, panel, onsave }: { look: LookState; panel: PanelType; onsave: () => void } = $props();
+	let { panel, onsave }: { panel: PanelType; onsave: () => void } = $props();
+
+	const look = getLook();
 
 	const POINT_NAMES = Object.keys(POINTS) as PointType[];
 	const REMOVE = '__remove';

@@ -11,23 +11,23 @@
 	import { Avatar, ListRow } from '@layerd/ui';
 	import { onlineOf, presenceOf, toPresenceText } from './look.data';
 	import { faceOf } from './marks';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import type { PresenceType, TeamMemberType } from './team.data';
 
 	let {
-		look,
 		size = 36,
 		width = 40,
 		words = '',
 		onpick
 	}: {
-		look: LookState;
 		size?: number;
 		// The width the face centres in, so the menu's icons line up in one column.
 		width?: number;
 		words?: string;
 		onpick?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	const TEXT_TONES: Record<PresenceType, string> = {
 		online: 'text-success-700',

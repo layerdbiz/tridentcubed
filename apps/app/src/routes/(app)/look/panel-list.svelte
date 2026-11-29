@@ -7,11 +7,13 @@
 	import { flip } from 'svelte/animate';
 	import { Button } from '@layerd/ui';
 	import { STATUS } from './look.data';
-	import { themeOf, type LookState } from './look.state.svelte';
+	import { getLook, themeOf } from './look.state.svelte';
 	import PanelItem from './panel-item.svelte';
 	import { sortable } from './sortable';
 
-	let { look, style = 'soft' }: { look: LookState; style?: 'soft' | 'flat' | 'ring' } = $props();
+	let { style = 'soft' }: { style?: 'soft' | 'flat' | 'ring' } = $props();
+
+	const look = getLook();
 </script>
 
 {#if look.isFrozen}
@@ -51,7 +53,6 @@
 			animate:flip={{ duration: 220 }}
 		>
 			<PanelItem
-				{look}
 				{panel}
 				{index}
 				{style}

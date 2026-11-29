@@ -103,7 +103,7 @@
 	import StageRoom from './stage-room.svelte';
 	import { IS_TRANSLATING, toEnglish } from './translation';
 	import { labelsOf } from './team.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import Qr from './qr.svelte';
 	import CoverC, { type CoverLineType as CoverCLineType } from './variants/cover-c.svelte';
 	import PageStrip from './page-strip.svelte';
@@ -119,7 +119,6 @@
 	import ZoomBar from './zoom-bar.svelte';
 
 	let {
-		look,
 		highlight = '',
 		days = 'parens',
 		start = 'column',
@@ -128,7 +127,6 @@
 		top = 0,
 		isLeft = false
 	}: {
-		look: LookState;
 		highlight?: string;
 		days?: 'parens' | 'newline' | 'timeline';
 		start?: 'column' | 'spread';
@@ -138,6 +136,8 @@
 		// The pages start from the left, next to the panels, in place of centring.
 		isLeft?: boolean;
 	} = $props();
+
+	const look = getLook();
 
 	type PageType = {
 		key: string;

@@ -9,19 +9,17 @@
 	// #383: each row is the library ListRow; its ⋮ stands beside it, since a button cannot hold another.
 	import { ListRow } from '@layerd/ui';
 	import { PAGE_ICONS, type RecentType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import { openItem, recentOf, toneOfItem } from './records.data';
 
 	let {
-		look,
 		size = 36,
 		width = 40,
 		words = '',
 		items,
 		onpick
 	}: {
-		look: LookState;
 		// The rows to draw, when they are not the Recents (the menu's Pinned list).
 		items?: RecentType[];
 		size?: number;
@@ -30,6 +28,8 @@
 		words?: string;
 		onpick?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	function open(item: RecentType) {
 		onpick?.();
@@ -67,7 +67,6 @@
 		</ListRow>
 		<span class="shrink-0 {words}">
 			<MoreMenu
-				{look}
 				page={item.page}
 				id={item.id ?? item.name}
 				isOpenable

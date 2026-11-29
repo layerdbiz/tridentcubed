@@ -13,23 +13,23 @@
 	// three tabs, and the bar with the title and the progress fades in from Edit on, so the Page's picture still
 	// runs to the top.
 	import type { ComponentProps } from 'svelte';
-	import { PROJECT_TABS, type LookState, type TabType } from './look.state.svelte';
+	import { PROJECT_TABS, getLook, type TabType } from './look.state.svelte';
 	import ProjectPage from './project-page.svelte';
 	import PanelList from './panel-list.svelte';
 	import PageHeader from './page-header.svelte';
 	import ReportPreview from './report-preview.svelte';
 
 	let {
-		look,
 		panels = 'soft',
 		preview,
 		surface = 'bg-neutral-200'
 	}: {
-		look: LookState;
 		panels?: 'soft' | 'flat' | 'ring';
 		preview: Omit<ComponentProps<typeof ReportPreview>, 'look'>;
 		surface?: string;
 	} = $props();
+
+	const look = getLook();
 
 	let swiper: HTMLDivElement | undefined = $state();
 	let top = $state(0);
@@ -120,7 +120,6 @@
 >
 	<!-- The Page's picture is always dark (a photo, or the dark map), so the header's two icons over it are white. -->
 	<PageHeader
-		{look}
 		page="projects"
 		id={look.project.id}
 		title={look.project.title}
@@ -140,7 +139,6 @@
 	>
 		<div class="h-full w-full shrink-0 snap-start">
 			<ProjectPage
-				{look}
 				project={look.project}
 				isWide={false}
 				buttons="none"
@@ -151,14 +149,10 @@
 			class="w-full shrink-0 snap-start overflow-y-auto px-4 pb-[calc(env(safe-area-inset-bottom)+76px)]"
 			style="padding-top: {top + 12}px; scroll-padding-top: {top + 12}px"
 		>
-			<PanelList
-				{look}
-				style={panels}
-			/>
+			<PanelList style={panels} />
 		</div>
 		<div class="relative w-full shrink-0 snap-start">
 			<ReportPreview
-				{look}
 				highlight={look.panelId}
 				{top}
 				{...preview}

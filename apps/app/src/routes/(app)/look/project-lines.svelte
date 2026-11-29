@@ -10,16 +10,14 @@
 	import { countsOf } from './counts';
 	import FileCounts from './file-counts.svelte';
 	import type { ProjectType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { facesOf } from './marks';
 	import ProjectProgress from './project-progress.svelte';
 	import ProjectRoute from './project-route.svelte';
 
-	let {
-		look,
-		project,
-		isLight = false
-	}: { look: LookState; project: ProjectType; isLight?: boolean } = $props();
+	let { project, isLight = false }: { project: ProjectType; isLight?: boolean } = $props();
+
+	const look = getLook();
 
 	const isArchived = $derived(project.status === 'Archived');
 	const count = $derived(countsOf(look.workspaces[project.id] ?? []));
@@ -47,12 +45,10 @@
 		/>
 	</span>
 	<ProjectRoute
-		{look}
 		{project}
 		{isLight}
 	/>
 	<ProjectProgress
-		{look}
 		{project}
 		{isLight}
 	/>

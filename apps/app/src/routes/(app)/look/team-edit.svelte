@@ -11,7 +11,7 @@
 	import { untrack } from 'svelte';
 	import { focusInput, inputIn } from './focus';
 	import Group from './group.svelte';
-	import { metricsFrom, type LookState } from './look.state.svelte';
+	import { getLook, metricsFrom } from './look.state.svelte';
 	import PanelCard from './panel-card.svelte';
 	import RecordFields from './record-fields.svelte';
 	import type { RecordType } from './records.data';
@@ -20,19 +20,19 @@
 	import { emptyOf, toEmptyNote, valuesOf, type EmptyType, type TeamPanelType } from './tally';
 
 	let {
-		look,
 		record,
 		panels,
 		signature,
 		emptyFor = $bindable('')
 	}: {
-		look: LookState;
 		record: RecordType;
 		panels: TeamPanelType[];
 		signature: SignatureState;
 		/** Whose empty inputs the toast lists: a panel's id, `all` for the whole profile (the header's percent). */
 		emptyFor?: string;
 	} = $props();
+
+	const look = getLook();
 
 	// The focus goes to an input once its panel and section have slid open (panel-body.svelte's wait).
 	const SETTLE = 260;
@@ -106,7 +106,6 @@
 	>
 		{#if record.member}
 			<RecordFields
-				{look}
 				page="team"
 				value={record.member}
 				section={id === 'contact' ? 'contact' : 'details'}
@@ -141,7 +140,6 @@
 					{@render section('contact', 'icon-[mdi--card-account-phone]', panel)}
 				{:else}
 					<SignatureEdit
-						{look}
 						{signature}
 						sections={panel.sections}
 						open={openSections}

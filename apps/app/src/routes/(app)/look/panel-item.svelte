@@ -20,23 +20,23 @@
 	// panel-card.svelte, which a Team member's panels are drawn in too; this is what a project's panel is and does.
 	import { Switch } from '@layerd/ui';
 	import { STATUS, type PanelType } from './look.data';
-	import { metricsOf, type LookState } from './look.state.svelte';
+	import { getLook, metricsOf, type LookState } from './look.state.svelte';
 	import PanelBody from './panel-body.svelte';
 	import PanelCard from './panel-card.svelte';
 	import { addPhotos, filesLabelOf, hasFiles } from './photos';
 	import { createPhotoToast } from './toasts';
 
 	let {
-		look,
 		panel,
 		index,
 		style = 'soft'
 	}: {
-		look: LookState;
 		panel: PanelType;
 		index: number;
 		style?: 'soft' | 'flat' | 'ring';
 	} = $props();
+
+	const look = getLook();
 
 	const metrics = $derived(metricsOf(panel, look));
 	// #402: a shut photo panel a dragged selection rests on opens beside the open one (sortable.ts), until either
@@ -143,10 +143,7 @@
 	ontoggle={toggleOpen}
 	onpercent={() => look.showEmpty(panel.id)}
 >
-	<PanelBody
-		{look}
-		{panel}
-	/>
+	<PanelBody {panel} />
 </PanelCard>
 
 {#snippet corner()}

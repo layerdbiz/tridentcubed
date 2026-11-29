@@ -6,7 +6,7 @@ import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
 import { draftOf, type ClientType, type FacilityType, type TransportType } from './look.data';
-import type { LookState, RecordDraftType } from './look.state.svelte';
+import { withLook, type LookState, type RecordDraftType } from './look.state.svelte';
 import RecordFields from './record-fields.svelte';
 import type { PageType } from './records.data';
 import type { TeamMemberType } from './team.data';
@@ -76,8 +76,8 @@ function show(
 ) {
 	const value = toState(structuredClone(record) as RecordDraftType);
 	const set = vi.fn((change: Record<string, unknown>) => Object.assign(value, change));
-	const view = render(RecordFields, {
-		props: { look: lookOf(), page, value, set, isNew, onname }
+	const view = render(withLook(RecordFields, lookOf), {
+		props: { page, value, set, isNew, onname }
 	});
 	return { ...view, value, set };
 }

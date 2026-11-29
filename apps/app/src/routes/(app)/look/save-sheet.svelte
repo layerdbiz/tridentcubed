@@ -3,9 +3,9 @@
 	// itself, so Retry only sends it now. A refused change is held back while other changes still save; Retry sends
 	// it again with the rest, and if the server refuses it again it is put back to what the server has (story 36).
 	import { Button, Dialog } from '@layerd/ui';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	// A retry that is under way takes the sheet away; it does not come back by itself on the next failure, where it
 	// would take the focus from whatever is being typed (#375).

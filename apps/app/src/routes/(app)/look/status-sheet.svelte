@@ -6,10 +6,10 @@
 	// to Archived.
 	import { Dialog, ListRow } from '@layerd/ui';
 	import { STATUS } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { STATES } from './records.data';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	const project = $derived(look.projects.find((item) => item.id === look.statusFor));
 </script>

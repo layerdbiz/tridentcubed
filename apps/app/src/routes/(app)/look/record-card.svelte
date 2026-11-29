@@ -2,13 +2,15 @@
 	// PROTOTYPE (#161) run 12: a customer, team member, transport or facility as a card, the same on all four pages:
 	// its icon with the projects badge, its name, labels and place, and the ⋮ at the top right. A tap opens its page.
 	import Chips from './chips.svelte';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import MoreMenu from './more-menu.svelte';
 	import PlaceLine from './place-line.svelte';
 	import RecordMark from './record-mark.svelte';
 	import type { RecordType } from './records.data';
 
-	let { look, record }: { look: LookState; record: RecordType } = $props();
+	let { record }: { record: RecordType } = $props();
+
+	const look = getLook();
 </script>
 
 <article class="relative rounded-3xl bg-surface ring-1 ring-secondary/[0.07]">
@@ -32,7 +34,6 @@
 	</button>
 	<div class="absolute top-1.5 right-1.5">
 		<MoreMenu
-			{look}
 			page={record.page}
 			id={record.key}
 			isOpenable

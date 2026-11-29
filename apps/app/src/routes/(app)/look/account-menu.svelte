@@ -13,23 +13,23 @@
 	import { install } from '#lib/install/install.state.svelte.js';
 	import { VERSION_LABEL } from '#lib/releases/releases.constants.js';
 	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { Menu } from '@layerd/ui';
 
 	let {
-		look,
 		picture,
 		align = 'left',
 		isWide = false,
 		onnavigate
 	}: {
-		look: LookState;
 		picture: Snippet<[boolean]>;
 		align?: 'left' | 'right';
 		isWide?: boolean;
 		// After Profile, Organization, Activity or Email Signature opens, so a drawer can shut.
 		onnavigate?: () => void;
 	} = $props();
+
+	const look = getLook();
 
 	const ACCOUNT = [
 		{ id: 'account', label: 'Settings', icon: 'icon-[mdi--cog-outline]' },

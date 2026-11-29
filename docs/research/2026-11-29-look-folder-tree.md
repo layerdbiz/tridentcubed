@@ -211,9 +211,14 @@ apps/app/src/ ➜
 │  └─ 🗑️ components/
 └─ routes/
    └─ (app)/
-      ├─ ✏️ app.svelte
+      ├─ ✏️ +layout.svelte
+      ├─ ✏️ +page.svelte
       └─ 🗑️ look/
 ```
+
+Since "Make the look state once in the app layout" (#460) there is no `app.svelte`: its job moved to
+`+layout.svelte`, which makes the look state and the sync loop, and `+page.svelte` draws `look/look.svelte`.
+Those two are the route files that import from the look folder.
 
 **Does this plan look good, or would you like to change anything?**
 

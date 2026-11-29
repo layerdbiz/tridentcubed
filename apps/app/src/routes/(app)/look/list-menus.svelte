@@ -5,11 +5,11 @@
 	// labels, the same as its board's columns and its pie's slices.
 	import { CHART_KINDS, RANGE_NAMES, RANGES, type ChartKindType } from './chart.data';
 	import { DATASETS } from './look.data';
-	import type { LookState, ViewType } from './look.state.svelte';
+	import { getLook, type ViewType } from './look.state.svelte';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 	import { columnsOf, countOf } from './records.data';
 
-	let { look }: { look: LookState } = $props();
+	const look = getLook();
 
 	const VIEWS = [
 		{ id: 'table', label: 'List', icon: 'icon-[mdi--format-list-bulleted]' },

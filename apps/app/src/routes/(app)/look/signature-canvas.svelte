@@ -8,18 +8,16 @@
 	// sure yet what Code is for).
 	import { untrack } from 'svelte';
 	import { Button } from '@layerd/ui';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import { Viewport } from './viewport.svelte';
 	import ZoomBar from './zoom-bar.svelte';
 
 	let {
-		look,
 		html,
 		left = 0,
 		top = 0,
 		isLeft = false
 	}: {
-		look: LookState;
 		// The signature as the library's Email writes it.
 		html: string;
 		// Room taken over the canvas: the Edit column at the left (desktop), the header on top (phone).
@@ -28,6 +26,8 @@
 		// Beside the Edit column the page starts next to it, as the report's do.
 		isLeft?: boolean;
 	} = $props();
+
+	const look = getLook();
 
 	// The signature is drawn as wide as a mail app's message, on a page with room round it.
 	const WIDTH = 600;

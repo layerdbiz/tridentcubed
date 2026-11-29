@@ -34,7 +34,7 @@
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { MenuOptionType } from '@layerd/ui';
 	import type { GroupType } from './look.data';
-	import type { LookState } from './look.state.svelte';
+	import { getLook } from './look.state.svelte';
 	import PhotoAdd from './photo-add.svelte';
 	import PhotoGrid, { type TileRatioType } from './photo-grid.svelte';
 	import PhotoPopup, { type PopupModeType } from './photo-popup.svelte';
@@ -45,7 +45,6 @@
 	type CellType = { class?: string } & Record<`data-${string}`, string | undefined>;
 
 	let {
-		look,
 		group,
 		sortKey,
 		word,
@@ -79,7 +78,6 @@
 		class: className = '',
 		...rest
 	}: {
-		look: LookState;
 		/** Its pictures, in order; the editor opens on them. */
 		group: GroupType;
 		/** The list its tiles drag in (sortable.ts). */
@@ -136,6 +134,8 @@
 		/** A change made here: a move, a delete or an edit. */
 		onsave: () => void;
 	} & Omit<HTMLAttributes<HTMLDivElement>, 'children'> = $props();
+
+	const look = getLook();
 
 	// The picture open in the editor, and whether it opened looking, cropping or typing.
 	let opened = $state<{ id: string; mode: PopupModeType }>();
@@ -276,7 +276,6 @@
 
 {#if opened}
 	<PhotoPopup
-		{look}
 		{group}
 		id={opened.id}
 		mode={opened.mode}
