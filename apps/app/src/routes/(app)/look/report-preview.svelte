@@ -2031,8 +2031,9 @@
 			{#each pages as item, index (index)}
 				{@const rect = rects[index]}
 				<!-- Presenting, only the page shown and the two beside it are drawn, and a page moves with no easing. -->
+				<!-- A page is the printed page, so `light` (the library's light lock) keeps it light whatever the theme around it. -->
 				<article
-					class="absolute overflow-hidden bg-surface text-slate-800 shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-4 {item.kind ===
+					class="light absolute overflow-hidden bg-surface text-slate-800 shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-4 {item.kind ===
 					'photos'
 						? 'flex flex-col'
 						: ''} {isPresenting || landing !== undefined
