@@ -13,8 +13,11 @@ export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 export type PictureKindType = 'photo' | 'logo';
 
-/** The longest side a kept picture has (ADR 0004): a photo 2048 px, a logo 1024. */
-export const MAX_PICTURE_SIDE: Record<PictureKindType, number> = { photo: 2048, logo: 1024 };
+/**
+ * The longest side a kept picture has (ADR 0004): a photo 2048 px, a logo 1024. TEST #482: photos are 1024 on this
+ * test branch only, to compare a sample report both ways; the branch never merges into next.
+ */
+export const MAX_PICTURE_SIDE: Record<PictureKindType, number> = { photo: 1024, logo: 1024 };
 
 /** How well each kind of picture is kept, from 0 to 1: a photo's detail, a logo's sharp edges. */
 export const QUALITY: Record<PictureKindType, number> = { photo: 0.82, logo: 0.9 };

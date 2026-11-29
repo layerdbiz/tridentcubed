@@ -69,7 +69,7 @@ describe('pictures the server converts', () => {
 	it('converts what a browser may not show, and a photo bigger than the app keeps', () => {
 		expect(isToConvert({ type: 'image/heic' }, 'photo')).toBe(true);
 		expect(isToConvert({ type: 'image/jpeg', width: 4032, height: 3024 }, 'photo')).toBe(true);
-		expect(isToConvert({ type: 'image/webp', width: 2048, height: 1536 }, 'photo')).toBe(false);
+		expect(isToConvert({ type: 'image/webp', width: 1024, height: 768 }, 'photo')).toBe(false);
 		expect(isToConvert({ type: 'image/png', width: 1600, height: 900 }, 'logo')).toBe(true);
 		expect(isToConvert({ type: 'image/jpeg', width: null, height: null }, 'photo')).toBe(false);
 		expect(isToConvert({ type: 'application/pdf', width: 9000 }, 'photo')).toBe(false);
