@@ -81,8 +81,6 @@
 	// "above" them). `cardsHeight` keeps the cards' last height while they are away.
 	const CHART_ROOM = 96;
 	let sheetAt = $state(0);
-	// Run 22: on a desktop the sidebar is fixed from top to bottom, so nothing sits beside it and the map stops at its
-	// edge; the bottom half has more room at the sides and a higher heading, and is flat on a desktop.
 	const hasCards = $derived(
 		!isWide || !sheetAt || sheetAt >= headHeight + cardsHeight + CHART_ROOM
 	);
@@ -408,6 +406,8 @@
 		inert={look.screen !== 'dashboard'}
 		style="--side: {side}px"
 	>
+		<!-- Run 22: on a desktop the sidebar is fixed from top to bottom, so nothing sits beside it and the map stops at
+		     its edge; the bottom half below (Split) has more room at the sides and a higher heading, and is flat. -->
 		<aside
 			class="group/side fixed inset-y-0 left-0 z-40 hidden overflow-hidden bg-surface md:block {isSizing
 				? ''

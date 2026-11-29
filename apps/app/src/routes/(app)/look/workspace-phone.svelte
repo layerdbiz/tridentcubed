@@ -9,7 +9,7 @@
 	// sets look.tab; the panes follow it, and their scroll drives the bar's highlight through look.tabProgress. Run 13
 	// (2026-11-07 22:21): a Page pane comes first (project-page.svelte), with its own picture and buttons, so the
 	// header shows from Edit on; the left edge of the Page swipes the project away. Run 24 (Justin, 2026-11-11): the
-	// header is page-header.svelte, the same header every other page uses: its bare back arrow and ⋮ stay put on all
+	// header is page-header.svelte, the same header every other page uses: its bare back chevron and ⋮ stay put on all
 	// three tabs, and the bar with the title and the progress fades in from Edit on, so the Page's picture still
 	// runs to the top.
 	import type { ComponentProps } from 'svelte';
