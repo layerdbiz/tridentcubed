@@ -7,14 +7,9 @@
 // the transport that calls there, not every facility and transport of the trip; the cargo typed into the Items
 // panel, else the item list read from a spreadsheet; and the days of the Time Log, else the project's date.
 import { legsOf } from './legs';
-import { cityStateOf } from './location';
-import {
-	createdDayOf,
-	dayOf,
-	type OrganizationType,
-	type PanelType,
-	type ProjectType
-} from './look.data';
+import { cityStateOf } from '#lib/look/look.location.js';
+import { createdDayOf, dayOf, type PanelType, type ProjectType } from '#lib/look/look.data.js';
+import type { OrganizationType } from '#lib/start/organization.js';
 import { toTable } from './spreadsheet';
 
 /** What the sentence is made of, each as it prints. Any of them but the organization and dates may be empty. */

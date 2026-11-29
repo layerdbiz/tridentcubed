@@ -10,7 +10,7 @@
 	import { Badge, Scroller } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import type { LookColumnType } from './records.data';
+	import type { LookColumnType } from '#lib';
 
 	let {
 		columns,

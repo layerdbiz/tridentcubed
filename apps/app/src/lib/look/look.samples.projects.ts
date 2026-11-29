@@ -8,7 +8,7 @@
 // status (the server refuses the rest), so every project is filled in first and given its state after.
 import { draftPanel, groupOf, itemOf, stopOf, type PanelType, type StatusType } from './look.data';
 import type { LookState } from './look.state.svelte';
-import { toSampleDay, toSamplePhotos } from './samples';
+import { toSampleDay, toSamplePhotos } from './look.samples';
 
 /** What marks a project as a sample, at the start of its title. */
 export const SAMPLE_MARK = 'Sample: ';

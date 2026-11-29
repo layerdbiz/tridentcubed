@@ -6,12 +6,27 @@
 	// turns the state into rows, the loop sends the difference about a second after the last change, and the header's
 	// cloud shows how that went. Coming back to the tab or opening a record takes in what others saved, while nothing
 	// here waits to be sent.
-	import './look.css';
+	import '#lib/look/look.css';
 	import { untrack } from 'svelte';
 	import { Toast } from '@layerd/ui';
 	import { goto } from '$app/navigation';
-	import { noteActivity, fetchProject, type RowType, TABLES, getSyncLoop, askInParts } from '#lib';
-	import { getLook } from './look.state.svelte';
+	import {
+		noteActivity,
+		fetchProject,
+		type RowType,
+		TABLES,
+		getSyncLoop,
+		askInParts,
+		getLook,
+		openAddress,
+		lookPlaceOf,
+		toAddress,
+		isOfProject,
+		takeProject,
+		toLookRows,
+		downloadToast,
+		photoToasts
+	} from '#lib';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';
 	import Shell from './shell.svelte';
@@ -19,9 +34,6 @@
 	import ActivitySheet from './activity-sheet.svelte';
 	import TranslateSheet from './translate-sheet.svelte';
 	import { IS_TRANSLATING } from './translation';
-	import { openAddress, lookPlaceOf, toAddress } from './look.utils';
-	import { isOfProject, takeProject, toLookRows } from './mapper';
-	import { downloadToast, photoToasts } from './toasts';
 	import { toEmptyNote } from './tally';
 
 	type ProjectRowsType = Awaited<ReturnType<typeof fetchProject>>;

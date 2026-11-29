@@ -8,7 +8,7 @@ import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { LookState, metricsOf } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper/look.mapper';
 import {
 	addSampleProjects,
 	finishSampleProjects,
@@ -16,7 +16,7 @@ import {
 	SAMPLE_MARK,
 	SAMPLE_PROJECTS,
 	unfinishedSamples
-} from './samples.projects';
+} from './look.samples.projects';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };

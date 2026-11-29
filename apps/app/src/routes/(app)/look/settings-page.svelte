@@ -12,9 +12,8 @@
 	import { Button, Input, mq, Textarea } from '@layerd/ui';
 	import Group from './group.svelte';
 	import ImageField from './image-field.svelte';
-	import { getLook } from './look.state.svelte';
+	import { getLook, cityStateOf } from '#lib';
 	import PageHeader from './page-header.svelte';
-	import { cityStateOf } from './location';
 	import PlaceField from './place-field.svelte';
 	import ReportPreview from './report-preview.svelte';
 	import { organizationSectionsOf, valuesOf } from './tally';

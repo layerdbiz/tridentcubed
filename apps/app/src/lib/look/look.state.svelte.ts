@@ -13,7 +13,11 @@
 // when it was made and last changed; one `add` and one `patch` serve the + sheet and every Edit tab. Run 17: the
 // places picked in location fields are kept with their coordinates (`places`), and the map pins read them.
 import { createContext, untrack, type Component } from 'svelte';
-import { DEFAULT_CHART, type ChartKindType, type RangeType } from './chart.data';
+import {
+	DEFAULT_CHART,
+	type ChartKindType,
+	type RangeType
+} from '../../routes/(app)/look/chart.data';
 import {
 	clientOf as clientOfName,
 	createPanels,
@@ -21,7 +25,6 @@ import {
 	DATASETS,
 	newPanel,
 	nowIso,
-	ORGANIZATION,
 	PAGES,
 	registerCustomer,
 	registerPerson,
@@ -29,21 +32,28 @@ import {
 	type ClientType,
 	type DatasetType,
 	type FacilityType,
-	type OrganizationType,
 	type PanelStatusType,
 	type PanelType,
 	type ProjectType,
 	type StatusType,
 	type TransportType
 } from './look.data';
-import { knowPlaces } from './location';
-import type { MapPlaceType } from './map.data';
-import { readMenuPanels, writeMenuPanels, type MenuPanelsType } from './menu-panels';
-import type { MenuPinType } from './pins';
-import type { SeenType } from './seen';
-import { type ActivityAboutType, type RowType, toStableId, type SaveStatusType } from '#lib';
-import { contactsOf, type PageType } from './records.data';
-import { Selection } from './selection.svelte';
+import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js';
+import { knowPlaces } from './look.location';
+import type { MapPlaceType } from '../../routes/(app)/look/map.data';
+import {
+	readMenuPanels,
+	writeMenuPanels,
+	type MenuPanelsType
+} from '../../routes/(app)/look/menu-panels';
+import type { MenuPinType } from '../../routes/(app)/look/pins';
+import type { SeenType } from './look.seen';
+import type { ActivityAboutType } from '#lib/activity/activity.types.js';
+import type { RowType } from '#lib/rows/rows.schema.js';
+import { toStableId } from '#lib/rows/rows.utils.js';
+import type { SaveStatusType } from '#lib/rows/rows.state.svelte.js';
+import { contactsOf, type PageType } from './look.records';
+import { Selection } from '../../routes/(app)/look/selection.svelte';
 import {
 	emptyOf,
 	hasRequired,
@@ -52,10 +62,10 @@ import {
 	toPercent,
 	type EmptyType,
 	type SectionType
-} from './tally';
+} from '../../routes/(app)/look/tally';
 
 export type RecordDraftType = ClientType | TeamMemberType | TransportType | FacilityType;
-import type { TeamMemberType } from './team.data';
+import type { TeamMemberType } from './look.team';
 
 export type ScreenType = 'dashboard' | 'workspace' | 'record' | 'settings' | 'account';
 

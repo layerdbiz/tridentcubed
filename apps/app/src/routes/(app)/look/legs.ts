@@ -9,7 +9,7 @@
 // before; each stop carries its leg's id. Stops saved before legs have no id: a run of them on the same transport
 // reads as one leg.
 // These functions change the list they are given, which is the panel's own.
-import type { StopType } from './look.data';
+import type { StopType } from '#lib/look/look.data.js';
 
 export type LegType = { id: string; stops: StopType[] };
 type TransportPickType = Partial<Pick<StopType, 'type' | 'mode' | 'name'>>;

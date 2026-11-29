@@ -83,12 +83,15 @@
 		type ActivityTimeType,
 		type AgoToneType,
 		ICON_192,
-		toDeviceIcons
+		toDeviceIcons,
+		PAGE_ICONS,
+		STATUS,
+		presenceOf,
+		toPresenceText,
+		getLook,
+		faceOf,
+		type PageType
 	} from '#lib';
-	import { PAGE_ICONS, STATUS, presenceOf, toPresenceText } from './look.data';
-	import { getLook } from './look.state.svelte';
-	import { faceOf } from './marks';
-	import type { PageType } from './records.data';
 
 	let {
 		events,

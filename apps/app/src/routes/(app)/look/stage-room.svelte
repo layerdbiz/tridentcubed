@@ -14,10 +14,11 @@
 		toTypeLabel,
 		fileDetailsOf,
 		toLengthLabel,
-		toVideoLink
+		toVideoLink,
+		type GroupType,
+		type PhotoType
 	} from '#lib';
 	import { photoPlaceOf, type AttachmentPageType } from './attachments';
-	import type { GroupType, PhotoType } from './look.data';
 	import { drawnOf, spotAspectOf } from './shapes';
 
 	let {

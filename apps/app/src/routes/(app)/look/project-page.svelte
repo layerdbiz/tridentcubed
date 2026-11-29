@@ -7,9 +7,8 @@
 	import { Avatar, ListRow, ProgressBar, Stack } from '@layerd/ui';
 	import { countsOf } from './counts';
 	import FileCounts from './file-counts.svelte';
-	import { cityStateOf } from './location';
-	import { pinOfRecord, pinsAt } from './chart.data';
 	import {
+		cityStateOf,
 		agoOf,
 		dayOf,
 		MODE_ICONS,
@@ -18,15 +17,22 @@
 		lookPersonOf,
 		POINTS,
 		STATUS,
-		type ProjectType
-	} from './look.data';
-	import { getLook, metricsOf, themeOf, toneOf } from './look.state.svelte';
-	import { faceOf, facesOf, logoOf } from './marks';
+		type ProjectType,
+		getLook,
+		metricsOf,
+		themeOf,
+		toneOf,
+		faceOf,
+		facesOf,
+		logoOf,
+		projectPhotosOf,
+		recordOf
+	} from '#lib';
+	import { pinOfRecord, pinsAt } from './chart.data';
 	import MoreMenu from './more-menu.svelte';
 	import PageView from './page-view.svelte';
 	import ProjectLogo from './project-logo.svelte';
 	import ProjectRoute from './project-route.svelte';
-	import { projectPhotosOf, recordOf } from './records.data';
 	import StatusPill from './status-pill.svelte';
 
 	let {

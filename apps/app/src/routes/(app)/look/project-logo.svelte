@@ -3,8 +3,7 @@
 	// member's photo shows their presence (Justin, 2026-10-26 19:22), so the list needs no state word. It is in every
 	// row, so the library's avatar gets its props one by one, with no app component between (#379, measured).
 	import { Avatar } from '@layerd/ui';
-	import { PAGE_ICONS, STATUS, type ProjectType } from './look.data';
-	import { logoOf } from './marks';
+	import { PAGE_ICONS, STATUS, type ProjectType, logoOf } from '#lib';
 
 	let {
 		project,

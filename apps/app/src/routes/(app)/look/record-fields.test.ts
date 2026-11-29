@@ -5,11 +5,18 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
-import { draftOf, type ClientType, type FacilityType, type TransportType } from './look.data';
-import { withLook, type LookState, type RecordDraftType } from './look.state.svelte';
+import {
+	draftOf,
+	type ClientType,
+	type FacilityType,
+	type TransportType,
+	withLook,
+	type LookState,
+	type RecordDraftType,
+	type PageType,
+	type TeamMemberType
+} from '#lib';
 import RecordFields from './record-fields.svelte';
-import type { PageType } from './records.data';
-import type { TeamMemberType } from './team.data';
 
 const CUSTOMER: ClientType = {
 	id: 'c1',

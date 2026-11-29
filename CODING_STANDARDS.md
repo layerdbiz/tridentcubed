@@ -162,7 +162,7 @@ what it cannot see:
    outside Tailwind's layers and wins over a caller's class; keep looks in
    classes and the theme, and wrap size ladders in `:where()`.
 7. **The app's look stays in the app.** A screen that wants its own look
-   passes it from outside (`apps/app` `look/fold.ts`), and the library does
+   passes it from outside (`apps/app` `lib/look/look.fold.ts`), and the library does
    not grow a screen's look.
 8. **No exception without Justin.** "It repeats in every row" or "it was
    that way in the app" is not a reason to skip the base component or fix a

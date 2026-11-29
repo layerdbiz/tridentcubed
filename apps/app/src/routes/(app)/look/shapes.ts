@@ -1,7 +1,8 @@
 // #295: the shapes a stage's attachments have, read from the pictures themselves (lib/components/photo/shape.svelte.ts)
 // and from a PDF's pages (lib/pdf): what a stage laid out Free or Fit gives each its spot by, and what the editor's
 // frame keeps to. Until a picture is read it is taken as 4:3, and a PDF's page as A4 upright.
-import { shapeOf, pageShapeOf } from '#lib';
+import { shapeOf } from '#lib/components/photo/shape.svelte.js';
+import { pageShapeOf } from '#lib/pdf/pdf.state.svelte.js';
 import {
 	croppedAspect,
 	editOf,
@@ -10,7 +11,7 @@ import {
 	type SpotType,
 	type StageLayoutType
 } from './attachments';
-import type { PhotoType } from './look.data';
+import type { PhotoType } from '#lib/look/look.data.js';
 
 const PHOTO = 4 / 3;
 const PAGE = 595 / 842;

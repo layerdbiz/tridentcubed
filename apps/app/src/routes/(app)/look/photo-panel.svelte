@@ -2,8 +2,7 @@
 	lang="ts"
 	module
 >
-	import type { PickType } from './sortable';
-	import type { PhotoType } from './look.data';
+	import type { PickType, PhotoType } from '#lib';
 
 	/** What a photo panel needs from its caller to select several of its photos (#402). */
 	export type PanelSelectingType = {
@@ -33,14 +32,12 @@
 	// in (`isFramed`).
 	import type { HTMLAttributes } from 'svelte/elements';
 	import type { MenuOptionType } from '@layerd/ui';
-	import type { GroupType } from './look.data';
-	import { getLook } from './look.state.svelte';
+	import { type GroupType, getLook, sortable, type ZonesType } from '#lib';
 	import PhotoAdd from './photo-add.svelte';
 	import PhotoGrid, { type TileRatioType } from './photo-grid.svelte';
 	import PhotoPopup, { type PopupModeType } from './photo-popup.svelte';
 	import PhotoTile from './photo-tile.svelte';
 	import type { uploadOf } from './photos';
-	import { sortable, type ZonesType } from './sortable';
 
 	type CellType = { class?: string } & Record<`data-${string}`, string | undefined>;
 

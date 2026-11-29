@@ -4,11 +4,18 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
-import { createPanels, draftPanel, itemOf, type PanelType, type ProjectType } from './look.data';
-import { withLook, type LookState } from './look.state.svelte';
+import {
+	createPanels,
+	draftPanel,
+	itemOf,
+	type PanelType,
+	type ProjectType,
+	withLook,
+	type LookState,
+	contactsOf
+} from '#lib';
 import PanelBody from './panel-body.svelte';
 import { inputIn } from './focus';
-import { contactsOf } from './records.data';
 import { MARKED_LABELS, sectionsOf } from './tally';
 
 const CUSTOMER = {

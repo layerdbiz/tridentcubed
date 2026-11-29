@@ -9,9 +9,7 @@
 	// chart ends on and the list shows (records.data.ts). Run 13 (Justin, 2026-11-07 22:21): back to how they were, the
 	// ? right after the label and what changed up on the chart again; no hover effect and no shadow or glow at all.
 	// #376: the ? is the library's Help, the same ? as every input's: a pop-up by it with a mouse, a sheet on a phone.
-	import { DATASETS, PAGES, type DatasetType } from './look.data';
-	import { getLook } from './look.state.svelte';
-	import { countOf } from './records.data';
+	import { DATASETS, PAGES, type DatasetType, getLook, countOf } from '#lib';
 	import { Help, Tabs } from '@layerd/ui';
 
 	const look = getLook();

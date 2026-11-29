@@ -6,10 +6,16 @@
 // Names come first in a group: a name that starts with what was typed, then a name with a word that does, then a name
 // with it anywhere, then what else a thing is known by (a project's subtitle, customer, type and location, a record's
 // labels, kind and place). Every typed word must be found; capitals and accents never matter.
-import { cityStateOf } from './location';
-import { DATASETS, PAGES, routeOf, type DatasetType, type ProjectType } from './look.data';
-import type { LookState } from './look.state.svelte';
-import { recordsOf, type RecordType } from './records.data';
+import { cityStateOf } from '#lib/look/look.location.js';
+import {
+	DATASETS,
+	PAGES,
+	routeOf,
+	type DatasetType,
+	type ProjectType
+} from '#lib/look/look.data.js';
+import type { LookState } from '#lib/look/look.state.svelte.js';
+import { recordsOf, type RecordType } from '#lib/look/look.records.js';
 
 /** One row of the search pop-up: what it opens, what it shows, and the project or record its avatar is drawn from. */
 export type SearchRowType = {

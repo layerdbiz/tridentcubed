@@ -13,9 +13,10 @@
 import { INTRODUCTION_LABEL } from './introduction';
 import { legsOf } from './legs';
 import { LINK_LABEL, toPanelLink } from './link';
-import { isPdfAttachment, type OrganizationType, type PanelType } from './look.data';
-import { isStored } from './mapper.photos';
-import { labelsOf, type TeamMemberType } from './team.data';
+import { isPdfAttachment, type PanelType } from '#lib/look/look.data.js';
+import type { OrganizationType } from '#lib/start/organization.js';
+import { isStored } from '#lib/look/mapper/look.mapper.photos.js';
+import { labelsOf, type TeamMemberType } from '#lib/look/look.team.js';
 
 export type TallyType = { done: number; total: number };
 /** One input. An optional one counts like the rest; it only never holds a status back (`hasRequired`). */

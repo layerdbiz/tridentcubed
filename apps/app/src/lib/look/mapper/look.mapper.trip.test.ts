@@ -15,7 +15,7 @@ import { createUpload } from '#lib/server/files.js';
 import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createLocalStore } from '#lib/server/store.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { addLeg, addRow, moveRow, setTransport } from './legs';
+import { addLeg, addRow, moveRow, setTransport } from '../../../routes/(app)/look/legs';
 import {
 	draftOf,
 	draftPanel,
@@ -26,9 +26,9 @@ import {
 	type FacilityType,
 	type PanelType,
 	type TransportType
-} from './look.data';
-import { LookState, metricsOf } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
+} from '../look.data';
+import { LookState, metricsOf } from '../look.state.svelte';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './look.mapper';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };

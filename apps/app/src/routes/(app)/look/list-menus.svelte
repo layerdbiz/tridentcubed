@@ -4,10 +4,8 @@
 	// while a page swipe slides the title and the list under them (note 3; shell.svelte). The filter offers the page's
 	// labels, the same as its board's columns and its pie's slices.
 	import { CHART_KINDS, RANGE_NAMES, RANGES, type ChartKindType } from './chart.data';
-	import { DATASETS } from './look.data';
-	import { getLook, type ViewType } from './look.state.svelte';
+	import { DATASETS, getLook, type ViewType, lookColumnsOf, countOf } from '#lib';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
-	import { lookColumnsOf, countOf } from './records.data';
 
 	const look = getLook();
 

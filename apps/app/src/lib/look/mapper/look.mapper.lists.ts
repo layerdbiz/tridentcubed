@@ -2,24 +2,23 @@
 // organization's own details (its name, letterhead, wording and disclaimer points), and the inputs' Help text (#299),
 // which only comes in. `toListRows` and `takeListRows` are called by mapper.ts's `toRows` and `takeRows`; the same
 // rule holds: what goes out comes back equal.
-import type { RowType, SavedRowType } from '#lib';
+import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
 import type { AddressPartsType } from '@layerd/ui';
 import {
 	type DatasetType,
 	type FacilityKindType,
 	type FacilityType,
-	ORGANIZATION,
-	type OrganizationType,
 	PARTICULARS,
 	type TransportType,
 	typeOfMode
-} from './look.data';
-import { knowPlaces } from './location';
-import type { LookState } from './look.state.svelte';
-import type { MapPlaceType } from './map.data';
-import type { MenuPinType } from './pins';
-import type { SeenType } from './seen';
-import { text, toRecordId, toRecordName, toStamp } from './mapper.utils';
+} from '../look.data';
+import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js';
+import { knowPlaces } from '../look.location';
+import type { LookState } from '../look.state.svelte';
+import type { MapPlaceType } from '../../../routes/(app)/look/map.data';
+import type { MenuPinType } from '../../../routes/(app)/look/pins';
+import type { SeenType } from '../look.seen';
+import { text, toRecordId, toRecordName, toStamp } from './look.mapper.utils';
 
 /**
  * A Transport Mode's particulars as saved: only the ones its mode has and that are filled in, in its mode's order.

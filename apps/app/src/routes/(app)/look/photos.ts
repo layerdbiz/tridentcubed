@@ -19,7 +19,9 @@ import {
 	type AttachmentKindType,
 	toAttachmentKind,
 	toAttachmentType,
-	toTyped,
+	toTyped
+} from '#lib/files/files.schema.js';
+import {
 	type AttachmentUpload,
 	type MadeType,
 	startAttachment,
@@ -27,11 +29,11 @@ import {
 	type Upload,
 	UploadBatch,
 	type UploadOptionsType,
-	type UploadStepsType,
-	readPdf,
-	readVideo
-} from '#lib';
-import { groupOf, type GroupType, type PanelType, type PhotoType } from './look.data';
+	type UploadStepsType
+} from '#lib/files/files.state.svelte.js';
+import { readPdf } from '#lib/pdf/pdf.utils.js';
+import { readVideo } from '#lib/video/video.utils.js';
+import { groupOf, type GroupType, type PanelType, type PhotoType } from '#lib/look/look.data.js';
 
 // The photos on their way, or whose upload failed, by photo id. A photo whose file is stored has none.
 const uploads = new SvelteMap<string, Upload | AttachmentUpload>();

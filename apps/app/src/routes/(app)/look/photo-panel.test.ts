@@ -3,8 +3,7 @@
 // picture was edited wears a mark saying how (Justin, 2026-11-28).
 import { render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { GroupType } from './look.data';
-import { withLook, type LookState } from './look.state.svelte';
+import { type GroupType, withLook, type LookState } from '#lib';
 import PhotoPanel from './photo-panel.svelte';
 
 vi.mock('#lib/files/files.state.svelte.js', () => ({

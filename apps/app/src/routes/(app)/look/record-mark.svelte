@@ -6,8 +6,7 @@
 	// in their role's colour, so admins and managers stand out at a glance (note 8): purple for an admin, blue for a
 	// manager, grey for a Team user (#355, Justin, 2026-11-26; before that blue, violet and none).
 	import { Avatar, Badge } from '@layerd/ui';
-	import { faceOf, logoOf } from './marks';
-	import type { RecordType } from './records.data';
+	import { faceOf, logoOf, type RecordType } from '#lib';
 
 	let {
 		record,

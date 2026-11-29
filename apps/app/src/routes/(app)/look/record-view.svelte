@@ -7,11 +7,16 @@
 	// A team member's points to their Email Signature (#354), for them and for an Admin: changed on Edit, under their
 	// details, and shown and copied on Preview (Justin, 2026-11-28).
 	import { Avatar, ListRow, Stack } from '@layerd/ui';
-	import { DATASETS, PARTICULARS } from './look.data';
-	import { getLook } from './look.state.svelte';
-	import { facesOf, logoOf } from './marks';
+	import {
+		DATASETS,
+		PARTICULARS,
+		getLook,
+		facesOf,
+		logoOf,
+		customerOf,
+		type RecordType
+	} from '#lib';
 	import ProjectRow from './project-row.svelte';
-	import { customerOf, type RecordType } from './records.data';
 
 	let { record }: { record: RecordType } = $props();
 

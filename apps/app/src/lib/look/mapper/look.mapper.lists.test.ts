@@ -1,7 +1,7 @@
 // The save round trip for the organization's other lists (spec #179 Testing Decisions; #184): Transport Modes,
 // Facilities, saved places and the organization's own details, through the mapper, the save command's work as an
 // acting User, the in-process Postgres with the real schema and policies, and back. The helpers are mapper.test.ts's.
-import { cityStateOf } from './location';
+import { cityStateOf } from '../look.location';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { type RowType, toChanges, HELP, FACILITIES, TRANSPORTS } from '#lib';
@@ -9,16 +9,10 @@ import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { draftOf, type FacilityType, type TransportType } from './look.data';
-import { LookState } from './look.state.svelte';
-import {
-	takeRows,
-	toFacilityId,
-	toFacilityName,
-	toLookRows,
-	toTransportId,
-	toTransportName
-} from './mapper';
+import { draftOf, type FacilityType, type TransportType } from '../look.data';
+import { LookState } from '../look.state.svelte';
+import { takeRows, toLookRows } from './look.mapper';
+import { toFacilityId, toFacilityName, toTransportId, toTransportName } from './look.mapper.lists';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 

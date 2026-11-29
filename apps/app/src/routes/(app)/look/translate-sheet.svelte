@@ -10,9 +10,7 @@
 	// each English first; names and words in capitals keep their spelling; where the browser has no translator
 	// (phones, Safari, Firefox) the English is typed here, or the project is opened in Chrome or Edge on a computer.
 	import { Accordion, Button, Dialog, Icon, Textarea } from '@layerd/ui';
-	import { WindowHead } from '#lib';
-	import { getLook } from './look.state.svelte';
-	import { toCountLabel } from './look.utils';
+	import { WindowHead, getLook, toCountLabel } from '#lib';
 	import {
 		englishBySource,
 		isSpanish,

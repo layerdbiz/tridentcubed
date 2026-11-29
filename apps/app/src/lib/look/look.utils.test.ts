@@ -3,7 +3,7 @@ import { toReportAddress } from '#lib';
 import { draftOf, draftPanel } from './look.data';
 import { LookState } from './look.state.svelte';
 import { openAddress, lookPlaceOf, toAddress } from './look.utils';
-import type { TeamMemberType } from './team.data';
+import type { TeamMemberType } from './look.team';
 
 const HOME = 'https://dev.app.tridentcubed.com/';
 

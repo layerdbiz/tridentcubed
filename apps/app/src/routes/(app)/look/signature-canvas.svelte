@@ -8,7 +8,7 @@
 	// sure yet what Code is for).
 	import { untrack } from 'svelte';
 	import { Button } from '@layerd/ui';
-	import { getLook } from './look.state.svelte';
+	import { getLook } from '#lib';
 	import { Viewport } from './viewport.svelte';
 	import ZoomBar from './zoom-bar.svelte';
 

@@ -16,7 +16,16 @@ import {
 	type RowType,
 	toChanges,
 	toMerged,
-	toRead
+	toRead,
+	draftPanel,
+	type GroupType,
+	type PanelType,
+	LookState,
+	isOfProject,
+	takeProject,
+	takeReads,
+	takeRows,
+	toLookRows
 } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
@@ -25,9 +34,6 @@ import { createUpload } from '#lib/server/files.js';
 import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createLocalStore } from '#lib/server/store.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { draftPanel, type GroupType, type PanelType } from './look.data';
-import { LookState } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
 import {
 	addGroup,
 	addPhotos,

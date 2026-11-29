@@ -1,7 +1,7 @@
 // Where a record is (#320): its one Location keeps the whole place, and views read only its city and state, from the
 // saved place's own parts when it was picked, else from the text.
 import { describe, expect, it } from 'vite-plus/test';
-import { cityStateOf, knowPlaces, partsOf } from './location';
+import { cityStateOf, knowPlaces, partsOf } from './look.location';
 
 describe('cityStateOf', () => {
 	it('shows a whole address typed by hand as its city and state', () => {

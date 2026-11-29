@@ -3,7 +3,7 @@
 // Shift takes every photo from the last one picked. A selection stays within one panel: a photo of another panel
 // starts a new one there. What is checked is what a person sees selected, in the order the photos sit.
 import { describe, expect, it } from 'vite-plus/test';
-import type { GroupType, PanelType } from './look.data';
+import type { GroupType, PanelType } from '#lib';
 import { Selection } from './selection.svelte';
 
 function groupOf(id: string, photos: string[]): GroupType {

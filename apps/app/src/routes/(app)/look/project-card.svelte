@@ -7,13 +7,11 @@
 	// Run 18 (Justin, 2026-11-10): the lines over the photo are the list row's own (project-lines.svelte), progress
 	// bar included, so nothing runs along the card's bottom edge; the ⋮ is bare white dots with no circle behind.
 	import { Button, Chip } from '@layerd/ui';
-	import { STATUS, type ProjectType } from './look.data';
-	import { getLook } from './look.state.svelte';
+	import { STATUS, type ProjectType, getLook, projectPhotosOf } from '#lib';
 	import ProjectLines from './project-lines.svelte';
 	import ProjectLogo from './project-logo.svelte';
 	import Dots from './dots.svelte';
 	import MoreMenu from './more-menu.svelte';
-	import { projectPhotosOf } from './records.data';
 	import { Slides } from './slides.svelte';
 
 	let { project }: { project: ProjectType } = $props();

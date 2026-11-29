@@ -1,7 +1,12 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { createPanels, draftPanel, type PanelType, type ProjectType } from './look.data';
-import { metricsFrom } from './look.state.svelte';
-import type { TeamMemberType } from './team.data';
+import {
+	createPanels,
+	draftPanel,
+	type PanelType,
+	type ProjectType,
+	metricsFrom,
+	type TeamMemberType
+} from '#lib';
 import {
 	emptyOf,
 	hasRequired,

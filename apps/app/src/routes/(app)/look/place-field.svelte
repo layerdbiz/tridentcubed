@@ -8,7 +8,7 @@
 	// a place without picking still keeps the words; it just has no pin, which the line under it says. Since #373 it is
 	// the notched field, its label on the border, on every form that has it.
 	import { Select } from '@layerd/ui';
-	import { getLook, type LookState } from './look.state.svelte';
+	import { getLook, type LookState } from '#lib';
 	import { foundPlace, RECORD_PLACES, toSavedChoice } from './places';
 
 	let {

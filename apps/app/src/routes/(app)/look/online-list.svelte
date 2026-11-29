@@ -6,12 +6,18 @@
 	// installed app), then how long they have been online or away ("Online 30 min"), in place of the job title this
 	// list showed before. Everything comes from stamps the server sets when someone uses the app (#185), so nobody here
 	// is made up. The list keeps time while it is open. A tap opens their Team record.
-	import { ICON_192, toDeviceIcons } from '#lib';
+	import {
+		ICON_192,
+		toDeviceIcons,
+		onlineOf,
+		presenceOf,
+		toPresenceText,
+		faceOf,
+		getLook,
+		type PresenceType,
+		type TeamMemberType
+	} from '#lib';
 	import { Avatar, ListRow } from '@layerd/ui';
-	import { onlineOf, presenceOf, toPresenceText } from './look.data';
-	import { faceOf } from './marks';
-	import { getLook } from './look.state.svelte';
-	import type { PresenceType, TeamMemberType } from './team.data';
 
 	let {
 		size = 36,

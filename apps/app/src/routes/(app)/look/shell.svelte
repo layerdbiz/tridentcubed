@@ -18,7 +18,7 @@
 	// over the list's menus. Run 15 (2026-11-10): Settings is a screen of its own (settings-page.svelte), opened from
 	// the menu's cog or Admin, and slides in like a record.
 	import { Avatar, Badge, Button, mq, Popover } from '@layerd/ui';
-	import { whatsNew } from '#lib';
+	import { whatsNew, PAGES, faceOf, getLook, recordOf } from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';
@@ -29,11 +29,8 @@
 	import AddSheet from './add-sheet.svelte';
 	import { pinsOf } from './chart.data';
 	import ListMenus from './list-menus.svelte';
-	import { PAGES } from './look.data';
 	import { PIN_SIZES, type ClosenessType } from './map.utils';
-	import { faceOf } from './marks';
 	import { freeText, holdText } from './hold';
-	import { getLook } from './look.state.svelte';
 	import PanelList from './panel-list.svelte';
 	import PhotoSelection from './photo-selection.svelte';
 	import ProjectBar from './project-bar.svelte';
@@ -44,7 +41,6 @@
 	import SearchPopup from './search-popup.svelte';
 	import SettingsPage from './settings-page.svelte';
 	import BarC from './variants/bar-c.svelte';
-	import { recordOf } from './records.data';
 	import ReportPreview from './report-preview.svelte';
 	import Sidebar from './sidebar.svelte';
 	import Split from './split.svelte';

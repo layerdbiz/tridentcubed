@@ -20,7 +20,7 @@
 	// of a drag. Only the part above the panel shows (`view`); the part under it is the map's own padding (`hide`),
 	// so the map fits and moves as if it were only the part that shows. Once the panel has stopped, the map eases its
 	// markers into the part that shows now.
-	import { partsOf } from './location';
+	import { partsOf, PAGE_ICONS } from '#lib';
 	import type {
 		ExpressionSpecification,
 		GeoJSONSource,
@@ -32,7 +32,6 @@
 	import { mount, onMount, unmount, untrack } from 'svelte';
 	import { on } from 'svelte/events';
 	import type { PinItemType, DashboardPinType } from './chart.data';
-	import { PAGE_ICONS } from './look.data';
 	import {
 		extentOf,
 		mapGapOf,

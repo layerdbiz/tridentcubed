@@ -17,9 +17,7 @@
 	// name (or the tapped slice's) written under it in place of the icon. Only the pie loses the top-left number.
 	import { fade } from 'svelte/transition';
 	import { chartOf, headlineAt, RANGE_NAMES, RANGES, slicesOf } from './chart.data';
-	import { DATASETS } from './look.data';
-	import { getLook } from './look.state.svelte';
-	import { countOf, createdOf } from './records.data';
+	import { DATASETS, getLook, countOf, createdOf } from '#lib';
 
 	// The number and what changed sit in the row above this chart, in the centre between the menu and the bell, on
 	// every chart (Justin, 2026-11-11). The pie then shows the page's icon in its hole, not the number.

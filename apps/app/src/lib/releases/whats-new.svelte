@@ -33,10 +33,10 @@
 		takeLastResort,
 		downloadWorker,
 		forgetWorker,
-		takeOver
+		takeOver,
+		UpdateState
 	} from '#lib';
 	import { Accordion, Button, Dialog, Divider, Glow, Tabs, type AccordionProps } from '@layerd/ui';
-	import { UpdateState } from '../update/update.state.svelte';
 	import ChangeList from './change-list.svelte';
 	import { CHECK_EVERY, KIND_COLORS } from './releases.constants';
 	import { whatsNew } from './releases.state.svelte';

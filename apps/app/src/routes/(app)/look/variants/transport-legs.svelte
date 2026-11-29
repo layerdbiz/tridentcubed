@@ -37,12 +37,12 @@
 		typeOfMode,
 		type PanelType,
 		type PointType,
-		type StopType
-	} from '../look.data';
-	import { cityStateOf } from '../location';
-	import { getLook } from '../look.state.svelte';
+		type StopType,
+		cityStateOf,
+		getLook,
+		sortable
+	} from '#lib';
 	import { Button, Chip, Menu, Select } from '@layerd/ui';
-	import { sortable } from '../sortable';
 	import { MARKED_LABELS, sectionsOf, valuesOf } from '../tally';
 
 	let { panel, onsave }: { panel: PanelType; onsave: () => void } = $props();

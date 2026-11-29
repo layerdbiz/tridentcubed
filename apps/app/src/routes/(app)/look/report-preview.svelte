@@ -47,13 +47,9 @@
 		ATTACHMENT_NAMES,
 		toCrossOrigin,
 		ICON_192,
-		toReportLink
-	} from '#lib';
-	import { introductionOf, listOf } from './introduction';
-	import ItemTable, { type FitType, type PartType } from './item-table.svelte';
-	import { legsOf, type LegType } from './legs';
-	import { faceOf, logoOf } from './marks';
-	import {
+		toReportLink,
+		faceOf,
+		logoOf,
 		createdDayOf,
 		dayOf,
 		documentIdOf,
@@ -67,10 +63,18 @@
 		POINTS,
 		toReference,
 		type AttachmentType,
-		type PanelType
-	} from './look.data';
-	import { customerOf, locationOf } from './records.data';
-	import { cityStateOf, partsOf } from './location';
+		type PanelType,
+		customerOf,
+		locationOf,
+		cityStateOf,
+		partsOf,
+		downloadToast,
+		labelsOf,
+		getLook
+	} from '#lib';
+	import { introductionOf, listOf } from './introduction';
+	import ItemTable, { type FitType, type PartType } from './item-table.svelte';
+	import { legsOf, type LegType } from './legs';
 	import {
 		DownloadError,
 		joinPdfs,
@@ -83,7 +87,6 @@
 		toPageLink,
 		toParts
 	} from './download';
-	import { downloadToast } from './toasts';
 	import { LINK_TITLE, linkNameOf, toPanelLink } from './link';
 	import {
 		createFollower,
@@ -108,8 +111,6 @@
 	import { stagePagesOf } from './attachments';
 	import StageRoom from './stage-room.svelte';
 	import { IS_TRANSLATING, toEnglish } from './translation';
-	import { labelsOf } from './team.data';
-	import { getLook } from './look.state.svelte';
 	import Qr from './qr.svelte';
 	import CoverC, { type CoverLineType as CoverCLineType } from './variants/cover-c.svelte';
 	import PageStrip from './page-strip.svelte';

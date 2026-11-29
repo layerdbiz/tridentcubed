@@ -19,12 +19,17 @@
 	// 2026-11-28 (Justin: the Team member's Edit is to be "the exact same UI, bit by bit"): how a panel looks is
 	// panel-card.svelte, which a Team member's panels are drawn in too; this is what a project's panel is and does.
 	import { Switch } from '@layerd/ui';
-	import { STATUS, type PanelType } from './look.data';
-	import { getLook, metricsOf, type LookState } from './look.state.svelte';
+	import {
+		STATUS,
+		type PanelType,
+		getLook,
+		metricsOf,
+		type LookState,
+		createPhotoToast
+	} from '#lib';
 	import PanelBody from './panel-body.svelte';
 	import PanelCard from './panel-card.svelte';
 	import { addPhotos, filesLabelOf, hasFiles } from './photos';
-	import { createPhotoToast } from './toasts';
 
 	let {
 		panel,

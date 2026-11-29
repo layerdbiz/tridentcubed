@@ -7,7 +7,7 @@
 // 2026-11-28 (Justin: "Whenever I hold it down, it would multi-select"): any photo panel selects the same way
 // (photo-panel.svelte); one outside a project's panels, an Email Signature's photos or banners, gives its own
 // `source`, which says what its pictures are and what Delete and a drag do to them.
-import type { PanelType, PhotoType } from './look.data';
+import type { PanelType, PhotoType } from '#lib/look/look.data.js';
 
 /** Where photos are selected: a project's panel, or any place with its pictures in groups. */
 export type SelectedPlaceType = Pick<PanelType, 'id'> & { groups?: { photos: { id: string }[] }[] };

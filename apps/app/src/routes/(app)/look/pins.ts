@@ -3,8 +3,8 @@
 // name a record by its name, but a pin keeps its id, so a renamed record stays pinned; a pin whose project or record
 // went to the Trash is left out of the list (and comes back with it). Pinned on two devices before either heard of the
 // other, a thing has two pins: the list shows it once, and Unpin takes both away.
-import { agoOf, type DatasetType, type RecentType } from './look.data';
-import type { LookState } from './look.state.svelte';
+import { agoOf, type DatasetType, type RecentType } from '#lib/look/look.data.js';
+import type { LookState } from '#lib/look/look.state.svelte.js';
 
 /** One pin as the screens hold it: its own id, what it points at, and when it was pinned. */
 export type MenuPinType = { id: string; page: DatasetType; recordId: string; at: string };

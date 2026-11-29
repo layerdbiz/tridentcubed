@@ -1,8 +1,7 @@
 <script lang="ts">
 	// PROTOTYPE (#161): a project's bar in its state's colour, with its percent, in every list row and the table.
 	import { ProgressBar } from '@layerd/ui';
-	import { STATUS, type ProjectType } from './look.data';
-	import { getLook } from './look.state.svelte';
+	import { STATUS, type ProjectType, getLook } from '#lib';
 
 	let { project, isLight = false }: { project: ProjectType; isLight?: boolean } = $props();
 

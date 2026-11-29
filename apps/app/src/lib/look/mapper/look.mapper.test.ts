@@ -8,10 +8,10 @@ import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { draftOf, newContact, type ClientType } from './look.data';
-import { LookState } from './look.state.svelte';
-import { takeRows, toLookRows } from './mapper';
-import { customerOf } from './records.data';
+import { draftOf, newContact, type ClientType } from '../look.data';
+import { LookState } from '../look.state.svelte';
+import { takeRows, toLookRows } from './look.mapper';
+import { customerOf } from '../look.records';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 

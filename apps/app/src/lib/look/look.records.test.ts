@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { createPanels, groupOf, type ProjectType } from './look.data';
 import { LookState } from './look.state.svelte';
-import { customerOf, locationOf, photosOf, projectPhotosOf, type RecordType } from './records.data';
+import { customerOf, locationOf, photosOf, projectPhotosOf, type RecordType } from './look.records';
 
 // Each test names a customer of its own: an edited customer is also kept in the pack every LookState reads.
 describe('locationOf', () => {

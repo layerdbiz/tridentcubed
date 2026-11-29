@@ -2,13 +2,7 @@
 // attached to its Items panel, as the lists, the cards, the board, its page and each photo group show them.
 import { describe, expect, it } from 'vite-plus/test';
 import { countsOf, countsOfPhotos, totalOf } from './counts';
-import {
-	groupOf,
-	newPanel,
-	type AttachmentType,
-	type PanelType,
-	type PhotoType
-} from './look.data';
+import { groupOf, newPanel, type AttachmentType, type PanelType, type PhotoType } from '#lib';
 
 function photo(kind?: PhotoType['kind']): PhotoType {
 	return { id: crypto.randomUUID(), src: '/files/a', description: '', ...(kind ? { kind } : {}) };

@@ -1,6 +1,6 @@
 // Import a time log (#359): a log kept somewhere else, pasted or read from a file, turned into time log entries to
 // check before they join the project's Time Log. Nothing here knows where the text came from.
-import type { DayType, EntryType } from './look.data';
+import type { DayType, EntryType } from '#lib/look/look.data.js';
 
 /** What the reading noticed about an entry, for the person to check: it is shown beside the entry. */
 export type ReadNoteType = 'next-day' | 'unclear-date';

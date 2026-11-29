@@ -9,12 +9,23 @@
 	// release is new to this device, and the moment a newer version is out: its button is the one way to update
 	// (Justin, 2026-11-27: no "New version, tap to update" note).
 	import { page } from '$app/state';
-	import { fetchSelf, fetchLists, saveRows, setSyncLoop, SyncLoop, whatsNew, WhatsNew } from '#lib';
+	import {
+		fetchSelf,
+		fetchLists,
+		saveRows,
+		setSyncLoop,
+		SyncLoop,
+		whatsNew,
+		WhatsNew,
+		FOLD_LOOK,
+		LookState,
+		setLook,
+		openAddress,
+		takeReads,
+		takeRows,
+		toLookRows
+	} from '#lib';
 	import { Button, mq } from '@layerd/ui';
-	import { FOLD_LOOK } from './look/fold';
-	import { LookState, setLook } from './look/look.state.svelte';
-	import { openAddress } from './look/look.utils';
-	import { takeReads, takeRows, toLookRows } from './look/mapper';
 
 	let { children } = $props();
 

@@ -5,9 +5,7 @@
 	// ⋮ menu keeps its shortcuts (Mark Sent, Mark Complete); this is for everything else, such as back to Review or on
 	// to Archived.
 	import { Dialog, ListRow } from '@layerd/ui';
-	import { STATUS } from './look.data';
-	import { getLook } from './look.state.svelte';
-	import { STATES } from './records.data';
+	import { STATUS, getLook, STATES } from '#lib';
 
 	const look = getLook();
 

@@ -3,8 +3,7 @@
 // Picking one hands it to the app's own status change, which saves it and says so.
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import type { ProjectType } from './look.data';
-import { withLook, type LookState } from './look.state.svelte';
+import { type ProjectType, withLook, type LookState } from '#lib';
 import StatusPill from './status-pill.svelte';
 
 function show(status: ProjectType['status'] = 'Draft') {
