@@ -13,10 +13,8 @@
 	import { Scroller, Tabs } from '@layerd/ui';
 	import Back from './back.svelte';
 	import type { DashboardPinType } from './chart.data';
-	import Dots from './dots.svelte';
-	import { Slides } from './slides.svelte';
+	import { PhotoDots as Dots, Slides, MapWorld as WorldMap } from '#lib';
 	import Split from './split.svelte';
-	import { MapWorld as WorldMap } from '#lib';
 
 	let {
 		photos,

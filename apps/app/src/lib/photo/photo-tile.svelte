@@ -11,7 +11,7 @@
 	// stays clear of the picture. The picture in use (`isChosen`) wears a green border, on the frame where there is one.
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 	import {
-		Picture,
+		PhotoPicture as Picture,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
 		toPictureType,
@@ -21,8 +21,8 @@
 		toEditWords,
 		type PhotoType
 	} from '#lib';
-	import { editOf } from './attachments';
-	import type { uploadOf } from './photos';
+	import { editOf } from './photo.attachments';
+	import type { uploadOf } from './photo.drop';
 
 	let {
 		photo,

@@ -4,7 +4,7 @@
 // starts a new one there. What is checked is what a person sees selected, in the order the photos sit.
 import { describe, expect, it } from 'vite-plus/test';
 import type { GroupType, PanelType } from '#lib';
-import { Selection } from './selection.svelte';
+import { Selection } from './photo.selection.svelte';
 
 function groupOf(id: string, photos: string[]): GroupType {
 	return {

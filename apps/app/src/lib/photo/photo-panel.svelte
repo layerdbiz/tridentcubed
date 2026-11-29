@@ -35,9 +35,9 @@
 	import { type GroupType, getLook, sortable, type ZonesType } from '#lib';
 	import PhotoAdd from './photo-add.svelte';
 	import PhotoGrid, { type TileRatioType } from './photo-grid.svelte';
-	import PhotoPopup, { type PopupModeType } from './photo-popup.svelte';
+	import PhotoPopup, { type PopupModeType } from './photo-editor.svelte';
 	import PhotoTile from './photo-tile.svelte';
-	import type { uploadOf } from './photos';
+	import type { uploadOf } from './photo.drop';
 
 	type CellType = { class?: string } & Record<`data-${string}`, string | undefined>;
 

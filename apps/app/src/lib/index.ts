@@ -53,6 +53,22 @@ export * from "./definitions/panels.ts";
 export * from "./pdf/pdf.constants.ts";
 export * from "./pdf/pdf.state.svelte.ts";
 export * from "./pdf/pdf.utils.ts";
+export { default as PhotoAdd } from "./photo/photo-add.svelte";
+export { default as PhotoDots } from "./photo/photo-dots.svelte";
+export { default as PhotoEditor } from "./photo/photo-editor.svelte";
+export { default as PhotoGrid } from "./photo/photo-grid.svelte";
+export { default as PhotoPanel } from "./photo/photo-panel.svelte";
+export { default as PhotoPicture } from "./photo/photo-picture.svelte";
+export { default as PhotoSelection } from "./photo/photo-selection.svelte";
+export { default as PhotoTile } from "./photo/photo-tile.svelte";
+export * from "./photo/photo.attachments.ts";
+export * from "./photo/photo.drop.ts";
+export * from "./photo/photo.edit.ts";
+export * from "./photo/photo.selection.svelte.ts";
+export * from "./photo/photo.shape.svelte.ts";
+export * from "./photo/photo.shapes.ts";
+export * from "./photo/photo.slides.svelte.ts";
+export * from "./photo/photo.types.ts";
 export * from "./start/places.ts";
 export * from "./presence/presence.constants.ts";
 export * from "./presence/presence.utils.ts";
@@ -86,12 +102,6 @@ export { default as WindowHead } from "./releases/window-head.svelte";
 /* COMPONENTS */
 // attachment
 export { default as PdfPage } from "./components/attachment/pdf-page.svelte";
-
-// photo
-export * from "./components/photo/edit.ts";
-export * from "./components/photo/photo.types.ts";
-export { default as Picture } from "./components/photo/picture.svelte";
-export * from "./components/photo/shape.svelte.ts";
 
 // trip
 export { default as Trip } from "./components/trip/trip.svelte";

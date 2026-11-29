@@ -12,7 +12,7 @@
 // edit. The shared addresses under it are the group emails they pick, else their Sheet row's.
 // Every picture, the website's icons too, is copied to the app's public signature address before a signature shows
 // it (#lib/server/signature.ts), so a pasted signature never points at Google Drive or at a page that redirects.
-import { cleanEdit, type EditType } from '#lib/components/photo/edit.js';
+import { cleanEdit, type EditType } from '#lib/photo/photo.edit.js';
 import {
 	BANNER_WIDTH,
 	COMPANY_LOGO,

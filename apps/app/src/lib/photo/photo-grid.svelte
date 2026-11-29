@@ -21,9 +21,10 @@
 	import { flip } from 'svelte/animate';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
-	import { croppedAspect, editOf, keptAspectOf } from './attachments';
+	import { editOf } from './photo.attachments';
+	import { croppedAspect, keptAspectOf } from './photo.edit';
 	import type { PhotoType } from '#lib';
-	import { pictureAspectOf } from './shapes';
+	import { pictureAspectOf } from './photo.shapes';
 
 	type CellType = { class?: string } & Record<`data-${string}`, string | undefined>;
 

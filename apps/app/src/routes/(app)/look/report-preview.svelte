@@ -70,7 +70,8 @@
 		partsOf,
 		downloadToast,
 		labelsOf,
-		getLook
+		getLook,
+		stagePagesOf
 	} from '#lib';
 	import { introductionOf, listOf } from './introduction';
 	import ItemTable, { type FitType, type PartType } from './item-table.svelte';
@@ -108,7 +109,6 @@
 		type ContentLineType
 	} from './report-flow';
 	import { fromSaved, toSaved, toTable } from './spreadsheet';
-	import { stagePagesOf } from './attachments';
 	import StageRoom from './stage-room.svelte';
 	import { IS_TRANSLATING, toEnglish } from './translation';
 	import Qr from './qr.svelte';

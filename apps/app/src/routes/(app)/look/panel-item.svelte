@@ -25,11 +25,13 @@
 		getLook,
 		metricsOf,
 		type LookState,
-		createPhotoToast
+		createPhotoToast,
+		addPhotos,
+		filesLabelOf,
+		hasFiles
 	} from '#lib';
 	import PanelBody from './panel-body.svelte';
 	import PanelCard from './panel-card.svelte';
-	import { addPhotos, filesLabelOf, hasFiles } from './photos';
 
 	let {
 		panel,

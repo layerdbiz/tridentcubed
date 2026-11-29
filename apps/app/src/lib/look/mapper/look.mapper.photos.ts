@@ -4,7 +4,7 @@
 // it shows on this device and keeps its place, but nothing of it is sent (photos.ts holds its upload). #312: a photo's
 // crop is kept on its row, and so moves with it to another group. #327: a PDF or a video is a `photo` row too, its
 // picture in `file` and the PDF or video itself in `source`.
-import type { CropType } from '#lib/components/photo/photo.types.js';
+import type { CropType } from '#lib/photo/photo.types.js';
 import {
 	DEFAULT_DIRECTION,
 	DEFAULT_FIT,
@@ -16,7 +16,8 @@ import {
 } from '#lib/report/report.constants.js';
 import { toPageLayout } from '#lib/report/report.utils.js';
 import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
-import { toPageGrid, toPageGridText, type EditType } from '../../../routes/(app)/look/attachments';
+import { toPageGrid, toPageGridText } from '#lib/photo/photo.attachments.js';
+import { type EditType } from '#lib/photo/photo.edit.js';
 import type { GroupType, PanelType, PhotoType } from '../look.data';
 import { byPosition, text } from './look.mapper.utils';
 

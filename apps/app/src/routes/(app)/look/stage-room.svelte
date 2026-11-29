@@ -7,7 +7,7 @@
 	// foot of its photo's first spot. Spots are placed in the page's own pixels, so the download prints them the same.
 	import {
 		PdfPage,
-		Picture,
+		PhotoPicture as Picture,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
 		toCrossOrigin,
@@ -16,10 +16,12 @@
 		toLengthLabel,
 		toVideoLink,
 		type GroupType,
-		type PhotoType
+		type PhotoType,
+		photoPlaceOf,
+		type AttachmentPageType,
+		drawnOf,
+		spotAspectOf
 	} from '#lib';
-	import { photoPlaceOf, type AttachmentPageType } from './attachments';
-	import { drawnOf, spotAspectOf } from './shapes';
 
 	let {
 		group,

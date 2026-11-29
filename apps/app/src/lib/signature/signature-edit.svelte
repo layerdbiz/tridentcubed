@@ -14,7 +14,7 @@
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
 	import Group from '../../routes/(app)/look/group.svelte';
 	import { getLook, type GroupType, type PhotoType, toCountLabel } from '#lib';
-	import PhotoPanel, { type PanelSelectingType } from '../../routes/(app)/look/photo-panel.svelte';
+	import PhotoPanel, { type PanelSelectingType } from '#lib/photo/photo-panel.svelte';
 	import type { SignatureState } from './signature.state.svelte';
 	import { valuesOf, type SectionType } from '../../routes/(app)/look/tally';
 

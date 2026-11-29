@@ -3,7 +3,7 @@
 // came from the server's answer.
 import { describe, expect, it } from 'vite-plus/test';
 import type { FileDetailsType } from '#lib/files/files.schema.js';
-import { shapeOf } from './shape.svelte';
+import { shapeOf } from './photo.shape.svelte';
 
 function detailsOf(width?: number, height?: number): FileDetailsType {
 	const saved = { type: 'image/webp', size: 1, width, height };

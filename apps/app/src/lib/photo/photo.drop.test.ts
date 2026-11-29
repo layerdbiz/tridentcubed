@@ -45,7 +45,7 @@ import {
 	movePhotos,
 	type ReadersType,
 	uploadOf
-} from './photos';
+} from './photo.drop';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };

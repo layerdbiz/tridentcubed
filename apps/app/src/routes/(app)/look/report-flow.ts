@@ -12,7 +12,7 @@
 // opens a part, and one that would not fit in what is left of the page starts on a new page. A part longer than a
 // page starts on a new page too, and runs on from there. A block may always open a page (`breaks`; #295): a sheet of
 // an Items PDF that carries on from the one before, so no page holds more of its pages than its layout says.
-import { stagePagesOf, type StageLayoutType } from './attachments';
+import { stagePagesOf, type StageLayoutType } from '#lib/photo/photo.attachments.js';
 
 export function paginate(
 	heights: number[],
@@ -119,7 +119,7 @@ export type PhotoPageType = { group: number; part: number; parts: number; isCont
 
 // A stage's spots and how they are dealt into pages are attachments.ts's (#295): a set number to a page, a grid
 // picked on its own, All, and an attachment popped out onto pages of its own.
-export { spotsOf, type SpotType } from './attachments';
+export { spotsOf, type SpotType } from '#lib/photo/photo.attachments.js';
 
 export function photoPagesOf(
 	groups: (StageLayoutType & { isEnabled: boolean; photos: readonly unknown[] })[]

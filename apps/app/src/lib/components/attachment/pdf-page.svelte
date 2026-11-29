@@ -10,7 +10,7 @@
 	// came. A shape picked that leaves the whole page in (Original) changes nothing, so the page prints as it came
 	// (Justin, 2026-11-28: the pages went blank after Original).
 	import {
-		Picture,
+		PhotoPicture as Picture,
 		isWholeFrame,
 		type EditType,
 		type FrameType,

@@ -76,10 +76,7 @@
 		toPageGrid,
 		toPageGridText,
 		toStageGrid,
-		type PageGridType
-	} from './attachments';
-	import Group from './group.svelte';
-	import {
+		type PageGridType,
 		faceOf,
 		logoOf,
 		ATTACHMENT_ICONS,
@@ -122,17 +119,8 @@
 		toSampleDay,
 		toSamplePhotos,
 		sortable,
-		type PickType
-	} from '#lib';
-	import TransportLegs from './variants/transport-legs.svelte';
-	import ImageField from './image-field.svelte';
-	import { generatedOf, INTRODUCTION_LABEL } from './introduction';
-	import ItemBox from './item-box.svelte';
-	import ItemTable from './item-table.svelte';
-	import PhotoPanel from './photo-panel.svelte';
-	import { LINK_LABEL, linkNameOf, toPanelLink } from './link';
-	import { countsOfPhotos } from './counts';
-	import {
+		type PickType,
+		PhotoPanel,
 		addGroup as addPhotoGroup,
 		addPhotos,
 		ATTACHMENT_ACCEPT,
@@ -142,7 +130,15 @@
 		hasFiles,
 		movePhoto,
 		uploadOf
-	} from './photos';
+	} from '#lib';
+	import Group from './group.svelte';
+	import TransportLegs from './variants/transport-legs.svelte';
+	import ImageField from './image-field.svelte';
+	import { generatedOf, INTRODUCTION_LABEL } from './introduction';
+	import ItemBox from './item-box.svelte';
+	import ItemTable from './item-table.svelte';
+	import { LINK_LABEL, linkNameOf, toPanelLink } from './link';
+	import { countsOfPhotos } from './counts';
 	import { stageNumbersOf } from './report-flow';
 	import { readFile, readText, toGrid, toSaved, toTable, type SkippedType } from './spreadsheet';
 	import { MARKED_LABELS, sectionsOf, valuesOf } from './tally';

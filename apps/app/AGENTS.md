@@ -72,7 +72,7 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                routes/signature/[file] answers a signature's pictures to anyone, since every
                                reader's mail app loads them signed out; the screen is the Team member's
                                own record: its Edit holds lib/signature/signature-edit.svelte (the photo
-                               and banner panels, photo-panel.svelte, and the group emails), its Preview
+                               and banner panels, lib/photo/photo-panel.svelte, and the group emails), its Preview
                                lib/signature/signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
 src/lib/start/files.server.ts  the starting files' built addresses, for routes/start and the signature pictures;
                                server-only, so the app's barrel leaves its pictures out of what an installed app keeps

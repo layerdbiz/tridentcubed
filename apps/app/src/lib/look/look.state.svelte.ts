@@ -53,7 +53,7 @@ import type { RowType } from '#lib/rows/rows.schema.js';
 import { toStableId } from '#lib/rows/rows.utils.js';
 import type { SaveStatusType } from '#lib/rows/rows.state.svelte.js';
 import { contactsOf, type PageType } from './look.records';
-import { Selection } from '../../routes/(app)/look/selection.svelte';
+import { Selection } from '#lib/photo/photo.selection.svelte.js';
 import {
 	emptyOf,
 	hasRequired,

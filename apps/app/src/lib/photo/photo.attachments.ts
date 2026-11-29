@@ -26,15 +26,8 @@ import {
 	type PageLayoutType,
 	type RatioType
 } from '#lib/report/report.constants.js';
-import {
-	keptAspectOf,
-	RATIO_VALUES,
-	type EditType,
-	type FrameType
-} from '#lib/components/photo/edit.js';
+import { keptAspectOf, RATIO_VALUES, type EditType, type FrameType } from './photo.edit.js';
 
-export type { CropRatioType, DirectionType, FitType, RatioType };
-export * from '#lib/components/photo/edit.js';
 export type PageGridType = { columns: number; rows: number };
 /** A photo's crop from before #295 (#312): how far in, and the point of the photo at the middle of its spot. */
 export type OldCropType = { zoom: number; x: number; y: number };

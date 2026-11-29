@@ -4,7 +4,7 @@
 // five dots and slides along with the photo; and a photo gets its picture just before it comes into view, never all
 // of them at once.
 import { describe, expect, it } from 'vite-plus/test';
-import { dotsOf, Slides } from './slides.svelte';
+import { dotsOf, Slides } from './photo.slides.svelte';
 
 function litOf(at: number, count: number) {
 	return dotsOf(at, count)

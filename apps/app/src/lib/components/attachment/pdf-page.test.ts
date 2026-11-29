@@ -3,13 +3,15 @@
 // the page still prints as it came (Justin, 2026-11-28: PDF pages went blank after Original).
 import { render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import type { EditType, FrameType } from '#lib/components/photo/edit.js';
+import type { EditType, FrameType } from '#lib/photo/photo.edit.js';
 import PdfPage from './pdf-page.svelte';
 
 vi.mock('#lib/pdf/pdf.state.svelte.js', () => ({
 	pageShapeOf: () => ({ width: 595, height: 842 })
 }));
-vi.mock('#lib/pdf/pdf.utils.js', () => ({
+// The rest stay real: the app's barrel brings in the photo drop, which reads the PDF reader as it loads (#467).
+vi.mock('#lib/pdf/pdf.utils.js', async (importOriginal) => ({
+	...(await importOriginal<typeof import('#lib/pdf/pdf.utils.js')>()),
 	pageOf: () => new Promise(() => {}),
 	toDrawnWidth: (width: number) => width
 }));

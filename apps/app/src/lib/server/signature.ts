@@ -22,7 +22,7 @@ import {
 	hasEdit,
 	keptAspectOf,
 	tiltCover
-} from '#lib/components/photo/edit.js';
+} from '#lib/photo/photo.edit.js';
 import {
 	CIRCLE_SIZE,
 	COMPANY_LOGO,
