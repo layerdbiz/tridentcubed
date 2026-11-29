@@ -70,14 +70,14 @@ row), the swipe and load times are measured before and after too.
 ## Every screen is its own route
 
 Justin's rule, 2026-11-29 (#449): every screen a person opens, such as a
-project, a customer or Settings, is its own SvelteKit route under `routes/`,
-with its own address (`/project/42`, `/settings`); the app is never one route
-that swaps its screens. Its `+page.svelte` stays thin and draws that screen's
-component from the app's place folder. A screen is never swapped in by state
-inside another route. The signed-in app breaks this today: the look
-prototype's one screen was carried into the app whole (#180) and listed in
-`apps/app/AGENTS.md` as a known exception; the tickets from #449 give each
-screen its route.
+project, a customer or Settings, is its own SvelteKit route under `routes/`
+with its own address (`/project/42`, `/settings`), and so is each dashboard
+list (#448). Its `+page.svelte` stays thin: it hands its `params` to the
+remote functions that fetch the screen's data and draws the screen's
+component from the app's place folder. The signed-in app is one route today:
+the look prototype's one screen was carried into the app whole (#180), a
+known exception in `apps/app/AGENTS.md`; the screen addresses work that
+follows #449 gives each screen its route.
 
 ## Library components (`packages/ui`)
 

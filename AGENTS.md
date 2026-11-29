@@ -205,8 +205,9 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   `~/.codex/config.toml`.
 - **State.** A class with `$state` fields for per-instance state; private
   module `$state` behind exported functions for a singleton; `createContext`
-  for anything server rendering may mutate. A `.svelte.ts` suffix means the
-  file uses runes.
+  for anything server rendering may mutate, and for state a `+layout.svelte`
+  makes once for every screen inside it (#449). A `.svelte.ts` suffix means
+  the file uses runes.
 - **Tests** sit beside the file they test as `<name>.test.ts` (rune tests as
   `<name>.svelte.test.ts`), written with `/tdd` and imported from
   `vite-plus/test`. Lint takes over from this prose where Oxlint can express a

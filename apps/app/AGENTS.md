@@ -122,9 +122,14 @@ whole by #180: `src/routes/(app)/look/` holds about ninety parts with one
 state class (`look.state.svelte.ts`), several 1,000-line files, support
 modules named for what they hold (`look.data.ts`, `chart.data.ts`,
 `legs.ts`) rather than by role, and the code of looks the prototype
-selector used to switch (`look.constants.ts` fixes each part's look). They
-change on the UI cleanup after sign-in and the database (spec #179, Out of
-Scope), not mid-feature. The browser-only Report Generator they replaced is
+selector used to switch (`look.constants.ts` fixes each part's look).
+How they go was decided on #449 (2026-11-29): the dead looks are cleaned
+out; `routes/(app)/+layout.svelte` makes the one look state and pieces read
+it with `getLook()`; every file moves to its place folder in `src/lib/`
+under the names in `docs/research/2026-11-29-look-folder-tree.md`, and the
+folder is deleted. Every screen then gets its own route, and what the look
+state holds moves into the address, remote functions and small states of
+each place, until it is gone. The browser-only Report Generator they replaced is
 in `.archive/apps/app`.
 
 The mapper there is split the same way: `mapper.ts` and its parts named for

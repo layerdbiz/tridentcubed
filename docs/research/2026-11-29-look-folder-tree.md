@@ -4,7 +4,7 @@ Every file in `apps/app/src/routes/(app)/look/` and the older `apps/app/src/lib/
 folders in `apps/app/src/lib/`, and the look folder is deleted. Every name starts with its place, the folder right under
 `lib/`, so the barrel gives each component a name no other file has (`dashboard-board.svelte` is `DashboardBoard`). A
 subfolder groups one piece and its parts, named for that piece (`views/` holds `dashboard-views.svelte` and the four
-views). Proposal for #449; nothing is moved yet.
+views). Decided on #449 (2026-11-29, tree answered A); the moves are its tickets.
 
 ### 🚀 App Files
 
