@@ -39,6 +39,7 @@
 		toBatchCounts,
 		toBatchTallies,
 		toSectionInView,
+		QUIET,
 		type HistoryBatchType
 	} from './history.utils';
 
@@ -156,8 +157,13 @@
 	);
 	const glow = $derived(toReleaseGlow(shownVersion || version));
 	const note = $derived(
-		shown ? [toTitle(shown), ...toBatchCounts(shown)].join(' · ') : 'Every update, newest first'
+		shown ? [toTitle(shown), ...toCounts(shown)].join(' · ') : 'Every update, newest first'
 	);
+
+	/** What a section holds: how many features and fixes, or, for a version with nothing to see, that it is behind the scenes. */
+	function toCounts(batch: HistoryBatchType) {
+		return batch.isQuiet ? ['Behind the scenes'] : toBatchCounts(batch);
+	}
 
 	/** A section's title: its day, or Coming to dev for the release to come. */
 	function toTitle(batch: HistoryBatchType) {
@@ -389,11 +395,17 @@
 														></span>{tally.text}
 													</span>
 												{/each}
+												{#if batch.isQuiet}<span class="whitespace-nowrap">Behind the scenes</span
+													>{/if}
 											</span>
 										</span>
 									{/snippet}
 									<div>
-										<ChangeList changes={batch.changes} />
+										{#if batch.isQuiet}
+											<p class="text-[15px] leading-snug text-slate-500">{QUIET}</p>
+										{:else}
+											<ChangeList changes={batch.changes} />
+										{/if}
 									</div>
 									{#if batch.release && !batch.isUpcoming}
 										<Button
