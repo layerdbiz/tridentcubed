@@ -48,7 +48,7 @@ A User with no membership in any organization. A Guest sees only Waiting for acc
 _Avoid_: visitor, pending, unassigned
 
 **Organization**:
-A group of Users who share access to its projects. Trident Cubed is the first; customer organizations come later. Its details (name, legal name, logo, address, phone, email, group email, website, disclaimer and sign-off wording) are kept once, edited by its Admins and Managers, and printed on every report: the logo, name, phone and email in each page's header, the disclaimer and sign-off on the last page. The design prototype edits them on its Settings screen (run 15). Its details also hold its email domain.
+A group of Users who share access to its projects. Trident Cubed is the first; customer organizations come later. Its details (name, legal name, logo, address, phone, email, group email, website, disclaimer and sign-off wording) are kept once, edited by its Admins and Managers, and printed on every report: the logo, name, phone and email in each page's header, the disclaimer and sign-off on the last page. They are edited on the Organization screen, opened from the profile picture menu, which the design prototype called its Settings screen (run 15); Settings is now each User's own (Justin, 2026-11-29). Its details also hold its email domain.
 _Avoid_: team, company, workspace
 
 **Membership**:
@@ -337,7 +337,7 @@ _Avoid_: page section, output section
 ### The workspace
 
 **Dashboard**:
-The page every staff User lands on after signing in, with a little of everything; in V1 it lists the projects, like the Projects page.
+The page every staff User lands on after signing in. Its lists, Projects, Customers, Team, Transport Mode and Facilities, sit behind it, a sideways swipe apart, and every other screen opens over it. Justin plans it as one view that brings everything together on the map (2026-11-29); until that is built it shows the Projects list.
 _Avoid_: home, overview (the Company overview is another app)
 
 **Workspace**:
@@ -367,6 +367,10 @@ _Avoid_: entity, item, resource
 **Record page**:
 One record's screen, shared by all four kinds, with two tabs: Page, how it reads with its projects, first, and Edit.
 _Avoid_: detail page, profile (that is the User's own)
+
+**Settings**:
+Each User's own screen, opened from the profile picture menu: their Activity Log and what rings their bell (Notifications). Not the Organization's details, which have a screen of their own (Justin, 2026-11-29).
+_Avoid_: account, preferences
 
 **Pinned**:
 The menu's list, at its top above Recents, of the projects and records a User pinned from their ⋮ menu (Pin, Unpin); each User's own, newest first (#346).
