@@ -8,8 +8,8 @@
 	// in Download's place, its Code beside it and no modes, since a signature is one page.
 	import type { Snippet } from 'svelte';
 	import { Button, Menu } from '@layerd/ui';
-	import type { LayoutType } from './presentation.svelte';
-	import { ZOOM_MAX, ZOOM_MIN, type Viewport } from './viewport.svelte';
+	import type { LayoutType } from './report.presentation.svelte';
+	import { ZOOM_MAX, ZOOM_MIN, type Viewport } from './report.viewport.svelte';
 
 	let {
 		viewport,

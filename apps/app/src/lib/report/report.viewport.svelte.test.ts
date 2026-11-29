@@ -3,7 +3,7 @@
 // thing", in Preview and beside the panels in Edit; on a phone four to a row fit across, "the left and right spacing
 // match the top spacing from the header". What is checked is where the pages land on the screen.
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { Viewport, ZOOM_MAX, ZOOM_MIN } from './viewport.svelte';
+import { Viewport, ZOOM_MAX, ZOOM_MIN } from './report.viewport.svelte';
 
 // The report's page size and the space between pages and rows (report-preview.svelte).
 const W = 595;

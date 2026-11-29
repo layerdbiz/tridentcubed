@@ -32,7 +32,8 @@
 		NotificationsState,
 		Settings as AccountPage,
 		SettingsOrganization as SettingsPage,
-		PhotoSelection
+		PhotoSelection,
+		ReportPreview
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -50,7 +51,6 @@
 	import RecordPage from './record-page.svelte';
 	import SearchPopup from './search-popup.svelte';
 	import BarC from './variants/bar-c.svelte';
-	import ReportPreview from './report-preview.svelte';
 	import Sidebar from './sidebar.svelte';
 	import Split from './split.svelte';
 	import StatCards from './stat-cards.svelte';

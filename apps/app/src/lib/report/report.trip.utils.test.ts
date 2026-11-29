@@ -12,8 +12,8 @@ import {
 	TRIP_SIZES,
 	TRIP_SPACE,
 	TRIP_START_SCALE
-} from './trip.constants';
-import type { TripLegType, TripMeasureType, TripRowType } from './trip.types';
+} from './report.trip.constants';
+import type { TripLegType, TripMeasureType, TripRowType } from './report.trip.types';
 import {
 	toTripArc,
 	toTripRun,
@@ -21,7 +21,7 @@ import {
 	tripLayoutOf,
 	tripRingSizeOf,
 	tripSlotOf
-} from './trip.utils';
+} from './report.trip.utils';
 
 // A vehicle's name is as wide as its letters, 3.2 each, and 6.3 tall. Lettering inside a ring runs 0.75 of its
 // size for each letter; a point's word on its band runs 3.9 for each letter.

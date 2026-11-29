@@ -75,8 +75,24 @@ export * from "./presence/presence.utils.ts";
 export * from "./releases/releases.constants.ts";
 export * from "./releases/releases.state.svelte.ts";
 export * from "./releases/releases.utils.ts";
+export { default as ReportCover } from "./report/pages/report-cover.svelte";
+export { default as ReportPdfPage } from "./report/report-pdf-page.svelte";
+export { default as ReportPhotos } from "./report/pages/report-photos.svelte";
+export { default as ReportPresent } from "./report/report-present.svelte";
+export { default as ReportPreview } from "./report/report-preview.svelte";
+export { default as ReportQr } from "./report/report-qr.svelte";
+export { default as ReportStrip } from "./report/report-strip.svelte";
+export { default as ReportTrip } from "./report/report-trip.svelte";
+export { default as ReportZoom } from "./report/report-zoom.svelte";
 export * from "./report/report.constants.ts";
+export * from "./report/report.download.ts";
+export * from "./report/report.flow.ts";
+export * from "./report/report.presentation.svelte.ts";
+export * from "./report/report.trip.constants.ts";
+export * from "./report/report.trip.types.ts";
+export * from "./report/report.trip.utils.ts";
 export * from "./report/report.utils.ts";
+export * from "./report/report.viewport.svelte.ts";
 export * from "./update/rescue.ts";
 export * from "./rows/rows.remote.ts";
 export * from "./rows/rows.schema.ts";
@@ -98,13 +114,3 @@ export * from "./update/update.utils.ts";
 export * from "./video/video.utils.ts";
 export { default as WhatsNew } from "./releases/whats-new.svelte";
 export { default as WindowHead } from "./releases/window-head.svelte";
-
-/* COMPONENTS */
-// attachment
-export { default as PdfPage } from "./components/attachment/pdf-page.svelte";
-
-// trip
-export { default as Trip } from "./components/trip/trip.svelte";
-export * from "./components/trip/trip.constants.ts";
-export * from "./components/trip/trip.types.ts";
-export * from "./components/trip/trip.utils.ts";

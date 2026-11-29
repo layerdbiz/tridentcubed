@@ -63,7 +63,8 @@
 		toVideoLink,
 		type GroupType,
 		type PhotoType,
-		getLook
+		getLook,
+		type CropRatioType
 	} from '#lib';
 	import {
 		PHOTO_CROP_RATIOS,
@@ -88,7 +89,6 @@
 		type FrameType,
 		type HandleType
 	} from './photo.edit';
-	import { type CropRatioType } from '#lib/report/report.constants.js';
 	import { pictureAspectOf } from './photo.shapes';
 	import { Button, Menu, mq, type MenuOptionType } from '@layerd/ui';
 

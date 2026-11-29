@@ -3,7 +3,7 @@
 	// Leave (Esc too), full screen where the browser has it, and play or pause, with a ring filling up to the next
 	// page while it plays. It fades when nothing moves and comes back with any move, tap or key.
 	import { Button } from '@layerd/ui';
-	import { EVERY, type Presentation } from './presentation.svelte';
+	import { EVERY, type Presentation } from './report.presentation.svelte';
 
 	let {
 		presentation,

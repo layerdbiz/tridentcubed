@@ -6,7 +6,7 @@
 	// app. Every spot wears what kind of attachment it holds on the Preview only (#327); a description prints over the
 	// foot of its photo's first spot. Spots are placed in the page's own pixels, so the download prints them the same.
 	import {
-		PdfPage,
+		ReportPdfPage as PdfPage,
 		PhotoPicture as Picture,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,

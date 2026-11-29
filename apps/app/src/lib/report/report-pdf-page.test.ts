@@ -4,7 +4,7 @@
 import { render } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import type { EditType, FrameType } from '#lib/photo/photo.edit.js';
-import PdfPage from './pdf-page.svelte';
+import PdfPage from './report-pdf-page.svelte';
 
 vi.mock('#lib/pdf/pdf.state.svelte.js', () => ({
 	pageShapeOf: () => ({ width: 595, height: 842 })

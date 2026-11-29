@@ -10,7 +10,7 @@ import {
 	startOf,
 	tapOf,
 	turnOf
-} from './presentation.svelte';
+} from './report.presentation.svelte';
 
 const PAGE = { width: 595, height: 842 };
 

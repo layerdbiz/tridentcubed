@@ -36,12 +36,12 @@
 	import { Avatar } from '@layerd/ui';
 	import {
 		noteActivity,
-		PdfPage,
+		ReportPdfPage as PdfPage,
 		bytesOf,
 		drawPage,
 		pdfOf,
 		pageCountOf,
-		Trip,
+		ReportTrip as Trip,
 		type TripLegType,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
@@ -71,11 +71,15 @@
 		downloadToast,
 		labelsOf,
 		getLook,
-		stagePagesOf
+		stagePagesOf,
+		ReportPhotos as StageRoom
 	} from '#lib';
-	import { introductionOf, listOf } from './introduction';
-	import ItemTable, { type FitType, type PartType } from './item-table.svelte';
-	import { legsOf, type LegType } from './legs';
+	import { introductionOf, listOf } from '../../routes/(app)/look/introduction';
+	import ItemTable, {
+		type FitType,
+		type PartType
+	} from '../../routes/(app)/look/item-table.svelte';
+	import { legsOf, type LegType } from '../../routes/(app)/look/legs';
 	import {
 		DownloadError,
 		joinPdfs,
@@ -89,8 +93,8 @@
 		toParts,
 		toSlimType,
 		toSlimWidth
-	} from './download';
-	import { LINK_TITLE, linkNameOf, toPanelLink } from './link';
+	} from './report.download';
+	import { LINK_TITLE, linkNameOf, toPanelLink } from '../../routes/(app)/look/link';
 	import {
 		createFollower,
 		columnsFitOf,
@@ -109,23 +113,22 @@
 		stageNumbersOf,
 		targetOf,
 		type ContentLineType
-	} from './report-flow';
-	import { fromSaved, toSaved, toTable } from './spreadsheet';
-	import StageRoom from './stage-room.svelte';
-	import { IS_TRANSLATING, toEnglish } from './translation';
-	import Qr from './qr.svelte';
-	import CoverC, { type CoverLineType as CoverCLineType } from './variants/cover-c.svelte';
-	import PageStrip from './page-strip.svelte';
-	import PresentBar from './present-bar.svelte';
+	} from './report.flow';
+	import { fromSaved, toSaved, toTable } from '../../routes/(app)/look/spreadsheet';
+	import { IS_TRANSLATING, toEnglish } from '../../routes/(app)/look/translation';
+	import Qr from './report-qr.svelte';
+	import CoverC, { type CoverLineType as CoverCLineType } from './pages/report-cover.svelte';
+	import PageStrip from './report-strip.svelte';
+	import PresentBar from './report-present.svelte';
 	import {
 		Presentation,
 		slideRoomOf,
 		slideZoomOf,
 		startOf,
 		type LayoutType
-	} from './presentation.svelte';
-	import { Viewport, type RectType } from './viewport.svelte';
-	import ZoomBar from './zoom-bar.svelte';
+	} from './report.presentation.svelte';
+	import { Viewport, type RectType } from './report.viewport.svelte';
+	import ZoomBar from './report-zoom.svelte';
 
 	let {
 		highlight = '',

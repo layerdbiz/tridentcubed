@@ -34,7 +34,7 @@ import {
 	TRIP_SPACE,
 	TRIP_START_SCALE,
 	TRIP_UNDER
-} from './trip.constants';
+} from './report.trip.constants';
 import type {
 	TripBandType,
 	TripLegType,
@@ -46,7 +46,7 @@ import type {
 	TripRowType,
 	TripRunType,
 	TripStripType
-} from './trip.types';
+} from './report.trip.types';
 
 const GHOST: TripNodeType = {
 	isGhost: true,
