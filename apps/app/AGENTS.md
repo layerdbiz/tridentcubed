@@ -304,22 +304,34 @@ the why is in ADR 0002, 0003 and 0005.
   release". Every section
   is open, and every line looks alike: nothing is marked new line by line.
 - **What's New is plain (Justin, 2026-11-27).** It lists each day under
-  its date in bold (`2026-11-27`, the team's clock), and in it only
-  Features and Fixes people notice, in everyday words. Every release also
+  its date in bold (`2026-11-27`, the team's clock), and in it the
+  Features and Fixes people notice, in everyday words, then on next.app
+  Housekeeping, on a grey dot (Justin, 2026-11-29). Every release also
   ends a section, so each section is one release's day, naming its version
   and linking its GitHub notes.
   The days and the notes written from them live in
   `src/lib/releases/history.utils.ts`.
-- **A change shows only with its plain words.** A `feat`, `fix` or `perf`
-  commit people will notice carries one line per thing they will notice in
-  its message body: `What's New: Pin anything to the menu.` Short, everyday
-  words, no code names, no ticket numbers (the notes add those). A commit
-  with no such line stays out of What's New and goes under the GitHub
-  notes' folded Behind the scenes, as does every other kind. The commits
-  made before this rule have their words in `src/lib/releases/notes.ts`,
-  keyed by their title words; never add to it, write the line instead. The
-  repository and its releases are public: no client names, data or
-  screenshots in either.
+- **Every commit says what it did, in plain words (Justin, 2026-11-29).**
+  Its message body carries one line per thing it did: `What's New: Pin
+  anything to the menu.` Short, everyday words an eighth grader reads
+  easily, 25 at most, no code names, no ticket numbers (the notes add
+  those). A `feat`, `fix` or `perf` is only for what people will notice; its
+  lines show as Features or Fixes. Every other kind (`refactor`, `docs`,
+  `test`, `ci`, `chore`) is housekeeping, the work nobody sees, and its
+  lines show on next.app and in next's GitHub notes under Housekeeping, so
+  no version says nothing of its work: say what was done and why it
+  matters (`Every screen tells a phone from a desktop the same way. Nothing
+  looks different.`). Housekeeping never changes a release's version and
+  never reaches dev.app, whose releases are told in their highlights. The
+  commit-msg hook (`.vite-hooks/commit-msg`, `toCommitProblem` in
+  `history.utils.ts`) stops a commit without a line, merges, reverts and
+  fixups excepted. A version whose commits still carry none lists their
+  titles. A feature or fix with no line goes under the GitHub notes'
+  folded Other changes. The commits made before this rule have their words
+  in `src/lib/releases/notes.ts`, keyed by their title words, with the
+  housekeeping of the versions that said only "Behind the scenes"; never
+  add to it, write the line instead. The repository and its releases are
+  public: no client names, data or screenshots in either.
 
 ## The installed app
 

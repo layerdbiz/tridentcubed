@@ -3,11 +3,12 @@
 // own sections, next's prereleases too, so scrolling down reads v1.0.0-next.6, then next.5, next.4.
 //
 // Plain functions and data, no git or browser: history.server.ts reads which commits landed on the branch and when,
-// at build time, and hands them here. A commit titled `✨ feat(...)` is a feature and a `🐛 fix` or `⚡ perf` a fix
-// (releases.utils.ts reads the title), but it shows only with its plain words: a line `What's New: <words>` in its
-// message, one per thing people will notice, or, for the commits made before that rule, the words in notes.ts. Every
-// other commit stays out of What's New. A change lands when the branch takes it: its own commit on the branch, or the
-// merge that brought it. The same days, written out, are a GitHub release's notes (#157). A release on dev is told in
+// at build time, and hands them here. A commit titled `✨ feat(...)` is a feature, a `🐛 fix` or `⚡ perf` a fix, and
+// every other kind housekeeping (releases.utils.ts reads the title), but it shows only with its plain words: a line
+// `What's New: <words>` in its message, one per thing it did, or, for the commits made before that rule, the words in
+// notes.ts. Housekeeping is the work nobody sees, told under its own grey label so no version of next says nothing of
+// its work (Justin, 2026-11-29); a version whose commits carry no words lists their titles. A change lands when the
+// branch takes it: its own commit on the branch, or the merge that brought it. The same days, written out, are a GitHub release's notes (#157). A release on dev is told in
 // its own words instead (highlights.ts, Justin, 2026-11-28): each feature under a short title with its highlights,
 // then the fixes, in place of every line of its work; next.app keeps its lines, and beside them its release notes: the
 // release to come, as Coming to dev, then each release on dev, as dev.app tells them (Justin, 2026-11-28).
@@ -15,7 +16,7 @@ import type { HighlightsType } from './highlights.ts';
 import {
 	TEAM_TIME_ZONE,
 	isPrerelease,
-	toReleaseChanges,
+	toChange,
 	toReleaseRef,
 	type ChangeKindType,
 	type CommitType,
@@ -62,8 +63,6 @@ export type HistoryBatchType = {
 	release?: ReleaseRefType;
 	/** The highlights of the release to come, in next.app's release notes before it reaches dev: Coming to dev. */
 	isUpcoming?: boolean;
-	/** One of next's versions with nothing people will see: it says so (`QUIET`) and holds no changes. */
-	isQuiet?: boolean;
 	changes: HistoryChangeType[];
 };
 
@@ -87,25 +86,56 @@ export type HistoryType = {
 /** Plain words for the changes made before the `What's New:` rule, by the commit's title words; the rest stay out. */
 export type PlainType = Record<string, string>;
 
-/** What a version with nothing people will see says, in What's New, the bell and its GitHub notes. */
-export const QUIET = 'Work behind the scenes. Nothing looks different.';
-
 /** How many letters of a commit the chain keeps. */
 export const SHORT = 12;
 
 // A line of plain words in a commit's message: `What's New: Search from the menu.`
 const PLAIN_LINE = /^What['’]s New:[ \t]*(.+)$/gim;
 
+/** How many words a `What's New:` line holds at most: short, like a highlight's point. */
+export const LINE_WORDS = 25;
+
 /**
  * What a commit tells people, in plain words: its `What's New:` lines, or the words written for it before that rule,
- * or nothing. A commit that is not a feature or a fix tells nothing.
+ * or nothing. A merge tells nothing: the commits it brought do.
  */
 export function toPlainLines(commit: CommitType, plain: PlainType = {}) {
-	const [change] = toReleaseChanges([commit]);
+	const change = toChange(commit);
 	if (!change) return [];
 	const lines = [...(commit.body ?? '').matchAll(PLAIN_LINE)].map((line) => line[1].trim());
 	if (lines.length > 0) return lines.filter(Boolean);
 	return plain[change.text] ? [plain[change.text]] : [];
+}
+
+/**
+ * What is wrong with a commit's message, or nothing (Justin, 2026-11-29): every commit says what it did in a line
+ * `What's New: <everyday words>`, housekeeping too, short and with no ticket numbers (the notes add those). A merge, a
+ * revert and a fixup are git's own and need none. The commit-msg hook asks this before each commit
+ * (scripts/commit-message.ts).
+ */
+export function toCommitProblem(message: string) {
+	const kept = message.split(/^# -+ >8 -+$/m)[0];
+	const lines = kept.split('\n').filter((line) => !line.startsWith('#'));
+	const subject = lines.find((line) => line.trim())?.trim() ?? '';
+	if (/^(Merge |Revert "|(fixup|squash|amend)! )/.test(subject)) return undefined;
+	if (/^\S*\s*merge(\(|!?:)/u.test(subject)) return undefined;
+	const told = [...lines.join('\n').matchAll(PLAIN_LINE)].map((line) => line[1].trim());
+	if (told.filter(Boolean).length === 0) {
+		return [
+			"This commit says nothing in What's New. Add a line to its message saying what it did, in everyday words:",
+			'',
+			"  What's New: Every screen tells a phone from a desktop the same way.",
+			'',
+			'Work nobody sees says what was done too: next.app shows it under Housekeeping (apps/app/AGENTS.md, "Releases and What\'s New").'
+		].join('\n');
+	}
+	for (const line of told) {
+		if (line.split(/\s+/).filter(Boolean).length > LINE_WORDS)
+			return `Keep each What's New line to ${LINE_WORDS} words or fewer: "${line}"`;
+		if (/#\d+/.test(line))
+			return `Leave ticket numbers out of a What's New line (the notes add them from the title): "${line}"`;
+	}
+	return undefined;
 }
 
 /**
@@ -116,9 +146,14 @@ export function isHidden(change: Pick<ReleaseChangeType, 'tickets'>, hidden: num
 	return change.tickets.some((ticket) => hidden.includes(ticket));
 }
 
+/** Whether a change waits while its ticket is hidden: a feature or a fix does; housekeeping tells of nothing switched on. */
+function isWaiting(change: ReleaseChangeType, hidden: number[]) {
+	return change.kind !== 'housekeeping' && isHidden(change, hidden);
+}
+
 /**
- * The changes people notice among the landed commits, oldest first, a line met twice kept once (its first); none of
- * a ticket hidden for now.
+ * The changes among the landed commits that say what they did, oldest first, a line met twice kept once (its first);
+ * no feature or fix of a ticket hidden for now.
  */
 export function toHistoryChanges(
 	landed: LandedType[],
@@ -128,8 +163,8 @@ export function toHistoryChanges(
 	const seen = new Set<string>();
 	const changes: HistoryChangeType[] = [];
 	for (const commit of landed) {
-		const [change] = toReleaseChanges([commit]);
-		if (!change || isHidden(change, hidden)) continue;
+		const change = toChange(commit);
+		if (!change || isWaiting(change, hidden)) continue;
 		for (const text of toPlainLines(commit, plain)) {
 			if (seen.has(text)) continue;
 			seen.add(text);
@@ -280,15 +315,41 @@ function toNotes(
 	return notes;
 }
 
-/** One of next's versions with nothing people will see, dated the day its last commit landed. */
-function toQuietBatch(own: LandedType[], timeZone: string): HistoryBatchType {
+/**
+ * One of next's versions whose commits carry no plain words, told by their titles under Housekeeping (Justin,
+ * 2026-11-29: no version says nothing of its work), newest first, dated the day its last commit landed; none when all
+ * it holds is a hidden ticket's features and fixes.
+ */
+function toTitleBatch(
+	own: LandedType[],
+	hidden: number[],
+	timeZone: string
+): HistoryBatchType | undefined {
+	const seen = new Set<string>();
+	const changes: HistoryChangeType[] = [];
+	for (const commit of own) {
+		const change = toChange(commit);
+		if (change && isWaiting(change, hidden)) continue;
+		const text = change?.text ?? commit.subject.trim();
+		if (seen.has(text)) continue;
+		seen.add(text);
+		changes.push({
+			tickets: [],
+			...change,
+			kind: 'housekeeping',
+			text,
+			at: commit.at,
+			landed: commit.landed,
+			...(commit.release ? { release: commit.release } : {})
+		});
+	}
+	if (changes.length === 0) return undefined;
 	const last = own.at(-1)!;
 	return {
 		day: toDay(last.at, timeZone),
 		from: own[0].at,
 		to: last.at,
-		isQuiet: true,
-		changes: []
+		changes: changes.toReversed()
 	};
 }
 
@@ -350,13 +411,14 @@ export function toHistory(
 			release: told
 		});
 	}
-	// Each of next's versions with nothing to see says so (Justin, 2026-11-29: told a version was out, he looked for
-	// it and found nothing).
+	// Each of next's versions has a section (Justin, 2026-11-29: told a version was out, he looked for it and found
+	// nothing), one whose commits carry no words told by their titles.
 	const shown = new Set(sections.map((section) => section.release));
-	for (const quiet of new Set(landed.map((each) => each.release))) {
-		if (!quiet || !isPrerelease(quiet) || shown.has(quiet)) continue;
-		const own = landed.filter((each) => each.release === quiet);
-		sections.push({ batch: toQuietBatch(own, timeZone), last: own.at(-1)!.landed, release: quiet });
+	for (const untold of new Set(landed.map((each) => each.release))) {
+		if (!untold || !isPrerelease(untold) || shown.has(untold)) continue;
+		const own = landed.filter((each) => each.release === untold);
+		const batch = toTitleBatch(own, hidden, timeZone);
+		if (batch) sections.push({ batch, last: own.at(-1)!.landed, release: untold });
 	}
 	// Oldest first, by the last commit each holds, then each with the release that brought it.
 	const batches = sections
@@ -412,27 +474,33 @@ function countKind(batch: Pick<HistoryBatchType, 'changes'>, kind: ChangeKindTyp
 	return batch.changes.filter((change) => change.kind === kind).length;
 }
 
-/** How many features and fixes a section holds, the kinds it has, each with its kind: 2 features, 1 fix. */
+/**
+ * How many features, fixes and housekeeping tasks a section holds, the kinds it has, each with its kind: 2 features,
+ * 1 fix, 3 housekeeping tasks.
+ */
 export function toBatchTallies(batch: Pick<HistoryBatchType, 'changes'>) {
 	const features = countKind(batch, 'feature');
 	const fixes = countKind(batch, 'fix');
+	const tasks = countKind(batch, 'housekeeping');
 	const parts = [
 		['feature', features, features === 1 ? 'feature' : 'features'],
-		['fix', fixes, fixes === 1 ? 'fix' : 'fixes']
+		['fix', fixes, fixes === 1 ? 'fix' : 'fixes'],
+		['housekeeping', tasks, tasks === 1 ? 'housekeeping task' : 'housekeeping tasks']
 	] as const;
 	return parts
 		.filter(([, number]) => number > 0)
 		.map(([kind, number, words]) => ({ kind, text: `${number} ${words}` }));
 }
 
-/** How many features and fixes a section holds, the ones it has: 2 features, 1 fix. */
+/** How many features, fixes and housekeeping tasks a section holds, the ones it has: 2 features, 1 fix. */
 export function toBatchCounts(batch: Pick<HistoryBatchType, 'changes'>) {
 	return toBatchTallies(batch).map((tally) => tally.text);
 }
 
 const SECTIONS: { kind: ChangeKindType; heading: string }[] = [
 	{ kind: 'feature', heading: '### ✨ Features' },
-	{ kind: 'fix', heading: '### 🐛 Fixes' }
+	{ kind: 'fix', heading: '### 🐛 Fixes' },
+	{ kind: 'housekeeping', heading: '### 🧹 Housekeeping' }
 ];
 
 function toLine(
@@ -452,19 +520,19 @@ export type ReleaseNotesType = {
 	summary?: string;
 	/** What's New's days the release brings, newest first, as the app shows them. */
 	batches: HistoryBatchType[];
-	/** The features and fixes What's New leaves out, for whoever wants the detail. */
+	/** The features and fixes with no plain words, which What's New leaves out, for whoever wants the detail. */
 	others: ReleaseChangeType[];
 };
 
 /**
  * A release's notes as GitHub shows them (#157), the same as What's New in the app: each day under its date, its
- * features and fixes in plain words, each with its tickets; then, folded away under Behind the scenes, the rest.
+ * features, fixes and housekeeping in plain words, each with its tickets; then, folded away under Other changes, the
+ * features and fixes that have none.
  */
 export function toReleaseNotes({ summary, batches, others }: ReleaseNotesType) {
 	const blocks = summary ? [summary] : [];
 	for (const batch of batches) {
 		blocks.push(`## ${batch.day}`);
-		if (batch.isQuiet) blocks.push(QUIET);
 		for (const section of SECTIONS) {
 			const lines = batch.changes
 				.filter((change) => change.kind === section.kind)
@@ -474,8 +542,8 @@ export function toReleaseNotes({ summary, batches, others }: ReleaseNotesType) {
 	}
 	if (others.length > 0) {
 		const lines = others.map((change) => toLine(change, true)).join('\n');
-		blocks.push(`<details><summary>Behind the scenes</summary>\n\n${lines}\n\n</details>`);
+		blocks.push(`<details><summary>Other changes</summary>\n\n${lines}\n\n</details>`);
 	}
-	if (blocks.length === 0) blocks.push('Small changes behind the scenes.');
+	if (blocks.length === 0) blocks.push('Nothing new since the version before.');
 	return `${blocks.join('\n\n')}\n`;
 }

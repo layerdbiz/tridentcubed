@@ -198,13 +198,18 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   `<name>.svelte.test.ts`), written with `/tdd` and imported from
   `vite-plus/test`. Lint takes over from this prose where Oxlint can express a
   rule.
-- **What's New lines.** A `feat`, `fix` or `perf` commit people will
-  notice in the app carries a line `What's New: <everyday words>` in its
-  message body, one per thing they will notice; without one it stays out of
-  What's New (Justin, 2026-11-27: "only things in layman terms for the
-  user"). The same pull request updates the coming release's highlights,
-  next.app's "Coming to dev" (Justin, 2026-11-28). The rules are in
-  `apps/app/AGENTS.md`, "Releases and What's New".
+- **What's New lines.** Every commit carries a line `What's New:
+  <everyday words>` in its message body, one per thing it did, in words
+  an eighth grader reads easily (Justin, 2026-11-27: "only things in layman
+  terms for the user"). A `feat`, `fix` or `perf` is only for what people
+  will notice in the app; every other kind is housekeeping, the work nobody
+  sees, and still says what was done, which next.app shows under
+  Housekeeping (Justin, 2026-11-29: "I don't want to just not explain what
+  it is that we're doing"). The commit-msg hook stops a commit without one
+  (merges excepted). The same pull request updates the coming release's
+  highlights, next.app's "Coming to dev", when people will notice it
+  (Justin, 2026-11-28). The rules are in `apps/app/AGENTS.md`, "Releases
+  and What's New".
 - **Checks before a PR.** CI (`.github/workflows/ci.yml`) runs the gate and
   the two Vercel-shaped builds on every push to a branch, so they are already
   running when the PR opens and no thread re-runs them by hand. The gate is one local command for a pre-push run,

@@ -1,8 +1,9 @@
 // Plain words for What's New (#399), for the changes made before every commit carried its own (Justin, 2026-11-27:
 // "only things in layman terms for the user"). Each is the commit's title words, as releases.utils.ts reads them,
 // and what people noticed, in everyday words. A change missing here stays out of What's New: the work behind the
-// scenes, the library's own pieces, the prototype days. Commits from now on say it themselves, in a line
-// `What's New: <words>` in their message (apps/app/AGENTS.md). The repository is public: no client names or data.
+// scenes, the library's own pieces, the prototype days; on next.app, a version of nothing else lists its titles.
+// Commits from now on say it themselves, housekeeping too, in a line `What's New: <words>` in their message
+// (apps/app/AGENTS.md), and the commit-msg hook asks for it. The repository is public: no client names or data.
 import type { PlainType } from './history.utils.ts';
 
 export const PLAIN: PlainType = {
@@ -111,7 +112,41 @@ export const PLAIN: PlainType = {
 		"Notifications fit on a phone's screen.",
 	// 2026-11-27
 	"Every push to next is a prerelease, v1.0.0-next.1 and on, and a new release opens What's New on its own glow":
-		"Every update has a version number, and What's New opens it in its own colours."
+		"Every update has a version number, and What's New opens it in its own colours.",
+	'V1.0.0 is one short list of what the app does, and next.app keeps its next versions':
+		'Version 1.0.0 tells what the app does in one short list, and next.app keeps every one of its versions.',
+	// The housekeeping of next's versions that said only "Behind the scenes" (Justin, 2026-11-29: "I want you to go and
+	// explain what the behind the scenes work is"), written once, as the rest here.
+	'Every list in the app fades through the library Scroller':
+		"Every list in the app fades at its edges the same way, and a list's last line now shows whole.",
+	"Translate to English shows only on next.app for now, and stays out of What's New":
+		'Translate to English stays on next.app only for now, and out of the release notes, until it is ready.',
+	"Turn releases on, so dev's next push makes the first release, v1.0.0":
+		'Turned version numbers on, so the next move to dev makes version 1.0.0.',
+	'Each ticket lands on next through its own pull request, and closes when next reaches dev':
+		'Each ticket now lands on next on its own, and closes by itself when its work reaches dev.',
+	'A ticket closed on reaching dev moves to Done on the board':
+		'A ticket that reaches dev now moves to Done on the project board by itself.',
+	'Say skills are edited in oneezy/tools packages/skills':
+		'Wrote down that skills are now changed only in the Tools project.',
+	"Read a tag's date as a moment, however git writes UTC":
+		'Fixed a check that failed on GitHub because of how it read the time a version was made.',
+	'The dev release notes in plain words, with short titles, rewritten by every change':
+		'Wrote the rules for plain release notes: short titles, simple words, rewritten after every change.',
+	'Read phone or desktop from mq on the main screen':
+		"The main screen tells a phone from a desktop with the shared helper, and the dashboard's map opens one step closer.",
+	'Read phone or desktop from mq on every screen':
+		'Eight more screens now tell a phone from a desktop with the same shared helper. Nothing looks different.',
+	'Write the library-first rule and what an app component is':
+		'Wrote down the rule that every new piece of the app starts from a ready-made library piece.',
+	'Write where app pieces live and which pieces to copy':
+		"Wrote down where the app's own pieces are kept, and which library piece each new one copies.",
+	'Write the round 3 component rules':
+		"Wrote down more building rules: every piece matches today's colours, and big parts load only when shown.",
+	'Write the round 4 component rules':
+		'Wrote down that every new piece gets a written plan, and a yes, before anything is built.',
+	'Write the round 5 rules for moves and removed files':
+		'Wrote down how to prove a move changes nothing: tests, side-by-side pictures of every screen, and speed checks.'
 };
 
 /**
