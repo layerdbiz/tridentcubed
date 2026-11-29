@@ -9,10 +9,15 @@
 	// filling its spot, and prints as that picture: the download puts the PDF's own page only where the page is as it
 	// came. A shape picked that leaves the whole page in (Original) changes nothing, so the page prints as it came
 	// (Justin, 2026-11-28: the pages went blank after Original).
-	import Picture from '#lib/components/photo/picture.svelte';
-	import { isWholeFrame, type EditType, type FrameType } from '#lib/components/photo/edit.js';
-	import { pageShapeOf } from '#lib/pdf/pdf.state.svelte.js';
-	import { pageOf, toDrawnWidth } from '#lib/pdf/pdf.utils.js';
+	import {
+		Picture,
+		isWholeFrame,
+		type EditType,
+		type FrameType,
+		pageShapeOf,
+		pageOf,
+		toDrawnWidth
+	} from '#lib';
 
 	let {
 		source,

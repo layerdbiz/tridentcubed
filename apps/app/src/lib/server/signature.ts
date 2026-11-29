@@ -75,7 +75,7 @@ import {
 	toPhotoPanel,
 	toSheets
 } from '#lib/signature/signature.utils.js';
-import { toStartFile } from '#lib/start/files.js';
+import { toStartFile } from '#lib/start/files.server.js';
 import type { ActorType, ClaimsType } from './db/claims';
 import { groupEmail, signature as signatures, team } from './db/schema';
 import { readFile } from './files';
