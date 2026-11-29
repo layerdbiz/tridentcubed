@@ -174,6 +174,51 @@ describe("What's New with releases", () => {
 	});
 });
 
+describe("What's New with a version of housekeeping", () => {
+	it('names it on top, and tells what was done under Housekeeping, on a grey dot', async () => {
+		whatsNew.close();
+		const tidy = {
+			day: '2026-11-28',
+			from: '2026-11-29T04:23:00Z',
+			to: '2026-11-29T04:23:00Z',
+			release: { version: '1.2.0-next.31', url: toReleaseUrl('1.2.0-next.31') },
+			changes: [
+				{
+					kind: 'housekeeping' as const,
+					text: 'Every screen tells a phone from a desktop the same way.',
+					tickets: [],
+					at: '2026-11-29T04:23:00Z',
+					landed: 3
+				}
+			]
+		};
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () =>
+				Response.json({
+					...RELEASED,
+					version: 'v1.2.0-next.31',
+					batches: [tidy, ...RELEASED.batches]
+				})
+			)
+		);
+		whatsNew.seen = 'c'.repeat(40);
+
+		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
+		whatsNew.openAll();
+
+		expect(await findByRole('heading', { name: 'v1.2.0-next.31' })).toBeTruthy();
+		expect(await findByText('Housekeeping')).toBeTruthy();
+		expect(
+			await findByText('Every screen tells a phone from a desktop the same way.')
+		).toBeTruthy();
+		expect(await findByText('2026-11-28 · 1 housekeeping task')).toBeTruthy();
+		expect(queryByText(/Behind the scenes/)).toBeNull();
+	});
+});
+
 describe("What's New telling a release in its highlights", () => {
 	const TOLD: HistoryType = {
 		...RELEASED,

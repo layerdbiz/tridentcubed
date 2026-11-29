@@ -4,6 +4,65 @@ Read when reviewing a change (`/code-review` reads this file). What a check can
 catch is a check, not a line here: this file holds the judgement calls the
 checks cannot make. `AGENTS.md` points here.
 
+## Design every component with `/codebase-design`
+
+Justin's rule, 2026-11-29: every component, in the library and in an app,
+is designed with Matt Pocock's `/codebase-design` before it is built or
+changed. It is a deep module: a lot of behaviour behind a small set of
+props, its inside split into small parts that are not part of those props.
+The deletion test decides whether a piece earns its keep: if deleting it
+only makes its code reappear in each place that used it, it does; if
+nothing reappears, it was a pass-through and goes.
+
+## Library first (the apps and the library)
+
+Justin's rule, 2026-11-29: before writing anything by hand, reach for what
+the library already has: a component, a helper, a theme colour. Don't repeat
+yourself; the library's components and helpers exist so nothing is done
+twice. Phone or desktop is the `mq` helper's answer, not the window width
+read by hand; a colour is the theme's, not a palette colour typed in.
+
+1. **Use the library piece as it is** when it does the job, set from
+   outside with its props.
+2. **Make the library piece more general** when it almost does: a prop or a
+   snippet any app could use, added in the library. If a helper does not
+   behave as expected, fix the helper, not the place that uses it.
+3. **Only then an app component.** It starts by importing the library piece
+   it builds on and adds only what that app knows, as the app's Edit panel
+   group adds its icon, tally and switch to the Accordion. It lives in the
+   app and is never moved into the library.
+
+A colour is first a component's `color` prop (`primary`, `danger`), then a
+theme class (`bg-surface`, `text-base-500`, or a pairing such as
+`border-base-300-700`, which is one step in light mode and another in dark),
+and never a palette name (`white`, `black`, `slate-500`), which skips the
+theme and stays the same in dark mode (Justin, 2026-11-29).
+
+## Load only what is used
+
+Justin's rule, 2026-11-29, for every app and package: nothing is loaded for
+a screen that does not use it. A big package (the Globe's three.js, the
+charts' chart package) is loaded only when the piece that needs it is
+drawn, with a dynamic `import()`, on the dev server as well as in the
+built app.
+
+## Changing a component that is used
+
+Justin's rule, 2026-11-29: before changing a component other screens or
+apps already use (the site relies on library pieces too), find its blast
+radius first, with pstack's `/blast-radius`: its exports, every caller, and
+what could change for each. Then check the change everywhere it is used, on
+a phone and a desktop, so every place stays the same, and show the before
+and after pictures. Nothing changes for a caller unless Justin asked for it.
+
+A change meant to look and act the same, such as moving files (`git mv`,
+only the import lines change) or swapping a hand-made piece for a library
+piece, is proven by script (Justin, 2026-11-29): the build and the tests
+pass, tests written first cover what each screen does, every screen it
+reaches is photographed on a phone and a desktop before and after and
+compared pixel by pixel, and load and swipe times are measured before and
+after. Justin sees one summary, with pictures only where something differs.
+
 ## Library components (`packages/ui`)
 
 Justin's rule, 2026-11-26: every component in the UI library is reusable, and
@@ -30,8 +89,12 @@ what it cannot see:
    (info, success, warning, danger), surface, scrim, grab, and shade and
    on-shade (the dark over a picture and what is drawn on it, black and
    white unless a theme says). A default look is a prop default
-   (`color = 'primary'`), so a caller can change it. With none given, a
-   component may be bare (the Accordion).
+   (`color = 'primary'`), so a caller can change it. Every component has
+   one: with no props it wears its theme default, and it is bare only where
+   Justin chose that (today the Chip and the Accordion). When a library
+   piece takes over from something on a screen, its colours are the theme
+   colours that best match what the screen shows today, so nothing visibly
+   changes (Justin, 2026-11-29).
 4. **Pieces inside are library pieces, set from outside too.** A Delete
    inside is the library Button, and the caller reaches it through a prop
    (`deleteButton`, the Toggle's `button`); an icon is the library Icon.
@@ -49,3 +112,14 @@ what it cannot see:
    light path, which keeps a list row quick. If it is still slow, measure
    it and bring him the numbers. An exception he agrees to
    is written in `packages/ui/look.json` with his name and the date.
+9. **Empty, it shows its name.** A component given nothing to show draws
+   its own name (`chip`, `footer`), set by a prop, so it can be seen while a
+   screen is being scaffolded; any content replaces it (Justin, 2026-11-29).
+10. **Many jobs, organised.** A component may do a lot behind a small set of
+    props, the deep module of Matt Pocock's `/codebase-design` (one Views
+    piece that switches between cards, list, table and board), as long as
+    each job is its own file in the component's folder. One long file
+    switching between unrelated jobs, as the Toggle's six modes do, is the
+    mistake (Justin, 2026-11-29).
+11. **Only what shows is drawn.** What is hidden is not drawn: the Accordion
+    draws what it holds only while it is open.

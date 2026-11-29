@@ -59,6 +59,25 @@ describe("the bell's new versions (#403)", () => {
 		]);
 	});
 
+	it('tells a version of housekeeping by what was done, new until seen (Justin, 2026-11-29)', () => {
+		const tidy = {
+			...batch('2026-11-28', '2026-11-29T04:23:00Z', '1.2.0-next.31', 2),
+			changes: [
+				{
+					kind: 'housekeeping' as const,
+					text: 'Every screen tells a phone from a desktop the same way.',
+					tickets: [],
+					at: '2026-11-29T04:23:00Z',
+					landed: 2
+				}
+			]
+		};
+		const [line] = toReleaseLines(whatsNewOf([tidy], 1));
+		expect(line.title).toBe('v1.2.0-next.31');
+		expect(line.words).toBe('Every screen tells a phone from a desktop the same way.');
+		expect(line.isNew).toBe(true);
+	});
+
 	it('names what is not released yet by its day', () => {
 		const [line] = toReleaseLines(whatsNewOf([batch('2026-11-27', '2026-11-27T10:40:00Z')]));
 		expect(line.title).toBe('2026-11-27');
