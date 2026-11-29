@@ -86,9 +86,12 @@ what it cannot see:
    invisible layer over the page).
 3. **The look comes only from props and the theme.** Colours are the
    theme's: base, neutral, primary, secondary, accent, the status colours
-   (info, success, warning, danger), surface, scrim, grab, and shade and
+   (info, success, warning, danger), surface, scrim, grab, shade and
    on-shade (the dark over a picture and what is drawn on it, black and
-   white unless a theme says). A default look is a prop default
+   white unless a theme says), and the label colours (`label-red`,
+   `label-teal` and the rest, with Tailwind's steps: `text-label-red-400`)
+   for what is told apart by colour alone, such as a board's columns or a
+   chart's slices (Justin, 2026-11-29). A default look is a prop default
    (`color = 'primary'`), so a caller can change it. Every component has
    one: with no props it wears its theme default, and it is bare only where
    Justin chose that (today the Chip and the Accordion). When a library

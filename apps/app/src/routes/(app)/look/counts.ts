@@ -25,32 +25,32 @@ export const FILE_KINDS: {
 	{
 		kind: 'photo',
 		icon: ATTACHMENT_ICONS.photo,
-		tone: 'text-blue-500',
-		toneOnPhoto: 'text-blue-400',
+		tone: 'text-label-blue',
+		toneOnPhoto: 'text-label-blue-400',
 		one: 'photo',
 		many: 'photos'
 	},
 	{
 		kind: 'video',
 		icon: ATTACHMENT_ICONS.video,
-		tone: 'text-purple-500',
-		toneOnPhoto: 'text-purple-400',
+		tone: 'text-label-purple',
+		toneOnPhoto: 'text-label-purple-400',
 		one: 'video',
 		many: 'videos'
 	},
 	{
 		kind: 'pdf',
 		icon: ATTACHMENT_ICONS.pdf,
-		tone: 'text-red-500',
-		toneOnPhoto: 'text-red-400',
+		tone: 'text-label-red',
+		toneOnPhoto: 'text-label-red-400',
 		one: 'PDF',
 		many: 'PDFs'
 	},
 	{
 		kind: 'sheet',
 		icon: 'icon-[mdi--file-excel]',
-		tone: 'text-green-600',
-		toneOnPhoto: 'text-green-400',
+		tone: 'text-label-green-600',
+		toneOnPhoto: 'text-label-green-400',
 		one: 'spreadsheet',
 		many: 'spreadsheets'
 	}

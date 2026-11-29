@@ -153,16 +153,16 @@
 		},
 		open: {
 			icon: 'icon-[mdi--eye-outline]',
-			badge: 'bg-sky-500 text-on-shade',
-			ink: 'text-sky-500',
-			tint: 'bg-sky-500/15',
+			badge: 'bg-label-sky text-on-shade',
+			ink: 'text-label-sky',
+			tint: 'bg-label-sky/15',
 			label: 'Opened'
 		},
 		download: {
 			icon: 'icon-[mdi--download]',
-			badge: 'bg-violet-500 text-on-shade',
-			ink: 'text-violet-500',
-			tint: 'bg-violet-500/15',
+			badge: 'bg-label-violet text-on-shade',
+			ink: 'text-label-violet',
+			tint: 'bg-label-violet/15',
 			label: 'Downloaded'
 		},
 		add: {
@@ -197,13 +197,13 @@
 
 	// How long ago, in the Online list's colours: green within 5 minutes, orange within the hour, grey after.
 	const AGO_TONES: Record<AgoToneType, string> = {
-		fresh: 'text-emerald-700',
-		recent: 'text-amber-700',
+		fresh: 'text-success-700',
+		recent: 'text-warning-700',
 		old: 'text-base-500'
 	};
 	const PRESENCE_TONES = {
-		online: 'text-emerald-700',
-		idle: 'text-amber-700',
+		online: 'text-success-700',
+		idle: 'text-warning-700',
 		offline: 'text-base-500'
 	};
 

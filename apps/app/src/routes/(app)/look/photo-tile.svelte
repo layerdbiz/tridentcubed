@@ -162,7 +162,7 @@
 				: 'pr-1.5 pl-1'}"
 			title={label}
 			aria-label={label}
-			><span class="{ATTACHMENT_ICONS[kind]} size-3.5 {kind === 'pdf' ? 'text-red-400' : ''}"
+			><span class="{ATTACHMENT_ICONS[kind]} size-3.5 {kind === 'pdf' ? 'text-label-red-400' : ''}"
 			></span>{kind === 'pdf'
 				? `${photo.pageCount ?? 1} ${photo.pageCount === 1 ? 'page' : 'pages'}`
 				: kind === 'video'

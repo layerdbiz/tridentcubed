@@ -32,16 +32,16 @@ export type ToneType = { stroke: string; fill: string; text: string; bg: string 
 
 const TONES: Record<string, ToneType> = {
 	slate: {
-		stroke: 'stroke-slate-400',
-		fill: 'fill-slate-400',
-		text: 'text-slate-400',
-		bg: 'bg-slate-400'
+		stroke: 'stroke-base-400',
+		fill: 'fill-base-400',
+		text: 'text-base-400',
+		bg: 'bg-base-400'
 	},
 	muted: {
-		stroke: 'stroke-slate-300',
-		fill: 'fill-slate-300',
-		text: 'text-slate-300',
-		bg: 'bg-slate-300'
+		stroke: 'stroke-neutral-500',
+		fill: 'fill-neutral-500',
+		text: 'text-neutral-500',
+		bg: 'bg-neutral-500'
 	},
 	primary: {
 		stroke: 'stroke-primary',
@@ -56,10 +56,10 @@ const TONES: Record<string, ToneType> = {
 		bg: 'bg-warning'
 	},
 	violet: {
-		stroke: 'stroke-violet-500',
-		fill: 'fill-violet-500',
-		text: 'text-violet-500',
-		bg: 'bg-violet-500'
+		stroke: 'stroke-label-violet',
+		fill: 'fill-label-violet',
+		text: 'text-label-violet',
+		bg: 'bg-label-violet'
 	},
 	danger: { stroke: 'stroke-danger', fill: 'fill-danger', text: 'text-danger', bg: 'bg-danger' },
 	success: {
@@ -68,81 +68,91 @@ const TONES: Record<string, ToneType> = {
 		text: 'text-success',
 		bg: 'bg-success'
 	},
-	sky: { stroke: 'stroke-sky-500', fill: 'fill-sky-500', text: 'text-sky-500', bg: 'bg-sky-500' },
+	sky: {
+		stroke: 'stroke-label-sky',
+		fill: 'fill-label-sky',
+		text: 'text-label-sky',
+		bg: 'bg-label-sky'
+	},
 	teal: {
-		stroke: 'stroke-teal-500',
-		fill: 'fill-teal-500',
-		text: 'text-teal-500',
-		bg: 'bg-teal-500'
+		stroke: 'stroke-label-teal',
+		fill: 'fill-label-teal',
+		text: 'text-label-teal',
+		bg: 'bg-label-teal'
 	},
 	indigo: {
-		stroke: 'stroke-indigo-500',
-		fill: 'fill-indigo-500',
-		text: 'text-indigo-500',
-		bg: 'bg-indigo-500'
+		stroke: 'stroke-label-indigo',
+		fill: 'fill-label-indigo',
+		text: 'text-label-indigo',
+		bg: 'bg-label-indigo'
 	},
 	amber: {
-		stroke: 'stroke-amber-500',
-		fill: 'fill-amber-500',
-		text: 'text-amber-500',
-		bg: 'bg-amber-500'
+		stroke: 'stroke-label-amber',
+		fill: 'fill-label-amber',
+		text: 'text-label-amber',
+		bg: 'bg-label-amber'
 	},
 	green: {
-		stroke: 'stroke-green-600',
-		fill: 'fill-green-600',
-		text: 'text-green-600',
-		bg: 'bg-green-600'
+		stroke: 'stroke-label-green-600',
+		fill: 'fill-label-green-600',
+		text: 'text-label-green-600',
+		bg: 'bg-label-green-600'
 	},
 	rose: {
-		stroke: 'stroke-rose-500',
-		fill: 'fill-rose-500',
-		text: 'text-rose-500',
-		bg: 'bg-rose-500'
+		stroke: 'stroke-label-rose',
+		fill: 'fill-label-rose',
+		text: 'text-label-rose',
+		bg: 'bg-label-rose'
 	},
 	pink: {
-		stroke: 'stroke-pink-500',
-		fill: 'fill-pink-500',
-		text: 'text-pink-500',
-		bg: 'bg-pink-500'
+		stroke: 'stroke-label-pink',
+		fill: 'fill-label-pink',
+		text: 'text-label-pink',
+		bg: 'bg-label-pink'
 	},
 	cyan: {
-		stroke: 'stroke-cyan-600',
-		fill: 'fill-cyan-600',
-		text: 'text-cyan-600',
-		bg: 'bg-cyan-600'
+		stroke: 'stroke-label-cyan-600',
+		fill: 'fill-label-cyan-600',
+		text: 'text-label-cyan-600',
+		bg: 'bg-label-cyan-600'
 	},
 	lime: {
-		stroke: 'stroke-lime-600',
-		fill: 'fill-lime-600',
-		text: 'text-lime-600',
-		bg: 'bg-lime-600'
+		stroke: 'stroke-label-lime-600',
+		fill: 'fill-label-lime-600',
+		text: 'text-label-lime-600',
+		bg: 'bg-label-lime-600'
 	},
 	orange: {
-		stroke: 'stroke-orange-500',
-		fill: 'fill-orange-500',
-		text: 'text-orange-500',
-		bg: 'bg-orange-500'
+		stroke: 'stroke-label-orange',
+		fill: 'fill-label-orange',
+		text: 'text-label-orange',
+		bg: 'bg-label-orange'
 	},
 	// Run 18 (Justin, 2026-11-10): the colours of how things travel. The deep blue of the sea, the blue of the sky,
 	// the brick red of a rail car and the grey of a road. A facility takes the colour of what calls there.
 	sea: {
-		stroke: 'stroke-blue-900',
-		fill: 'fill-blue-900',
-		text: 'text-blue-900',
-		bg: 'bg-blue-900'
+		stroke: 'stroke-label-blue-900',
+		fill: 'fill-label-blue-900',
+		text: 'text-label-blue-900',
+		bg: 'bg-label-blue-900'
 	},
-	air: { stroke: 'stroke-sky-400', fill: 'fill-sky-400', text: 'text-sky-400', bg: 'bg-sky-400' },
+	air: {
+		stroke: 'stroke-label-sky-400',
+		fill: 'fill-label-sky-400',
+		text: 'text-label-sky-400',
+		bg: 'bg-label-sky-400'
+	},
 	rail: {
-		stroke: 'stroke-red-900',
-		fill: 'fill-red-900',
-		text: 'text-red-900',
-		bg: 'bg-red-900'
+		stroke: 'stroke-label-red-900',
+		fill: 'fill-label-red-900',
+		text: 'text-label-red-900',
+		bg: 'bg-label-red-900'
 	},
 	road: {
-		stroke: 'stroke-zinc-500',
-		fill: 'fill-zinc-500',
-		text: 'text-zinc-500',
-		bg: 'bg-zinc-500'
+		stroke: 'stroke-label-gray',
+		fill: 'fill-label-gray',
+		text: 'text-label-gray',
+		bg: 'bg-label-gray'
 	}
 };
 
@@ -494,9 +504,9 @@ export function openItem(look: LookState, item: Pick<RecentType, 'page' | 'name'
 export function toneOfItem(look: LookState, item: RecentType) {
 	if (item.page === 'projects') {
 		const project = look.projects.find((one) => one.id === item.id);
-		return project ? STATUS[project.status].tone : 'text-slate-400';
+		return project ? STATUS[project.status].tone : 'text-base-400';
 	}
-	return recordOf(look, item.page, item.name)?.tone.text ?? 'text-slate-400';
+	return recordOf(look, item.page, item.name)?.tone.text ?? 'text-base-400';
 }
 
 // The picture at the top of a record's Page (run 13): the Website's own service photos, picked by what the record

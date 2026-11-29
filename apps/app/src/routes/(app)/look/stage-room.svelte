@@ -116,7 +116,7 @@
 					: 'pr-1'}"
 				title={arrived ? `${arrived} photo` : ATTACHMENT_NAMES[kind]}
 				data-screen-only
-				><span class="{ATTACHMENT_ICONS[kind]} size-3 {kind === 'pdf' ? 'text-red-400' : ''}"
+				><span class="{ATTACHMENT_ICONS[kind]} size-3 {kind === 'pdf' ? 'text-label-red-400' : ''}"
 				></span>{kind === 'pdf'
 					? (photo.pageCount ?? 1) > 1
 						? `PDF · ${spot.page} of ${photo.pageCount}`

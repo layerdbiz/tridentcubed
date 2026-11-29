@@ -49,7 +49,7 @@ describe('the status pill', () => {
 		show();
 		const list = await open();
 		const dot = within(list).getByRole('option', { name: 'Ready' }).querySelector('.rounded-full');
-		expect(dot?.className).toContain('bg-teal-500');
+		expect(dot?.className).toContain('bg-label-teal');
 	});
 
 	it('changes the status to the one picked, and closes', async () => {

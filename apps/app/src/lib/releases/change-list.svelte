@@ -20,13 +20,13 @@
 			kind: 'feature',
 			label: 'Features',
 			icon: 'icon-[mdi--star-four-points-outline]',
-			tone: 'text-emerald-600 after:bg-success/60'
+			tone: 'text-success-600 after:bg-success/60'
 		},
 		{
 			kind: 'fix',
 			label: 'Fixes',
 			icon: 'icon-[mdi--wrench-outline]',
-			tone: 'text-sky-600 after:bg-sky-500/60'
+			tone: 'text-label-sky-600 after:bg-label-sky/60'
 		},
 		{
 			kind: 'housekeeping',

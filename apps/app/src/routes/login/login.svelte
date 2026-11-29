@@ -128,7 +128,7 @@
 
 				{#if signIn.missing.length > 0}
 					<div
-						class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900"
+						class="rounded-xl bg-warning-50 px-4 py-3 text-sm text-warning-900"
 						role="status"
 					>
 						<p class="font-semibold">The app is not connected yet.</p>
@@ -171,7 +171,7 @@
 								}}
 							/>
 							{#if problem}<p
-									class="text-sm text-rose-600"
+									class="text-sm text-danger-600"
 									role="alert"
 								>
 									{problem}
@@ -216,7 +216,7 @@
 								input={{ ...submitEmail.fields.email.as('email'), autofocus: true }}
 							/>
 							{#if problem}<p
-									class="text-sm text-rose-600"
+									class="text-sm text-danger-600"
 									role="alert"
 								>
 									{problem}
@@ -268,7 +268,7 @@
 						</p>
 					{/if}
 					{#if providerProblem}<p
-							class="text-sm text-rose-600"
+							class="text-sm text-danger-600"
 							role="alert"
 						>
 							{providerProblem}

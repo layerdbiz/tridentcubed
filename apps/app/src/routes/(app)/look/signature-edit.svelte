@@ -259,7 +259,7 @@
 {/if}
 {#if signature.problem}
 	<p
-		class="px-1 text-sm text-red-600"
+		class="px-1 text-sm text-danger-600"
 		role="alert"
 	>
 		{signature.problem}

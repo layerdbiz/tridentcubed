@@ -17,7 +17,7 @@
 
 	// No gap between the face and its ring, so a face is exactly as big as every other mark in a list (run 18).
 	const RING = {
-		admin: 'ring-violet-600',
+		admin: 'ring-label-violet-600',
 		manager: 'ring-primary',
 		team: 'ring-base-400'
 	};

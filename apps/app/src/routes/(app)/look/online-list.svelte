@@ -30,8 +30,8 @@
 	} = $props();
 
 	const TEXT_TONES: Record<PresenceType, string> = {
-		online: 'text-emerald-700',
-		idle: 'text-amber-700',
+		online: 'text-success-700',
+		idle: 'text-warning-700',
 		offline: 'text-base-500'
 	};
 
