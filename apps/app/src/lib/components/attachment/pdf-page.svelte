@@ -68,7 +68,7 @@
 </script>
 
 <div
-	class="relative overflow-hidden bg-slate-100 {className}"
+	class="relative overflow-hidden bg-neutral-200 {className}"
 	{style}
 	data-pdf={(!isEdited && source) || undefined}
 	data-pdf-page={page}
@@ -94,7 +94,7 @@
 		/>
 	{:else}
 		<span
-			class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[9px] text-slate-400"
+			class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[9px] text-base-400"
 		>
 			<span
 				class="{isFailed

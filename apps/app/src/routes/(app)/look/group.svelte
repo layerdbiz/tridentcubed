@@ -113,14 +113,14 @@
 			<span
 				class="flex size-8 shrink-0 items-center justify-center rounded-xl {isEnabled
 					? tone
-					: 'bg-slate-100 text-neutral-500'}"><span class="{icon} size-5"></span></span
+					: 'bg-neutral-200 text-neutral-500'}"><span class="{icon} size-5"></span></span
 			>
 		{/if}
 		<span class="min-w-0 flex-1">
 			<span
 				class="block truncate text-sm font-semibold {isEnabled
-					? 'text-slate-800'
-					: 'text-slate-400'}">{title}</span
+					? 'text-secondary'
+					: 'text-base-400'}">{title}</span
 			>
 			{#if !isEnabled}<span class="block truncate text-xs text-base-500"
 					>Left out of the report</span
@@ -130,7 +130,7 @@
 			{#if files && totalOf(files)}<span class="mt-0.5 flex"><FileCounts count={files} /></span
 				>{/if}
 		</span>
-		{#if meta}<span class="shrink-0 text-xs text-slate-400">{meta}</span>{/if}
+		{#if meta}<span class="shrink-0 text-xs text-base-400">{meta}</span>{/if}
 	{/snippet}
 	{@render children()}
 </Accordion>

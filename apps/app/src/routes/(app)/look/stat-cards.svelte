@@ -80,7 +80,7 @@
 				data-set={dataset}
 				class="relative flex cursor-pointer items-center gap-2 rounded-2xl p-2.5 pr-3.5 select-none md:gap-2 md:rounded-3xl md:px-3 md:py-4 2xl:gap-3 2xl:px-4 2xl:py-5 {isOn
 					? 'bg-primary text-on-shade'
-					: 'bg-surface text-slate-700'}"
+					: 'bg-surface text-base-600'}"
 			>
 				<span
 					class="{info.icon} size-7 shrink-0 md:size-7 2xl:size-10 {isOn

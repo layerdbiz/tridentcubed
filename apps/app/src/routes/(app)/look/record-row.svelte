@@ -21,7 +21,7 @@
 
 <div class="relative">
 	<button
-		class="flex min-h-[100px] w-full items-center gap-3 py-2.5 pr-12 pl-4 text-left transition active:bg-slate-50"
+		class="flex min-h-[100px] w-full items-center gap-3 py-2.5 pr-12 pl-4 text-left transition active:bg-neutral-100"
 		onclick={() => look.openRecord(record.page, record.key)}
 	>
 		<RecordMark

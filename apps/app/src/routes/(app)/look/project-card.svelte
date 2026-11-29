@@ -89,7 +89,7 @@
 			{/if}
 		{:else}
 			<button
-				class="flex size-full flex-col items-center gap-1.5 bg-linear-to-br from-slate-700 to-slate-950 pt-[4%]"
+				class="flex size-full flex-col items-center gap-1.5 bg-linear-to-br from-base-600 to-secondary-600 pt-[4%]"
 				aria-label="Open {project.title}"
 				onclick={() => look.open(project.id)}
 			>
@@ -99,7 +99,7 @@
 		{/if}
 		<!-- Everything the list row shows, on a dark fade over the photo's lower half. Taps fall through to the photo. -->
 		<div
-			class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-slate-950/90 via-slate-950/60 to-transparent px-4 pt-8 pb-3.5"
+			class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-secondary-600/90 via-secondary-600/60 to-transparent px-4 pt-8 pb-3.5"
 		>
 			{#if photos.length > 1}
 				<div class="mb-2">

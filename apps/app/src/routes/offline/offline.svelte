@@ -20,9 +20,9 @@
 </svelte:head>
 
 <div class="fixed inset-0 overflow-y-auto font-sans [color-scheme:light]">
-	<div class="flex min-h-full flex-col bg-slate-950">
+	<div class="flex min-h-full flex-col bg-secondary-600">
 		<div
-			class="flex flex-1 flex-col bg-linear-to-br from-slate-700 to-slate-950 text-on-shade md:flex-none"
+			class="flex flex-1 flex-col bg-linear-to-br from-base-600 to-secondary-600 text-on-shade md:flex-none"
 		>
 			<div
 				class="flex flex-1 flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+3rem)] pb-6 text-center md:pt-10 md:pb-4"
@@ -48,7 +48,7 @@
 		>
 			<div class="mx-auto w-full max-w-sm space-y-4">
 				<h1 class="text-xl font-semibold tracking-tight text-secondary">Needs Internet</h1>
-				<p class="text-sm text-slate-600">
+				<p class="text-sm text-secondary-400">
 					Trident needs a connection for now. Working with no signal is coming.
 				</p>
 				<Button

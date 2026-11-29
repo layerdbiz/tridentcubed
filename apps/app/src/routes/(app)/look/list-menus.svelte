@@ -20,7 +20,7 @@
 	// shows its words in the same round place.
 	const ROUND = { secondary: true, ghost: true, md: true };
 	const GHOST =
-		'relative flex size-10 items-center justify-center rounded-full text-slate-600 transition hover:bg-secondary/[0.05] hover:text-secondary';
+		'relative flex size-10 items-center justify-center rounded-full text-secondary-400 transition hover:bg-secondary/[0.05] hover:text-secondary';
 
 	const kind = $derived(CHART_KINDS.find((item) => item.id === look.chart)!);
 	const range = $derived(RANGES.find((item) => item.id === look.range)!);

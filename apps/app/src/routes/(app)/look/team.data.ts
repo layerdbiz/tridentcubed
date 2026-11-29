@@ -52,7 +52,7 @@ export type PresenceType = 'online' | 'idle' | 'offline';
 export const PRESENCE_TONES: Record<PresenceType, string> = {
 	online: 'bg-success',
 	idle: 'bg-warning',
-	offline: 'bg-slate-400'
+	offline: 'bg-base-400'
 };
 
 // What someone does, from the sheet's label column ("Port Captain, Marine Surveyor").

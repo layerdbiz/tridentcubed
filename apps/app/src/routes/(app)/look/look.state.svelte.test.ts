@@ -446,7 +446,7 @@ describe('a project’s Edit tab colour (#335)', () => {
 	it('draws a Sent, Complete or Archived project all in its status colour', () => {
 		expect(themeOf('Sent')).toContain('violet');
 		expect(themeOf('Complete')).toContain('success');
-		expect(themeOf('Archived')).toContain('slate');
+		expect(themeOf('Archived')).toContain('base-400');
 	});
 
 	it('keeps the progress colours while a project is in work, Review and Ready included', () => {

@@ -208,7 +208,7 @@ export function toneOf(status: PanelStatusType) {
 	if (status === 'Complete')
 		return { bar: 'bg-success', text: 'text-success', ring: 'stroke-success' };
 	if (status === 'Not planned')
-		return { bar: 'bg-neutral-500', text: 'text-slate-400', ring: 'stroke-neutral-500' };
+		return { bar: 'bg-neutral-500', text: 'text-base-400', ring: 'stroke-neutral-500' };
 	return { bar: 'bg-primary', text: 'text-primary', ring: 'stroke-primary' };
 }
 
@@ -222,7 +222,7 @@ const THEMES: Partial<Record<StatusType, string>> = {
 	Sent: '[--theme-color-primary:var(--color-violet-500)] [--theme-color-success:var(--color-violet-500)]',
 	Complete: '[--theme-color-primary:var(--theme-color-success)]',
 	Archived:
-		'[--theme-color-primary:var(--color-slate-400)] [--theme-color-success:var(--color-slate-400)]'
+		'[--theme-color-primary:var(--color-base-400)] [--theme-color-success:var(--color-base-400)]'
 };
 
 /** The classes that draw a whole Edit tab in its project's status colour, or none for a project still in work. */

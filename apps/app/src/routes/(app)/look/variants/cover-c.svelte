@@ -52,8 +52,8 @@
 									{...faceOf(name, { hasPresence: false })}
 									size={index ? 20 : 18}
 									ring={index
-										? 'ring-[1.5px] ring-slate-100'
-										: 'ring-2 ring-primary ring-offset-1 ring-offset-slate-100'}
+										? 'ring-[1.5px] ring-neutral-200'
+										: 'ring-2 ring-primary ring-offset-1 ring-offset-neutral-200'}
 								/></span
 							>
 						{/each}

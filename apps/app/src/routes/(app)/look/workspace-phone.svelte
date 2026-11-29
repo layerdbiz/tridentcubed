@@ -24,7 +24,7 @@
 		look,
 		panels = 'soft',
 		preview,
-		surface = 'bg-slate-100'
+		surface = 'bg-neutral-200'
 	}: {
 		look: LookState;
 		panels?: 'soft' | 'flat' | 'ring';

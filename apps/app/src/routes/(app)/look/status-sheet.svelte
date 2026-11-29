@@ -29,7 +29,7 @@
 					type="button"
 					class="gap-3 rounded-2xl px-3 py-2.5 text-sm transition {isOn
 						? 'bg-primary/[0.08] font-semibold text-secondary'
-						: 'text-slate-700 hover:bg-secondary/[0.04]'}"
+						: 'text-base-600 hover:bg-secondary/[0.04]'}"
 					aria-pressed={isOn}
 					onclick={() => {
 						look.setStatus(project, status);

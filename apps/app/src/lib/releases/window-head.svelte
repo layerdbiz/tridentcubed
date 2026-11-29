@@ -8,7 +8,7 @@
 </script>
 
 <header
-	class="relative -mx-5 flex shrink-0 flex-col items-center border-b border-slate-200 px-14 pb-3 text-center"
+	class="relative -mx-5 flex shrink-0 flex-col items-center border-b border-neutral-300 px-14 pb-3 text-center"
 >
 	<Button
 		secondary

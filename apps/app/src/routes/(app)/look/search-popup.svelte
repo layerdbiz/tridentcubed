@@ -59,12 +59,12 @@
 >
 	{#snippet header()}
 		<div
-			class="-mx-5 flex shrink-0 items-center gap-3 border-b border-slate-100 pt-3 pr-3 pb-3 pl-5 md:pt-0"
+			class="-mx-5 flex shrink-0 items-center gap-3 border-b border-neutral-200 pt-3 pr-3 pb-3 pl-5 md:pt-0"
 		>
 			<span class="icon-[mdi--magnify] size-7 shrink-0 text-primary"></span>
 			<!-- svelte-ignore a11y_autofocus -->
 			<input
-				class="min-w-0 flex-1 border-0 bg-transparent p-1 text-lg text-secondary outline-none placeholder:text-slate-400 focus:ring-0"
+				class="min-w-0 flex-1 border-0 bg-transparent p-1 text-lg text-secondary outline-none placeholder:text-base-400 focus:ring-0"
 				type="text"
 				inputmode="search"
 				placeholder="Search"
@@ -141,12 +141,12 @@
 							></span>{row.side}</Chip
 						>
 					{:else if row.side}
-						<span class="shrink-0 text-xs text-slate-400">{row.side}</span>
+						<span class="shrink-0 text-xs text-base-400">{row.side}</span>
 					{/if}
 				</button>
 			{/each}
 		{:else}
-			<p class="px-3 py-10 text-center text-sm text-slate-400">
+			<p class="px-3 py-10 text-center text-sm text-base-400">
 				{query.trim() ? `Nothing found for “${query.trim()}”.` : 'Nothing here yet.'}
 			</p>
 		{/each}

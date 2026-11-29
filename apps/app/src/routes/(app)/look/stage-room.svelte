@@ -79,7 +79,7 @@
 						edit={drawn.edit}
 						frame={drawn.frame}
 						aspect={drawn.aspect}
-						class="size-full bg-slate-100"
+						class="size-full bg-neutral-200"
 					/>
 					<span class="absolute inset-0 flex items-center justify-center">
 						<span
@@ -103,7 +103,7 @@
 					edit={drawn.edit}
 					frame={drawn.frame}
 					aspect={drawn.aspect}
-					class="size-full bg-slate-100"
+					class="size-full bg-neutral-200"
 				/>
 			{/if}
 			<!-- #327: what kind of attachment each spot holds, at a glance (Justin, 2026-11-25): a mark on the Preview

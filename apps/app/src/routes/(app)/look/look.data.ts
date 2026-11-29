@@ -222,10 +222,10 @@ export const STATUS: Record<
 > = {
 	Draft: {
 		icon: 'icon-[mdi--file-outline]',
-		tone: 'text-slate-400',
+		tone: 'text-base-400',
 		dot: 'bg-neutral-500',
-		bar: 'bg-slate-400',
-		pill: 'bg-slate-100 text-slate-600'
+		bar: 'bg-base-400',
+		pill: 'bg-neutral-200 text-secondary-400'
 	},
 	'In Progress': {
 		icon: 'icon-[mdi--progress-pencil]',
@@ -271,10 +271,10 @@ export const STATUS: Record<
 	},
 	Archived: {
 		icon: 'icon-[mdi--archive-outline]',
-		tone: 'text-slate-400',
-		dot: 'bg-slate-400',
+		tone: 'text-base-400',
+		dot: 'bg-base-400',
 		bar: 'bg-neutral-500',
-		pill: 'bg-slate-200 text-base-500'
+		pill: 'bg-neutral-300 text-base-500'
 	}
 };
 

@@ -243,7 +243,7 @@
 					onchange={fillCode}
 					help={look.helpOf('customer.code')}
 				/>
-				<span class="mt-1.5 block px-1 text-xs text-slate-400"
+				<span class="mt-1.5 block px-1 text-xs text-base-400"
 					>Starts its project numbers and document IDs, like {customer.code ||
 						madeCode ||
 						'SGL'}-2026-05-12-J01.</span
@@ -372,20 +372,20 @@
 		<div class={CARD}>
 			<div>
 				<p class={HEADING}>Contacts</p>
-				<p class="mt-0.5 text-xs text-slate-400">
+				<p class="mt-0.5 text-xs text-base-400">
 					The people there. A project picks the one its report is for; their name, title and email
 					print under the customer.
 				</p>
 			</div>
 			{#each contacts as contact, index (contact.id)}
-				<div class="space-y-3 rounded-2xl bg-slate-50 p-3">
+				<div class="space-y-3 rounded-2xl bg-neutral-100 p-3">
 					<div class="flex items-center justify-between">
 						<p class="text-xs font-semibold text-base-500">
 							{contact.name || `Contact ${index + 1}`}
 						</p>
 						<button
 							type="button"
-							class="flex size-8 items-center justify-center rounded-full text-slate-400 transition hover:bg-danger/10 hover:text-danger"
+							class="flex size-8 items-center justify-center rounded-full text-base-400 transition hover:bg-danger/10 hover:text-danger"
 							aria-label="Remove {contact.name || `contact ${index + 1}`}"
 							onclick={() => set({ contacts: contacts.filter((item) => item.id !== contact.id) })}
 							><span class="icon-[mdi--trash-can-outline] size-5"></span></button
@@ -463,7 +463,7 @@
 		<div class={CARD}>
 			<div>
 				<p class={HEADING}>Particulars</p>
-				<p class="mt-0.5 text-xs text-slate-400">
+				<p class="mt-0.5 text-xs text-base-400">
 					Printed on the report page of every stop this {transport.mode.toLowerCase()} is on.
 				</p>
 			</div>

@@ -96,9 +96,9 @@
 </script>
 
 <div class="fixed inset-0 overflow-y-auto font-sans [color-scheme:light]">
-	<div class="flex min-h-full flex-col bg-slate-950">
+	<div class="flex min-h-full flex-col bg-secondary-600">
 		<div
-			class="flex flex-1 flex-col bg-linear-to-br from-slate-700 to-slate-950 text-on-shade md:flex-none"
+			class="flex flex-1 flex-col bg-linear-to-br from-base-600 to-secondary-600 text-on-shade md:flex-none"
 		>
 			<div
 				class="flex flex-1 flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+3rem)] pb-6 text-center md:pt-10 md:pb-4"
@@ -110,7 +110,7 @@
 					class="size-28 object-contain md:size-32"
 				/>
 				<p class="mt-5 text-2xl font-semibold tracking-wide uppercase md:text-4xl">Trident Cubed</p>
-				<p class="mt-2 font-mono text-sm text-slate-400">{VERSION}</p>
+				<p class="mt-2 font-mono text-sm text-base-400">{VERSION}</p>
 			</div>
 			<!-- The website's wave, the library's Divider (#376): the white of what comes next rising into the dark. -->
 			<Divider
@@ -150,7 +150,7 @@
 								else forget();
 							})}
 						>
-							<p class="text-sm text-slate-600">
+							<p class="text-sm text-secondary-400">
 								{notice} It works for {signIn.codeMinutes} minutes.
 							</p>
 							<input {...submitCode.fields.email.as('hidden', email)} />
@@ -261,8 +261,9 @@
 
 				{#if signIn.isConnected && others.length > 0 && step === 'email'}
 					{#if signIn.ways.includes('email')}
-						<p class="flex items-center gap-3 text-xs text-slate-400">
-							<span class="h-px flex-1 bg-slate-200"></span>or<span class="h-px flex-1 bg-slate-200"
+						<p class="flex items-center gap-3 text-xs text-base-400">
+							<span class="h-px flex-1 bg-neutral-300"></span>or<span
+								class="h-px flex-1 bg-neutral-300"
 							></span>
 						</p>
 					{/if}

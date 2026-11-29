@@ -37,8 +37,8 @@
 
 	const SHAPES = {
 		logo: { frame: 'size-16 rounded-2xl bg-surface', fit: 'object-contain p-1' },
-		face: { frame: 'size-16 rounded-full bg-slate-100', fit: 'object-cover' },
-		wide: { frame: 'h-16 w-28 rounded-2xl bg-slate-100', fit: 'object-cover' }
+		face: { frame: 'size-16 rounded-full bg-neutral-200', fit: 'object-cover' },
+		wide: { frame: 'h-16 w-28 rounded-2xl bg-neutral-200', fit: 'object-cover' }
 	};
 	const look = $derived(SHAPES[shape]);
 
@@ -99,7 +99,7 @@
 			{#if isUnseen}
 				<!-- #294: a picture the device cannot draw (a HEIC in Chrome) while the server converts it. -->
 				<span
-					class="size-6 text-slate-400 {upload?.isFailed
+					class="size-6 text-base-400 {upload?.isFailed
 						? 'icon-[mdi--image-off-outline]'
 						: 'icon-[mdi--image-sync-outline]'}"
 					title={upload?.name}
@@ -134,7 +134,7 @@
 		<!-- The hidden file input stays inside its own button (relative): left to sit against the screen, it stuck out past
 		     the screen's edge, and a tap on the button slid the whole screen sideways to show it (Justin, 2026-11-16). -->
 		<label
-			class="relative flex cursor-pointer items-center gap-1.5 rounded-full bg-slate-100 px-3.5 py-2 text-sm font-medium text-slate-700 transition hover:bg-slate-200"
+			class="relative flex cursor-pointer items-center gap-1.5 rounded-full bg-neutral-200 px-3.5 py-2 text-sm font-medium text-base-600 transition hover:bg-neutral-300"
 		>
 			<span class="icon-[mdi--tray-arrow-up] size-4"></span>{(value || upload) && canRemove
 				? 'Replace'
@@ -180,5 +180,5 @@
 			{upload.isConverting ? 'Converting' : 'Uploading'}
 			{upload.name}
 		</p>
-	{:else if hint}<p class="mt-1.5 text-xs text-slate-400">{hint}</p>{/if}
+	{:else if hint}<p class="mt-1.5 text-xs text-base-400">{hint}</p>{/if}
 </div>

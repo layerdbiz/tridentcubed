@@ -48,7 +48,7 @@
 	);
 	const isLocked = $derived(panel.control === 'locked');
 	const TRACKS = {
-		'To do': 'bg-slate-400',
+		'To do': 'bg-base-400',
 		'In progress': 'bg-primary',
 		Complete: 'bg-success',
 		'Not planned': 'bg-neutral-500'

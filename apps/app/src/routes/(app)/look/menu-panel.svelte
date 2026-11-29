@@ -28,7 +28,7 @@
 >
 	<span class="text-[11px] font-bold tracking-wide text-base-500 uppercase">{title}</span>
 	<span
-		class="icon-[mdi--chevron-right] size-4 shrink-0 text-slate-400 transition-transform duration-200 {isOpen
+		class="icon-[mdi--chevron-right] size-4 shrink-0 text-base-400 transition-transform duration-200 {isOpen
 			? 'rotate-90'
 			: ''}"
 	></span>

@@ -326,7 +326,7 @@
 					</Button>
 				{/each}
 			{:else}
-				<p class="px-2 py-6 text-center text-sm text-slate-400">No stage or group by that name.</p>
+				<p class="px-2 py-6 text-center text-sm text-base-400">No stage or group by that name.</p>
 			{/each}
 		</div>
 	</Dialog>

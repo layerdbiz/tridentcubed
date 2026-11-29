@@ -77,13 +77,13 @@
 	>
 		<ol class="mt-4 space-y-1">
 			{#each phone.steps as step, index (step.text)}
-				<li class="flex min-h-12 items-center gap-3 text-[15px] leading-snug text-slate-700">
+				<li class="flex min-h-12 items-center gap-3 text-[15px] leading-snug text-base-600">
 					<span
 						class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary tabular-nums"
 						>{index + 1}</span
 					>
 					<span class="min-w-0 flex-1">{step.text}</span>
-					{#if step.icon}<span class="{step.icon} size-5 shrink-0 text-slate-400"></span>{/if}
+					{#if step.icon}<span class="{step.icon} size-5 shrink-0 text-base-400"></span>{/if}
 				</li>
 			{/each}
 		</ol>

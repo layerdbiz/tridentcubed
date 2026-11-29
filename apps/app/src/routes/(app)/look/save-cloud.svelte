@@ -20,7 +20,7 @@
 {:else}
 	<span
 		class="size-[18px] shrink-0 transition {state === 'saving'
-			? 'icon-[mdi--cloud-sync-outline] animate-pulse text-slate-400'
+			? 'icon-[mdi--cloud-sync-outline] animate-pulse text-base-400'
 			: 'icon-[mdi--cloud-check-outline] text-success'}"
 		title={state === 'saving' ? 'Saving…' : 'Saved'}
 		aria-label={state === 'saving' ? 'Saving' : 'Saved'}

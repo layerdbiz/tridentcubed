@@ -787,7 +787,7 @@
 			section={company.id}
 			values={counted(company.id)}
 			icon="icon-[mdi--account-multiple-outline]"
-			tone="bg-secondary/[0.06] text-slate-600"
+			tone="bg-secondary/[0.06] text-secondary-400"
 			isOpen={openSections.includes(company.id)}
 			ontoggle={() => (openSections = toggle(openSections, company.id))}
 			ondelete={() =>
@@ -853,7 +853,7 @@
 					</div>
 					<button
 						type="button"
-						class="mt-3 flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-slate-100 hover:text-danger"
+						class="mt-3 flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-danger"
 						aria-label="Delete person {personIndex + 1}"
 						onclick={() =>
 							remove(company.people, person, 'Delete person?', 'They leave the report.')}
@@ -973,7 +973,7 @@
 							? 'px-2.5'
 							: 'w-7'} {isOn
 							? 'bg-primary text-on-shade shadow-sm shadow-primary/25'
-							: 'text-base-500 hover:text-slate-700'}"
+							: 'text-base-500 hover:text-base-600'}"
 						aria-label={DIRECTION_NAMES[value]}
 						title="{DIRECTION_NAMES[value]}: {DIRECTION_HINTS[value]}"
 						data-direction={value}
@@ -998,7 +998,7 @@
 						type="button"
 						class="h-[22px] rounded-full px-2.5 transition {isOn
 							? 'bg-primary text-on-shade shadow-sm shadow-primary/25'
-							: 'text-base-500 hover:text-slate-700'}"
+							: 'text-base-500 hover:text-base-600'}"
 						data-fit={value}>{value === 'fill' ? 'Fill' : 'Fit'}</button
 					>
 				{/snippet}
@@ -1077,7 +1077,7 @@
 				class="mt-2 ml-auto w-[208px] rounded-2xl bg-surface p-3 shadow-[0_18px_40px_-12px_rgb(15_23_42/0.35)] ring-1 ring-secondary/5"
 				data-grid-picker
 			>
-				<p class="mb-2 text-center text-xs font-semibold text-slate-700 tabular-nums">
+				<p class="mb-2 text-center text-xs font-semibold text-base-600 tabular-nums">
 					{gridAt.columns} × {gridAt.rows} · {gridAt.columns * gridAt.rows} per page
 				</p>
 				<Radio
@@ -1285,7 +1285,7 @@
 		     box takes another, or a photo. Items can still be typed a row at a time, and rows pasted into any of
 		     those fields become the table too. -->
 		{#if table && panel.grid}
-			<div class="overflow-hidden rounded-2xl bg-secondary/[0.02] ring-1 ring-slate-200">
+			<div class="overflow-hidden rounded-2xl bg-secondary/[0.02] ring-1 ring-neutral-300">
 				<div class="flex items-center gap-2 py-2.5 pr-1.5 pl-3">
 					<div class="min-w-0 flex-1">
 						<p class="truncate text-[13px] font-bold text-secondary">
@@ -1298,14 +1298,14 @@
 					</div>
 					<button
 						type="button"
-						class="flex size-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-danger"
+						class="flex size-7 shrink-0 items-center justify-center rounded-full text-base-400 hover:bg-neutral-200 hover:text-danger"
 						aria-label="Remove the list"
 						onclick={removeList}><span class="icon-[mdi--close] size-4"></span></button
 					>
 				</div>
 				<!-- svelte-ignore a11y_no_noninteractive_tabindex -->
 				<div
-					class="max-h-72 overflow-auto border-t border-slate-200 bg-surface px-3 py-1 text-xs"
+					class="max-h-72 overflow-auto border-t border-neutral-300 bg-surface px-3 py-1 text-xs"
 					tabindex="0"
 					role="region"
 					aria-label="The items table"
@@ -1314,7 +1314,7 @@
 				</div>
 			</div>
 			{#if skipped}
-				<p class="flex items-start gap-1.5 text-xs text-slate-400">
+				<p class="flex items-start gap-1.5 text-xs text-base-400">
 					<span class="mt-px icon-[mdi--table-large] size-4 shrink-0"></span>
 					<span
 						>Left out {[
@@ -1356,7 +1356,7 @@
 							</a>
 							<button
 								type="button"
-								class="flex size-6 shrink-0 items-center justify-center rounded-full text-slate-400 hover:text-danger"
+								class="flex size-6 shrink-0 items-center justify-center rounded-full text-base-400 hover:text-danger"
 								aria-label="Remove {file.name}"
 								onclick={() =>
 									remove(
@@ -1372,7 +1372,7 @@
 						     group's photos. One whose pages cannot be read prints its name. -->
 						{@const count = pageCountOf(file.src)}
 						<div
-							class="w-full overflow-hidden rounded-2xl bg-secondary/[0.02] ring-1 ring-slate-200"
+							class="w-full overflow-hidden rounded-2xl bg-secondary/[0.02] ring-1 ring-neutral-300"
 						>
 							<div class="flex items-center gap-2 py-2.5 pr-1.5 pl-3">
 								<span class="{ATTACHMENT_ICONS.pdf} size-5 shrink-0 text-primary"></span>
@@ -1394,7 +1394,7 @@
 								</div>
 								<button
 									type="button"
-									class="flex size-7 shrink-0 items-center justify-center rounded-full text-slate-400 hover:bg-slate-100 hover:text-danger"
+									class="flex size-7 shrink-0 items-center justify-center rounded-full text-base-400 hover:bg-neutral-200 hover:text-danger"
 									aria-label="Remove {file.name}"
 									onclick={() =>
 										remove(
@@ -1406,7 +1406,7 @@
 								>
 							</div>
 							{#if count !== 0}
-								<div class="border-t border-slate-200 px-3 pt-2 pb-3">
+								<div class="border-t border-neutral-300 px-3 pt-2 pb-3">
 									{@render perPage(
 										'Pages per Page',
 										`${uid}-${file.id}-layout`,
@@ -1422,7 +1422,7 @@
 						</div>
 					{:else}
 						<span
-							class="relative flex items-center gap-2 overflow-hidden rounded-xl bg-secondary/[0.04] py-2 pr-8 pl-3 text-xs text-slate-700"
+							class="relative flex items-center gap-2 overflow-hidden rounded-xl bg-secondary/[0.04] py-2 pr-8 pl-3 text-xs text-base-600"
 						>
 							<span class="icon-[mdi--file-table-outline] size-4 shrink-0 text-primary"></span>
 							<a
@@ -1433,7 +1433,7 @@
 							>
 							<button
 								type="button"
-								class="absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-full text-slate-400 hover:text-danger"
+								class="absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-full text-base-400 hover:text-danger"
 								aria-label="Remove {file.name}"
 								onclick={() =>
 									remove(
@@ -1449,7 +1449,7 @@
 				<!-- On their way to storage: each shows in place with its mark; a failed one says so, with Retry. -->
 				{#each sending as file (file.id)}
 					<span
-						class="relative flex max-w-full items-center gap-2 overflow-hidden bg-secondary/[0.04] text-xs text-slate-700 {file.kind ===
+						class="relative flex max-w-full items-center gap-2 overflow-hidden bg-secondary/[0.04] text-xs text-base-600 {file.kind ===
 						'photo'
 							? 'min-h-12 min-w-28'
 							: 'rounded-xl py-2 pr-8 pl-3'}"
@@ -1482,7 +1482,7 @@
 							>
 							<button
 								type="button"
-								class="absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-full bg-slate-950/50 text-on-shade"
+								class="absolute top-0.5 right-0.5 flex size-6 items-center justify-center rounded-full bg-secondary-600/50 text-on-shade"
 								aria-label="Remove {file.name}"
 								onclick={() => (sending = sending.filter((other) => other.id !== file.id))}
 								><span class="icon-[mdi--close] size-4"></span></button
@@ -1537,7 +1537,7 @@
 					/>
 					<button
 						type="button"
-						class="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-slate-100 hover:text-danger"
+						class="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-danger"
 						aria-label="Delete item {itemIndex + 1}"
 						onclick={() =>
 							remove(
@@ -1652,7 +1652,7 @@
 									/>
 									<button
 										type="button"
-										class="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-slate-100 hover:text-danger"
+										class="mt-2 flex size-7 shrink-0 items-center justify-center rounded-full text-neutral-500 hover:bg-neutral-200 hover:text-danger"
 										aria-label="Delete entry"
 										onclick={() =>
 											remove(
@@ -1683,7 +1683,7 @@
 					</Group>
 				</div>
 			{:else}
-				<p class="py-2 text-center text-sm text-slate-400">No days yet. Add the first one.</p>
+				<p class="py-2 text-center text-sm text-base-400">No days yet. Add the first one.</p>
 			{/each}
 		</div>
 		<div class="flex flex-wrap gap-2">
@@ -1875,7 +1875,7 @@
 				</div>
 			{:else}
 				<div
-					class="flex flex-col items-center gap-1 rounded-2xl bg-secondary/[0.03] py-6 text-slate-400"
+					class="flex flex-col items-center gap-1 rounded-2xl bg-secondary/[0.03] py-6 text-base-400"
 				>
 					<span class="icon-[mdi--image-filter-hdr] size-8"></span>
 					<p class="text-sm">{word === 'stage' ? 'No stages yet.' : 'No photo groups yet.'}</p>

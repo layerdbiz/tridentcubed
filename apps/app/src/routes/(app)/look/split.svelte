@@ -182,7 +182,7 @@
 				<span
 					class="w-full transition-[height,background-color] group-hover/line:h-0.5 group-hover/line:bg-primary {sheetTop ===
 					undefined
-						? 'h-px bg-slate-200'
+						? 'h-px bg-neutral-300'
 						: 'h-0.5 bg-primary'}"
 				></span>
 			</div>

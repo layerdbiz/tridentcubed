@@ -147,7 +147,7 @@
 			tag="button"
 			type="button"
 			role="menuitem"
-			class="gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-secondary/[0.04]"
+			class="gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium text-secondary transition hover:bg-secondary/[0.04]"
 			onclick={() => startAdding(id)}
 			label={DATASETS[id].one}
 		>
@@ -163,7 +163,7 @@
 			tag="button"
 			type="button"
 			role="menuitem"
-			class="mt-1 gap-3 rounded-2xl border-t border-secondary/[0.06] px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-secondary/[0.04]"
+			class="mt-1 gap-3 rounded-2xl border-t border-secondary/[0.06] px-3 py-2.5 text-sm font-medium text-secondary-400 transition hover:bg-secondary/[0.04]"
 			disabled={isSampling}
 			onclick={addSamples}
 			label="Sample projects"

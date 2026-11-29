@@ -874,7 +874,7 @@
 				{#if isPdf && pageCount > 1}
 					<button
 						type="button"
-						class="flex shrink-0 items-center gap-2 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-slate-200"
+						class="flex shrink-0 items-center gap-2 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-neutral-300"
 						role="switch"
 						aria-checked={isAllPages}
 						title={isAllPages
@@ -998,7 +998,7 @@
 				{/if}
 				{#if photo && !pictureOf(photo, pageAt + 1)}
 					<!-- A PDF still on its way, or a page not drawn yet. -->
-					<span class="relative flex flex-col items-center gap-2 text-sm text-slate-400">
+					<span class="relative flex flex-col items-center gap-2 text-sm text-base-400">
 						<span class="{ATTACHMENT_ICONS[photo.kind ?? 'photo']} size-10 text-base-500"></span>
 						{isPdf ? `Page ${pageAt + 1}` : 'Not ready yet'}
 					</span>
@@ -1128,7 +1128,7 @@
 						{aspect}
 						width={printed.width}
 						height={printed.height}
-						class="shrink-0 rounded-sm {isPdf ? 'bg-surface' : 'bg-slate-800'} {isStacked
+						class="shrink-0 rounded-sm {isPdf ? 'bg-surface' : 'bg-secondary'} {isStacked
 							? 'outline-2 outline-offset-2 outline-sky-400'
 							: ''}"
 					>
@@ -1209,7 +1209,7 @@
 					class="pointer-events-none size-full"
 				/>
 			{:else}
-				<span class="grid size-full place-items-center text-[8px] font-semibold text-slate-400"
+				<span class="grid size-full place-items-center text-[8px] font-semibold text-base-400"
 					>{page + 1}</span
 				>
 			{/if}
@@ -1280,7 +1280,7 @@
 						{:else}
 							<button
 								type="button"
-								class="relative size-12 shrink-0 overflow-hidden rounded-lg bg-slate-700 transition {isOpen
+								class="relative size-12 shrink-0 overflow-hidden rounded-lg bg-base-600 transition {isOpen
 									? 'ring-2 ring-surface ring-offset-2 ring-offset-[#05070b]'
 									: 'opacity-55 hover:opacity-90'}"
 								aria-label="{ATTACHMENT_NOUNS[each.kind ?? 'photo']} {at + 1}"
@@ -1325,7 +1325,7 @@
 					<p>No details were kept for this file.</p>
 				{:else if !details}
 					<p class="flex items-center gap-2">
-						<span class="icon-[svg-spinners--ring-resize] size-4 text-slate-400"></span>Reading the
+						<span class="icon-[svg-spinners--ring-resize] size-4 text-base-400"></span>Reading the
 						details
 					</p>
 				{:else}
@@ -1335,11 +1335,11 @@
 					{@const place = toPlaceLabel(details.taken)}
 					<p class="mb-2 truncate font-semibold text-on-shade">{details.name}</p>
 					<dl class="mb-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-						<dt class="text-slate-400">Taken</dt>
+						<dt class="text-base-400">Taken</dt>
 						<dd class="font-semibold text-on-shade tabular-nums">
 							{takenAtOf(details.taken.at) || 'Not recorded'}
 						</dd>
-						<dt class="text-slate-400">Place</dt>
+						<dt class="text-base-400">Place</dt>
 						<dd class="font-semibold text-on-shade tabular-nums">
 							{#if place}
 								<a
@@ -1353,13 +1353,13 @@
 							{/if}
 						</dd>
 						{#if toTakenFromLabel(details.taken.from)}
-							<dt class="text-slate-400">From</dt>
+							<dt class="text-base-400">From</dt>
 							<dd class="text-on-shade">{toTakenFromLabel(details.taken.from)}</dd>
 						{/if}
 					</dl>
 					<div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
 						<div class="min-w-0 rounded-xl bg-on-shade/[0.06] px-3 py-2.5">
-							<p class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+							<p class="text-[11px] font-semibold tracking-wide text-base-400 uppercase">
 								As it arrived
 							</p>
 							<p class="mt-0.5 font-bold text-base text-on-shade">
@@ -1369,7 +1369,7 @@
 						</div>
 						<span class="icon-[mdi--arrow-right] size-5 self-center text-base-500"></span>
 						<div class="min-w-0 rounded-xl bg-on-shade/[0.06] px-3 py-2.5">
-							<p class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+							<p class="text-[11px] font-semibold tracking-wide text-base-400 uppercase">
 								As it was saved
 							</p>
 							<p class="mt-0.5 font-bold text-base text-on-shade">
@@ -1379,20 +1379,20 @@
 						</div>
 					</div>
 					<dl class="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-						<dt class="text-slate-400">Size</dt>
+						<dt class="text-base-400">Size</dt>
 						<dd class="font-semibold text-on-shade">
 							{isKept ? 'Kept as it came' : smallerOf(smaller)}
 						</dd>
 						{#if photo.kind === 'pdf'}
-							<dt class="text-slate-400">Pages</dt>
+							<dt class="text-base-400">Pages</dt>
 							<dd class="font-semibold text-on-shade">{photo.pageCount ?? 1}</dd>
 						{:else if photo.kind === 'video'}
-							<dt class="text-slate-400">Length</dt>
+							<dt class="text-base-400">Length</dt>
 							<dd class="font-semibold text-on-shade">
 								{toLengthLabel(photo.duration) || 'Not read'}
 							</dd>
 						{:else}
-							<dt class="text-slate-400">Metadata</dt>
+							<dt class="text-base-400">Metadata</dt>
 							<dd class="font-semibold text-on-shade">
 								{toCarriedLabel(details.carried, details.hasFieldList)}{details.isOriginalKept
 									? ', and the original is kept too'
@@ -1403,7 +1403,7 @@
 					{#if details.hasFieldList}
 						<div class="mt-3 border-t border-on-shade/10 pt-3">
 							<div class="flex min-h-8 items-center justify-between gap-2">
-								<p class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
+								<p class="text-[11px] font-semibold tracking-wide text-base-400 uppercase">
 									Every metadata field{fields ? ` · ${fieldCount}` : ''}
 								</p>
 								{#if fieldCount}
@@ -1419,8 +1419,8 @@
 							</div>
 							{#if fields === undefined}
 								<p class="mt-1 flex items-center gap-2">
-									<span class="icon-[svg-spinners--ring-resize] size-4 text-slate-400"
-									></span>Reading the fields
+									<span class="icon-[svg-spinners--ring-resize] size-4 text-base-400"></span>Reading
+									the fields
 								</p>
 							{:else if !fieldCount}
 								<p class="mt-1">The original had none.</p>
@@ -1428,7 +1428,7 @@
 								{#each fieldGroups as fieldGroup (fieldGroup.name)}
 									<h3 class="mt-3 mb-1 font-semibold text-on-shade">
 										{fieldGroup.name}
-										<span class="font-normal text-slate-400 tabular-nums"
+										<span class="font-normal text-base-400 tabular-nums"
 											>{fieldGroup.fields.length}</span
 										>
 									</h3>
@@ -1436,7 +1436,7 @@
 										class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-0.5 md:grid-cols-[13rem_minmax(0,1fr)]"
 									>
 										{#each fieldGroup.fields as field (field.name)}
-											<dt class="wrap-anywhere text-slate-400">{field.name}</dt>
+											<dt class="wrap-anywhere text-base-400">{field.name}</dt>
 											<dd class="wrap-anywhere text-on-shade">{field.value}</dd>
 										{/each}
 									</dl>
@@ -1530,7 +1530,7 @@
 					<span
 						class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 text-[11px] font-semibold tabular-nums {tilt
 							? 'text-on-shade'
-							: 'text-slate-400'}">{Math.round(tilt)}°</span
+							: 'text-base-400'}">{Math.round(tilt)}°</span
 					>
 					<div
 						class="pointer-events-none absolute inset-x-0 bottom-1 h-6 overflow-hidden [mask-image:linear-gradient(to_right,transparent,black_22%,black_78%,transparent)]"
@@ -1556,7 +1556,7 @@
 					</div>
 				</div>
 			{:else}
-				<p class="min-w-0 flex-1 text-center text-xs text-slate-400">
+				<p class="min-w-0 flex-1 text-center text-xs text-base-400">
 					Type the description over the {isPdf ? 'PDF' : 'picture'}.
 				</p>
 			{/if}

@@ -103,7 +103,7 @@
 
 	const isSelecting = $derived(look.isSelecting);
 
-	const CANVAS = 'bg-slate-100';
+	const CANVAS = 'bg-neutral-200';
 	// The cards and the list run the full width of the main part, inside its padding (2026-11-10: "see more"); a very
 	// wide screen stops them at 1600px.
 	const COLUMN = 'mx-auto w-full max-w-[1600px]';
@@ -384,7 +384,7 @@
 						? 'ring-surface'
 						: topLook === 'B'
 							? 'ring-shade'
-							: 'ring-slate-100'}"
+							: 'ring-neutral-200'}"
 				/></span
 			>
 		{/if}
@@ -450,7 +450,7 @@
 					class="h-full transition-[width,background-color] group-hover/edge:w-0.5 group-hover/edge:bg-primary {isSizing
 						? 'w-0.5 bg-primary'
 						: isDocked
-							? 'w-px bg-slate-200'
+							? 'w-px bg-neutral-300'
 							: 'w-px bg-transparent'}"
 				></span>
 			</div>
@@ -458,7 +458,7 @@
 
 		<!-- The phone menu stays in place, off screen while shut, so a finger can pull it out part way. -->
 		<button
-			class="fixed inset-0 z-[60] bg-slate-950/30 md:hidden {drawer
+			class="fixed inset-0 z-[60] bg-secondary-600/30 md:hidden {drawer
 				? ''
 				: 'pointer-events-none'} {isPulling ? '' : 'transition-opacity duration-200'}"
 			style="opacity: {drawer}"
@@ -670,7 +670,7 @@
 				<!-- A desktop project has the three views a phone has (Justin, 2026-11-16). Page: the project as it reads,
 				     with no panels. Edit: the panels in their column, the report beside them, starting from the left.
 				     Preview: the report alone. -->
-				<div class="fixed inset-0 bg-slate-100">
+				<div class="fixed inset-0 bg-neutral-200">
 					{#if look.tab === 'page'}
 						<ProjectPage
 							{look}

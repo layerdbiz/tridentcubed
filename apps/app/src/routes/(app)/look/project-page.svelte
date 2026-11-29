@@ -46,7 +46,7 @@
 		onphoto?: (isPhoto: boolean) => void;
 	} = $props();
 
-	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-secondary/[0.04]';
+	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
 	const HEADING = 'mb-2 px-1 text-sm font-semibold text-secondary';
 
 	const status = $derived(STATUS[project.status]);
@@ -219,7 +219,7 @@
 							{#snippet start()}<Avatar
 									{...faceOf(name)}
 									size={36}
-									ring="ring-2 ring-slate-200"
+									ring="ring-2 ring-neutral-300"
 								/>{/snippet}
 							{#snippet end()}<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"
 								></span>{/snippet}
@@ -239,7 +239,7 @@
 							<span
 								class="flex size-8 shrink-0 items-center justify-center rounded-full {stop.point
 									? POINTS[stop.point].solid
-									: 'bg-slate-200 text-base-500'}"
+									: 'bg-neutral-300 text-base-500'}"
 								><span
 									class="{transport ? MODE_ICONS[transport.mode] : 'icon-[mdi--map-marker]'} size-4"
 								></span></span

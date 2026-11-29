@@ -43,7 +43,7 @@ body:has(.look)::-webkit-scrollbar,
    variable, which a finished or frozen panel sets to its status colour (panel-item.svelte), so the ? turns green
    with the rest of the panel (#328); `--color-primary` is worked out once at the root and would stay blue. */
 .has-help .help {
-	color: var(--color-slate-400);
+	color: var(--color-base-400);
 }
 .has-help:focus-within .help,
 .has-help .help[aria-expanded='true'] {

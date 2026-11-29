@@ -28,7 +28,7 @@
 	// Words people type in sentences keep the phone's own help, as in the panels (panel-body.svelte): the library's
 	// inputs switch capitals, autocorrect and spelling off, which suits the phone, emails and the website only.
 	const TYPING = { autocapitalize: 'sentences', autocorrect: 'on', spellcheck: true } as const;
-	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-secondary/[0.04]';
+	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
 
 	const organization = $derived(look.organization);
 	// What each section's line counts: the inputs tally.ts says it holds (#229).
@@ -224,7 +224,7 @@
 										/>
 										<button
 											type="button"
-											class="mt-1.5 flex size-9 shrink-0 items-center justify-center rounded-full text-slate-400 transition hover:bg-danger/10 hover:text-danger"
+											class="mt-1.5 flex size-9 shrink-0 items-center justify-center rounded-full text-base-400 transition hover:bg-danger/10 hover:text-danger"
 											aria-label="Delete point {index + 1}"
 											onclick={() => removePoint(point.id)}
 											><span class="icon-[mdi--trash-can-outline] size-5"></span></button
@@ -302,7 +302,7 @@
 {#snippet page()}
 	<div class="h-full overflow-y-auto overscroll-y-contain bg-surface">
 		<div
-			class="flex flex-col items-center bg-linear-to-br from-slate-700 to-slate-950 px-6 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-16 text-center text-on-shade"
+			class="flex flex-col items-center bg-linear-to-br from-base-600 to-secondary-600 px-6 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-16 text-center text-on-shade"
 		>
 			{#if organization.logo}
 				<span class="flex size-24 items-center justify-center rounded-3xl bg-surface"
@@ -341,7 +341,7 @@
 			</section>
 			<section>
 				<h3 class="mb-2 px-1 text-sm font-semibold text-secondary">Disclaimer</h3>
-				<div class="space-y-2 p-4 text-sm leading-relaxed text-slate-600 {CARD}">
+				<div class="space-y-2 p-4 text-sm leading-relaxed text-secondary-400 {CARD}">
 					<p>{organization.disclaimer.opening || '—'}</p>
 					{#each organization.disclaimer.points as point (point.id)}
 						<p><b class="font-semibold text-secondary">{point.title}:</b> {point.text}</p>
@@ -351,7 +351,7 @@
 			</section>
 			<section>
 				<h3 class="mb-2 px-1 text-sm font-semibold text-secondary">Sign-off</h3>
-				<div class="space-y-1 p-4 text-sm text-slate-600 {CARD}">
+				<div class="space-y-1 p-4 text-sm text-secondary-400 {CARD}">
 					{#if organization.closing}<p class="italic">{organization.closing}</p>{/if}
 					<p class="font-medium text-secondary">{organization.signoff || '—'}</p>
 				</div>
@@ -362,9 +362,9 @@
 
 {#if isWide && look.tab !== 'edit'}
 	<!-- A desktop's Page: the organization as it reads, alone (Justin, 2026-11-16: Page and Edit are two views). -->
-	<div class="fixed inset-0 bg-slate-100">{@render page()}</div>
+	<div class="fixed inset-0 bg-neutral-200">{@render page()}</div>
 {:else if isWide}
-	<div class="fixed inset-0 bg-slate-100">
+	<div class="fixed inset-0 bg-neutral-200">
 		{#if look.project}
 			<ReportPreview
 				{look}
@@ -392,7 +392,7 @@
 	</aside>
 {:else}
 	<!-- Clipped, not hidden: a clipped box can never be slid sideways by the browser. -->
-	<div class="relative h-dvh overflow-clip bg-slate-100">
+	<div class="relative h-dvh overflow-clip bg-neutral-200">
 		<PageHeader
 			{look}
 			title="Organization"

@@ -21,7 +21,7 @@
 	viewBox="0 0 {code.size} {code.size}"
 	width={size}
 	height={size}
-	class="shrink-0 text-slate-950"
+	class="shrink-0 text-secondary-600"
 	shape-rendering="crispEdges"
 	role="img"
 	aria-label="QR code for {value}"

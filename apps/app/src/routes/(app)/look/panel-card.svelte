@@ -97,7 +97,7 @@
      run 9 note 22); it sits in the switch's width, so every panel's percent lines up (note 23). -->
 {#snippet locked()}
 	<span
-		class="icon-[mdi--lock] size-7 shrink-0 text-slate-200"
+		class="icon-[mdi--lock] size-7 shrink-0 text-neutral-300"
 		role="img"
 		aria-label="{name} is required"
 		title="Required panel"
@@ -141,7 +141,7 @@
 							? metrics.status === 'Complete'
 								? 'text-success'
 								: isQuiet
-									? 'text-slate-400'
+									? 'text-base-400'
 									: 'text-primary'
 							: 'text-neutral-500'}"
 					></span>
@@ -152,17 +152,16 @@
 					'Complete'
 						? 'bg-success/10 text-success'
 						: metrics.status === 'Not planned'
-							? 'bg-slate-100 text-neutral-500'
+							? 'bg-neutral-200 text-neutral-500'
 							: isQuiet
-								? 'bg-slate-100 text-slate-400'
+								? 'bg-neutral-200 text-base-400'
 								: 'bg-primary/10 text-primary'}"><span class="{icon} size-6"></span></span
 				>
 			{/if}
 			<span class="min-w-0 flex-1">
 				<span
-					class="block leading-tight font-semibold {isEnabled
-						? 'text-secondary'
-						: 'text-slate-400'}">{name}</span
+					class="block leading-tight font-semibold {isEnabled ? 'text-secondary' : 'text-base-400'}"
+					>{name}</span
 				>
 				<!-- A panel switched off reads like the rest, with nothing done: "0 of 4 complete", 0%, Not planned
 				     (Justin, 2026-11-18, #225). -->
@@ -174,7 +173,7 @@
 			percent={metrics.percent}
 			status={metrics.status}
 			whose={name}
-			tone={isQuiet ? 'text-slate-400' : tone.text}
+			tone={isQuiet ? 'text-base-400' : tone.text}
 			percentTone={isEnabled ? 'text-secondary' : 'text-neutral-500'}
 			disabled={!isEnabled}
 			title={percentTitle}
