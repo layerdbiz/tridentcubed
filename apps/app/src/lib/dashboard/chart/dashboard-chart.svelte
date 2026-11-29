@@ -16,8 +16,17 @@
 	// Run 14 (note 7): the pie sits in the middle on a phone too, and the number moves into its hole, with the page's
 	// name (or the tapped slice's) written under it in place of the icon. Only the pie loses the top-left number.
 	import { fade } from 'svelte/transition';
-	import { chartOf, headlineAt, RANGE_NAMES, RANGES, slicesOf } from './chart.data';
-	import { DATASETS, getLook, countOf, createdOf } from '#lib';
+	import {
+		chartOf,
+		headlineAt,
+		RANGE_NAMES,
+		RANGES,
+		slicesOf,
+		DATASETS,
+		getLook,
+		countOf,
+		createdOf
+	} from '#lib';
 
 	// The number and what changed sit in the row above this chart, in the centre between the menu and the bell, on
 	// every chart (Justin, 2026-11-11). The pie then shows the page's icon in its hole, not the number.

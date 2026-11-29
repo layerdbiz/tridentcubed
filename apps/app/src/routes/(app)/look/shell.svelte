@@ -39,22 +39,22 @@
 		RecordPage,
 		ProjectBar,
 		ProjectPage,
-		ProjectPhone as WorkspacePhone
+		ProjectPhone as WorkspacePhone,
+		DashboardViews as DashboardList,
+		DashboardChart as HeroChart,
+		pinsOf,
+		DashboardMenus as ListMenus,
+		DashboardStats as StatCards
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';
 	import AccountMenu from './account-menu.svelte';
-	import DashboardList from './dashboard-list.svelte';
-	import HeroChart from './hero-chart.svelte';
 	import AddSheet from './add-sheet.svelte';
-	import { pinsOf } from './chart.data';
-	import ListMenus from './list-menus.svelte';
 	import { freeText, holdText } from './hold';
 	import SearchPopup from './search-popup.svelte';
 	import BarC from './variants/bar-c.svelte';
 	import Sidebar from './sidebar.svelte';
-	import StatCards from './stat-cards.svelte';
 
 	const look = getLook();
 

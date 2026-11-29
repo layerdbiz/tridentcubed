@@ -12,8 +12,7 @@
 	import type { Snippet } from 'svelte';
 	import { Scroller, Tabs } from '@layerd/ui';
 	import Back from './page-back.svelte';
-	import type { DashboardPinType } from '../../routes/(app)/look/chart.data';
-	import { PhotoDots as Dots, Slides, MapWorld as WorldMap } from '#lib';
+	import { type DashboardPinType, PhotoDots as Dots, Slides, MapWorld as WorldMap } from '#lib';
 	import Split from './page-split.svelte';
 
 	let {

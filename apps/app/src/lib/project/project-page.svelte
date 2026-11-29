@@ -28,9 +28,10 @@
 		projectPhotosOf,
 		recordOf,
 		PageMore as MoreMenu,
-		PageDetail as PageView
+		PageDetail as PageView,
+		pinOfRecord,
+		pinsAt
 	} from '#lib';
-	import { pinOfRecord, pinsAt } from '../../routes/(app)/look/chart.data';
 	import ProjectLogo from './project-logo.svelte';
 	import ProjectRoute from './project-route.svelte';
 	import StatusPill from './project-status.svelte';
