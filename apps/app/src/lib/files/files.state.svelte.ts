@@ -8,7 +8,7 @@
 // the bytes are already in storage.
 //
 // Wiring a picture of a record to it is one line: give the picture field its `target` (`{ table, column, id }`), as
-// `image-field.svelte` does. Code that is not a field calls `startUpload(file, { for, kind, ondone })`. Photos picked
+// `record-image-field.svelte` does. Code that is not a field calls `startUpload(file, { for, kind, ondone })`. Photos picked
 // together go through an `UploadBatch` and share one toast (#293). A PDF or a video in a photo group (#327) is an
 // `AttachmentUpload`: a picture made from it on the device (a PDF's first page, a video's thumbnail) and the file
 // itself, two uploads that finish as one.

@@ -52,7 +52,7 @@
 	const look = setLook(new LookState());
 	const loading = setLoadingScreen(new LoadingScreenState());
 	// What is saved (#183) starts from the server's rows and goes back through the sync loop: the mapper turns the
-	// state into rows, and the loop sends the difference (look/look.svelte tells it of each change).
+	// state into rows, and the loop sends the difference (lib/shell/shell-app.svelte tells it of each change).
 	const sync = setSyncLoop(
 		new SyncLoop({
 			read: () => toLookRows(look),

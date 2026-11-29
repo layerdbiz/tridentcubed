@@ -3,7 +3,7 @@
 // prototype does; rows hold ids, and this is where one becomes the other.
 //
 // `toLookRows` must give back exactly what `takeRows` took in (order included), so the sync loop's difference after a
-// load is empty. A new table adds its part to both, and a round trip to `mapper.test.ts`.
+// load is empty. A new table adds its part to both, and a round trip to `look.mapper.test.ts`.
 import { toDeviceKind } from '#lib/presence/presence.utils.js';
 import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
 import {

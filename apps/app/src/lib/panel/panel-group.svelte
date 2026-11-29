@@ -4,12 +4,12 @@
 	// handle, run 8 note 7). Its bottom row holds the caller's `actions` on the left and Delete at the far right (run 8
 	// note 10, in place of the ⋮ menu); the caller's `ondelete` asks first (LookState.confirm).
 	// 2026-11-16 (Justin): under its name every section says how much of it is filled in, the way a panel does
-	// ("1 of 3 complete"), from the `values` its caller says count (tally.ts). No line describes it any more.
+	// ("1 of 3 complete"), from the `values` its caller says count (panel.tally.ts). No line describes it any more.
 	// Its header is not a button: a Sent or Complete project switches its panels' fields off, and a button would
 	// go off with them, so its sections could not be opened to read (Justin, 2026-11-16).
 	// #215 (Justin, 2026-11-18): a section that can be left out of the report has a switch in its header, as a panel
 	// that can be left out does (`onenable`). Switched off it keeps what it holds, greys, and says it is left out.
-	// #305: `section` is its id in tally.ts, so an entry of the empty-inputs list finds its inputs (focus.ts).
+	// #305: `section` is its id in panel.tally.ts, so an entry of the empty-inputs list finds its inputs (panel.focus.ts).
 	// #389: the folding itself is the library's Accordion (header, grip, controls, slide, foot row with Delete); this
 	// file keeps what is the app's own: the icon, the name and its tally, the meta and the in-the-report switch.
 	// 2026-11-26 (Justin): a library piece's look is set from outside, so the panel groups' look is given here: the
@@ -52,7 +52,7 @@
 	}: {
 		title: string;
 		meta?: string;
-		// A photo group's photos, PDFs and videos, counted (counts.ts).
+		// A photo group's photos, PDFs and videos, counted (project.counts.ts).
 		files?: CountType;
 		// What counts toward the section being complete: each one that holds something is one done.
 		values?: unknown[];
@@ -71,7 +71,7 @@
 		deleteLabel?: string;
 		sortKey?: string;
 		index?: number;
-		// The section's id in tally.ts (`sectionsOf`).
+		// The section's id in panel.tally.ts (`sectionsOf`).
 		section?: string;
 		actions?: Snippet;
 		// A picture in place of the icon: a transport's own photo.

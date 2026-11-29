@@ -123,7 +123,7 @@
 	let palette: string[] = [];
 	// How long the part that shows keeps still before the map fits to it again: the panel has stopped.
 	const STILL_MS = 200;
-	// How long a let-go of the sheet waits: its slide to a rest takes 300 ms (split.svelte).
+	// How long a let-go of the sheet waits: its slide to a rest takes 300 ms (page-split.svelte).
 	const LET_GO_MS = 320;
 	// A finger or the mouse is down: a panel still held is not fitted to, even while it pauses.
 	let isHeld = false;

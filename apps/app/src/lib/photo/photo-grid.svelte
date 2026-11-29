@@ -17,7 +17,7 @@
 	// ("we need to show them as their original size inside of the photo panel for the banners, so they can see the
 	// full thing of it"). The add tiles, the caller's `adds`, are handed the classes that give them the tiles'
 	// shape. The caller draws each tile (photo-tile.svelte) and anything under it (`below`), and gives the grid its
-	// drag (sortable.ts), which goes on the grid as an attachment.
+	// drag (look.sortable.ts), which goes on the grid as an attachment.
 	import { flip } from 'svelte/animate';
 	import type { Snippet } from 'svelte';
 	import type { HTMLAttributes } from 'svelte/elements';
@@ -41,7 +41,7 @@
 		...rest
 	}: {
 		photos: PhotoType[];
-		/** The list its tiles drag in (sortable.ts). */
+		/** The list its tiles drag in (look.sortable.ts). */
 		sortKey: string;
 		ratio?: TileRatioType;
 		columns?: number;

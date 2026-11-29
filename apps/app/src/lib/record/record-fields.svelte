@@ -45,7 +45,7 @@
 		set: (change: Record<string, unknown>) => void;
 		// A record not made yet: its name is typed like any field, and nothing falls back to a stock picture.
 		isNew?: boolean;
-		// One section of a Team member's Profile panel, drawn bare in its group (team-edit.svelte, 2026-11-28): their
+		// One section of a Team member's Profile panel, drawn bare in its group (record-team-edit.svelte, 2026-11-28): their
 		// Details or how to reach them. Left out, the whole form in its card, as the + sheet shows it.
 		section?: 'details' | 'contact';
 		// A record that exists is renamed when the name field is left; false puts the old name back.
@@ -177,7 +177,7 @@
 	/>
 {/snippet}
 
-<!-- Where it is: one field everywhere, which suggests places and saves the one picked (place-field.svelte). -->
+<!-- Where it is: one field everywhere, which suggests places and saves the one picked (record-location-field.svelte). -->
 {#snippet place(label: string, key: string, current: string, oninput: (text: string) => void)}
 	<PlaceField
 		{label}

@@ -1,7 +1,7 @@
 <script lang="ts">
 	// Email Signature (#354; Justin, 2026-11-27: "We do need to use the canvas though, because we're actually
 	// creating something that we need to preview"): the signature on the report preview's canvas, one white page
-	// that is dragged and zoomed like a report's (viewport.svelte.ts), with the same zoom bar. The signature is drawn
+	// that is dragged and zoomed like a report's (report.viewport.svelte.ts), with the same zoom bar. The signature is drawn
 	// in a frame of its own, so the app's styles never touch it and what shows is what Outlook gets. The bar's last
 	// button is Copy, in Download's place: it copies the signature, styling and all, for Outlook's signature box.
 	// Code shows the signature's HTML on the page in its place, and Copy then copies that (a default: Justin is not

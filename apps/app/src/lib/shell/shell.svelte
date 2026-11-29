@@ -13,9 +13,9 @@
 	// (2026-11-07): the list's four menus stay put over the sheet while a swipe slides the title and the list, and the
 	// coming page fades in as it slides (notes 2 and 3); a customer, team member, transport or facility opens its own
 	// screen (record-page.svelte), as a project does; the bell and the menu share one Recent list. Run 13 (2026-11-07
-	// 22:21): the split is split.svelte, shared with the Page views; the map chart is a real map filling the top of the
+	// 22:21): the split is page-split.svelte, shared with the Page views; the map chart is a real map filling the top of the
 	// screen edge to edge, down behind the sheet; a swipe slides the pages without fading them; the bell's list sits
-	// over the list's menus. Run 15 (2026-11-10): Settings is a screen of its own (settings-page.svelte), opened from
+	// over the list's menus. Run 15 (2026-11-10): Settings is a screen of its own (settings-organization.svelte), opened from
 	// the menu's cog or Admin, and slides in like a record.
 	// #486: the Loading screen waits for the first list to be drawn and for the bell's number. The map starts only once
 	// the list is drawn, so its code and its work never hold the list up; it then holds the Loading screen itself.
@@ -71,7 +71,7 @@
 		});
 	});
 
-	// Where the phone's sheet rests (split.svelte): the map stands closer, with bigger markers, the lower it is
+	// Where the phone's sheet rests (page-split.svelte): the map stands closer, with bigger markers, the lower it is
 	// (Justin, 2026-11-16). A desktop has no rests, so its map stays at the middle one.
 	let sheetRest = $state(0);
 	// Counts each time the sheet is let go, wherever it comes to rest: the map fits its markers again each time.
@@ -92,7 +92,7 @@
 	let cardsHeight = $state(0);
 	// A desktop is 768 px wide or more: the library's breakpoints (MQ) say so, the md bucket and up (#431).
 	const isWide = $derived(!mq.sm);
-	// A desktop's line (split.svelte) dragged up: the cards are put away once the top part cannot hold the header, the
+	// A desktop's line (page-split.svelte) dragged up: the cards are put away once the top part cannot hold the header, the
 	// cards and this much of the chart, and the line stops while the chart still has that much (Justin, 2026-11-17:
 	// "after a certain point of dragging up, we need to automatically hide the stat cards", and the line is never
 	// "above" them). `cardsHeight` keeps the cards' last height while they are away.
@@ -124,7 +124,7 @@
 	// The bell on the phone menu's white: the library Button in the types picked on #386, a black icon on no shape.
 	const ROUND = { secondary: true, ghost: true, md: true };
 	// The menu and the bell at the top of the dashboard (run 33): black icons, each on a white circle that blurs what
-	// is behind it, with the number and what changed between them, in the centre (hero-chart.svelte draws it there).
+	// is behind it, with the number and what changed between them, in the centre (dashboard-chart.svelte draws it there).
 	const ROUND_GLASS = { glass: true, md: true };
 	const PREVIEW = {
 		days: 'timeline',
@@ -436,7 +436,7 @@
 				onsearch={() => (isSearchOpen = true)}
 			/>
 			<!-- The sidebar's edge: a grey line that turns blue under the pointer and drags left and right, the way the
-			     line over the list drags up and down (split.svelte). -->
+			     line over the list drags up and down (page-split.svelte). -->
 			<div
 				class="group/edge absolute inset-y-0 right-0 flex w-2.5 cursor-col-resize touch-none justify-end"
 				title="Drag to resize, double-click to fold"

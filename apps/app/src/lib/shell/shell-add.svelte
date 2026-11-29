@@ -89,7 +89,7 @@
 		look.endAdd();
 	}
 
-	// Sample projects, one for every state (samples.projects.ts): made here, saved like any other. The sync loop
+	// Sample projects, one for every state (look.samples.projects.ts): made here, saved like any other. The sync loop
 	// sends about a second after the last change, so each step waits for the cloud to say saved.
 	async function settle() {
 		await new Promise((resolve) => setTimeout(resolve, 1500));

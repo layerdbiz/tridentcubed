@@ -1,4 +1,4 @@
-// What every part of the mapper shares (mapper.ts and its parts, mapper.<part>.ts): reading a column as text, the
+// What every part of the mapper shares (look.mapper.ts and its parts, look.mapper.<part>.ts): reading a column as text, the
 // order of rows by `position`, the server's times as the screens' stamps, and the name <-> id lookup of a record the
 // screens name by name.
 import type { RowType } from '#lib/rows/rows.schema.js';

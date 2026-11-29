@@ -1,6 +1,6 @@
 <script lang="ts">
 	// A Team member's Email Signature on their Edit (#354): the Signature, Photos and Banners sections of the Email
-	// Signature panel (team-edit.svelte), as a Project panel's sections are.
+	// Signature panel (record-team-edit.svelte), as a Project panel's sections are.
 	// Round 9 (Justin, 2026-11-28): the Signature section holds everything the signature shows, picked from drop-downs:
 	// its Photo and Photo link, its ONE Banner and Banner link ("That's the only way that you should be able to select
 	// a company banner"), and the group emails printed under it, from the Sheet's shared mailboxes and the ones an
@@ -31,9 +31,9 @@
 		ontoggle
 	}: {
 		signature: SignatureState;
-		/** What its sections hold, for the lines under their names (tally.ts, `teamPanelsOf`). */
+		/** What its sections hold, for the lines under their names (panel.tally.ts, `teamPanelsOf`). */
 		sections: SectionType[];
-		/** The sections open, which the empty-inputs list opens too (team-edit.svelte). */
+		/** The sections open, which the empty-inputs list opens too (record-team-edit.svelte). */
 		open: string[];
 		ontoggle: (id: string) => void;
 	} = $props();

@@ -37,7 +37,7 @@
 		return [...all.slice(turn), ...all.slice(0, turn)];
 	});
 
-	// Which photo is in view, the dots for it, and which photos have their picture yet (slides.svelte.ts).
+	// Which photo is in view, the dots for it, and which photos have their picture yet (photo.slides.svelte.ts).
 	const slides = new Slides();
 </script>
 

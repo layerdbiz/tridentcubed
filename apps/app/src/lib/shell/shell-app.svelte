@@ -247,7 +247,7 @@
 		/>
 	{/each}
 	{#if look.recordEmpties}
-		<!-- A Team member's, from their Edit (team-edit.svelte). -->
+		<!-- A Team member's, from their Edit (record-team-edit.svelte). -->
 		<Toast
 			text={look.recordEmpties.note}
 			items={look.recordEmpties.items}

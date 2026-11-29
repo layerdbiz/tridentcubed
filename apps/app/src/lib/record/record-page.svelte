@@ -2,7 +2,7 @@
 	// PROTOTYPE (#161) run 12: a customer, team member, transport or facility on its own screen, opened from its row
 	// the way a project opens (Justin's run 12 note 18), with two tabs, Page (how it reads, first) and Edit, swiped
 	// between or picked on the floating bar. Run 13 (2026-11-07 22:21): the Page is built like the dashboard
-	// (page-view.svelte): its picture or a map of where it is on top, its name and labels over the picture, and the
+	// (page-detail.svelte): its picture or a map of where it is on top, its name and labels over the picture, and the
 	// rest in the sheet below. On a desktop the Edit form sits in the floating column on the left and the Page fills
 	// the rest. Run 24 (Justin, 2026-11-11): the phone's top is page-header.svelte, the one a project uses, over both
 	// tabs: a bare back chevron and ⋮ on the Page, and the bar with the name from Edit on.
@@ -11,7 +11,7 @@
 	// Photo and Banners on Edit, under their details, and a third tab, Preview, the signature on the report's canvas
 	// with Copy in the zoom bar.
 	// 2026-11-28 (Justin: "I want the exact same page setup that we have in the project edit panels for the team member
-	// edit panels"): a Team member's Edit is their panels, drawn as a project's are (team-edit.svelte), under the bar a
+	// edit panels"): a Team member's Edit is their panels, drawn as a project's are (record-team-edit.svelte), under the bar a
 	// project's Edit has, with how complete their profile is (project-bar.svelte on a desktop, the page header's
 	// percent and bar on a phone). A tap on that percent lists everything still empty.
 	import { Email, mq } from '@layerd/ui';
@@ -69,7 +69,7 @@
 		record.member ? teamPanelsOf(record.member, hasSignature ? signature.draft : undefined) : []
 	);
 	const profile = $derived(metricsFrom(panels.flatMap((panel) => panel.sections)));
-	// Whose empty inputs the toast lists (team-edit.svelte): a panel's, or `all` from the header's percent.
+	// Whose empty inputs the toast lists (record-team-edit.svelte): a panel's, or `all` from the header's percent.
 	let emptyFor = $state('');
 
 	function showEmpty() {

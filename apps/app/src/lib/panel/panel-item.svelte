@@ -46,7 +46,7 @@
 	const look = getLook();
 
 	const metrics = $derived(metricsOf(panel, look));
-	// #402: a shut photo panel a dragged selection rests on opens beside the open one (sortable.ts), until either
+	// #402: a shut photo panel a dragged selection rests on opens beside the open one (look.sortable.ts), until either
 	// header is tapped. Only one that is switched on, as Move to… lists only those.
 	const isOpen = $derived(look.panelId === panel.id || look.selection.alsoOpen === panel.id);
 	const frozen = $derived(look.isFrozen ? look.project.status : undefined);
@@ -60,7 +60,7 @@
 	};
 
 	// Photo files dragged in from the desktop and dropped on a photo panel, open or shut, join its last group
-	// (photos.ts, run 27). A drop on one of its groups is that group's own.
+	// (photo.drop.ts, run 27). A drop on one of its groups is that group's own.
 	let isOver = $state(false);
 
 	function overFiles(event: DragEvent) {

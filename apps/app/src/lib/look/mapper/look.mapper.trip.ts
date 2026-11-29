@@ -1,5 +1,5 @@
 // The mapper for what the Transport Mode, Items and Time Log panels hold (#188; spec #179 stories 54 to 56 and 58):
-// the trip's stops, the item rows and attachments, and the time log's days and entries, as rows and back. mapper.ts
+// the trip's stops, the item rows and attachments, and the time log's days and entries, as rows and back. look.mapper.ts
 // calls it per panel. Order is data: each row's `position` is its place in its list. A stop names its Transport Mode
 // and Facility by id here, so a renamed one shows on every stop without the stop rows changing.
 //

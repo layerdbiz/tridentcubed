@@ -2,7 +2,7 @@
 // starts selecting; while selecting, taps add (and a second tap takes one off); on a computer Ctrl-click (Cmd on a
 // Mac) and Shift-click work too. A selection stays within one panel. What can be done to all of them at once is on the
 // Selection bar (selection.svelte): one description for all, Delete and Move to…; a dragged selection drops into any
-// stage of any photo panel (sortable.ts), in the order it had. PDFs and videos in a group (#327) are selected the
+// stage of any photo panel (look.sortable.ts), in the order it had. PDFs and videos in a group (#327) are selected the
 // same way. One per LookState, so it outlives the panels' redraws.
 // 2026-11-28 (Justin: "Whenever I hold it down, it would multi-select"): any photo panel selects the same way
 // (photo-panel.svelte); one outside a project's panels, an Email Signature's photos or banners, gives its own
@@ -46,7 +46,7 @@ export class Selection {
 	sheet = $state<SelectionSheetType>('');
 	/** What the selection is of when it is not a project's panel's. */
 	source = $state.raw<SelectionSourceType>();
-	/** Until when a click is the end of a drag or a hold, not a tap anywhere else (sortable.ts sets it). */
+	/** Until when a click is the end of a drag or a hold, not a tap anywhere else (look.sortable.ts sets it). */
 	quietUntil = 0;
 	// The photo a Shift-click counts from.
 	#anchor = '';
