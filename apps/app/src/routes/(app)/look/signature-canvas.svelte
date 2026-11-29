@@ -34,7 +34,7 @@
 	const PAD = 32;
 	const PAGE = WIDTH + PAD * 2;
 	const PAGE_LOOK =
-		'shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-1 ring-slate-900/[0.04]';
+		'shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-1 ring-secondary/[0.04]';
 
 	const viewport = new Viewport();
 	$effect.pre(() => {
@@ -169,7 +169,7 @@
 			style="transform: {viewport.transform}; width: {PAGE}px"
 		>
 			<article
-				class="overflow-hidden {isCode ? 'bg-slate-950' : 'bg-white'} {PAGE_LOOK}"
+				class="overflow-hidden {isCode ? 'bg-slate-950' : 'bg-surface'} {PAGE_LOOK}"
 				style="padding: {PAD}px"
 				bind:offsetHeight={height}
 				aria-label={isCode ? 'The signature’s code' : 'The signature'}
@@ -177,7 +177,7 @@
 				<!-- Drawn whichever is shown, so Copy always has it; the drags go to the canvas, not into the frame. -->
 				<iframe
 					bind:this={frame}
-					class="pointer-events-none block w-full border-0 bg-white {isCode ? 'hidden' : ''}"
+					class="pointer-events-none block w-full border-0 bg-surface {isCode ? 'hidden' : ''}"
 					style="height: {drawn || 240}px"
 					title="Email Signature"
 					tabindex="-1"

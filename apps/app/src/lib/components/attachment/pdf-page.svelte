@@ -82,7 +82,7 @@
 			{frame}
 			fit="fit"
 			aspect={pageShape ? pageShape.width / pageShape.height : undefined}
-			class="size-full bg-white"
+			class="size-full bg-surface"
 		/>
 	{:else if shown}
 		<img
@@ -99,7 +99,7 @@
 			<span
 				class="{isFailed
 					? 'icon-[mdi--file-alert-outline]'
-					: 'icon-[mdi--file-pdf-box]'} size-6 text-slate-300"
+					: 'icon-[mdi--file-pdf-box]'} size-6 text-neutral-500"
 			></span>{isFailed ? 'Page could not be shown' : `Page ${page}`}
 		</span>
 	{/if}

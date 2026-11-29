@@ -72,13 +72,13 @@
 							src={line.logo}
 							alt=""
 							size={24}
-							ring="ring-1 ring-slate-900/10"
+							ring="ring-1 ring-secondary/10"
 						/>
 					{/if}
 					<span class="min-w-0 truncate">{line.value}</span>
 				</dd>
 			{:else}
-				<dd class="line-clamp-2 {line.value ? '' : 'text-slate-300 italic'}">
+				<dd class="line-clamp-2 {line.value ? '' : 'text-neutral-500 italic'}">
 					{line.value || 'Not filled in yet'}
 				</dd>
 			{/if}

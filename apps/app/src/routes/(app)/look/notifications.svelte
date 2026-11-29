@@ -47,7 +47,7 @@
 				aria-label="Close Notifications"
 				onclick={() => onclose()}
 			/>{/if}
-		<h2 class="min-w-0 truncate font-semibold text-slate-900 {hasBack ? 'text-lg' : 'text-base'}">
+		<h2 class="min-w-0 truncate font-semibold text-secondary {hasBack ? 'text-lg' : 'text-base'}">
 			Notifications
 		</h2>
 		{#if notifications.count}<span
@@ -87,13 +87,13 @@
 		class="min-h-0 flex-1 overscroll-y-contain px-2 pb-3"
 	>
 		{#if !notifications.isRead}
-			<p class="px-3 py-10 text-center text-sm text-slate-500">Loading…</p>
+			<p class="px-3 py-10 text-center text-sm text-base-500">Loading…</p>
 		{:else if notifications.hasFailed && !notifications.events.length}
-			<p class="px-3 py-10 text-center text-sm text-slate-500">
+			<p class="px-3 py-10 text-center text-sm text-base-500">
 				The Notifications could not be read. Check the connection and open them again.
 			</p>
 		{:else if !notifications.events.length && !notifications.releases.length}
-			<p class="px-3 py-10 text-center text-sm text-slate-500">
+			<p class="px-3 py-10 text-center text-sm text-base-500">
 				Nothing new. Changes others make in your projects show here.
 			</p>
 		{:else}

@@ -79,12 +79,12 @@
 				{...props}
 				data-set={dataset}
 				class="relative flex cursor-pointer items-center gap-2 rounded-2xl p-2.5 pr-3.5 select-none md:gap-2 md:rounded-3xl md:px-3 md:py-4 2xl:gap-3 2xl:px-4 2xl:py-5 {isOn
-					? 'bg-primary text-white'
-					: 'bg-white text-slate-700'}"
+					? 'bg-primary text-on-shade'
+					: 'bg-surface text-slate-700'}"
 			>
 				<span
 					class="{info.icon} size-7 shrink-0 md:size-7 2xl:size-10 {isOn
-						? 'text-white'
+						? 'text-on-shade'
 						: 'text-primary'}"
 				></span>
 				<span class="min-w-0 flex-1">
@@ -95,16 +95,16 @@
 					<!-- Run 14 (note 2): the name stays on one line (Transport Mode); the card is as wide as it needs. -->
 					<span
 						class="block text-[11px] leading-tight font-medium whitespace-nowrap md:text-[13px] 2xl:text-[15px] {isOn
-							? 'text-white/85'
-							: 'text-slate-500'}"
+							? 'text-on-shade/85'
+							: 'text-base-500'}"
 					>
 						{words.slice(0, -1).join(' ')}
 						<!-- The library's ? is 1.3 times its type, so its own type keeps it 18px, 20px on a wide screen. -->
 						<span class="whitespace-nowrap"
 							>{words.at(-1)}<span
 								class="ml-0.5 inline-flex align-middle text-[14px] md:ml-1 2xl:text-[15.5px] {isOn
-									? 'text-white'
-									: 'text-slate-300'}"
+									? 'text-on-shade'
+									: 'text-neutral-500'}"
 								><Help
 									label={info.label}
 									text={HELP[dataset]}

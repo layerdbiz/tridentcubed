@@ -83,7 +83,7 @@
 					/>
 					<span class="absolute inset-0 flex items-center justify-center">
 						<span
-							class="flex items-center justify-center rounded-full bg-black/55 text-white {isBig
+							class="flex items-center justify-center rounded-full bg-shade/55 text-on-shade {isBig
 								? 'size-14'
 								: 'size-9'}"
 							><span class="icon-[mdi--play] {isBig ? 'size-9' : 'size-6'}"></span></span
@@ -91,7 +91,7 @@
 					</span>
 					{#if toLengthLabel(photo.duration)}
 						<span
-							class="absolute right-1.5 bottom-1.5 z-[1] rounded bg-black/70 px-1 py-px text-[8px] leading-tight font-semibold text-white tabular-nums"
+							class="absolute right-1.5 bottom-1.5 z-[1] rounded bg-shade/70 px-1 py-px text-[8px] leading-tight font-semibold text-on-shade tabular-nums"
 							>{toLengthLabel(photo.duration)}</span
 						>
 					{/if}
@@ -110,7 +110,7 @@
 			     only, left out of the download, so the report the client reads stays clean. #349: a photo by the type it
 			     arrived as. -->
 			<span
-				class="pointer-events-none absolute top-1 left-1 z-[1] flex items-center gap-0.5 rounded bg-black/65 p-0.5 text-[8px] leading-none font-semibold text-white tabular-nums {kind ===
+				class="pointer-events-none absolute top-1 left-1 z-[1] flex items-center gap-0.5 rounded bg-shade/65 p-0.5 text-[8px] leading-none font-semibold text-on-shade tabular-nums {kind ===
 					'photo' && !arrived
 					? ''
 					: 'pr-1'}"
@@ -127,7 +127,7 @@
 			>
 			{#if hasDescription}
 				<figcaption
-					class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-black/75 via-black/40 to-transparent px-2 pt-5 pb-1.5 font-medium text-white {isBig
+					class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-shade/75 via-shade/40 to-transparent px-2 pt-5 pb-1.5 font-medium text-on-shade {isBig
 						? 'text-[10px]'
 						: 'truncate text-[8px]'} {kind === 'video' ? 'pr-10' : ''}"
 				>
@@ -136,6 +136,6 @@
 			{/if}
 		</figure>
 	{:else}
-		<p class="text-[11px] text-slate-300 italic">No photos yet</p>
+		<p class="text-[11px] text-neutral-500 italic">No photos yet</p>
 	{/each}
 </div>

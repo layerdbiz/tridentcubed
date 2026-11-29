@@ -58,7 +58,7 @@
 		items={names.slice(0, 4).map((name) => ({
 			...logoOf(name, { shape: 'circle' }),
 			id: name,
-			ring: 'ring-2 ring-white'
+			ring: 'ring-2 ring-surface'
 		}))}
 		size={26}
 	/>
@@ -88,7 +88,7 @@
 			: 'mb-2'} flex h-10 shrink-0 touch-none items-center pr-44 pl-4 md:pl-0"
 		data-sheet-grip
 	>
-		<h2 class="min-w-0 truncate text-xl font-semibold text-slate-900 md:text-2xl">
+		<h2 class="min-w-0 truncate text-xl font-semibold text-secondary md:text-2xl">
 			{info.label}
 		</h2>
 	</div>
@@ -202,8 +202,8 @@
 									>
 									<td
 										class="py-3 {CELL_PADDING} font-medium group-hover:text-primary {isArchived
-											? 'text-slate-500'
-											: 'text-slate-900'}">{project.title}</td
+											? 'text-base-500'
+											: 'text-secondary'}">{project.title}</td
 									>
 									<td class="py-3 {CELL_PADDING}"
 										><Chips labels={project.type ? [project.type] : []} /></td
@@ -241,7 +241,7 @@
 												id={project.id}
 												isOpenable
 											/>
-											<span class="icon-[mdi--chevron-right] size-5 text-slate-300"></span>
+											<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
 										</span>
 									</td>
 								</tr>
@@ -260,7 +260,7 @@
 										/></td
 									>
 									<td
-										class="py-3 {CELL_PADDING} font-medium text-slate-900 group-hover:text-primary"
+										class="py-3 {CELL_PADDING} font-medium text-secondary group-hover:text-primary"
 										>{record.key}</td
 									>
 									<td class="py-3 {CELL_PADDING}"
@@ -309,7 +309,7 @@
 												id={record.key}
 												isOpenable
 											/>
-											<span class="icon-[mdi--chevron-right] size-5 text-slate-300"></span>
+											<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
 										</span>
 									</td>
 								</tr>

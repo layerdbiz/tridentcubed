@@ -32,7 +32,7 @@
 	const TEXT_TONES: Record<PresenceType, string> = {
 		online: 'text-emerald-700',
 		idle: 'text-amber-700',
-		offline: 'text-slate-500'
+		offline: 'text-base-500'
 	};
 
 	// The time every dot and every "Online 25 min" here is read at, moved on twice a minute.
@@ -56,7 +56,7 @@
 	<ListRow
 		tag="button"
 		type="button"
-		class="gap-2 rounded-2xl py-1.5 hover:bg-slate-900/[0.04]"
+		class="gap-2 rounded-2xl py-1.5 hover:bg-secondary/[0.04]"
 		title={[member.name, text, member.deviceName].filter(Boolean).join(' · ')}
 		onclick={() => open(member)}
 		note={text}

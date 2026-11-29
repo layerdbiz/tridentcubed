@@ -19,6 +19,6 @@
 		class="absolute! top-0 left-3"
 		onclick={onclose}
 	/>
-	<h2 class="max-w-full truncate text-xl font-bold text-slate-900">{title}</h2>
-	{#if note}<p class="max-w-full truncate text-sm text-slate-500">{note}</p>{/if}
+	<h2 class="max-w-full truncate text-xl font-bold text-secondary">{title}</h2>
+	{#if note}<p class="max-w-full truncate text-sm text-base-500">{note}</p>{/if}
 </header>

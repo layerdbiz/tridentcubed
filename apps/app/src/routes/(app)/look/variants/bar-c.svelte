@@ -34,7 +34,7 @@
 	const RECORD: TabType[] = ['page', 'edit'];
 	// The page on show on the dashboard: its icon is white, on a pill as wide as its place in the bar, in the Add
 	// button's blue (Justin, 2026-11-16: a circle "doesn't look right"). It slides from page to page.
-	const ON = 'text-white';
+	const ON = 'text-on-shade';
 	const SLIDE =
 		'absolute inset-y-0 right-0 flex items-center transition-[transform,opacity] duration-300 ease-out';
 
@@ -139,7 +139,7 @@
 
 {#if !isWide || isDesk}
 	<nav
-		class="fixed z-[55] flex h-14 items-center rounded-full bg-black px-1.5 text-white {isDesk
+		class="fixed z-[55] flex h-14 items-center rounded-full bg-shade px-1.5 text-on-shade {isDesk
 			? 'bottom-6 w-[26rem] -translate-x-1/2'
 			: 'inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+14px)]'}"
 		style:left={isDesk ? left : undefined}
@@ -157,9 +157,9 @@
 		<button
 			class="relative flex h-11 shrink-0 basis-1/5 items-center justify-center rounded-full transition-colors {isLeadOn
 				? isInside
-					? 'text-white'
+					? 'text-on-shade'
 					: ON
-				: 'text-white/45 hover:text-white/70'}"
+				: 'text-on-shade/45 hover:text-on-shade/70'}"
 			aria-label={isInside ? `Back to ${DATASETS[lead].label}` : DATASETS[lead].label}
 			aria-current={isLeadOn && !isInside ? 'page' : undefined}
 			title={isInside ? inside.name : DATASETS[lead].label}
@@ -184,7 +184,7 @@
 					<button
 						class="flex h-11 flex-1 items-center justify-center rounded-full transition-colors {isOn
 							? ON
-							: 'text-white/45 hover:text-white/70'}"
+							: 'text-on-shade/45 hover:text-on-shade/70'}"
 						aria-label={DATASETS[id].label}
 						aria-current={isOn ? 'page' : undefined}
 						title={DATASETS[id].label}
@@ -200,7 +200,7 @@
 				inert={!isInside}
 			>
 				<button
-					class="flex h-11 min-w-0 shrink items-center gap-1 text-white"
+					class="flex h-11 min-w-0 shrink items-center gap-1 text-on-shade"
 					aria-label="Back to {DATASETS[lead].label}"
 					onclick={() => go(lead)}
 				>
@@ -221,8 +221,8 @@
 						<button
 							{...props}
 							class="relative flex h-11 items-center justify-center rounded-full px-3 text-[13px] font-medium transition-colors {isOn
-								? 'text-white'
-								: 'text-white/60 hover:text-white'}"
+								? 'text-on-shade'
+								: 'text-on-shade/60 hover:text-on-shade'}"
 							data-tab={tab}>{TABS[tab]}</button
 						>
 					{/snippet}

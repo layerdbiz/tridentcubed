@@ -98,7 +98,7 @@
 <div class="fixed inset-0 overflow-y-auto font-sans [color-scheme:light]">
 	<div class="flex min-h-full flex-col bg-slate-950">
 		<div
-			class="flex flex-1 flex-col bg-linear-to-br from-slate-700 to-slate-950 text-white md:flex-none"
+			class="flex flex-1 flex-col bg-linear-to-br from-slate-700 to-slate-950 text-on-shade md:flex-none"
 		>
 			<div
 				class="flex flex-1 flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+3rem)] pb-6 text-center md:pt-10 md:pb-4"
@@ -115,16 +115,16 @@
 			<!-- The website's wave, the library's Divider (#376): the white of what comes next rising into the dark. -->
 			<Divider
 				shape="waves"
-				color="text-white"
+				color="text-on-shade"
 				bleed={false}
 			/>
 		</div>
 		<!-- Up one pixel over the wave, so no line of the dark shows between them. -->
 		<div
-			class="relative -mt-px bg-white px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:flex-1 md:pt-10"
+			class="relative -mt-px bg-surface px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:flex-1 md:pt-10"
 		>
 			<div class="mx-auto w-full max-w-sm space-y-4">
-				<h1 class="text-xl font-semibold tracking-tight text-slate-900">Sign In</h1>
+				<h1 class="text-xl font-semibold tracking-tight text-secondary">Sign In</h1>
 
 				{#if signIn.missing.length > 0}
 					<div

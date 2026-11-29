@@ -22,11 +22,11 @@
 
 <button
 	type="button"
-	class="mt-2 flex w-full items-center gap-1 rounded-xl px-4 py-2 text-left transition hover:bg-slate-900/[0.04] {words}"
+	class="mt-2 flex w-full items-center gap-1 rounded-xl px-4 py-2 text-left transition hover:bg-secondary/[0.04] {words}"
 	aria-expanded={isOpen}
 	onclick={ontoggle}
 >
-	<span class="text-[11px] font-bold tracking-wide text-slate-500 uppercase">{title}</span>
+	<span class="text-[11px] font-bold tracking-wide text-base-500 uppercase">{title}</span>
 	<span
 		class="icon-[mdi--chevron-right] size-4 shrink-0 text-slate-400 transition-transform duration-200 {isOpen
 			? 'rotate-90'

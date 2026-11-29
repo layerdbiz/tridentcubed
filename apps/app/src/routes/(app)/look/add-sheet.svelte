@@ -147,7 +147,7 @@
 			tag="button"
 			type="button"
 			role="menuitem"
-			class="gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-slate-900/[0.04]"
+			class="gap-3 rounded-2xl px-3 py-2.5 text-sm font-medium text-slate-800 transition hover:bg-secondary/[0.04]"
 			onclick={() => startAdding(id)}
 			label={DATASETS[id].one}
 		>
@@ -163,13 +163,13 @@
 			tag="button"
 			type="button"
 			role="menuitem"
-			class="mt-1 gap-3 rounded-2xl border-t border-slate-900/[0.06] px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-slate-900/[0.04]"
+			class="mt-1 gap-3 rounded-2xl border-t border-secondary/[0.06] px-3 py-2.5 text-sm font-medium text-slate-600 transition hover:bg-secondary/[0.04]"
 			disabled={isSampling}
 			onclick={addSamples}
 			label="Sample projects"
 		>
 			{#snippet start()}<span
-					class="flex size-9 shrink-0 items-center justify-center rounded-full bg-slate-900/[0.05] text-slate-500"
+					class="flex size-9 shrink-0 items-center justify-center rounded-full bg-secondary/[0.05] text-base-500"
 					><span class="icon-[mdi--auto-fix] size-5"></span></span
 				>{/snippet}
 		</ListRow>
@@ -184,7 +184,7 @@
 		onclick={close}
 	></button>
 	<div
-		class="fixed right-6 bottom-24 z-[71] w-60 origin-bottom-right rounded-3xl bg-white p-1.5 shadow-[0_2px_6px_rgb(15_23_42/0.06),0_24px_50px_-12px_rgb(15_23_42/0.35)]"
+		class="fixed right-6 bottom-24 z-[71] w-60 origin-bottom-right rounded-3xl bg-surface p-1.5 shadow-[0_2px_6px_rgb(15_23_42/0.06),0_24px_50px_-12px_rgb(15_23_42/0.35)]"
 		role="menu"
 		aria-label="Add"
 		transition:scale={{ start: 0.9, duration: 140 }}
@@ -196,7 +196,7 @@
 		label="Add"
 		onclose={close}
 	>
-		<p class="mb-2 px-1 text-lg font-semibold text-slate-900">Add</p>
+		<p class="mb-2 px-1 text-lg font-semibold text-secondary">Add</p>
 		<div
 			class="-mx-2"
 			role="menu"
@@ -227,8 +227,8 @@
 						><span class="{PAGE_ICONS[kind]} size-6"></span></span
 					>
 					<div>
-						<p class="text-lg font-semibold text-slate-900">New {DATASETS[kind].one}</p>
-						<p class="text-xs text-slate-500">{HINTS[kind]}</p>
+						<p class="text-lg font-semibold text-secondary">New {DATASETS[kind].one}</p>
+						<p class="text-xs text-base-500">{HINTS[kind]}</p>
 					</div>
 				</div>
 				{#if kind === 'projects'}

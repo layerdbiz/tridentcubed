@@ -11,7 +11,7 @@
 	let { look, record }: { look: LookState; record: RecordType } = $props();
 </script>
 
-<article class="relative rounded-3xl bg-white ring-1 ring-slate-900/[0.07]">
+<article class="relative rounded-3xl bg-surface ring-1 ring-secondary/[0.07]">
 	<button
 		class="flex w-full flex-col items-center gap-2 p-4 pt-5 text-center"
 		onclick={() => look.openRecord(record.page, record.key)}
@@ -20,7 +20,7 @@
 			{record}
 			size={60}
 		/>
-		<span class="w-full truncate font-semibold text-slate-900">{record.key}</span>
+		<span class="w-full truncate font-semibold text-secondary">{record.key}</span>
 		<span class="flex max-w-full justify-center">
 			<Chips labels={record.sub ? [...record.labels, record.sub] : record.labels} />
 		</span>

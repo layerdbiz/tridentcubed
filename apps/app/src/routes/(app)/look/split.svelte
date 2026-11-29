@@ -166,7 +166,7 @@
 		{@render head()}
 	</section>
 	<section
-		class="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-white shadow-[0_-24px_70px_-8px_rgb(15_23_42/0.28)] {isFlat
+		class="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-surface shadow-[0_-24px_70px_-8px_rgb(15_23_42/0.28)] {isFlat
 			? ''
 			: 'rounded-t-[40px]'} {sheetClass}"
 		{@attach drag}
@@ -194,7 +194,7 @@
 				data-sheet-handle
 				aria-hidden="true"
 			>
-				<span class="h-1.5 w-10 rounded-full bg-slate-300"></span>
+				<span class="h-1.5 w-10 rounded-full bg-neutral-500"></span>
 			</div>
 		{/if}
 		{@render children()}

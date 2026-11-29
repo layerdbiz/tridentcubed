@@ -41,7 +41,7 @@
 	const isWide = $derived(!mq.sm);
 
 	const FLOAT =
-		'rounded-[28px] bg-white/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-white/70 backdrop-blur-xl';
+		'rounded-[28px] bg-surface/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-surface/70 backdrop-blur-xl';
 
 	const city = $derived(
 		record.page === 'customers' ? customerOf(look, record.key).city : record.location
@@ -152,8 +152,8 @@
 				hasBadge={false}
 			/>
 			<span class="min-w-0 flex-1">
-				<span class="block truncate font-semibold text-slate-900">{record.key}</span>
-				<span class="block truncate text-xs text-slate-500">{DATASETS[record.page].one}</span>
+				<span class="block truncate font-semibold text-secondary">{record.key}</span>
+				<span class="block truncate text-xs text-base-500">{DATASETS[record.page].one}</span>
 			</span>
 			<!-- The save cloud is up here, not in the bar. -->
 			<SaveCloud {look} />
@@ -215,7 +215,7 @@
 					aria-label="Loading the email signature"
 				></span>
 			{:else}
-				<p class="text-sm text-slate-500">
+				<p class="text-sm text-base-500">
 					{signature.found && !signature.found.isAllowed
 						? signature.found.reason
 						: 'The email signature could not load. Check the connection and open it again.'}
@@ -258,13 +258,13 @@
 				<div class="min-w-0 flex-1 space-y-1.5">
 					<h1
 						class="line-clamp-2 text-2xl leading-tight font-semibold {isLight
-							? 'text-white'
-							: 'text-slate-900'}"
+							? 'text-on-shade'
+							: 'text-secondary'}"
 					>
 						{record.key}
 					</h1>
 					{#if record.member}
-						<p class="truncate text-sm {isLight ? 'text-white/80' : 'text-slate-500'}">
+						<p class="truncate text-sm {isLight ? 'text-on-shade/80' : 'text-base-500'}">
 							{[record.member.title, ROLE_LABELS[record.member.role]].filter(Boolean).join(' · ')}
 						</p>
 					{/if}
@@ -276,7 +276,7 @@
 					{#if city}
 						<p
 							class="flex items-center gap-0.5 text-sm {isLight
-								? 'text-white/85'
+								? 'text-on-shade/85'
 								: 'text-slate-600'}"
 						>
 							<span class="icon-[mdi--map-marker] size-4 shrink-0 {record.tone.text}"></span>
@@ -351,7 +351,7 @@
 			>
 				{#if !isShared}
 					<header
-						class="sticky top-0 z-20 bg-white/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150"
+						class="sticky top-0 z-20 bg-surface/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150"
 						bind:clientHeight={headerHeight}
 					>
 						<div class="px-1.5 py-2">{@render header()}</div>

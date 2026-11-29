@@ -50,7 +50,8 @@ export function facesOf(
 		...faceOf(name, { hasPresence }),
 		id: name,
 		title: index === 0 ? `${name} (team lead)` : name,
-		ring: index === 0 ? 'ring-2 ring-primary ring-offset-2 ring-offset-white' : 'ring-2 ring-white',
+		ring:
+			index === 0 ? 'ring-2 ring-primary ring-offset-2 ring-offset-surface' : 'ring-2 ring-surface',
 		isMuted
 	}));
 }
@@ -81,7 +82,7 @@ export function logoOf(
 	const client = clientOf(name);
 	const frame = {
 		alt: `${client.name} logo`,
-		ring: isBare ? '' : 'shadow-sm ring-1 ring-slate-900/[0.06]',
+		ring: isBare ? '' : 'shadow-sm ring-1 ring-secondary/[0.06]',
 		isMuted,
 		class: isMuted ? 'opacity-50' : '',
 		title: client.name

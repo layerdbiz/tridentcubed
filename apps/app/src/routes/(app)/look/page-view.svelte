@@ -79,12 +79,12 @@
 	const isOver = $derived(isPhoto || isAlike);
 	const GLASS = $derived(
 		isDark
-			? 'bg-slate-950/35 text-white backdrop-blur-md'
-			: 'bg-white/85 text-slate-900 shadow-sm backdrop-blur-md'
+			? 'bg-slate-950/35 text-on-shade backdrop-blur-md'
+			: 'bg-surface/85 text-secondary shadow-sm backdrop-blur-md'
 	);
 
 	const GHOST = $derived(
-		isDark ? 'text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]' : 'text-slate-900'
+		isDark ? 'text-on-shade drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]' : 'text-secondary'
 	);
 
 	$effect(() => {
@@ -94,7 +94,7 @@
 
 {#snippet backdrop()}
 	{#if isPhoto}
-		<div class="relative size-full bg-slate-900">
+		<div class="relative size-full bg-secondary">
 			<div
 				class="flex size-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
 				data-swipe-ignore
@@ -122,8 +122,8 @@
 				<div
 					class="absolute inset-0 flex flex-col items-center gap-1.5 bg-linear-to-br from-slate-700 to-slate-950 pt-[30%] md:pt-[12%]"
 				>
-					<span class="icon-[mdi--image-off-outline] size-9 text-white/30"></span>
-					<span class="text-sm font-medium text-white/50">No photos yet</span>
+					<span class="icon-[mdi--image-off-outline] size-9 text-on-shade/30"></span>
+					<span class="text-sm font-medium text-on-shade/50">No photos yet</span>
 				</div>
 			{/if}
 			<div
@@ -191,8 +191,8 @@
 							{...props}
 							class="flex h-8 items-center gap-1 rounded-full px-3 text-xs font-semibold transition {isOn
 								? isDark
-									? 'bg-white text-slate-900'
-									: 'bg-slate-900 text-white'
+									? 'bg-surface text-secondary'
+									: 'bg-secondary text-on-shade'
 								: ''}"><span class="{view.icon} size-4"></span>{view.label}</button
 						>
 					{/snippet}
@@ -227,7 +227,7 @@
 			<div
 				class="max-w-3xl {isOver
 					? ''
-					: 'pointer-events-auto rounded-3xl bg-white/85 p-3 shadow-sm backdrop-blur-md'}"
+					: 'pointer-events-auto rounded-3xl bg-surface/85 p-3 shadow-sm backdrop-blur-md'}"
 			>
 				{@render overlay(isOver)}
 			</div>

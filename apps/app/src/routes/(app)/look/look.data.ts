@@ -223,7 +223,7 @@ export const STATUS: Record<
 	Draft: {
 		icon: 'icon-[mdi--file-outline]',
 		tone: 'text-slate-400',
-		dot: 'bg-slate-300',
+		dot: 'bg-neutral-500',
 		bar: 'bg-slate-400',
 		pill: 'bg-slate-100 text-slate-600'
 	},
@@ -273,8 +273,8 @@ export const STATUS: Record<
 		icon: 'icon-[mdi--archive-outline]',
 		tone: 'text-slate-400',
 		dot: 'bg-slate-400',
-		bar: 'bg-slate-300',
-		pill: 'bg-slate-200 text-slate-500'
+		bar: 'bg-neutral-500',
+		pill: 'bg-slate-200 text-base-500'
 	}
 };
 
@@ -604,10 +604,10 @@ export const POINTS: Record<
 	Start: {
 		icon: 'icon-[mdi--ray-start-arrow]',
 		hint: 'where the trip starts',
-		text: 'text-blue-600',
-		chip: 'bg-blue-600/10 text-blue-600',
-		dot: 'bg-blue-600',
-		solid: 'bg-blue-600 text-white'
+		text: 'text-primary',
+		chip: 'bg-primary/10 text-primary',
+		dot: 'bg-primary',
+		solid: 'bg-primary text-on-shade'
 	},
 	Stop: {
 		icon: 'icon-[mdi--ray-vertex]',
@@ -615,7 +615,7 @@ export const POINTS: Record<
 		text: 'text-amber-600',
 		chip: 'bg-warning/15 text-amber-700',
 		dot: 'bg-warning',
-		solid: 'bg-warning text-white'
+		solid: 'bg-warning text-on-shade'
 	},
 	End: {
 		icon: 'icon-[mdi--ray-end]',
@@ -623,7 +623,7 @@ export const POINTS: Record<
 		text: 'text-success',
 		chip: 'bg-success/15 text-emerald-700',
 		dot: 'bg-success',
-		solid: 'bg-success text-white'
+		solid: 'bg-success text-on-shade'
 	}
 };
 

@@ -64,7 +64,7 @@
 			<span class="icon-[mdi--magnify] size-7 shrink-0 text-primary"></span>
 			<!-- svelte-ignore a11y_autofocus -->
 			<input
-				class="min-w-0 flex-1 border-0 bg-transparent p-1 text-lg text-slate-900 outline-none placeholder:text-slate-400 focus:ring-0"
+				class="min-w-0 flex-1 border-0 bg-transparent p-1 text-lg text-secondary outline-none placeholder:text-slate-400 focus:ring-0"
 				type="text"
 				inputmode="search"
 				placeholder="Search"
@@ -95,7 +95,7 @@
 	>
 		{#each groups as group, number (group.title)}
 			<p
-				class="px-2 pt-3 pb-1.5 text-xs font-bold tracking-widest text-slate-500 uppercase"
+				class="px-2 pt-3 pb-1.5 text-xs font-bold tracking-widest text-base-500 uppercase"
 				role="presentation"
 			>
 				{group.title}
@@ -108,7 +108,7 @@
 					class="flex w-full items-center gap-3 rounded-2xl px-2 py-2 text-left transition {at ===
 					active
 						? 'bg-primary/[0.07]'
-						: 'hover:bg-slate-900/[0.04]'}"
+						: 'hover:bg-secondary/[0.04]'}"
 					role="option"
 					aria-selected={at === active}
 					onpointermove={() => (active = at)}
@@ -130,8 +130,8 @@
 						/>
 					{/if}
 					<span class="min-w-0 flex-1">
-						<span class="block truncate text-[15px] text-slate-900">{row.name}</span>
-						{#if row.line}<span class="block truncate text-sm text-slate-500">{row.line}</span>{/if}
+						<span class="block truncate text-[15px] text-secondary">{row.name}</span>
+						{#if row.line}<span class="block truncate text-sm text-base-500">{row.line}</span>{/if}
 					</span>
 					{#if row.project}
 						<Chip

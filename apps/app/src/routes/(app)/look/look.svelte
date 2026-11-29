@@ -199,7 +199,7 @@
 />
 <svelte:document {onvisibilitychange} />
 
-<div class="look font-sans text-slate-900 [color-scheme:light]">
+<div class="look font-sans text-secondary [color-scheme:light]">
 	<Shell {look} />
 	<StatusSheet {look} />
 	<ActivitySheet {look} />

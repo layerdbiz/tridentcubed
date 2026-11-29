@@ -63,8 +63,8 @@
 	const tone = $derived(status ? progressToneOf(status) : undefined);
 	const ghost = $derived(
 		isLight && !isBar
-			? 'text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]'
-			: 'text-slate-900 hover:bg-slate-900/5'
+			? 'text-on-shade drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]'
+			: 'text-secondary hover:bg-secondary/5'
 	);
 </script>
 
@@ -75,7 +75,7 @@
 	bind:clientHeight={height}
 >
 	<span
-		class="absolute inset-0 bg-white/75 backdrop-blur-xl backdrop-saturate-150"
+		class="absolute inset-0 bg-surface/75 backdrop-blur-xl backdrop-saturate-150"
 		style:opacity={shown}
 		aria-hidden="true"
 	></span>
@@ -95,8 +95,8 @@
 			<div class="flex min-h-10 items-center gap-2">
 				{@render mark?.()}
 				<span class="min-w-0 flex-1">
-					<span class="block truncate font-semibold text-slate-900">{title}</span>
-					{#if kind}<span class="block truncate text-xs text-slate-500">{kind}</span>{/if}
+					<span class="block truncate font-semibold text-secondary">{title}</span>
+					{#if kind}<span class="block truncate text-xs text-base-500">{kind}</span>{/if}
 				</span>
 				{#if hasCloud}<SaveCloud {look} />{/if}
 				{#if progress !== undefined && tone}
@@ -114,7 +114,7 @@
 				<ProgressBar
 					value={progress}
 					label="{whose === 'this project' ? 'Project' : whose} progress"
-					track="bg-slate-900/[0.07]"
+					track="bg-secondary/[0.07]"
 					fill={tone.bar}
 					class="mt-1.5"
 				/>

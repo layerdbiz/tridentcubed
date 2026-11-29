@@ -145,7 +145,7 @@
 		{#if tone === 'light'}
 			<!-- Over a photo with no circle behind (run 18): white dots with a soft shadow so they read on any picture. -->
 			<span
-				class="flex size-9 items-center justify-center text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]"
+				class="flex size-9 items-center justify-center text-on-shade drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]"
 				><span class="icon-[mdi--dots-vertical] size-6"></span></span
 			>
 		{:else if tone === 'bare'}
@@ -154,14 +154,14 @@
 			>
 		{:else if tone === 'photo'}
 			<span
-				class="flex size-9 items-center justify-center rounded-full bg-slate-950/25 text-white backdrop-blur-sm"
+				class="flex size-9 items-center justify-center rounded-full bg-slate-950/25 text-on-shade backdrop-blur-sm"
 				><span class="icon-[mdi--dots-vertical] size-[22px]"></span></span
 			>
 		{:else}
 			<span
-				class="flex size-9 items-center justify-center rounded-full text-slate-500 transition {isOpen
-					? 'bg-slate-900/[0.06] text-slate-900'
-					: 'hover:bg-slate-900/5 hover:text-slate-900'}"
+				class="flex size-9 items-center justify-center rounded-full text-base-500 transition {isOpen
+					? 'bg-secondary/[0.06] text-secondary'
+					: 'hover:bg-secondary/5 hover:text-secondary'}"
 				><span class="icon-[mdi--dots-vertical] size-[22px]"></span></span
 			>
 		{/if}

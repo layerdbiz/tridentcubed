@@ -1314,8 +1314,8 @@
 				class="size-10 shrink-0 object-contain"
 			/>
 		{/if}
-		<div class="text-[7.5px] leading-[1.5] text-slate-500">
-			<p class="text-[11px] font-bold tracking-wide text-slate-900 uppercase">
+		<div class="text-[7.5px] leading-[1.5] text-base-500">
+			<p class="text-[11px] font-bold tracking-wide text-secondary uppercase">
 				{organization.name}
 			</p>
 			{#if organization.phone}
@@ -1351,8 +1351,8 @@
 				size={40}
 			/>
 		{/if}
-		<div class="min-w-0 text-[7.5px] leading-[1.5] text-slate-500">
-			<p class="truncate text-[10px] font-bold text-slate-900">{company}</p>
+		<div class="min-w-0 text-[7.5px] leading-[1.5] text-base-500">
+			<p class="truncate text-[10px] font-bold text-secondary">{company}</p>
 			<p class="flex items-center gap-1 tabular-nums">
 				<span class="icon-[mdi--barcode] size-2.5 text-slate-950"></span>{documentNumber}
 			</p>
@@ -1393,8 +1393,8 @@
 		<span
 			class="relative mt-px icon-[mdi--clock-time-four-outline] size-[14px] shrink-0 text-primary"
 		></span>
-		<span class="w-11 shrink-0 font-bold text-slate-900 tabular-nums">{time || '--:--'}</span>
-		<span class={activity ? 'text-slate-700' : 'text-slate-300 italic'}
+		<span class="w-11 shrink-0 font-bold text-secondary tabular-nums">{time || '--:--'}</span>
+		<span class={activity ? 'text-slate-700' : 'text-neutral-500 italic'}
 			>{activity || 'No activity yet'}</span
 		>
 	</li>
@@ -1413,7 +1413,7 @@
 				badge={ICON_192}
 				badgeScale={0.37}
 			/>
-			<div class="min-w-0 pt-1.5 text-[9px] leading-[1.5] text-slate-500">
+			<div class="min-w-0 pt-1.5 text-[9px] leading-[1.5] text-base-500">
 				<p class="text-[17px] leading-tight font-semibold text-slate-950">{signer.name}</p>
 				{@render labelChips(labelsOf(signer), true, 'mt-1')}
 				<div class="mt-1.5 space-y-0.5">
@@ -1454,7 +1454,7 @@
 				<span
 					class="rounded-full px-1.5 py-px text-[7px] font-medium {isOwn
 						? 'bg-primary/15 text-primary-700'
-						: 'bg-white text-slate-600'}">{label}</span
+						: 'bg-surface text-slate-600'}">{label}</span
 				>
 			{/each}
 		</p>
@@ -1479,10 +1479,10 @@
 		<Avatar
 			{...faceOf(name, { hasPresence: false, tone: badge ? undefined : 'personnel' })}
 			size={36}
-			ring="ring-2 {isLead ? 'ring-primary' : 'ring-white'}"
+			ring="ring-2 {isLead ? 'ring-primary' : 'ring-surface'}"
 			{badge}
 		/>
-		<p class="mt-1.5 w-full text-[10px] leading-tight font-semibold text-balance text-slate-900">
+		<p class="mt-1.5 w-full text-[10px] leading-tight font-semibold text-balance text-secondary">
 			{name}
 		</p>
 		{@render labelChips(labels, Boolean(badge), 'mt-1 justify-center')}
@@ -1500,7 +1500,7 @@
 					)}
 				{/if}
 				{#if email}
-					{@render contactLine(`mailto:${email}`, 'icon-[mdi--email]', email, 'text-slate-500')}
+					{@render contactLine(`mailto:${email}`, 'icon-[mdi--email]', email, 'text-base-500')}
 				{/if}
 			</div>
 		{/if}
@@ -1578,7 +1578,7 @@
 				}}
 				class="group flex items-baseline gap-2 {line.isSub
 					? 'py-[3px] pl-8 text-[11px] text-slate-600'
-					: 'pt-2.5 pb-[3px] text-[12.5px] font-semibold text-slate-900'}"
+					: 'pt-2.5 pb-[3px] text-[12.5px] font-semibold text-secondary'}"
 			>
 				<span class="w-6 shrink-0 font-semibold text-slate-950 tabular-nums">{line.number}</span>
 				<span class="group-hover:underline">{line.title}</span>
@@ -1606,13 +1606,13 @@
 					</p>
 					{#if detail('Project Type')}
 						<span
-							class="shrink-0 rounded-full bg-white px-2 py-0.5 text-[8px] font-semibold text-slate-600"
+							class="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[8px] font-semibold text-slate-600"
 							>{detail('Project Type')}</span
 						>
 					{/if}
 				</div>
 				{#if detail('Subtitle')}
-					<p class="text-[10.5px] text-slate-500">{detail('Subtitle')}</p>
+					<p class="text-[10.5px] text-base-500">{detail('Subtitle')}</p>
 				{/if}
 				<div
 					class="mt-2 grid grid-cols-[1.4fr_1fr_1fr] gap-3 border-t border-slate-200 pt-2 text-[10px]"
@@ -1623,9 +1623,9 @@
 							size={24}
 						/>
 						<div class="min-w-0">
-							<p class="truncate font-semibold text-slate-900">{company || 'No customer yet'}</p>
+							<p class="truncate font-semibold text-secondary">{company || 'No customer yet'}</p>
 							{#if contact?.name}
-								<p class="truncate text-[8.5px] text-slate-500">
+								<p class="truncate text-[8.5px] text-base-500">
 									Attn. {[contact.name, contact.title].filter(Boolean).join(' · ')}
 								</p>
 							{/if}
@@ -1663,7 +1663,7 @@
 						member
 					)}
 				{:else}
-					<p class="col-span-full text-[11px] text-slate-300 italic">No one assigned yet</p>
+					<p class="col-span-full text-[11px] text-neutral-500 italic">No one assigned yet</p>
 				{/each}
 			</div>
 		</div>
@@ -1741,7 +1741,7 @@
 								<p
 									class="text-[14px] leading-tight font-bold {lead.name
 										? 'text-slate-950'
-										: 'text-slate-300 italic'}"
+										: 'text-neutral-500 italic'}"
 								>
 									{lead.name || 'Not filled in yet'}
 								</p>
@@ -1759,8 +1759,8 @@
 												</dt>
 												<dd
 													class="truncate text-[9.5px] {carrier?.details?.[label]
-														? 'text-slate-900'
-														: 'text-slate-300'}"
+														? 'text-secondary'
+														: 'text-neutral-500'}"
 												>
 													{carrier?.details?.[label] || '–'}
 												</dd>
@@ -1774,7 +1774,7 @@
 							<div class="grid grid-cols-2 gap-1.5 border-t border-slate-200 p-3">
 								{#each calls as stop (stop.id)}
 									{@const place = placeOf(stop.facility)}
-									<div class="flex min-w-0 gap-2 rounded-lg bg-white p-2">
+									<div class="flex min-w-0 gap-2 rounded-lg bg-surface p-2">
 										<span
 											class="flex size-7 shrink-0 items-center justify-center rounded-full {stop.point
 												? POINTS[stop.point].chip
@@ -1783,7 +1783,7 @@
 												class="{place ? FACILITY_ICONS[place.kind] : PAGE_ICONS.facilities} size-4"
 											></span></span
 										>
-										<div class="min-w-0 text-[8.5px] leading-snug text-slate-500">
+										<div class="min-w-0 text-[8.5px] leading-snug text-base-500">
 											<p
 												class="text-[7px] font-semibold tracking-[0.12em] uppercase {stop.point
 													? POINTS[stop.point].text
@@ -1791,7 +1791,7 @@
 											>
 												{stop.point || 'Point'}
 											</p>
-											<p class="text-[10.5px] font-semibold text-slate-900">{stop.facility}</p>
+											<p class="text-[10.5px] font-semibold text-secondary">{stop.facility}</p>
 											<p>
 												{[place?.kind, cityStateOf(place?.city ?? '')].filter(Boolean).join(' · ')}
 											</p>
@@ -1815,8 +1815,8 @@
 							{@render carrierMark(leg, 28)}
 							<p
 								class="text-[11px] font-semibold {lead.name
-									? 'text-slate-900'
-									: 'text-slate-300 italic'}"
+									? 'text-secondary'
+									: 'text-neutral-500 italic'}"
 							>
 								{lead.name || 'Not filled in yet'}
 							</p>
@@ -1827,7 +1827,7 @@
 						{#if calls.length}
 							<div class="mt-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-1 text-[9.5px]">
 								{#each calls as stop, at (stop.id)}
-									{#if at}<span class="icon-[mdi--arrow-right] size-3 text-slate-300"></span>{/if}
+									{#if at}<span class="icon-[mdi--arrow-right] size-3 text-neutral-500"></span>{/if}
 									<span class="flex items-center gap-1">
 										{#if stop.point}
 											<span
@@ -1838,7 +1838,7 @@
 										{/if}
 										<span class="font-medium text-slate-800">{stop.facility}</span>
 										{#if cityStateOf(placeOf(stop.facility)?.city ?? '')}
-											<span class="text-slate-500"
+											<span class="text-base-500"
 												>{cityStateOf(placeOf(stop.facility)?.city ?? '')}</span
 											>
 										{/if}
@@ -1865,7 +1865,7 @@
 			<tbody class="divide-y divide-slate-100">
 				{#each cargo.slice(block.from, block.to) as item (item.id)}
 					<tr>
-						<td class="w-14 py-1 pr-[0.5714286em] font-bold text-slate-900 tabular-nums"
+						<td class="w-14 py-1 pr-[0.5714286em] font-bold text-secondary tabular-nums"
 							>{item.quantity || '–'}</td
 						>
 						<td class="py-1 pl-[0.5714286em] text-slate-700">{item.description}</td>
@@ -1878,7 +1878,7 @@
 		{#if itemList && listFit}
 			<div class={[block.isFirst && (cargo.length ? 'pt-4' : 'pt-0.5')]}>
 				{#if block.part === 'notes'}
-					<div class="pb-1 text-[9.5px] leading-snug text-slate-500">
+					<div class="pb-1 text-[9.5px] leading-snug text-base-500">
 						{#each itemList.notes as note, at (at)}<p>{note}</p>{/each}
 					</div>
 				{:else}
@@ -1921,7 +1921,7 @@
 							/>
 							<!-- What kind of attachment it is, as on a photo group's spots: the Preview's, left out of the download. -->
 							<span
-								class="pointer-events-none absolute top-1 left-1 z-[1] flex items-center gap-0.5 rounded bg-black/65 p-0.5 pr-1 text-[8px] leading-none font-semibold text-white tabular-nums"
+								class="pointer-events-none absolute top-1 left-1 z-[1] flex items-center gap-0.5 rounded bg-shade/65 p-0.5 pr-1 text-[8px] leading-none font-semibold text-on-shade tabular-nums"
 								title={ATTACHMENT_NAMES.pdf}
 								data-screen-only
 								><span class="{ATTACHMENT_ICONS.pdf} size-3 text-red-400"></span>{count > 1
@@ -1948,15 +1948,15 @@
 		{@const day = timelog?.days.find((item) => item.id === block.id)}
 		{#if days === 'newline'}
 			<div class="pt-6 pb-2">
-				<p class="text-[13px] font-bold text-slate-900">Day {block.index + 1}</p>
-				<p class="text-[11px] text-slate-500">
+				<p class="text-[13px] font-bold text-secondary">Day {block.index + 1}</p>
+				<p class="text-[11px] text-base-500">
 					{dateOf(day?.date ?? '')}{block.isContinued ? ', continued' : ''}
 				</p>
 			</div>
 		{:else}
-			<p class="pt-6 pb-2 text-[13px] font-bold text-slate-900">
+			<p class="pt-6 pb-2 text-[13px] font-bold text-secondary">
 				Day {block.index + 1}
-				<span class="font-normal text-slate-500"
+				<span class="font-normal text-base-500"
 					>({dateOf(day?.date ?? '')}){block.isContinued ? ' continued' : ''}</span
 				>
 			</p>
@@ -1975,7 +1975,7 @@
 		{@const point = organization.disclaimer.points.find((item) => item.id === block.id)}
 		{#if point}
 			<ul class="list-disc pt-1.5 pl-4 text-[9.5px] leading-[1.45] text-pretty text-slate-700">
-				<li><b class="block text-slate-900">{point.title}</b>{point.text}</li>
+				<li><b class="block text-secondary">{point.title}</b>{point.text}</li>
 			</ul>
 		{/if}
 	{:else if block.kind === 'closing'}
@@ -1992,7 +1992,7 @@
 			</p>
 		</div>
 	{:else if block.kind === 'empty'}
-		<p class="text-[11px] text-slate-300 italic">{block.text}</p>
+		<p class="text-[11px] text-neutral-500 italic">{block.text}</p>
 	{/if}
 {/snippet}
 
@@ -2031,8 +2031,9 @@
 			{#each pages as item, index (index)}
 				{@const rect = rects[index]}
 				<!-- Presenting, only the page shown and the two beside it are drawn, and a page moves with no easing. -->
+				<!-- A page is the printed page, so `light` (the library's light lock) keeps it light whatever the theme around it. -->
 				<article
-					class="absolute overflow-hidden bg-white text-slate-800 shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-4 {item.kind ===
+					class="light absolute overflow-hidden bg-surface text-slate-800 shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-4 {item.kind ===
 					'photos'
 						? 'flex flex-col'
 						: ''} {isPresenting || landing !== undefined
@@ -2070,7 +2071,7 @@
 							>
 								{detail('Title') || 'Untitled project'}
 							</p>
-							<p class="mt-[9px] min-h-7 text-lg leading-7 text-slate-500">{detail('Subtitle')}</p>
+							<p class="mt-[9px] min-h-7 text-lg leading-7 text-base-500">{detail('Subtitle')}</p>
 							<div
 								class="mt-3.5 flex-none self-stretch"
 								bind:offsetHeight={coverStripHeight}
@@ -2099,7 +2100,7 @@
 								{@render trident()}
 								{@render code(index + 1)}
 							</div>
-							<div class="mt-3 h-px bg-slate-900/15"></div>
+							<div class="mt-3 h-px bg-secondary/15"></div>
 						</header>
 						<!-- #295: a stage's page is a column whose spots take the room left down to the footer. -->
 						<div
@@ -2155,7 +2156,7 @@
 								<p class="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-slate-700">
 									{#if stageNumber}
 										<span
-											class="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-slate-950 text-[10px] leading-none font-bold text-white tabular-nums"
+											class="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-slate-950 text-[10px] leading-none font-bold text-on-shade tabular-nums"
 											>{stageNumber}</span
 										>
 									{/if}
@@ -2164,7 +2165,7 @@
 									{markOf(item.part ?? 0, item.parts ?? 1)}
 								</p>
 								{#if group.description && !item.part}
-									<p class="mt-1 text-[11px] text-slate-500">{group.description}</p>
+									<p class="mt-1 text-[11px] text-base-500">{group.description}</p>
 								{/if}
 								{#if shown}
 									<StageRoom
@@ -2181,7 +2182,7 @@
 							<div class="absolute inset-x-10 bottom-[96px]">{@render signature()}</div>
 						{/if}
 						<footer
-							class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 bg-white px-10 pt-3 pb-6 text-[9px] text-slate-400"
+							class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 bg-surface px-10 pt-3 pb-6 text-[9px] text-slate-400"
 						>
 							{@render customer()}
 							<!-- At the footer's bottom right (Justin, 2026-11-22). -->
@@ -2256,7 +2257,7 @@
 		/>
 		<!-- The page number, in the bottom right corner (Justin, 2026-11-25), over the strip and clear of the bar. -->
 		<p
-			class="pointer-events-none absolute z-[2] rounded-full bg-black/80 px-[11px] py-[5px] text-xs font-semibold text-white tabular-nums transition-opacity duration-500 {presentation.isIdle
+			class="pointer-events-none absolute z-[2] rounded-full bg-shade/80 px-[11px] py-[5px] text-xs font-semibold text-on-shade tabular-nums transition-opacity duration-500 {presentation.isIdle
 				? 'opacity-35'
 				: ''}"
 			style="right: {viewport.isWide ? 20 : 76}px; bottom: {stripHeight +
@@ -2264,7 +2265,7 @@
 			aria-live="polite"
 			aria-label="Page {presentation.at + 1} of {pages.length}"
 		>
-			{presentation.at + 1}<span class="text-white/60">{` / ${pages.length}`}</span>
+			{presentation.at + 1}<span class="text-on-shade/60">{` / ${pages.length}`}</span>
 		</p>
 		<div
 			class="absolute right-3 bottom-[calc(env(safe-area-inset-bottom)+24px)] z-10 md:top-1/2 md:right-5 md:bottom-auto md:-translate-y-1/2"
@@ -2294,7 +2295,7 @@
 	<p
 		hidden={isPresenting}
 		style="left: {left + 16}px"
-		class="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom)+76px)] flex items-center gap-1.5 rounded-full bg-white/80 px-3 py-1.5 text-[11px] font-medium text-slate-500 shadow-sm backdrop-blur transition-opacity duration-500 md:bottom-4 {isHintShown
+		class="pointer-events-none absolute bottom-[calc(env(safe-area-inset-bottom)+76px)] flex items-center gap-1.5 rounded-full bg-surface/80 px-3 py-1.5 text-[11px] font-medium text-base-500 shadow-sm backdrop-blur transition-opacity duration-500 md:bottom-4 {isHintShown
 			? 'opacity-100'
 			: 'opacity-0 md:opacity-100'}"
 	>

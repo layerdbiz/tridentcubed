@@ -320,7 +320,7 @@
 				{#if hasViews}
 					<div class="px-5 pt-1">
 						<Tabs
-							class="grid grid-cols-2 rounded-full bg-slate-900/[0.05] p-1"
+							class="grid grid-cols-2 rounded-full bg-secondary/[0.05] p-1"
 							label="Show"
 							options={VIEWS}
 							value={isNotes ? 'notes' : 'changes'}
@@ -331,8 +331,8 @@
 									{...props}
 									type="button"
 									class="flex h-9 items-center justify-center rounded-full text-sm font-semibold transition {isOn
-										? 'bg-white text-slate-900 shadow-sm'
-										: 'text-slate-500'}">{VIEW_LABELS[item]}</button
+										? 'bg-surface text-secondary shadow-sm'
+										: 'text-base-500'}">{VIEW_LABELS[item]}</button
 								>
 							{/snippet}
 						</Tabs>
@@ -376,7 +376,7 @@
 												>{toTitle(batch)}</span
 											>
 											<span
-												class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-snug text-slate-500"
+												class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-snug text-base-500"
 											>
 												{#if batch.release}<span
 														class="font-semibold whitespace-nowrap text-slate-600"
@@ -414,11 +414,11 @@
 					</ul>
 				{/key}
 			{:else if whatsNew.hasFailed}
-				<p class="py-10 text-center text-[15px] leading-relaxed text-slate-500">
+				<p class="py-10 text-center text-[15px] leading-relaxed text-base-500">
 					What's New could not be read just now. Try again in a moment.
 				</p>
 			{:else if whatsNew.history}
-				<p class="py-10 text-center text-[15px] leading-relaxed text-slate-500">
+				<p class="py-10 text-center text-[15px] leading-relaxed text-base-500">
 					Nothing here yet. New features and fixes will show here.
 				</p>
 			{:else}

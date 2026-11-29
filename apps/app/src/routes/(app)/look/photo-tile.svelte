@@ -87,7 +87,7 @@
 <button
 	type="button"
 	class="relative block size-full overflow-hidden {shape} {isFramed
-		? 'bg-slate-900/[0.06] p-4'
+		? 'bg-secondary/[0.06] p-4'
 		: 'bg-slate-100'} select-none [-webkit-touch-callout:none]"
 	aria-label="{isSelecting ? 'Select' : 'Open'} photo {index + 1}{isChosen ? ', in use' : ''}"
 	aria-pressed={isSelecting ? isPicked : undefined}
@@ -130,7 +130,7 @@
 	<!-- Its picture was edited: a small mark in the top left, saying how. -->
 	{#if editedLabel}
 		<span
-			class="pointer-events-none absolute top-1 left-1 flex size-6 items-center justify-center rounded-full bg-black/65 text-white"
+			class="pointer-events-none absolute top-1 left-1 flex size-6 items-center justify-center rounded-full bg-shade/65 text-on-shade"
 			title={editedLabel}
 			aria-label={editedLabel}
 			data-edited><span class="icon-[mdi--crop-rotate] size-3.5"></span></span
@@ -138,7 +138,7 @@
 	{/if}
 	{#if photo.description && hasNote}
 		<span
-			class="absolute bottom-1 left-1 icon-[mdi--text-box] size-5 text-white drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]"
+			class="absolute bottom-1 left-1 icon-[mdi--text-box] size-5 text-on-shade drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]"
 			title="Has a description"
 		></span>
 	{/if}
@@ -156,7 +156,7 @@
 				: ''}
 		{@const label = arrived ? `${arrived} photo` : ATTACHMENT_NAMES[kind]}
 		<span
-			class="pointer-events-none absolute right-1 bottom-1 flex items-center gap-0.5 rounded-md bg-black/65 py-0.5 text-[10px] leading-none font-semibold text-white tabular-nums {kind ===
+			class="pointer-events-none absolute right-1 bottom-1 flex items-center gap-0.5 rounded-md bg-shade/65 py-0.5 text-[10px] leading-none font-semibold text-on-shade tabular-nums {kind ===
 				'photo' && !arrived
 				? 'px-0.5'
 				: 'pr-1.5 pl-1'}"
@@ -187,7 +187,7 @@
      the server converts it, the mark says so. -->
 {#if upload?.isConverting}
 	<span
-		class="pointer-events-none absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-white px-1.5 py-1 text-[11px] font-semibold text-slate-700 shadow"
+		class="pointer-events-none absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-surface px-1.5 py-1 text-[11px] font-semibold text-slate-700 shadow"
 		role="status"
 		aria-label="Converting photo {index + 1}"
 		><span class="icon-[svg-spinners--ring-resize] size-3.5 shrink-0 text-primary"
@@ -195,7 +195,7 @@
 	>
 {:else if upload?.isUploading || isBusy}
 	<span
-		class="pointer-events-none absolute bottom-1 left-1 flex size-6 items-center justify-center rounded-full bg-white shadow"
+		class="pointer-events-none absolute bottom-1 left-1 flex size-6 items-center justify-center rounded-full bg-surface shadow"
 		role="status"
 		aria-label="Uploading photo {index + 1}"
 		><span class="icon-[svg-spinners--ring-resize] size-4 text-primary"></span></span
@@ -203,7 +203,7 @@
 {:else if upload?.isFailed}
 	<button
 		type="button"
-		class="absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-danger px-1.5 py-1 text-[11px] font-semibold text-white shadow"
+		class="absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-danger px-1.5 py-1 text-[11px] font-semibold text-on-shade shadow"
 		aria-label="Not uploaded. Retry photo {index + 1}"
 		title={upload.reason}
 		data-no-drag
@@ -230,13 +230,13 @@
 			<!-- A circle leaves the corner empty, so its ⋮ sits on a dark dot of its own. -->
 			<!-- In a frame, the ⋮ is grey on the grey, in the corner the circle leaves empty. -->
 			{#if isFramed}
-				<span class="flex size-7 items-center justify-center text-slate-500"
+				<span class="flex size-7 items-center justify-center text-base-500"
 					><span class="icon-[mdi--dots-vertical] size-5"></span></span
 				>
 			{:else}
 				<span
-					class="flex size-7 items-center justify-center text-white {isRound
-						? 'rounded-full bg-black/55 shadow'
+					class="flex size-7 items-center justify-center text-on-shade {isRound
+						? 'rounded-full bg-shade/55 shadow'
 						: ''}"
 					><span
 						class="icon-[mdi--dots-vertical] {isRound

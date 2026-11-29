@@ -21,7 +21,7 @@
 			<Chip
 				{label}
 				class="px-2 py-0.5 text-[10px] font-medium {isLight
-					? 'bg-white/20 text-white backdrop-blur'
+					? 'bg-on-shade/20 text-on-shade backdrop-blur'
 					: 'bg-slate-100 text-slate-600'}"
 			/>
 		{/each}
@@ -30,7 +30,7 @@
 	<Chip
 		label={placeholder}
 		class="inline border border-dashed px-2 py-px text-[10px] font-medium {isLight
-			? 'border-white/50 text-white/75'
-			: 'border-slate-300 text-slate-400'}"
+			? 'border-on-shade/50 text-on-shade/75'
+			: 'border-neutral-500 text-slate-400'}"
 	/>
 {/if}

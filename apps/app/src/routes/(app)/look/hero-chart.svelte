@@ -159,12 +159,12 @@
 		aria-hidden={look.chart === 'pie' && !isCentred}
 	>
 		<span
-			class="font-semibold tracking-tight text-slate-900 tabular-nums {isCentred
+			class="font-semibold tracking-tight text-secondary tabular-nums {isCentred
 				? 'text-3xl'
 				: 'text-4xl md:text-5xl'}">{value}</span
 		>
 		{#if isScrubbing}
-			<span class="truncate text-sm font-medium text-slate-500">{data.labels[index]}</span>
+			<span class="truncate text-sm font-medium text-base-500">{data.labels[index]}</span>
 		{:else if picked}
 			<span class="flex min-w-0 items-center gap-1.5 text-sm font-semibold {picked.tone.text}"
 				><span class="size-2.5 shrink-0 rounded-full {picked.tone.bg}"></span><span class="truncate"
@@ -249,14 +249,14 @@
 										></span>
 									{:else}
 										<span
-											class="font-semibold tracking-tight text-slate-900 tabular-nums"
+											class="font-semibold tracking-tight text-secondary tabular-nums"
 											style="font-size: {Math.round(inner * 0.5)}px">{value}</span
 										>
 									{/if}
 									<span
 										class="line-clamp-2 font-medium transition-colors {picked
 											? picked.tone.text
-											: 'text-slate-500'}"
+											: 'text-base-500'}"
 										style="font-size: {Math.max(11, Math.round(inner * 0.16))}px"
 										>{picked?.name ?? DATASETS[look.dataset].label}</span
 									>
@@ -283,7 +283,7 @@
 									>
 										<span class="size-2.5 shrink-0 rounded-full {slice.tone.bg}"></span>
 										<span class="min-w-0 flex-1 truncate text-slate-600">{slice.name}</span>
-										<span class="font-semibold text-slate-900 tabular-nums">{slice.value}</span>
+										<span class="font-semibold text-secondary tabular-nums">{slice.value}</span>
 									</button>
 								</li>
 							{/each}
@@ -375,7 +375,7 @@
 								x2={xOf(index)}
 								y1={TOP}
 								y2={height}
-								class="stroke-slate-900/25"
+								class="stroke-secondary/25"
 								stroke-dasharray="3 3"
 							/>
 							{#if look.chart === 'area'}
@@ -383,7 +383,7 @@
 									cx={xOf(index)}
 									cy={yOf(totals[index])}
 									r="5"
-									class="fill-white stroke-primary"
+									class="fill-on-shade stroke-primary"
 									stroke-width="2.5"
 								/>
 							{/if}

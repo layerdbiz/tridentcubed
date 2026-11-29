@@ -38,7 +38,7 @@
 
 <article class="group/card relative {isArchived ? 'opacity-60' : ''}">
 	<!-- 16:9, not square, so more cards show at once (run 14, note 8). -->
-	<div class="relative aspect-video overflow-hidden rounded-3xl bg-slate-900">
+	<div class="relative aspect-video overflow-hidden rounded-3xl bg-secondary">
 		{#if photos.length}
 			<div
 				class="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
@@ -93,8 +93,8 @@
 				aria-label="Open {project.title}"
 				onclick={() => look.open(project.id)}
 			>
-				<span class="icon-[mdi--image-off-outline] size-7 text-white/30"></span>
-				<span class="text-xs font-medium text-white/50">No photos yet</span>
+				<span class="icon-[mdi--image-off-outline] size-7 text-on-shade/30"></span>
+				<span class="text-xs font-medium text-on-shade/50">No photos yet</span>
 			</button>
 		{/if}
 		<!-- Everything the list row shows, on a dark fade over the photo's lower half. Taps fall through to the photo. -->
@@ -125,7 +125,7 @@
 	</div>
 	<Chip
 		label={project.status}
-		class="pointer-events-none absolute top-3 left-3 px-3 py-1.5 text-xs font-semibold text-white shadow-sm {status.bar}"
+		class="pointer-events-none absolute top-3 left-3 px-3 py-1.5 text-xs font-semibold text-on-shade shadow-sm {status.bar}"
 	/>
 	<div class="absolute top-2 right-2">
 		<MoreMenu

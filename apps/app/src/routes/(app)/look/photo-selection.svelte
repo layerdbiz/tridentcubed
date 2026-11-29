@@ -200,8 +200,8 @@
 				><span class="icon-[mdi--text-box-edit-outline] size-6"></span></span
 			>
 			<p>
-				<b class="block text-lg leading-snug text-slate-900">Replace descriptions?</b>
-				<span class="text-sm text-slate-500"
+				<b class="block text-lg leading-snug text-secondary">Replace descriptions?</b>
+				<span class="text-sm text-base-500"
 					>{described.length === photos.length
 						? photos.length === 1
 							? 'It already has one.'
@@ -247,8 +247,8 @@
 			}}
 		>
 			<p>
-				<b class="block text-lg text-slate-900">One Description for All</b>
-				<span class="text-sm text-slate-500">Printed on each of the {label}.</span>
+				<b class="block text-lg text-secondary">One Description for All</b>
+				<span class="text-sm text-base-500">Printed on each of the {label}.</span>
 			</p>
 			<div {@attach (node) => node.querySelector('textarea')?.focus()}>
 				<Textarea
@@ -277,7 +277,7 @@
 		label="Move to…"
 		onclose={() => (selection.sheet = '')}
 	>
-		<b class="block text-lg text-slate-900">Move {label} to…</b>
+		<b class="block text-lg text-secondary">Move {label} to…</b>
 		<div class="mt-4">
 			<Input
 				label="Search"
@@ -289,7 +289,7 @@
 		</div>
 		<div class="-mx-2 mt-2 max-h-[min(360px,50vh)] overflow-y-auto overscroll-contain">
 			{#each places as place (place.panel.id)}
-				<p class="px-2 pt-3 pb-1 text-xs font-bold tracking-widest text-slate-500 uppercase">
+				<p class="px-2 pt-3 pb-1 text-xs font-bold tracking-widest text-base-500 uppercase">
 					{place.panel.name}
 				</p>
 				{#each place.groups as group, index (group.id)}
@@ -306,11 +306,11 @@
 							><span class="icon-[mdi--image-multiple-outline] size-5"></span></span
 						>
 						<span class="min-w-0 flex-1">
-							<span class="block truncate text-sm font-semibold text-slate-900"
+							<span class="block truncate text-sm font-semibold text-secondary"
 								>{group.title || `Untitled ${place.word}`}</span
 							>
 							{#if here || !group.photos.length}
-								<span class="block text-xs text-slate-500"
+								<span class="block text-xs text-base-500"
 									>{here
 										? photos.length === 1
 											? 'It is here'
@@ -322,7 +322,7 @@
 								<span class="mt-0.5 flex"><FileCounts count={countsOfPhotos(group.photos)} /></span>
 							{/if}
 						</span>
-						<span class="icon-[mdi--chevron-right] size-5 shrink-0 text-slate-300"></span>
+						<span class="icon-[mdi--chevron-right] size-5 shrink-0 text-neutral-500"></span>
 					</Button>
 				{/each}
 			{:else}

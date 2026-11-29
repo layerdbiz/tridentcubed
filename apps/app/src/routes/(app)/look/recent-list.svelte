@@ -38,7 +38,7 @@
 </script>
 
 {#each items ?? recentOf(look) as item (`${item.page}-${item.id ?? item.name}`)}
-	<div class="flex w-full items-center rounded-2xl hover:bg-slate-900/[0.04]">
+	<div class="flex w-full items-center rounded-2xl hover:bg-secondary/[0.04]">
 		<ListRow
 			tag="button"
 			class="flex-1 gap-2 py-1.5"
