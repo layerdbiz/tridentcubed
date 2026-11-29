@@ -57,6 +57,44 @@ export function toParts(pages: string[], room = PART_LIMIT) {
 	return parts;
 }
 
+// How many times the size it shows at a picture goes into the PDF at: about 200 dots an inch when the page prints (#146).
+const SLIM_SCALE = 3;
+// The address of a drawing (an SVG), which stays sharp at any size as it is.
+const DRAWING_ADDRESS = /\.svg(?:[?#]|$)|^data:image\/svg/i;
+// How the picture fits its spot when it is shown whole in it, its own shape kept: the smaller of the two scales.
+const WHOLE_FITS = new Set(['contain', 'scale-down']);
+
+/** A picture on a page as the device has drawn it: its own size, its spot's, and where it came from. */
+export type DrawnPictureType = Pick<
+	HTMLImageElement,
+	'naturalWidth' | 'naturalHeight' | 'offsetWidth' | 'offsetHeight' | 'currentSrc'
+>;
+
+/**
+ * The width a picture goes into the PDF at, drawn again (#517): three times the size it shows at on the page at most,
+ * never wider than it is. A picture cut to cover its spot shows bigger than the spot, one shown whole in it (`fit`
+ * `contain`) smaller. The export browser keeps any other picture whole, so a 1024 px photo can weigh over 1 MB and a
+ * part's PDF pass the 4.5 MB the host answers. Nothing (0) for a picture not drawn, or a drawing.
+ */
+export function toSlimWidth(picture: DrawnPictureType, fit = 'cover') {
+	const { naturalWidth, naturalHeight, offsetWidth, offsetHeight } = picture;
+	if (!naturalWidth || !naturalHeight || !offsetWidth || DRAWING_ADDRESS.test(picture.currentSrc))
+		return 0;
+	const scales = [offsetWidth / naturalWidth, offsetHeight / naturalHeight];
+	const shown = WHOLE_FITS.has(fit) ? Math.min(...scales) : Math.max(...scales);
+	return Math.min(naturalWidth, Math.round(naturalWidth * shown * SLIM_SCALE));
+}
+
+/**
+ * What a picture is drawn again as, from the see-through value of each dot of a small drawing of it (every fourth
+ * value, as a canvas reads them): a PNG when any dot can be seen through, so a logo keeps its see-through ground; else
+ * a JPEG.
+ */
+export function toSlimType(dots: ArrayLike<number>) {
+	for (let at = 3; at < dots.length; at += 4) if (dots[at] < 250) return 'image/png';
+	return 'image/jpeg';
+}
+
 /** Why the export refused, in plain words. `message` is what the app's own route said, when it said anything. */
 export function reasonOf(status: number, message?: string) {
 	if (status === 401) return 'You are signed out. Sign in again, then download the PDF.';

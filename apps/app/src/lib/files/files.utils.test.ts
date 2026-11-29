@@ -1,5 +1,5 @@
 // Getting a picture ready on the device (#187; ADR 0004): its time and place read before shrinking, with where they
-// came from; a photo at most 2048 px on its long side as WebP, or JPEG where WebP cannot be written; a logo keeping
+// came from; a photo at most 1024 px on its long side as WebP (#517), or JPEG where WebP cannot be written; a logo keeping
 // its clear background.
 import { readFileSync } from 'node:fs';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
@@ -40,11 +40,11 @@ function createCanvas(canWrite: string[]): BlobMakerType & { asked: string[] } {
 }
 
 describe('shrinking', () => {
-	it('brings a photo down to 2048 px on its long side, and a logo to 1024, never up', () => {
-		expect(MAX_PICTURE_SIDE).toEqual({ photo: 2048, logo: 1024 });
-		expect(toFittedSize(4032, 3024, 2048)).toEqual({ width: 2048, height: 1536 });
-		expect(toFittedSize(3024, 4032, 2048)).toEqual({ width: 1536, height: 2048 });
-		expect(toFittedSize(800, 600, 2048)).toEqual({ width: 800, height: 600 });
+	it('brings a photo down to 1024 px on its long side, as a logo, never up (#517)', () => {
+		expect(MAX_PICTURE_SIDE).toEqual({ photo: 1024, logo: 1024 });
+		expect(toFittedSize(4032, 3024, 1024)).toEqual({ width: 1024, height: 768 });
+		expect(toFittedSize(3024, 4032, 1024)).toEqual({ width: 768, height: 1024 });
+		expect(toFittedSize(800, 600, 1024)).toEqual({ width: 800, height: 600 });
 	});
 
 	it('writes a photo as WebP, or as JPEG where the browser cannot write WebP', async () => {

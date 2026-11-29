@@ -2,6 +2,7 @@
 // their untouched files are called in storage, and when a stored picture still needs converting.
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	isKeptPicture,
 	isShownType,
 	isToConvert,
 	isPlaceRemoved,
@@ -69,10 +70,34 @@ describe('pictures the server converts', () => {
 	it('converts what a browser may not show, and a photo bigger than the app keeps', () => {
 		expect(isToConvert({ type: 'image/heic' }, 'photo')).toBe(true);
 		expect(isToConvert({ type: 'image/jpeg', width: 4032, height: 3024 }, 'photo')).toBe(true);
-		expect(isToConvert({ type: 'image/webp', width: 2048, height: 1536 }, 'photo')).toBe(false);
+		// #517: a photo is kept at 1024 px from 2026-11-29, so one sent bigger is converted.
+		expect(isToConvert({ type: 'image/webp', width: 2048, height: 1536 }, 'photo')).toBe(true);
+		expect(isToConvert({ type: 'image/webp', width: 1024, height: 768 }, 'photo')).toBe(false);
 		expect(isToConvert({ type: 'image/png', width: 1600, height: 900 }, 'logo')).toBe(true);
 		expect(isToConvert({ type: 'image/jpeg', width: null, height: null }, 'photo')).toBe(false);
 		expect(isToConvert({ type: 'application/pdf', width: 9000 }, 'photo')).toBe(false);
+	});
+});
+
+describe('a stored picture that is done (#517)', () => {
+	it('is one every browser shows, kept no bigger than the app keeps it', () => {
+		expect(isKeptPicture({ type: 'image/webp', width: 1024, height: 768 }, 'photo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/png', width: 800, height: 1024 }, 'logo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/jpeg', width: null, height: null }, 'photo')).toBe(true);
+	});
+
+	it('takes in a photo kept at 2048 px before photos were kept at 1024, and nothing bigger', () => {
+		expect(isKeptPicture({ type: 'image/webp', width: 2048, height: 1536 }, 'photo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/webp', width: 1536, height: 2048 }, 'photo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/jpeg', width: 4032, height: 3024 }, 'photo')).toBe(false);
+	});
+
+	it('leaves out a logo bigger than 1024 px, and a picture a browser may not show', () => {
+		expect(isKeptPicture({ type: 'image/png', width: 1600, height: 900 }, 'logo')).toBe(false);
+		expect(isKeptPicture({ type: 'image/heic', width: 1024, height: 768 }, 'photo')).toBe(false);
+		expect(isKeptPicture({ type: 'application/pdf', width: 600, height: 800 }, 'photo')).toBe(
+			false
+		);
 	});
 });
 

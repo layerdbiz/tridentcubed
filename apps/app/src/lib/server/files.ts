@@ -12,8 +12,7 @@ import {
 	type FieldListType,
 	type FileDetailsType,
 	type FileFactsType,
-	isShownType,
-	isToConvert,
+	isKeptPicture,
 	isTypeAllowed,
 	MAX_FILE_BYTES,
 	type TakenType,
@@ -226,10 +225,11 @@ const CACHE_FOR_GOOD = 'private, max-age=31536000, immutable';
 const CACHE_FOR_LINK = `private, max-age=${LINK_SECONDS / 2}`;
 
 // Whether a device may keep this file for good: a picture it shows as it is, done converting (#294), small enough to
-// send in one answer. A photo the server still converts gets a new path once it has, so it is kept only after.
+// send in one answer. A photo the server still converts gets a new path once it has, so it is kept only after. A
+// photo kept at 2048 px before photos were kept at 1024 is done too (#517).
 function isKeptForGood(file: FileType) {
 	const kind = file.for.column === 'logo' ? 'logo' : 'photo';
-	return isShownType(file.type) && !isToConvert(file, kind) && file.size <= MAX_SENT_BYTES;
+	return isKeptPicture(file, kind) && file.size <= MAX_SENT_BYTES;
 }
 
 // The way on to a short-lived link to the file, which the device keeps for half the link's life.

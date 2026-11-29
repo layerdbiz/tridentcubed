@@ -16,6 +16,8 @@ import {
 	toDrawing,
 	toPageLink,
 	toParts,
+	toSlimType,
+	toSlimWidth,
 	toTurn
 } from './download';
 
@@ -97,6 +99,64 @@ describe('splitting a report into parts', () => {
 
 	it('has nothing to send for no pages', () => {
 		expect(toParts([])).toEqual([]);
+	});
+});
+
+describe('a picture as it goes into the PDF (#517)', () => {
+	const PHOTO = '/files/0b9f3c1e-6a52-4d1b-9c47-2f8e5a7d3b10';
+
+	function pictureOf(natural: [number, number], spot: [number, number], currentSrc = PHOTO) {
+		const [naturalWidth, naturalHeight] = natural;
+		const [offsetWidth, offsetHeight] = spot;
+		return { naturalWidth, naturalHeight, offsetWidth, offsetHeight, currentSrc };
+	}
+
+	it('goes at three times its spot on the page when it is bigger than that', () => {
+		expect(toSlimWidth(pictureOf([2048, 1536], [200, 150]))).toBe(600);
+		expect(toSlimWidth(pictureOf([1024, 768], [300, 225]))).toBe(900);
+	});
+
+	it('goes at its own size when its spot is bigger than a third of it, never wider', () => {
+		expect(toSlimWidth(pictureOf([1024, 768], [400, 300]))).toBe(1024);
+		expect(toSlimWidth(pictureOf([640, 480], [515, 386]))).toBe(640);
+	});
+
+	it('goes at three times the size it shows at when it is cut to cover a spot of another shape', () => {
+		// A wide photo in a tall spot shows 440 px wide, its sides cut off, and goes at three times that.
+		expect(toSlimWidth(pictureOf([2048, 1536], [250, 330]))).toBe(1320);
+	});
+
+	it('goes at three times the size it shows at when it is shown whole in a spot of another shape', () => {
+		// A wide logo in a square 40 px spot shows 40 px wide, and goes at 120.
+		expect(toSlimWidth(pictureOf([1024, 256], [40, 40]), 'contain')).toBe(120);
+		expect(toSlimWidth(pictureOf([1024, 256], [40, 40]), 'scale-down')).toBe(120);
+	});
+
+	it('stays as it is when it is not drawn, or is a drawing that stays sharp at any size', () => {
+		for (const picture of [
+			pictureOf([0, 0], [200, 150]),
+			pictureOf([1024, 768], [0, 0]),
+			pictureOf([24, 24], [40, 40], '/icons/ship.svg'),
+			pictureOf([24, 24], [40, 40], '/icons/ship.SVG?v=2'),
+			pictureOf([24, 24], [40, 40], 'data:image/svg+xml,%3Csvg%3E')
+		])
+			expect(toSlimWidth(picture)).toBe(0);
+	});
+});
+
+describe('what a picture goes into the PDF as (#517)', () => {
+	// The see-through value of each dot of a small drawing of the picture, as a canvas reads it: red, green, blue, see-through.
+	function dotsOf(...alphas: number[]) {
+		return new Uint8ClampedArray(alphas.flatMap((alpha) => [10, 20, 30, alpha]));
+	}
+
+	it('is a JPEG when every dot is solid', () => {
+		expect(toSlimType(dotsOf(255, 255, 255, 250))).toBe('image/jpeg');
+	});
+
+	it('is a PNG, keeping its see-through ground, when any dot can be seen through', () => {
+		expect(toSlimType(dotsOf(255, 255, 0, 255))).toBe('image/png');
+		expect(toSlimType(dotsOf(255, 249))).toBe('image/png');
 	});
 });
 
