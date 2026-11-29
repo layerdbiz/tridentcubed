@@ -12,8 +12,8 @@ import {
 	toHistoryChanges,
 	toNewSince,
 	toPlainLines,
+	toCommitProblem,
 	toReleaseNotes,
-	QUIET,
 	toSectionInView,
 	type HistoryBatchType,
 	type LandedType
@@ -54,13 +54,62 @@ describe('the plain words of a commit', () => {
 		expect(toPlainLines({ subject: '🐛 fix(app): keep the dot round' }, plain)).toEqual([]);
 	});
 
-	it('are nothing for work people never see, whatever its message says', () => {
+	it('are told for work people never see too, as its housekeeping (Justin, 2026-11-29)', () => {
+		const plain = { 'Read phone or desktop from mq': 'Every screen tells a phone the same way.' };
+
 		expect(
 			toPlainLines({
 				subject: '♻️ refactor(app): tidy the menu',
-				body: "What's New: A tidier menu."
+				body: "What's New: Tidied the menu's code. Nothing looks different."
 			})
-		).toEqual([]);
+		).toEqual(["Tidied the menu's code. Nothing looks different."]);
+		expect(
+			toPlainLines({ subject: '♻️ refactor(app): read phone or desktop from mq' }, plain)
+		).toEqual(['Every screen tells a phone the same way.']);
+		expect(toPlainLines({ subject: 'Merge branch next', body: "What's New: Nothing." })).toEqual(
+			[]
+		);
+	});
+});
+
+describe('the check before each commit (Justin, 2026-11-29)', () => {
+	it('asks every commit to say what it did, housekeeping too', () => {
+		expect(
+			toCommitProblem('♻️ refactor(app): read phone or desktop from mq\n\nMoves the line.')
+		).toMatch("What's New: ");
+		expect(
+			toCommitProblem(
+				"♻️ refactor(app): read phone or desktop from mq\n\nWhat's New: Every screen tells a phone the same way.\n"
+			)
+		).toBeUndefined();
+	});
+
+	it('reads no comment and nothing below the cut line git adds for a verbose commit', () => {
+		expect(toCommitProblem("📝 docs(repo): rules\n# What's New: in a comment\n")).toBeDefined();
+		expect(
+			toCommitProblem(
+				"📝 docs(repo): rules\n\n# ------------------------ >8 ------------------------\nWhat's New: in the diff\n"
+			)
+		).toBeDefined();
+	});
+
+	it('keeps each line short and free of ticket numbers', () => {
+		const long = Array.from({ length: 26 }, () => 'word').join(' ');
+
+		expect(toCommitProblem(`✨ feat(app): a\n\nWhat's New: ${long}`)).toMatch('25 words');
+		expect(toCommitProblem("✨ feat(app): a\n\nWhat's New: Pins, from #346.")).toMatch(
+			'ticket numbers'
+		);
+	});
+
+	it("asks nothing of git's own merges, reverts and fixups, nor of a merge onto next", () => {
+		for (const subject of [
+			"Merge remote-tracking branch 'origin/next' into fix/440-housekeeping-lines",
+			'Revert "✨ feat(app): pins"',
+			'fixup! ✨ feat(app): pins',
+			'🔀 merge(app): explain the housekeeping (#440) onto next'
+		])
+			expect(toCommitProblem(`${subject}\n`)).toBeUndefined();
 	});
 });
 
@@ -98,6 +147,45 @@ describe("What's New's history", () => {
 		).toEqual([
 			{ kind: 'feature', text: 'A bell.', tickets: [348], landed: 0 },
 			{ kind: 'fix', text: 'Faster faces.', tickets: [], landed: 1 }
+		]);
+	});
+
+	it('lists the work people never see as housekeeping, in its plain words', () => {
+		const landed: LandedType[] = [
+			{
+				subject: '📝 docs(repo): write the component rules (#430)',
+				body: "What's New: Wrote down how new pieces of the app are built.",
+				at: '',
+				landed: 0
+			},
+			{ subject: '🧪 test(app): pin the line', at: '', landed: 1 },
+			feature('', 'A bell.', 2)
+		];
+
+		expect(
+			toHistoryChanges(landed).map(({ kind, text, tickets }) => ({ kind, text, tickets }))
+		).toEqual([
+			{
+				kind: 'housekeeping',
+				text: 'Wrote down how new pieces of the app are built.',
+				tickets: [430]
+			},
+			{ kind: 'feature', text: 'A bell.', tickets: [] }
+		]);
+	});
+
+	it('tells housekeeping even of a ticket hidden for now: only its features and fixes wait', () => {
+		const landed: LandedType[] = [
+			{
+				subject: '♻️ refactor(app): translate only on next (#360)',
+				body: "What's New: Translate to English stays on next.app for now.",
+				at: '',
+				landed: 0
+			}
+		];
+
+		expect(toHistoryChanges(landed, {}, [360]).map(({ text }) => text)).toEqual([
+			'Translate to English stays on next.app for now.'
 		]);
 	});
 
@@ -367,17 +455,18 @@ describe("What's New's history", () => {
 		).toBeUndefined();
 	});
 
-	it("gives each of next's versions a section, one with nothing to see too, never counted as new", () => {
-		const quiet = (at: string, landed: number, release: string): LandedType => ({
+	it("gives each of next's versions a section, its housekeeping told in plain words", () => {
+		const tidy = (at: string, landed: number, release: string): LandedType => ({
 			subject: '♻️ refactor(app): read phone or desktop from mq',
+			body: "What's New: Every screen tells a phone from a desktop the same way.",
 			at,
 			landed,
 			release
 		});
 		const landed = [
 			{ ...feature('2026-11-28T15:00:00Z', 'Group', 0), release: '1.2.0-next.29' },
-			quiet('2026-11-29T02:56:00Z', 1, '1.2.0-next.30'),
-			quiet('2026-11-29T04:23:00Z', 2, '1.2.0-next.31')
+			tidy('2026-11-29T02:56:00Z', 1, '1.2.0-next.30'),
+			{ ...tidy('2026-11-29T04:23:00Z', 2, '1.2.0-next.31'), body: "What's New: More screens." }
 		];
 		const history = toHistory('abc', ['a', 'b', 'c'], landed, {
 			releases: ['1.2.0-next.29', '1.2.0-next.30', '1.2.0-next.31'].map((version) => ({
@@ -391,15 +480,48 @@ describe("What's New's history", () => {
 			history.batches.map((batch) => [
 				batch.day,
 				batch.release?.version,
-				batch.isQuiet ?? false,
-				batch.changes.map((change) => change.text)
+				batch.changes.map((change) => [change.kind, change.text])
 			])
 		).toEqual([
-			['2026-11-28', '1.2.0-next.31', true, []],
-			['2026-11-28', '1.2.0-next.30', true, []],
-			['2026-11-28', '1.2.0-next.29', false, ['Group']]
+			['2026-11-28', '1.2.0-next.31', [['housekeeping', 'More screens.']]],
+			[
+				'2026-11-28',
+				'1.2.0-next.30',
+				[['housekeeping', 'Every screen tells a phone from a desktop the same way.']]
+			],
+			['2026-11-28', '1.2.0-next.29', [['feature', 'Group']]]
 		]);
-		expect(toNewSince(history, 'a')).toEqual([]);
+		expect(toNewSince(history, 'a').map((change) => change.text)).toEqual([
+			'More screens.',
+			'Every screen tells a phone from a desktop the same way.'
+		]);
+	});
+
+	it('lists the titles of a next version whose commits carry no words, so it is never empty', () => {
+		const landed: LandedType[] = [
+			{ ...feature('2026-11-28T15:00:00Z', 'Group', 0), release: '1.2.0-next.29' },
+			{
+				subject: '♻️ refactor(app): read phone or desktop from mq (#431)',
+				at: '2026-11-29T02:56:00Z',
+				landed: 1,
+				release: '1.2.0-next.30'
+			},
+			{
+				subject: '✨ feat(app): a bell with no words',
+				at: '2026-11-29T02:56:00Z',
+				landed: 1,
+				release: '1.2.0-next.30'
+			}
+		];
+		const [newest] = toHistory('abc', ['a', 'b'], landed, {
+			releases: [{ version: '1.2.0-next.30', url: '' }]
+		}).batches;
+
+		expect(newest.release?.version).toBe('1.2.0-next.30');
+		expect(newest.changes.map(({ kind, text, tickets }) => ({ kind, text, tickets }))).toEqual([
+			{ kind: 'housekeeping', text: 'A bell with no words', tickets: [] },
+			{ kind: 'housekeeping', text: 'Read phone or desktop from mq', tickets: [431] }
+		]);
 	});
 
 	it('gives no section to work with nothing to see that no version holds yet', () => {
@@ -490,6 +612,18 @@ describe("What's New's history", () => {
 		expect(toBatchTallies({ changes: [{ ...change, kind: 'fix', text: 'C' }] })).toEqual([
 			{ kind: 'fix', text: '1 fix' }
 		]);
+		expect(
+			toBatchCounts({
+				changes: [
+					{ ...change, kind: 'housekeeping', text: 'D' },
+					{ ...change, kind: 'feature', text: 'A' },
+					{ ...change, kind: 'housekeeping', text: 'E' }
+				]
+			})
+		).toEqual(['1 feature', '2 housekeeping tasks']);
+		expect(toBatchTallies({ changes: [{ ...change, kind: 'housekeeping', text: 'D' }] })).toEqual([
+			{ kind: 'housekeeping', text: '1 housekeeping task' }
+		]);
 	});
 });
 
@@ -521,7 +655,7 @@ describe('the release notes on GitHub', () => {
 		);
 	});
 
-	it('put the words above first, and fold the rest away under Behind the scenes', () => {
+	it('put the words above first, and fold the rest away under Other changes', () => {
 		const notes = toReleaseNotes({
 			summary: FIRST_SUMMARY,
 			batches: [{ ...DAY, changes: [DAY.changes[1]] }],
@@ -533,7 +667,7 @@ describe('the release notes on GitHub', () => {
 			'## 2026-11-26',
 			'### 🐛 Fixes',
 			'- A pin shows once. (#346, #345)',
-			'<details><summary>Behind the scenes</summary>',
+			'<details><summary>Other changes</summary>',
 			'- site: Call the right number (#177)',
 			'</details>\n'
 		]);
@@ -573,16 +707,38 @@ describe('the release notes on GitHub', () => {
 		);
 	});
 
-	it('say a version with nothing to see is work behind the scenes', () => {
-		expect(
-			toReleaseNotes({
-				batches: [{ day: '2026-11-28', from: '', to: '', isQuiet: true, changes: [] }],
-				others: []
-			})
-		).toBe(['## 2026-11-28', '', `${QUIET}`, ''].join('\n'));
+	it('list the housekeeping last, under its own heading', () => {
+		const notes = toReleaseNotes({
+			batches: [
+				{
+					...DAY,
+					changes: [
+						{
+							kind: 'housekeeping',
+							text: 'Wrote down how new pieces are built.',
+							tickets: [430],
+							at: '',
+							landed: 4
+						},
+						DAY.changes[1]
+					]
+				}
+			],
+			others: []
+		});
+
+		expect(notes.split('\n\n')).toEqual([
+			'## 2026-11-26',
+			'### 🐛 Fixes',
+			'- A pin shows once. (#346, #345)',
+			'### 🧹 Housekeeping',
+			'- Wrote down how new pieces are built. (#430)\n'
+		]);
 	});
 
 	it('still say something when a release holds nothing to list', () => {
-		expect(toReleaseNotes({ batches: [], others: [] })).toBe('Small changes behind the scenes.\n');
+		expect(toReleaseNotes({ batches: [], others: [] })).toBe(
+			'Nothing new since the version before.\n'
+		);
 	});
 });

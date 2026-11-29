@@ -5,6 +5,7 @@ import {
 	FIRST_SUMMARY,
 	isPrerelease,
 	planRelease,
+	toChange,
 	toNextPrerelease,
 	toPrereleaseBase,
 	toPrereleaseVersion,
@@ -54,6 +55,23 @@ describe('the release rule', () => {
 
 	it('makes no release when nothing since the last one is a feature or a fix', () => {
 		expect(planRelease('1.2.3', [{ subject: '🔧 chore(repo): tidy the scripts' }])).toBeUndefined();
+	});
+
+	it('makes no release of housekeeping, even told in plain words (Justin, 2026-11-29)', () => {
+		const housekeeping = {
+			subject: '♻️ refactor(app): read phone or desktop from mq (#431)',
+			body: "What's New: Every screen tells a phone from a desktop the same way."
+		};
+
+		expect(planRelease('1.2.3', [housekeeping])).toBeUndefined();
+		expect(toChange(housekeeping)).toEqual({
+			kind: 'housekeeping',
+			text: 'Read phone or desktop from mq',
+			area: 'app',
+			tickets: [431]
+		});
+		expect(toChange({ subject: "🔀 merge(app): what's new (#440) onto next" })).toBeUndefined();
+		expect(toChange({ subject: 'Merge remote-tracking branch origin/next' })).toBeUndefined();
 	});
 
 	it.each([

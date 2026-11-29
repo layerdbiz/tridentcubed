@@ -1,10 +1,12 @@
 <script lang="ts">
 	// A day's changes in What's New (#363, #399): each kind under its heading with a rule, the way Discord's changelog
-	// sets its sections (Justin's screenshot, 2026-11-26), Features, then Fixes, and only those two (Justin,
-	// 2026-11-27). Each bullet sits in a column as wide as its heading's icon, centred on the first line, so the icons,
-	// the bullets and the words line up. Every line of a release looks the same (Justin, 2026-11-27): what is new to
-	// this person is told once, at the top of What's New, never line by line. The bullets wear their kind's colour,
-	// light (Justin, 2026-11-27): green for a feature, blue for a fix, the theme's success and info (KIND_COLORS).
+	// sets its sections (Justin's screenshot, 2026-11-26), Features, then Fixes (Justin, 2026-11-27), then on next.app
+	// Housekeeping, the work nobody sees, said in plain words (Justin, 2026-11-29). Each bullet sits in a column as wide
+	// as its heading's icon, centred on the first line, so the icons, the bullets and the words line up. Every line of a
+	// release looks the same (Justin, 2026-11-27): what is new to this person is told once, at the top of What's New,
+	// never line by line. The bullets wear their kind's colour,
+	// light (Justin, 2026-11-27): green for a feature, blue for a fix, the theme's success and info, and grey for
+	// housekeeping, its neutral (KIND_COLORS).
 	// A release on dev tells each feature or fix under a short bold title in the dark text, with its highlights on those
 	// bullets under it (Justin, 2026-11-28; highlights.ts); the title starts where the heading's icon does.
 	import type { HistoryChangeType } from './history.utils';
@@ -25,6 +27,12 @@
 			label: 'Fixes',
 			icon: 'icon-[mdi--wrench-outline]',
 			tone: 'text-sky-600 after:bg-sky-500/60'
+		},
+		{
+			kind: 'housekeeping',
+			label: 'Housekeeping',
+			icon: 'icon-[mdi--broom]',
+			tone: 'text-neutral-500 after:bg-neutral-400/60'
 		}
 	];
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { QUIET, type HistoryBatchType } from '#lib/releases/history.utils.js';
+import type { HistoryBatchType } from '#lib/releases/history.utils.js';
 import type { WhatsNewState } from '#lib/releases/releases.state.svelte.js';
 import { toReleaseLines } from './bell.svelte';
 
@@ -59,16 +59,23 @@ describe("the bell's new versions (#403)", () => {
 		]);
 	});
 
-	it('tells a version with nothing to see as work behind the scenes, never new', () => {
-		const quiet = {
-			...batch('2026-11-28', '2026-11-29T04:23:00Z', '1.2.0-next.31'),
-			isQuiet: true,
-			changes: []
+	it('tells a version of housekeeping by what was done, new until seen (Justin, 2026-11-29)', () => {
+		const tidy = {
+			...batch('2026-11-28', '2026-11-29T04:23:00Z', '1.2.0-next.31', 2),
+			changes: [
+				{
+					kind: 'housekeeping' as const,
+					text: 'Every screen tells a phone from a desktop the same way.',
+					tickets: [],
+					at: '2026-11-29T04:23:00Z',
+					landed: 2
+				}
+			]
 		};
-		const [line] = toReleaseLines(whatsNewOf([quiet], 0));
+		const [line] = toReleaseLines(whatsNewOf([tidy], 1));
 		expect(line.title).toBe('v1.2.0-next.31');
-		expect(line.words).toBe(QUIET);
-		expect(line.isNew).toBe(false);
+		expect(line.words).toBe('Every screen tells a phone from a desktop the same way.');
+		expect(line.isNew).toBe(true);
 	});
 
 	it('names what is not released yet by its day', () => {

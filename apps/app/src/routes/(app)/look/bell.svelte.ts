@@ -4,7 +4,6 @@
 // them as the app opens, each time the bell opens, and every few minutes while the app is open.
 import { fetchNotifications } from '#lib/activity/activity.remote.js';
 import type { ChangeEventType } from '#lib/activity/activity.types.js';
-import { QUIET } from '#lib/releases/history.utils.js';
 import type { WhatsNewState } from '#lib/releases/releases.state.svelte.js';
 import { toTag } from '#lib/releases/releases.utils.js';
 import type { ReleaseLineType } from './activity-list.svelte';
@@ -35,9 +34,8 @@ export function toReleaseLines(whatsNew: WhatsNewState): ReleaseLineType[] {
 				at: batch.to,
 				from: batch.from,
 				title: batch.release ? toTag(batch.release.version) : batch.day,
-				words: batch.isQuiet
-					? QUIET
-					: words.length > 2
+				words:
+					words.length > 2
 						? `${words.slice(0, 2).join(' · ')} and ${words.length - 2} more`
 						: words.join(' · '),
 				isNew:

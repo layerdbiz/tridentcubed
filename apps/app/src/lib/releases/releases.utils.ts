@@ -2,16 +2,20 @@
 // what the GitHub release says. One version for the whole repo, tagged v<major>.<minor>.<patch> (/oneezy-naming), and
 // the tag is the one record of it: nothing is committed for a release. Commit titles read
 // `✨ feat(app): count an attached PDF (#290)`: a `feat` is a new feature, a `fix` or `perf` a fix, and every other kind
-// (chore, ci, docs, refactor, test, style) is work the team never sees, so a release does not list it. The bump: any
-// `!` or `BREAKING CHANGE:` is major, else any feature is minor, else any fix is patch. With no feature or fix since
-// the last release there is no release.
+// (chore, ci, docs, refactor, test, style) is housekeeping, work the team never sees, so a release does not list it or
+// count it; only next.app's What's New tells it, in its own plain words (Justin, 2026-11-29). The bump: any `!` or
+// `BREAKING CHANGE:` is major, else any feature is minor, else any fix is patch. With no feature or fix since the last
+// release there is no release.
 //
 // Plain functions and data, no git or file: releases.server.ts reads the tags and the commits, history.utils.ts folds
 // the changes into What's New's batches and the GitHub notes, scripts/release.ts makes the release, and the app shows
 // what the build was told. Written in the TypeScript Node runs as it is (no
 // enums, `.ts` imports), for that script.
-/** What a change is to the team: a new feature, or a fix to something that was wrong or slow. */
-export type ChangeKindType = 'feature' | 'fix';
+/**
+ * What a change is to the team: a new feature, a fix to something that was wrong or slow, or housekeeping, work behind
+ * the app that nobody sees (Justin, 2026-11-29: its own grey label, so every version says what its work was).
+ */
+export type ChangeKindType = 'feature' | 'fix' | 'housekeeping';
 
 /** One line of a release's notes. */
 export type ReleaseChangeType = {
@@ -95,7 +99,8 @@ function parse({ subject, body = '' }: CommitType): ParsedType {
 	if (!match?.groups) return { isBreaking: false };
 	const { kind, area, isBreaking, words } = match.groups;
 	const breaking = Boolean(isBreaking) || /^BREAKING[ -]CHANGE:/m.test(body);
-	const change = KINDS[kind];
+	// A merge brings other commits and says nothing of its own; every other kind is housekeeping.
+	const change = KINDS[kind] ?? (kind === 'merge' ? undefined : 'housekeeping');
 	if (!change) return { isBreaking: breaking };
 	const tickets = [...words.matchAll(TICKETS)].flatMap((bracket) =>
 		[...bracket[1].matchAll(NUMBER)].map((ticket) => Number(ticket[1]))
@@ -118,6 +123,11 @@ function bump(version: string, part: 'major' | 'minor' | 'patch') {
 	if (part === 'major') return `${major + 1}.0.0`;
 	if (part === 'minor') return `${major}.${minor + 1}.0`;
 	return `${major}.${minor}.${patch + 1}`;
+}
+
+/** What one commit is, by its title: a feature, a fix or housekeeping, in its title words; nothing for a merge. */
+export function toChange(commit: CommitType) {
+	return parse(commit).change;
 }
 
 /**

@@ -128,7 +128,7 @@ const isTagged = [...tags, ...readPrereleaseTags()].some(
 
 // The release's own commits, What's New's sections made of them, and the rest of its features and fixes. A release
 // made on dev is one section, dated the day it reached dev: its tag's day, or today for the one being made (Justin,
-// 2026-11-27), told in its highlights; a prerelease's are its days. Dev's first release has nothing behind the scenes.
+// 2026-11-27), told in its highlights; a prerelease's are its days. Dev's first release has no Other changes.
 const isRelease = !isPrerelease(version);
 const isFirst = !last && isRelease;
 const date = isRelease

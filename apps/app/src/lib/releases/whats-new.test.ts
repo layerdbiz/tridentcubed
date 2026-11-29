@@ -4,7 +4,7 @@
 // notes on GitHub (#400).
 import { fireEvent, render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { QUIET, type HistoryType } from './history.utils';
+import type { HistoryType } from './history.utils';
 import { HISTORY_PATH } from './releases.constants';
 import { whatsNew } from './releases.state.svelte';
 import { toReleaseUrl } from './releases.utils';
@@ -174,16 +174,23 @@ describe("What's New with releases", () => {
 	});
 });
 
-describe("What's New with a version that has nothing to see", () => {
-	it('names it on top, and says it is work behind the scenes', async () => {
+describe("What's New with a version of housekeeping", () => {
+	it('names it on top, and tells what was done under Housekeeping, on a grey dot', async () => {
 		whatsNew.close();
-		const quiet = {
+		const tidy = {
 			day: '2026-11-28',
 			from: '2026-11-29T04:23:00Z',
 			to: '2026-11-29T04:23:00Z',
 			release: { version: '1.2.0-next.31', url: toReleaseUrl('1.2.0-next.31') },
-			isQuiet: true,
-			changes: []
+			changes: [
+				{
+					kind: 'housekeeping' as const,
+					text: 'Every screen tells a phone from a desktop the same way.',
+					tickets: [],
+					at: '2026-11-29T04:23:00Z',
+					landed: 3
+				}
+			]
 		};
 		vi.stubGlobal(
 			'fetch',
@@ -191,18 +198,24 @@ describe("What's New with a version that has nothing to see", () => {
 				Response.json({
 					...RELEASED,
 					version: 'v1.2.0-next.31',
-					batches: [quiet, ...RELEASED.batches]
+					batches: [tidy, ...RELEASED.batches]
 				})
 			)
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
 		whatsNew.openAll();
 
 		expect(await findByRole('heading', { name: 'v1.2.0-next.31' })).toBeTruthy();
-		expect(await findByText(QUIET)).toBeTruthy();
-		expect(await findByText('2026-11-28 · Behind the scenes')).toBeTruthy();
+		expect(await findByText('Housekeeping')).toBeTruthy();
+		expect(
+			await findByText('Every screen tells a phone from a desktop the same way.')
+		).toBeTruthy();
+		expect(await findByText('2026-11-28 · 1 housekeeping task')).toBeTruthy();
+		expect(queryByText(/Behind the scenes/)).toBeNull();
 	});
 });
 
