@@ -41,12 +41,8 @@ import {
 import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js';
 import { knowPlaces } from './look.location';
 import type { MapPlaceType } from '#lib/map/map.data.js';
-import {
-	readMenuPanels,
-	writeMenuPanels,
-	type MenuPanelsType
-} from '../../routes/(app)/look/menu-panels';
-import type { MenuPinType } from '../../routes/(app)/look/pins';
+import { readMenuPanels, writeMenuPanels, type MenuPanelsType } from '#lib/menu/menu.panels.js';
+import type { MenuPinType } from '#lib/menu/menu.pins.js';
 import type { SeenType } from './look.seen';
 import type { ActivityAboutType } from '#lib/activity/activity.types.js';
 import type { RowType } from '#lib/rows/rows.schema.js';

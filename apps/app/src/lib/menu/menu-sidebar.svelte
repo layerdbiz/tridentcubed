@@ -15,12 +15,12 @@
 	// the far right of the logo opens the search pop-up (`onsearch`, search-popup.svelte; a section row until 2026-11-26).
 	import { Avatar, Button, Scroller } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
-	import AccountMenu from './account-menu.svelte';
+	import AccountMenu from './menu-account.svelte';
 	import { DATASETS, NAV, type DatasetType, getLook, faceOf, ROLE_LABELS } from '#lib';
 	import MenuPanel from './menu-panel.svelte';
-	import OnlineList from './online-list.svelte';
-	import { pinnedOf } from './pins';
-	import RecentList from './recent-list.svelte';
+	import OnlineList from './menu-online.svelte';
+	import { pinnedOf } from './menu.pins';
+	import RecentList from './menu-recents.svelte';
 
 	let {
 		isCollapsed = false,

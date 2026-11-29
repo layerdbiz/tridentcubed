@@ -12,7 +12,7 @@ import { createTestSignIn } from '#lib/server/testing.js';
 import { draftPanel } from '../look.data';
 import { LookState } from '../look.state.svelte';
 import { takeRows, toLookRows } from './look.mapper';
-import { isPinnable, isPinned, pinnedOf, togglePin } from '../../../routes/(app)/look/pins';
+import { isPinnable, isPinned, pinnedOf, togglePin } from '#lib/menu/menu.pins.js';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 

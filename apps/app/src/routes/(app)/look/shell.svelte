@@ -44,17 +44,17 @@
 		DashboardChart as HeroChart,
 		pinsOf,
 		DashboardMenus as ListMenus,
-		DashboardStats as StatCards
+		DashboardStats as StatCards,
+		MenuAccount as AccountMenu,
+		MenuSearch as SearchPopup,
+		MenuSidebar as Sidebar
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';
-	import AccountMenu from './account-menu.svelte';
 	import AddSheet from './add-sheet.svelte';
 	import { freeText, holdText } from './hold';
-	import SearchPopup from './search-popup.svelte';
 	import BarC from './variants/bar-c.svelte';
-	import Sidebar from './sidebar.svelte';
 
 	const look = getLook();
 

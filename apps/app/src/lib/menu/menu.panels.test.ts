@@ -1,6 +1,6 @@
 // The menu's panels are remembered on the device (#212): a reload shows Pinned, Recents and Online as they were left.
 import { describe, expect, it } from 'vite-plus/test';
-import { readMenuPanels, writeMenuPanels } from './menu-panels';
+import { readMenuPanels, writeMenuPanels } from './menu.panels';
 
 function createStore(start: Record<string, string> = {}) {
 	const kept = new Map(Object.entries(start));
