@@ -1,5 +1,6 @@
 import { resolve } from 'node:path';
 import adapter from '@sveltejs/adapter-vercel';
+import { enhancedImages } from '@sveltejs/enhanced-img';
 import { type Config, sveltekit } from '@sveltejs/kit/vite';
 import { vitePreprocess } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
@@ -82,6 +83,11 @@ export function createAppConfig({ root, prerender, paths, test, define }: AppCon
 		define,
 		plugins: lazyPlugins(() => [
 			tailwindcss(),
+			// SvelteKit's image tool (#483), before SvelteKit as its docs say: lighter copies of pictures the code brings in,
+			// made when the app is built, the files themselves left as they are. It takes every picture brought in with a
+			// query (`?format=webp`, `?enhanced`, and `?url` too), so a picture that must stay byte for byte is brought in
+			// without one (apps/app src/lib/start/files.ts).
+			enhancedImages(),
 			sveltekit({
 				preprocess: vitePreprocess(),
 				compilerOptions: { experimental: { async: true } },
@@ -114,6 +120,9 @@ export function createAppConfig({ root, prerender, paths, test, define }: AppCon
 			// Preserve symlinks for better HMR
 			preserveSymlinks: false,
 			alias: {
+				// The shared static folder's files, for code that brings one in to make a lighter copy of it (#483).
+				// Before `@layerd/ui`, which would otherwise take these addresses into the UI source.
+				'@layerd/ui/static': UI_STATIC,
 				// Apps consume UI source (invariant 6). Covers @layerd/ui/ui.css too, so Tailwind
 				// sees the source @theme.
 				'@layerd/ui': UI_LIB

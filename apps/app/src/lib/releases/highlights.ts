@@ -143,6 +143,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'A faster app',
+				points: [
+					'Lists open and swipe faster, most of all on a phone.',
+					'The Projects list fills in the photo and file counts of every project at once, however many there are.',
+					'The pictures at the top of customer and transport pages load much faster. They look the same.'
+				]
+			},
+			{
 				title: 'Help on every box',
 				points: ['Every box you type in now has a ? that tells you what goes in it.']
 			},
@@ -169,6 +177,10 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Photo editor buttons',
 				points: ['Crop, Text and Reset stay in the same place.']
+			},
+			{
+				title: 'Smooth map on the dashboard',
+				points: ['The map no longer blinks and reloads while you drag the list panel up or down.']
 			}
 		]
 	}

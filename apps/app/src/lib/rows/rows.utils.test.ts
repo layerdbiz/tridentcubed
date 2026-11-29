@@ -2,7 +2,7 @@
 // screens hold now, and the row changes that carry one to the other. Plain data: no database, no screens.
 import { describe, expect, it } from 'vite-plus/test';
 import type { RowType } from './rows.schema';
-import { toApplied, toChanges, toMerged, toRead, toStableId } from './rows.utils';
+import { askInParts, toApplied, toChanges, toMerged, toRead, toStableId } from './rows.utils';
 
 const KOGA = '00000000-0000-4000-8000-000000000001';
 const AXA = '00000000-0000-4000-8000-000000000002';
@@ -156,5 +156,70 @@ describe('toStableId', () => {
 		expect(toStableId(KOGA, 'place', 'paris, france')).toBe(paris);
 		expect(toStableId(AXA, 'place', 'paris, france')).not.toBe(paris);
 		expect(toStableId(KOGA, 'place', 'paris, texas')).not.toBe(paris);
+	});
+});
+
+// #480: a stand-in for SvelteKit's `query.batch` on the device, which sends every ask made in the same moment (the
+// same macrotask) as one request once that moment is over. It counts the requests and answers each id with itself,
+// or fails a whole request that holds `failing`.
+function createBatch(failing?: string) {
+	const requests: string[][] = [];
+	let waiting: { id: string; resolve: (id: string) => void; reject: (error: Error) => void }[] = [];
+	function ask(id: string) {
+		return new Promise<string>((resolve, reject) => {
+			waiting.push({ id, resolve, reject });
+			if (waiting.length > 1) return;
+			setTimeout(() => {
+				const sent = waiting;
+				waiting = [];
+				requests.push(sent.map((each) => each.id));
+				for (const each of sent)
+					if (sent.some((other) => other.id === failing)) each.reject(new Error('offline'));
+					else each.resolve(each.id);
+			});
+		});
+	}
+	return { ask, requests };
+}
+
+function idsOf(count: number) {
+	return Array.from({ length: count }, (_, index) => `project-${index + 1}`);
+}
+
+// Every part `askInParts` hands back, as it handed them.
+async function askAll(ids: string[], ask: (id: string) => Promise<string>) {
+	const taken: { ids: string[]; answers: (string | undefined)[] }[] = [];
+	await askInParts(ids, ask, 25, (part, answers) => taken.push({ ids: part, answers }));
+	return taken;
+}
+
+describe('askInParts', () => {
+	it('asks for twenty projects in one request', async () => {
+		const batch = createBatch();
+
+		expect(await askAll(idsOf(20), batch.ask)).toEqual([{ ids: idsOf(20), answers: idsOf(20) }]);
+		expect(batch.requests).toEqual([idsOf(20)]);
+	});
+
+	it('asks for sixty projects in three requests of at most twenty-five, every answer beside its project', async () => {
+		const batch = createBatch();
+
+		const taken = await askAll(idsOf(60), batch.ask);
+
+		expect(batch.requests.map((request) => request.length)).toEqual([25, 25, 10]);
+		expect(taken.map((part) => part.ids)).toEqual(batch.requests);
+		for (const part of taken) expect(part.answers).toEqual(part.ids);
+	});
+
+	it('leaves out only the projects of a request that did not come', async () => {
+		const batch = createBatch('project-30');
+
+		const taken = await askAll(idsOf(60), batch.ask);
+
+		expect(taken.map((part) => part.answers)).toEqual([
+			idsOf(25),
+			Array(25).fill(undefined),
+			idsOf(60).slice(50)
+		]);
 	});
 });

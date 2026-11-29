@@ -242,6 +242,15 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   is the import plus the app's overrides, and a new app, including one from
   `sv create`, replaces its generated `vite.config.ts` with that import.
   `packages/ui` keeps its own config.
+- **Lighter pictures (#483).** The shared config runs SvelteKit's image
+  tool, `@sveltejs/enhanced-img`, so a picture a page shows from code
+  can be served as a lighter copy made at build time, the file itself
+  left as it is: `?enhanced` for `<enhanced:img>`, or one directive such
+  as `?format=webp` for a single address. It takes every picture
+  brought in with a query, `?url` too, so one that must stay byte for
+  byte is brought in without a query. `@layerd/ui/static/...` reaches the
+  shared static folder's files. A copy goes in only where it is clearly
+  lighter, and it joins the files the installed app keeps.
 - **Packages stay on their newest releases (Justin, 2026-11-29, #477).**
   Keep every package on its newest release that works with the others.
   Before one goes in, check its peer ranges (`pnpm peers check`), its
