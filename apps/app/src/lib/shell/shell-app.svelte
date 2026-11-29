@@ -32,8 +32,8 @@
 		ProjectTranslate as TranslateSheet,
 		IS_TRANSLATING
 	} from '#lib';
-	import Confirm from './confirm.svelte';
-	import SaveSheet from './save-sheet.svelte';
+	import Confirm from './shell-confirm.svelte';
+	import SaveSheet from './shell-save.svelte';
 	import Shell from './shell.svelte';
 
 	type ProjectRowsType = Awaited<ReturnType<typeof fetchProject>>;

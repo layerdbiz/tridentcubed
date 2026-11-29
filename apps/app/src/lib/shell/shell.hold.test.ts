@@ -2,7 +2,7 @@
 // No text is selected while something is dragged, but a field being typed in keeps its caret (#404). A finger's
 // touch takes the pointer too, so these run on every tap on a phone, the tap from one field into the next included.
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { freeText, holdText } from './hold';
+import { freeText, holdText } from './shell.hold';
 
 afterEach(() => {
 	freeText();
