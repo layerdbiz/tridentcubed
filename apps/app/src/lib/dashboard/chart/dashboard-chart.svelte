@@ -1,10 +1,10 @@
 <script lang="ts">
 	// PROTOTYPE (#161) run 5: the dashboard chart. It runs edge to edge in one blue, its fill fading out just above
 	// the cards. Run 11 (2026-10-26 19:22): the chart type and time range menus moved down to the list's heading
-	// (dashboard-list.svelte). Each card opens on its own chart (note 11): projects an area, customers a map of where
+	// (dashboard-views.svelte). Each card opens on its own chart (note 11): projects an area, customers a map of where
 	// they are, the team a pie by label, and pies give numbers, never percents (note 12). A finger (or mouse) scrubs
 	// back in time. The history was made up until run 16; now each point counts what had been made by then
-	// (chart.data.ts). Run 12 (2026-11-07): the chart ends on the same count as its
+	// (dashboard.chart.ts). Run 12 (2026-11-07): the chart ends on the same count as its
 	// card (note 13); the pie has one slice per label, in the board's order and colours, a tap on a slice filters the
 	// list below to it, and a desktop lists the labels beside it.
 	// Run 13 (Justin, 2026-11-07 22:21): the number is back at the top left, with what changed beside it in green (▲3
@@ -12,7 +12,7 @@
 	// tapped (its name beside the number). Nothing else is written up here. The pie is a thick ring of rounded slices
 	// with the page's icon in its middle, so no word can run over it; on a phone it sits at the right, beside the number,
 	// using the whole height, and on a desktop in the middle. The map is a real one, behind the whole top of
-	// the screen (shell.svelte, world-map.svelte), so this draws only the number over it and lets taps through.
+	// the screen (shell.svelte, map-world.svelte), so this draws only the number over it and lets taps through.
 	// Run 14 (note 7): the pie sits in the middle on a phone too, and the number moves into its hole, with the page's
 	// name (or the tapped slice's) written under it in place of the icon. Only the pie loses the top-left number.
 	import { fade } from 'svelte/transition';

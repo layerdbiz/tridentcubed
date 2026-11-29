@@ -6,7 +6,7 @@
 	// picked card scrolls into view; the popover is fixed, so the row cannot clip it. Run 11 (2026-10-26 19:22): the
 	// row has room above and below, so the picked card's shadow is not cut off, and only that card has one; the list's
 	// sheet casts its shadow under the rest. Run 12 (2026-11-07, note 13): each card's number is the same count the
-	// chart ends on and the list shows (records.data.ts). Run 13 (Justin, 2026-11-07 22:21): back to how they were, the
+	// chart ends on and the list shows (look.records.ts). Run 13 (Justin, 2026-11-07 22:21): back to how they were, the
 	// ? right after the label and what changed up on the chart again; no hover effect and no shadow or glow at all.
 	// #376: the ? is the library's Help, the same ? as every input's: a pop-up by it with a mouse, a sheet on a phone.
 	import { DATASETS, PAGES, type DatasetType, getLook, countOf } from '#lib';

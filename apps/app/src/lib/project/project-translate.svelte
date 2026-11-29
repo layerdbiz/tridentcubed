@@ -1,9 +1,9 @@
 <script lang="ts">
 	// Translate to English (#360), from a project's ⋮ menu: every text typed in the project that prints on its
 	// report, the ones that read as Spanish first, each with its English to read, fix or type. The Translate button
-	// asks the browser's own translator (translator.ts) for the English of each Spanish text that has none yet; each
+	// asks the browser's own translator (project.translator.ts) for the English of each Spanish text that has none yet; each
 	// says it came from the translator until someone changes it, and clearing one leaves that text in Spanish. Save
-	// keeps the English beside the Spanish (translation.ts `toTranslations`) and the report prints it; the typed texts
+	// keeps the English beside the Spanish (project.translation.ts `toTranslations`) and the report prints it; the typed texts
 	// stay as they are.
 	//
 	// Decided by default on 2026-11-26, for Justin to change: only on someone's ask, the person who saves reading

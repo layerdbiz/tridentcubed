@@ -1,6 +1,6 @@
 // The mapper's part for the organization's other lists (#184): Transport Modes, Facilities, saved places and the
 // organization's own details (its name, letterhead, wording and disclaimer points), and the inputs' Help text (#299),
-// which only comes in. `toListRows` and `takeListRows` are called by mapper.ts's `toRows` and `takeRows`; the same
+// which only comes in. `toListRows` and `takeListRows` are called by look.mapper.ts's `toRows` and `takeRows`; the same
 // rule holds: what goes out comes back equal.
 import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
 import type { AddressPartsType } from '@layerd/ui';

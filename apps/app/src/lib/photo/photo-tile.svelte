@@ -45,7 +45,7 @@
 		photo: PhotoType;
 		/** Its place in its list, from 0, for what it is called. */
 		index: number;
-		/** The list it drags in (sortable.ts). */
+		/** The list it drags in (look.sortable.ts). */
 		sortKey: string;
 		/** On its way to storage (#189), or being converted (#294). */
 		upload?: ReturnType<typeof uploadOf>;

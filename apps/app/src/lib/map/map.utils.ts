@@ -1,4 +1,4 @@
-// The map's arithmetic, apart from the map itself so it can be tested (world-map.svelte draws with it).
+// The map's arithmetic, apart from the map itself so it can be tested (map-world.svelte draws with it).
 //
 // Justin, 2026-11-16: no number stands in for several things in one place; every logo, face and icon always shows.
 // Things that share a place are scattered round it, close together and in no pattern the eye picks out (a ring

@@ -8,7 +8,7 @@
 	// Delete at the far right of its bottom row (run 8 note 10); every delete asks first. Each photo has its own
 	// description: tap it, or Edit description in its ⋮ (notes 12 and 14). V1 (#180) took out the sample day and the
 	// sample photo, the last buttons that wrote made-up data. #312: a tap opens the photo in its pop-up
-	// (photo-popup.svelte) to swipe through its group, crop it and describe it; its ⋮ opens it cropping or typing, or
+	// (photo-editor.svelte) to swipe through its group, crop it and describe it; its ⋮ opens it cropping or typing, or
 	// deletes it. A photo's tile shows its crop.
 	// Run 9: Items is rows of quantity and description, like the time log's entries (note 24); a photo with a
 	// description shows an icon instead of its text (note 16), its ⋮ is bare dots (note 15), and the photos-per-page
@@ -41,11 +41,11 @@
 	// added panel can be called what the job calls it; the report and its contents print that title. Its groups
 	// (the Operations panel's stages) each have a switch that leaves them out of the report.
 	// #229 (Justin, 2026-11-18): what a section counts is not written here beside its inputs any more. Every
-	// section's line reads tally.ts (`counted`), the same list its panel's line and percent come from. An input
+	// section's line reads panel.tally.ts (`counted`), the same list its panel's line and percent come from. An input
 	// added to a section is added to that list.
 	// #305: an entry of the list of what keeps a percent under 100% opens its input: its panel opens
-	// (LookState.openInput), then its section here, and the focus goes to the input (focus.ts finds it by its section,
-	// label and place among the inputs with that label, as tally.ts lists them).
+	// (LookState.openInput), then its section here, and the focus goes to the input (panel.focus.ts finds it by its section,
+	// label and place among the inputs with that label, as panel.tally.ts lists them).
 	import { untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
 	import {
@@ -202,7 +202,7 @@
 	}
 
 	// The report's opening sentence (#244). The field shows the sentence worked out from the project's records
-	// (introduction.ts), a Generated value, until someone rewords it. Only a rewording is kept: the worked-out sentence
+	// (panel.introduction.ts), a Generated value, until someone rewords it. Only a rewording is kept: the worked-out sentence
 	// left as it is, or the field cleared, keeps nothing, so the sentence goes on following the records. A project
 	// not made yet has only this panel to read.
 	const generated = $derived(
@@ -354,7 +354,7 @@
 	);
 	const contacts = $derived(contactsOf(look, customerName));
 
-	// What each section's line counts: the inputs tally.ts says it holds, by the section's id.
+	// What each section's line counts: the inputs panel.tally.ts says it holds, by the section's id.
 	const sections = $derived(sectionsOf(panel, contacts));
 	function counted(id: string) {
 		return valuesOf(sections, id);
@@ -401,7 +401,7 @@
 	}
 
 	// The section an entry of the empty-inputs list opens (#305). The Transport panel's legs open themselves
-	// (transport-legs.svelte); the Items panel has no sections.
+	// (panel-transport.svelte); the Items panel has no sections.
 	function openSection(id: string) {
 		if (panel.kind === 'project') {
 			if (!openSections.includes(id)) openSections = [...openSections, id];
@@ -476,7 +476,7 @@
 		save();
 	}
 
-	// Sample fill, back from the prototype (samples.ts): a filled-in day after the last one, and stand-in photos.
+	// Sample fill, back from the prototype (look.samples.ts): a filled-in day after the last one, and stand-in photos.
 	function addSampleDay() {
 		const last = panel.days.findLast((each) => each.date)?.date;
 		const day = toSampleDay(last, () => crypto.randomUUID());
@@ -495,7 +495,7 @@
 		save();
 	}
 
-	// Photo files dragged in from the desktop land in the group they are dropped on (photos.ts, run 27).
+	// Photo files dragged in from the desktop land in the group they are dropped on (photo.drop.ts, run 27).
 	let dropping = $state('');
 
 	function overFiles(event: DragEvent, id: string) {
@@ -544,7 +544,7 @@
 		save();
 	}
 
-	// Photos from the library or the camera: each goes to storage on its own (photos.ts, #189).
+	// Photos from the library or the camera: each goes to storage on its own (photo.drop.ts, #189).
 	function pickPhotos(files: File[], group: PanelType['groups'][number]) {
 		if (addPhotos(panel, files, { group, projectId: look.projectId, toast: createPhotoToast }))
 			save();
@@ -574,7 +574,7 @@
 		save();
 	}
 
-	// #402: several photos selected in this panel (selection.svelte.ts). Let go on a group, any stage of any open photo
+	// #402: several photos selected in this panel (photo.selection.svelte.ts). Let go on a group, any stage of any open photo
 	// panel, they join it where they were dropped, or at its end, in the order they had, and are saved.
 	const selection = $derived(look.selection);
 	const isSelecting = $derived(selection.isIn(panel.id));

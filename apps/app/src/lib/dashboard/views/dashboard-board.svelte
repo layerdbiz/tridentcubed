@@ -3,7 +3,7 @@
 	generics="T"
 >
 	// PROTOTYPE (#161): the board, the same on every page (Justin's run 12 note 7): a column per label, in the page's
-	// order and colours (records.data.ts), each with its count; projects by state, customers by type, the team by
+	// order and colours (look.records.ts), each with its count; projects by state, customers by type, the team by
 	// label, transport by Sea, Air, Rail and Road, facilities by kind. Something with two labels shows in both columns.
 	// Columns run to the bottom of the screen and each scrolls on its own, fading out under the floating bar. A mouse
 	// drags the board sideways from any part of a column but its cards; a finger swipes it.

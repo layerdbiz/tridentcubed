@@ -113,7 +113,7 @@ function bucketsOf(range: RangeType): BucketType[] {
 
 export type ChartDataType = { labels: string[]; values: number[] };
 
-// How many there were at each point of the range: everything made by then (`created`, records.data.ts createdOf).
+// How many there were at each point of the range: everything made by then (`created`, look.records.ts createdOf).
 export function chartOf(created: string[], range: RangeType): ChartDataType {
 	const buckets = bucketsOf(range);
 	const times = created.map((stamp) => new Date(stamp).getTime());

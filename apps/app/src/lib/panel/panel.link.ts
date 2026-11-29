@@ -6,7 +6,7 @@
 
 /**
  * What the input is called in the panel (Justin's word for it, 2026-11-18: "say project files URL"), and in the one
- * list the completed counts read (tally.ts).
+ * list the completed counts read (panel.tally.ts).
  */
 export const LINK_LABEL = 'Project Files URL';
 /** What the line on the report is called. */

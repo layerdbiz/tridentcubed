@@ -146,7 +146,7 @@ export type GroupType = {
 	isEnabled: boolean;
 	photos: PhotoType[];
 	/** #295: a grid picked on its own in place of `layout`'s; All (`isAuto`); the shape under Fit; Fill or Fit; which
-	 * way the spots run (attachments.ts). */
+	 * way the spots run (photo.attachments.ts). */
 	grid?: PageGridType;
 	isAuto?: boolean;
 	ratio?: RatioType;
@@ -164,7 +164,7 @@ export type StopType = {
 	facility: string;
 	// A stop added beyond the trip's own Start, Stop and End: it has its own section in the panel (run 19).
 	isExtra?: boolean;
-	// The leg it belongs to (legs.ts, run 26): one transport mode and the facilities it calls at.
+	// The leg it belongs to (panel.legs.ts, run 26): one transport mode and the facilities it calls at.
 	leg?: string;
 };
 
@@ -194,7 +194,7 @@ export type PanelType = {
 	job?: number;
 	customerReference?: string;
 	// The Project panel (#244): the report's opening sentence as someone typed it; none prints the one worked out
-	// from the project's records (introduction.ts).
+	// from the project's records (panel.introduction.ts).
 	introduction?: string;
 	// The Project panel: people on the job who are not on the team.
 	personnel?: PersonnelType[];
@@ -205,7 +205,7 @@ export type PanelType = {
 	// The Operations panel (#233): the address of the project's folder elsewhere (a OneDrive folder), as typed.
 	link?: string;
 	// The Items panel (#242): the item list read from a spreadsheet, its cells as read. The report prints it as a
-	// table (spreadsheet.ts).
+	// table (panel.spreadsheet.ts).
 	grid?: GridType;
 	days: DayType[];
 	groups: GroupType[];
@@ -428,7 +428,7 @@ export type ContactType = {
 };
 
 // The customers this organization has, by name (#183): empty until the server's rows arrive, then filled by the mapper
-// (mapper.ts `takeRows`) and by every customer added or renamed here. A logo or a project number reads a customer by
+// (look.mapper.ts `takeRows`) and by every customer added or renamed here. A logo or a project number reads a customer by
 // its name from here without knowing the page's state. The starting customers are the seed's (`db/seed.ts`).
 export const CLIENT_INFO: Record<string, ClientType> = {};
 
@@ -563,7 +563,7 @@ export type TransportTypeType = 'Sea' | 'Air' | 'Rail' | 'Road';
 export type PointType = 'Start' | 'Stop' | 'End';
 export type FacilityKindType = 'Port' | 'Airport' | 'Rail yard' | 'Depot';
 
-// Each transport type, its transport modes and the kind of facility it uses. `icon-barge` is drawn in look.svelte: no icon set
+// Each transport type, its transport modes and the kind of facility it uses. `icon-barge` is drawn in shell-app.svelte: no icon set
 // has a barge.
 export const TRANSPORT_TYPES: Record<
 	TransportTypeType,
@@ -699,7 +699,7 @@ export const PAGE_ICONS: Record<DatasetType, string> = {
 
 // Each page's name, and what one of its records is called. Run 16 (Justin, 2026-11-10): one of the Team is a "Team",
 // one of Transport Mode a "Transport Mode", always with both words capitalised. Transport is "Transport Mode" since run 12 (the Trident team's word, 2026-11-07; capital M from
-// run 13; Justin may want one word later). What a page sorts by (its labels) is in records.data.ts.
+// run 13; Justin may want one word later). What a page sorts by (its labels) is in look.records.ts.
 export const DATASETS: Record<DatasetType, { label: string; one: string; icon: string }> = {
 	projects: { label: 'Projects', one: 'Project', icon: PAGE_ICONS.projects },
 	customers: { label: 'Customers', one: 'Customer', icon: PAGE_ICONS.customers },
@@ -1048,5 +1048,5 @@ export const NAV = [
 ];
 
 // Recent activity, the same in the bell and the menu (run 12 note 14): anything new or changed, of any page. Since
-// run 16 it is read from the projects' and records' own `updated` stamps (records.data.ts `recentOf`).
+// run 16 it is read from the projects' and records' own `updated` stamps (look.records.ts `recentOf`).
 export type RecentType = { page: DatasetType; name: string; note: string; id?: string };

@@ -1,5 +1,5 @@
 // The files an imported time log may come in (#359), read to their words on the device, which then go through the
-// same check as pasted text (log-import.ts). Pasted text, a text file, a Word file (.docx), a PDF with text in it
+// same check as pasted text (panel.log-import.ts). Pasted text, a text file, a Word file (.docx), a PDF with text in it
 // and a spreadsheet are read here. A scanned PDF and a photo of a handwritten log hold no text to read: their writing
 // needs reading (OCR), which is not built, so the person is told to type or paste it.
 import { readFile as readSheet } from './panel.spreadsheet';

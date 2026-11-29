@@ -1,7 +1,7 @@
 // What the Transport Mode, Items and Time Log panels hold (spec #179 "Tables", stories 54 to 56 and 58; #188): the
 // trip's stops in order, the item rows and the photos or spreadsheet attached to them, and the time log's days and
 // their entries. A stop names its Transport Mode and Facility by id, so renaming one shows on every stop that uses it
-// without rewriting the stop. A stop's leg is the id the panel groups its stops by (legs.ts); the mode is the one
+// without rewriting the stop. A stop's leg is the id the panel groups its stops by (panel.legs.ts); the mode is the one
 // picked before a transport is.
 //
 // Like every row inside a project, each carries `project_id` (project.schema.ts), however deep it sits, so it loads

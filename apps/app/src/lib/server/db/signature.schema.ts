@@ -3,7 +3,7 @@
 // left empty (null) follows the signature Sheet and the defaults. What a pick names is `drive:<file id>` (the Profile
 // Images and Email Banners folders), `upload:<file>` (in the files bucket's `signatures/uploads`) or a website
 // address. Round 4 (Justin, 2026-11-27: "the same photo editor ... Same goes for the banners"): the photo keeps its
-// edit (edit.ts, as an attachment's) and its link; `banners` is every banner in order, each with its edit and link,
+// edit (photo.edit.ts, as an attachment's) and its link; `banners` is every banner in order, each with its edit and link,
 // and an empty list is none. `banner`, the one banner picked before there could be several ('' for none), is read
 // only while `banners` is empty, and never written again. Who may change whose is the one permission check
 // (`checkSignature`): a person their own, an Admin anyone's. Row Level Security keeps the table to the acting

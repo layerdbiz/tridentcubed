@@ -1,6 +1,6 @@
 // The save round trip for the organization's other lists (spec #179 Testing Decisions; #184): Transport Modes,
 // Facilities, saved places and the organization's own details, through the mapper, the save command's work as an
-// acting User, the in-process Postgres with the real schema and policies, and back. The helpers are mapper.test.ts's.
+// acting User, the in-process Postgres with the real schema and policies, and back. The helpers are look.mapper.test.ts's.
 import { cityStateOf } from '../look.location';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
