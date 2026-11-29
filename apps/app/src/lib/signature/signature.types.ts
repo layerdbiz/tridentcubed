@@ -1,6 +1,6 @@
 // Email signatures (#354): what the server answers the screen, and what the screen sends back.
 import type { EmailSignatureData } from '@layerd/ui';
-import type { EditType } from '#lib/components/photo/edit.js';
+import type { EditType } from '#lib/photo/photo.edit.js';
 
 export type SignatureType = EmailSignatureData;
 

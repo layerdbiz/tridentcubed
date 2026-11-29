@@ -31,7 +31,8 @@
 		NOTIFICATIONS_EVERY_MS,
 		NotificationsState,
 		Settings as AccountPage,
-		SettingsOrganization as SettingsPage
+		SettingsOrganization as SettingsPage,
+		PhotoSelection
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -44,7 +45,6 @@
 	import ListMenus from './list-menus.svelte';
 	import { freeText, holdText } from './hold';
 	import PanelList from './panel-list.svelte';
-	import PhotoSelection from './photo-selection.svelte';
 	import ProjectBar from './project-bar.svelte';
 	import ProjectPage from './project-page.svelte';
 	import RecordPage from './record-page.svelte';

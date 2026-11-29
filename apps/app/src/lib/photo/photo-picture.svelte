@@ -6,8 +6,8 @@
 	// picture loads only as it nears the screen (#481).
 	import type { Snippet } from 'svelte';
 	import type { HTMLImgAttributes } from 'svelte/elements';
-	import { drawingOf, frameOf, type EditType, type FrameType } from './edit';
-	import { keepShape, shapeOf } from './shape.svelte';
+	import { drawingOf, frameOf, type EditType, type FrameType } from './photo.edit';
+	import { keepShape, shapeOf } from './photo.shape.svelte';
 
 	let {
 		src,

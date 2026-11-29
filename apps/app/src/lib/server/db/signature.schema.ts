@@ -14,7 +14,7 @@
 // order, each with its edit (null: the built-in ones in their first order). `group_emails` are the shared addresses
 // shown under the signature (null: the Sheet's). All three added, nothing renamed, so dev.app reads the rows as before.
 import { jsonb, pgTable, text, uniqueIndex, uuid } from 'drizzle-orm/pg-core';
-import type { EditType } from '#lib/components/photo/edit.js';
+import type { EditType } from '#lib/photo/photo.edit.js';
 import type { PanelPictureType, SignatureBannerType } from '#lib/signature/signature.types.js';
 import { organizationPolicy } from './policy';
 import { rowColumns } from './rows';

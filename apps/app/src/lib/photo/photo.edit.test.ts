@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { toEditWords } from './edit';
+import { toEditWords } from './photo.edit';
 
 describe('toEditWords', () => {
 	it('names nothing for a picture left as it came', () => {

@@ -1,11 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import {
-	cleanEdit,
-	draggedFrame,
 	editOf,
-	frameOf,
 	fromOldCrop,
-	hasEdit,
 	lockedAspectOf,
 	stagePagesOf,
 	perPageLabelOf,
@@ -13,7 +9,8 @@ import {
 	toPageGrid,
 	toStageGrid,
 	type StageLayoutType
-} from './attachments';
+} from './photo.attachments';
+import { cleanEdit, draggedFrame, frameOf, hasEdit } from './photo.edit';
 
 const photos = (count: number) => Array.from({ length: count }, (_, at) => ({ id: `p${at}` }));
 const ROOM = { width: 500, height: 700 };

@@ -41,7 +41,7 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { fade } from 'svelte/transition';
 	import {
-		Picture,
+		PhotoPicture as Picture,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NOUNS,
 		type FileFactsType,
@@ -67,27 +67,29 @@
 	} from '#lib';
 	import {
 		PHOTO_CROP_RATIOS,
-		centredFrame,
-		cleanEdit,
-		draggedFrame,
 		editOf,
-		frameOf,
-		hasEdit,
-		isWholeFrame,
 		lockedAspectOf,
-		RATIO_VALUES,
 		PHOTO_RATIOS,
 		ratioOf,
 		fitOf,
-		stageAspectOf,
+		stageAspectOf
+	} from './photo.attachments';
+	import {
+		centredFrame,
+		cleanEdit,
+		draggedFrame,
+		frameOf,
+		hasEdit,
+		isWholeFrame,
+		RATIO_VALUES,
 		tiltCover,
 		turnedAspect,
-		type CropRatioType,
 		type EditType,
 		type FrameType,
 		type HandleType
-	} from './attachments';
-	import { pictureAspectOf } from './shapes';
+	} from './photo.edit';
+	import { type CropRatioType } from '#lib/report/report.constants.js';
+	import { pictureAspectOf } from './photo.shapes';
 	import { Button, Menu, mq, type MenuOptionType } from '@layerd/ui';
 
 	let {
