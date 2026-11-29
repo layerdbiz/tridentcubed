@@ -145,21 +145,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'A faster app',
 				points: [
-					'Lists open and swipe faster, most of all on a phone.',
-					'The Projects list fills in the photo and file counts of every project at once, however many there are.',
-					'The pictures at the top of customer and transport pages load much faster. They look the same.'
+					'Lists open and swipe faster, most of all on a phone, and the Projects list fills in every count at once.',
+					'Pictures at the top of customer and transport pages load much faster, and photos further down a page load as you scroll to them.',
+					'A photo you have seen stays on your phone, so it is not downloaded again.'
 				]
 			},
 			{
 				title: 'Help on every box',
 				points: ['Every box you type in now has a ? that tells you what goes in it.']
-			},
-			{
-				title: 'Photos load faster',
-				points: [
-					'Photos further down a page load as you scroll to them, so pages open sooner.',
-					'A photo you have seen stays on your phone, so it is not downloaded again.'
-				]
 			},
 			{
 				title: "Smoother What's New",
