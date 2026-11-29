@@ -31,11 +31,11 @@
 		PageMore as MoreMenu,
 		PageHeader,
 		PageSaveState as SaveCloud,
-		PageDetail as PageView
+		PageDetail as PageView,
+		ProjectBar
 	} from '#lib';
 	import { pinOfRecord, pinsAt } from '../../routes/(app)/look/chart.data';
 	import Chips from './record-labels.svelte';
-	import ProjectBar from '../../routes/(app)/look/project-bar.svelte';
 	import RecordForm from './record-form.svelte';
 	import RecordMark from './record-mark.svelte';
 	import RecordView from './record-view.svelte';

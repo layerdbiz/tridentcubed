@@ -2,7 +2,7 @@
 // with nothing sent anywhere (the Translator API). Phones have none yet, nor Safari or Firefox (2026-11): there the
 // English is typed. On a computer the first use fetches the browser's Spanish to English pack, once, which starts
 // from a tap. No paid translation service is used: none is chosen yet (#283 lists the outside services).
-import type { TranslateType } from './translation';
+import type { TranslateType } from './project.translation';
 
 type AvailabilityType = 'unavailable' | 'downloadable' | 'downloading' | 'available';
 type LanguagesType = { sourceLanguage: string; targetLanguage: string };

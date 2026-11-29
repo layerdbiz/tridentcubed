@@ -27,14 +27,14 @@
 		downloadToast,
 		photoToasts,
 		ActivitySheet,
-		toEmptyNote
+		toEmptyNote,
+		ProjectStatusSheet as StatusSheet,
+		ProjectTranslate as TranslateSheet,
+		IS_TRANSLATING
 	} from '#lib';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';
 	import Shell from './shell.svelte';
-	import StatusSheet from './status-sheet.svelte';
-	import TranslateSheet from './translate-sheet.svelte';
-	import { IS_TRANSLATING } from './translation';
 
 	type ProjectRowsType = Awaited<ReturnType<typeof fetchProject>>;
 

@@ -82,7 +82,9 @@
 		toPanelLink,
 		fromSaved,
 		toSaved,
-		toTable
+		toTable,
+		IS_TRANSLATING,
+		toEnglish
 	} from '#lib';
 	import ItemTable, { type FitType, type PartType } from '#lib/panel/body/panel-items-table.svelte';
 	import {
@@ -118,7 +120,6 @@
 		targetOf,
 		type ContentLineType
 	} from './report.flow';
-	import { IS_TRANSLATING, toEnglish } from '../../routes/(app)/look/translation';
 	import Qr from './report-qr.svelte';
 	import CoverC, { type CoverLineType as CoverCLineType } from './pages/report-cover.svelte';
 	import PageStrip from './report-strip.svelte';

@@ -8,7 +8,7 @@ import {
 	toEnglish,
 	toTranslations,
 	translateText
-} from './translation';
+} from './project.translation';
 
 function panel(kind: PanelType['kind'], name: string, values: Partial<PanelType> = {}): PanelType {
 	return {

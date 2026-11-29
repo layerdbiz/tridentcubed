@@ -14,9 +14,9 @@
 		facesOf,
 		logoOf,
 		customerOf,
-		type RecordType
+		type RecordType,
+		ProjectRow
 	} from '#lib';
-	import ProjectRow from '../../routes/(app)/look/project-row.svelte';
 
 	let { record }: { record: RecordType } = $props();
 

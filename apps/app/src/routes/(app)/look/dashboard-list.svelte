@@ -26,15 +26,15 @@
 		RecordCard,
 		RecordMark,
 		RecordRow,
-		RecordLabels as Chips
+		RecordLabels as Chips,
+		ProjectCard,
+		ProjectLogo,
+		ProjectProgress,
+		ProjectRoute,
+		ProjectRow,
+		countsOf,
+		ProjectCounts as FileCounts
 	} from '#lib';
-	import ProjectCard from './project-card.svelte';
-	import ProjectLogo from './project-logo.svelte';
-	import ProjectProgress from './project-progress.svelte';
-	import ProjectRoute from './project-route.svelte';
-	import ProjectRow from './project-row.svelte';
-	import { countsOf } from './counts';
-	import FileCounts from './file-counts.svelte';
 
 	let { page }: { page?: DatasetType } = $props();
 
