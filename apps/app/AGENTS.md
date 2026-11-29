@@ -127,9 +127,10 @@ How they go was decided on #449 (2026-11-29): the dead looks are cleaned
 out; `routes/(app)/+layout.svelte` makes the one look state and pieces read
 it with `getLook()`; every file moves to its place folder in `src/lib/`
 under the names in `docs/research/2026-11-29-look-folder-tree.md`, and the
-folder is deleted. Every screen then gets its own route, and what the look
-state holds moves into the address, remote functions and small states of
-each place, until it is gone. The browser-only Report Generator they replaced is
+folder is deleted. Every screen then gets its own route at the addresses in root
+`CODING_STANDARDS.md`, "Every screen is its own route" (#476), and what
+the look state holds moves into the address, remote functions and small
+states of each place, until it is gone. The browser-only Report Generator they replaced is
 in `.archive/apps/app`.
 
 The mapper there is split the same way: `mapper.ts` and its parts named for
@@ -163,6 +164,15 @@ the why is in ADR 0002, 0003 and 0005.
   `fetchProject` as it opens, taken in with the sync loop's `merge`. Do not add a remote function for a
   new kind of row. A named `command` is for what is not a row only: an
   upload address, a place lookup, a PDF export.
+- **One copy of the rows, edited in place (Justin, 2026-11-29, #476).**
+  The screens read and edit one copy of the organization's rows, and the
+  sync loop sends what changed through `saveRows`: typing never waits on
+  the server, and Not saved retries by itself. The copy and its loop leave
+  the look state for `src/lib/rows/`, made once in
+  `routes/(app)/+layout.svelte` with `fetchLists` and `fetchSelf`; a
+  project's page hands its id to `fetchProject`. No screen saves through a
+  `form` or `command` of its own. The offline spec (ADR 0006) later keeps
+  this same copy on the phone.
 - **Adding a table** is one entry in the row registry
   (`src/lib/rows/rows.schema.ts`: its columns with their Valibot checks, its
   parent, its scope), its Drizzle table (with `rowColumns()` and
