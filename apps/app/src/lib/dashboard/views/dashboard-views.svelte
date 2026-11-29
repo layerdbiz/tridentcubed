@@ -58,12 +58,27 @@
 	// The desktop table's side room in each cell, 4/7 of the cell's text size: the library's text styles gave it to
 	// every table cell in the app until they were limited to `.prose` (#371). A cell's own pl- or pr- wins over it.
 	const CELL_PADDING = 'px-[0.5714286em]';
-	// The Customers list builds only the rows on screen and one screen more each way (#484), through the library's
-	// List; the other lists follow (#485). A row's height with its line, on a phone and in the desktop's table, and
-	// the table's columns: the widths the table gave them by itself while it still built every row.
-	const ROW_HEIGHT = { phone: 101, desktop: 68 };
-	const CUSTOMER_COLUMNS =
-		'4rem minmax(0, 3097fr) minmax(0, 2391fr) minmax(0, 2513fr) minmax(0, 1439fr) 5rem';
+	// Every list builds only the rows on screen and one screen more each way, through the library's List: Customers
+	// first (#484), then the rest (#485). Each list's row height with its line, on a phone and in the desktop's table,
+	// and the table's columns: the widths the table gave them by itself at 1440 wide while it still built every row.
+	const ROW_HEIGHT: Record<DatasetType, { phone: number; desktop: number }> = {
+		projects: { phone: 113, desktop: 68 },
+		customers: { phone: 101, desktop: 68 },
+		team: { phone: 101, desktop: 68 },
+		transport: { phone: 101, desktop: 63 },
+		facilities: { phone: 101, desktop: 63 }
+	};
+	const COLUMNS: Record<DatasetType, string> = {
+		projects:
+			'4rem minmax(0, 2712fr) minmax(0, 942fr) minmax(0, 2299fr) minmax(0, 891fr) minmax(0, 517fr) 13rem 5rem',
+		customers: '4rem minmax(0, 3097fr) minmax(0, 2391fr) minmax(0, 2513fr) minmax(0, 1439fr) 5rem',
+		team: '4rem minmax(0, 1875fr) minmax(0, 2362fr) minmax(0, 1739fr) minmax(0, 2310fr) minmax(0, 1153fr) 5rem',
+		transport: '4rem minmax(0, 3807fr) minmax(0, 2084fr) minmax(0, 2174fr) minmax(0, 1376fr) 5rem',
+		facilities: '4rem minmax(0, 4468fr) minmax(0, 1277fr) minmax(0, 2312fr) minmax(0, 1383fr) 5rem'
+	};
+	// The desktop table's heading row.
+	const HEAD_CLASS =
+		'border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase';
 </script>
 
 <!-- A record's customers as overlapping logos, the library's stack (#379). -->
@@ -92,8 +107,7 @@
 	/>
 {/snippet}
 
-<!-- The desktop table's heading cells, and one record's cells: the same for the table that builds every row and the
-     Customers table, which builds only the rows on screen. -->
+<!-- The desktop table's heading cells, one project's cells and one record's cells. -->
 {#snippet headCells()}
 	<th class="w-16 py-3 pl-4"></th>
 	<th class="py-3">{info.one}</th>
@@ -110,6 +124,48 @@
 		<th class="py-3">{dataset === 'customers' ? 'Team' : 'Customers'}</th>
 	{/if}
 	<th class="w-20 py-3 pr-4"></th>
+{/snippet}
+
+{#snippet projectCells(project: ProjectType)}
+	{@const isArchived = project.status === 'Archived'}
+	<td class="py-3 {CELL_PADDING} pl-4"
+		><ProjectLogo
+			{project}
+			size={38}
+			isMuted={isArchived}
+		/></td
+	>
+	<td
+		class="py-3 {CELL_PADDING} font-medium group-hover:text-primary {isArchived
+			? 'text-base-500'
+			: 'text-secondary'}">{project.title}</td
+	>
+	<td class="py-3 {CELL_PADDING}"><Chips labels={project.type ? [project.type] : []} /></td>
+	<td class="py-3 {CELL_PADDING}"><ProjectRoute {project} /></td>
+	<td class="py-3 {CELL_PADDING}"
+		><Stack
+			items={facesOf(project.team, { isMuted: isArchived })}
+			size={30}
+		/></td
+	>
+	<!-- #350: how many photos, videos, PDFs and spreadsheets it holds. -->
+	<td class="py-3 {CELL_PADDING} pr-4"
+		><FileCounts count={countsOf(look.workspaces[project.id] ?? [])} /></td
+	>
+	<td class="py-3 {CELL_PADDING} pr-4"><ProjectProgress {project} /></td>
+	<td
+		class="py-3 {CELL_PADDING} pr-3"
+		onclick={(event) => event.stopPropagation()}
+	>
+		<span class="flex items-center justify-end">
+			<MoreMenu
+				page="projects"
+				id={project.id}
+				isOpenable
+			/>
+			<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
+		</span>
+	</td>
 {/snippet}
 
 {#snippet recordCells(record: RecordType)}
@@ -240,124 +296,63 @@
 					{/each}
 				{/if}
 			</div>
-		{:else if isWide && dataset === 'customers'}
-			<!-- Desktop, Customers: the table below, with only the rows on screen built -->
-			<List
-				variant="table"
-				class="w-full text-sm"
-				headClass="border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase"
-				columns={CUSTOMER_COLUMNS}
-				items={records}
-				key={(record) => record.key}
-				rowHeight={ROW_HEIGHT.desktop}
-				rowProps={(record) => ({
-					class: 'group cursor-pointer transition hover:bg-neutral-100',
-					onclick: () => look.openRecord(record.page, record.key)
-				})}
-				head={headCells}
-			>
-				{#snippet children(record)}{@render recordCells(record)}{/snippet}
-			</List>
-		{:else if isWide}
-			<!-- Desktop: the same data as the phone's rows, in columns -->
-			<table class="w-full text-sm">
-				<thead
-					class="border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase"
-				>
-					<tr>{@render headCells()}</tr>
-				</thead>
-				<tbody class="divide-y divide-neutral-200">
-					{#if dataset === 'projects'}
-						{#each projects as project (project.id)}
-							{@const isArchived = project.status === 'Archived'}
-							<tr
-								class="group cursor-pointer transition {isArchived
-									? 'text-base-400'
-									: 'hover:bg-neutral-100'}"
-								animate:flip={{ duration: 200 }}
-								onclick={() => look.open(project.id)}
-							>
-								<td class="py-3 {CELL_PADDING} pl-4"
-									><ProjectLogo
-										{project}
-										size={38}
-										isMuted={isArchived}
-									/></td
-								>
-								<td
-									class="py-3 {CELL_PADDING} font-medium group-hover:text-primary {isArchived
-										? 'text-base-500'
-										: 'text-secondary'}">{project.title}</td
-								>
-								<td class="py-3 {CELL_PADDING}"
-									><Chips labels={project.type ? [project.type] : []} /></td
-								>
-								<td class="max-w-56 py-3 {CELL_PADDING}"><ProjectRoute {project} /></td>
-								<td class="py-3 {CELL_PADDING}"
-									><Stack
-										items={facesOf(project.team, { isMuted: isArchived })}
-										size={30}
-									/></td
-								>
-								<!-- #350: how many photos, videos, PDFs and spreadsheets it holds. -->
-								<td class="py-3 {CELL_PADDING} pr-4"
-									><FileCounts count={countsOf(look.workspaces[project.id] ?? [])} /></td
-								>
-								<td class="py-3 {CELL_PADDING} pr-4"><ProjectProgress {project} /></td>
-								<td
-									class="py-3 {CELL_PADDING} pr-3"
-									onclick={(event) => event.stopPropagation()}
-								>
-									<span class="flex items-center justify-end">
-										<MoreMenu
-											page="projects"
-											id={project.id}
-											isOpenable
-										/>
-										<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
-									</span>
-								</td>
-							</tr>
-						{/each}
-					{:else}
-						{#each records as record (record.key)}
-							<tr
-								class="group cursor-pointer transition hover:bg-neutral-100"
-								animate:flip={{ duration: 200 }}
-								onclick={() => look.openRecord(record.page, record.key)}
-							>
-								{@render recordCells(record)}
-							</tr>
-						{/each}
-					{/if}
-				</tbody>
-			</table>
-		{:else if dataset === 'customers'}
-			<!-- Phone, Customers: the rows below, with only the ones on screen built -->
-			<List
-				items={records}
-				key={(record) => record.key}
-				rowHeight={ROW_HEIGHT.phone}
-			>
-				{#snippet children(record)}<RecordRow {record} />{/snippet}
-			</List>
 		{:else}
-			<!-- Phone: one row under the other -->
-			<ul class="divide-y divide-neutral-200">
-				{#if dataset === 'projects'}
-					{#each projects as project (project.id)}
-						<li animate:flip={{ duration: 200 }}>
-							<ProjectRow {project} />
-						</li>
-					{/each}
+			<!-- Each list is built anew for another list: the rows it measured were the last list's. -->
+			{#key dataset}
+				{#if isWide && dataset === 'projects'}
+					<!-- Desktop: the same data as the phone's rows, in columns, with only the rows on screen built -->
+					<List
+						variant="table"
+						class="w-full text-sm"
+						headClass={HEAD_CLASS}
+						columns={COLUMNS.projects}
+						items={projects}
+						key={(project) => project.id}
+						rowHeight={ROW_HEIGHT.projects.desktop}
+						rowProps={(project) => ({
+							class: `group cursor-pointer transition ${project.status === 'Archived' ? 'text-base-400' : 'hover:bg-neutral-100'}`,
+							onclick: () => look.open(project.id)
+						})}
+						head={headCells}
+					>
+						{#snippet children(project)}{@render projectCells(project)}{/snippet}
+					</List>
+				{:else if isWide}
+					<List
+						variant="table"
+						class="w-full text-sm"
+						headClass={HEAD_CLASS}
+						columns={COLUMNS[dataset]}
+						items={records}
+						key={(record) => record.key}
+						rowHeight={ROW_HEIGHT[dataset].desktop}
+						rowProps={(record) => ({
+							class: 'group cursor-pointer transition hover:bg-neutral-100',
+							onclick: () => look.openRecord(record.page, record.key)
+						})}
+						head={headCells}
+					>
+						{#snippet children(record)}{@render recordCells(record)}{/snippet}
+					</List>
+				{:else if dataset === 'projects'}
+					<!-- Phone: one row under the other, with only the ones on screen built -->
+					<List
+						items={projects}
+						key={(project) => project.id}
+						rowHeight={ROW_HEIGHT.projects.phone}
+					>
+						{#snippet children(project)}<ProjectRow {project} />{/snippet}
+					</List>
 				{:else}
-					{#each records as record (record.key)}
-						<li animate:flip={{ duration: 200 }}>
-							<RecordRow {record} />
-						</li>
-					{/each}
+					<List
+						items={records}
+						key={(record) => record.key}
+						rowHeight={ROW_HEIGHT[dataset].phone}
+					>
+						{#snippet children(record)}<RecordRow {record} />{/snippet}
+					</List>
 				{/if}
-			</ul>
+			{/key}
 		{/if}
 	{/snippet}
 </div>

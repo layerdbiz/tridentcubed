@@ -54,11 +54,16 @@
 	// group is the library Accordion, one open at a time, gliding to the top as it opens; a run lasts until someone
 	// else's line comes in between, across days too. The Log's sorts, Group and filters stick to the top of what
 	// scrolls the list, and the day headings stick under them (`top`).
+	//
+	// Only the rows on screen and one screen more each way are built (#485), through the library's List, as every
+	// dashboard list does: a day's heading, a line, a group are each one row of it. The group open in the list is kept
+	// here (`opened`), so it is still open when it comes back on screen after scrolling far enough away to be let go.
 	import {
 		Accordion,
 		Avatar,
 		Badge,
 		Button,
+		List,
 		ListRow,
 		Menu,
 		Tabs,
@@ -79,6 +84,8 @@
 		toRunSummary,
 		toStreaks,
 		toActivityTally,
+		type ActivityPersonGroupType,
+		type ActivityProjectGroupType,
 		type ActivityRunType,
 		type ActivityTimeType,
 		type AgoToneType,
@@ -300,6 +307,39 @@
 	);
 	const projects = $derived(toProjectGroups(shown));
 	const people = $derived(toPeopleGroups(shown));
+
+	// The list's rows, each named for the sort and the grouping it is drawn in: a day's heading over the lines or
+	// groups of that day (All), or one project's or one person's line or group (Projects, Users).
+	type ActivityRowType = { id: string } & (
+		| { heading: string }
+		| { item: FlatType }
+		| { group: GroupedType }
+		| { project: ActivityProjectGroupType }
+		| { person: ActivityPersonGroupType }
+	);
+	// A row's height, a line's or a shut group's, before it is measured.
+	const ROW_HEIGHT = 62;
+	function withHeadings<T extends { id: string; at: string }>(
+		list: T[],
+		toRow: (item: T) => ActivityRowType
+	): ActivityRowType[] {
+		return byBucket(list, (item) => item.at, now).flatMap((bucket) => [
+			{ id: `heading-${bucket.label}`, heading: bucket.label },
+			...bucket.items.map(toRow)
+		]);
+	}
+	const rows = $derived.by<ActivityRowType[]>(() => {
+		const as = `${view}${isGrouped ? '-grouped' : ''}`;
+		if (view === 'all' && !isGrouped)
+			return withHeadings(flat, (item) => ({ id: `${as}-${item.id}`, item }));
+		if (view === 'all')
+			return withHeadings(grouped, (group) => ({ id: `${as}-${group.id}`, group }));
+		if (view === 'projects')
+			return projects.map((project) => ({ id: `${as}-${project.id}`, project }));
+		return people.map((person) => ({ id: `${as}-${person.userId ?? person.who}`, person }));
+	});
+	// The group open in this list, by its row's id; one at a time.
+	let opened = $state('');
 
 	// The filters' choices, from every row, not only those shown.
 	const personOptions = $derived<MenuOptionType[]>([
@@ -594,12 +634,12 @@
 {#snippet line(event: ActivityEventType)}
 	{#snippet picture()}{@render face(event, 40)}{/snippet}
 	{#snippet first()}{@render said(event)}{/snippet}
-	<li class="py-[3px]">
+	<div class="py-[3px]">
 		{@render row(picture, first, agoOf(event.at), whereOf(event), {
 			isNew: isUnread(event),
 			onclick: () => tap(event)
 		})}
-	</li>
+	</div>
 {/snippet}
 
 <!-- A new version: the app's picture with a rocket, "v1.2.0 release notes", how long ago and its first things. -->
@@ -616,12 +656,12 @@
 {#snippet releaseLine(release: ReleaseLineType)}
 	{#snippet picture()}{@render releasePicture()}{/snippet}
 	{#snippet first()}{@render bold(release.title)} release notes{/snippet}
-	<li class="py-[3px]">
+	<div class="py-[3px]">
 		{@render row(picture, first, agoOf(release.at), release.words, {
 			isNew: release.isNew,
 			onclick: () => onrelease?.(release)
 		})}
-	</li>
+	</div>
 {/snippet}
 
 <!-- New versions under a group's picture: each a small rocket on the grey line that drops from it, which a tap opens in
@@ -678,7 +718,7 @@
 {/snippet}
 
 <!-- New versions as a group under the app's picture: "v1.2.0 release notes" for one, "3 new versions" for more. -->
-{#snippet releasePanel(list: ReleaseLineType[])}
+{#snippet releasePanel(id: string, list: ReleaseLineType[])}
 	{@const titles = list.map((release) => release.title)}
 	{#snippet picture()}{@render releasePicture()}{/snippet}
 	{#snippet first()}{#if list.length === 1}{@render bold(list[0].title)} release notes{:else}{@render bold(
@@ -686,6 +726,7 @@
 			)}{/if}{/snippet}
 	{#snippet body()}{@render releaseLines(list)}{/snippet}
 	{@render panel(
+		id,
 		picture,
 		first,
 		agoOf(list[0].at),
@@ -700,11 +741,11 @@
 {/snippet}
 
 <!-- One by one, a day's new versions: one version's line, or one group for them all. -->
-{#snippet releaseItem(item: ReleaseItemType)}
+{#snippet releaseItem(id: string, item: ReleaseItemType)}
 	{#if item.release}
 		{@render releaseLine(item.release)}
 	{:else if item.releases}
-		{@render releasePanel(item.releases)}
+		{@render releasePanel(id, item.releases)}
 	{/if}
 {/snippet}
 
@@ -712,6 +753,7 @@
      opens, under the stuck headings (Justin, 2026-11-28: the same as What's New's sections and a project's edit
      panels). Its header is a row like any other: a picture, two lines, the counts, how many are new. -->
 {#snippet panel(
+	id: string,
 	picture: import('svelte').Snippet,
 	first: import('svelte').Snippet,
 	when: { words: string; tone: string } | undefined,
@@ -719,9 +761,14 @@
 	body: import('svelte').Snippet,
 	{ counts = undefined, fresh = 0 }: { counts?: ActivityEventType[]; fresh?: number } = {}
 )}
-	<li class="py-[3px]">
+	<div class="py-[3px]">
 		<Accordion
 			group={panels}
+			open={opened === id}
+			ontoggle={(isOpen) => {
+				if (isOpen) opened = id;
+				else if (opened === id) opened = '';
+			}}
 			snap
 			icon="icon-[mdi--chevron-down] text-base-400"
 			class="text-base [&_.accordion-body]:space-y-0 [&_.accordion-body]:p-0 [&_.accordion-foot]:hidden [&_.accordion-head]:gap-3 [&_.accordion-head]:rounded-2xl [&_.accordion-head]:p-2 [&_.accordion-head]:transition [&_.accordion-head:hover]:bg-secondary/[0.03]"
@@ -742,19 +789,19 @@
 			{/snippet}
 			{@render body()}
 		</Accordion>
-	</li>
+	</div>
 {/snippet}
 
 <!-- One person's back-to-back work as a group under their face. -->
-{#snippet runPanel(run: ActivityRunType)}
+{#snippet runPanel(id: string, run: ActivityRunType)}
 	{@const isSpread = toRunSummary(run).projects.length > 1}
 	{#snippet picture()}<Avatar
 			{...faceOf(run.who, { hasPresence: false })}
 			size={40}
 		/>{/snippet}
 	{#snippet first()}{@render bold(whoOf(run.who))} {runWords(run)}{/snippet}
-	{#snippet body()}{@render children(run.events, false, isSpread)}{/snippet}
-	{@render panel(picture, first, agoOf(run.to), runWhere(run), body, {
+	{#snippet body()}{@render groupLines(run.events, false, isSpread)}{/snippet}
+	{@render panel(id, picture, first, agoOf(run.to), runWhere(run), body, {
 		counts: run.events,
 		fresh: unreadIn(run.events)
 	})}
@@ -763,7 +810,7 @@
 <!-- A group's lines, under its big picture: each one's small icon on the grey line that drops from it. With `hasFace`
      (a project's lines, by different people) each is the small face of who did it with the action as its badge;
      without (one person's lines) the action's icon on a light circle of its own colour. -->
-{#snippet children(list: ActivityEventType[], hasFace: boolean, hasProject: boolean)}
+{#snippet groupLines(list: ActivityEventType[], hasFace: boolean, hasProject: boolean)}
 	<div class="relative -mt-2 mb-1 pt-2">
 		<span
 			class="absolute top-0 bottom-6 left-[27px] w-0.5 rounded-full bg-neutral-500"
@@ -824,16 +871,15 @@
 	</div>
 {/snippet}
 
-<!-- A soft heading: Today, Yesterday, Last 7 days, Earlier. It sticks to the top of what scrolls the list, under the
-     Log's controls, its height HEADING_HEIGHT, and the fade of what scrolls the list leaves it whole (`KEEP`). -->
+<!-- A soft heading: Today, Yesterday, Last 7 days, Earlier. The list sticks it to the top of what scrolls it, under
+     the Log's controls, its height HEADING_HEIGHT, and the fade of what scrolls the list leaves it whole (`KEEP`). -->
 {#snippet heading(label: string)}
-	<li
+	<div
 		data-sticky
-		class="sticky z-10 h-8 bg-surface px-2 pt-3 pb-1 text-xs leading-4 font-semibold text-base-400"
-		style="top: {top}px"
+		class="h-8 bg-surface px-2 pt-3 pb-1 text-xs leading-4 font-semibold text-base-400"
 	>
 		{label}
-	</li>
+	</div>
 {/snippet}
 
 <!-- A filter: the library Menu hanging from a small Button, blue while something is picked. -->
@@ -932,99 +978,100 @@
 			<p class="px-3 py-10 text-center text-sm text-base-500">
 				{events.length ? 'Nothing here matches. Try another filter.' : 'Nothing has happened yet.'}
 			</p>
-		{:else if view === 'all' && !isGrouped}
-			<ul>
-				{#each byBucket(flat, (item) => item.at, now) as bucket (bucket.label)}
-					{@render heading(bucket.label)}
-					{#each bucket.items as item (item.id)}
-						{#if item.event}{@render line(item.event)}{:else}{@render releaseItem(item)}{/if}
-					{/each}
-				{/each}
-			</ul>
-		{:else if view === 'all'}
-			<!-- All, grouped: everything in groups, each one person's back-to-back work, the bell's new versions back to
-			     back as one too, under the heading of its newest. -->
-			<ul>
-				{#each byBucket(grouped, (item) => item.at, now) as bucket (bucket.label)}
-					{@render heading(bucket.label)}
-					{#each bucket.items as item (item.id)}
-						{#if item.run}
-							{@render runPanel(item.run)}
-						{:else if item.releases}
-							{@render releasePanel(item.releases)}
+		{:else}
+			<List
+				items={rows}
+				key={(each) => each.id}
+				rowHeight={ROW_HEIGHT}
+				hasLines={false}
+				isHeading={(each) => 'heading' in each}
+				headingTop={top}
+				rowProps={(each) => ('heading' in each ? { class: 'z-10' } : {})}
+			>
+				{#snippet children(each)}
+					{#if 'heading' in each}
+						{@render heading(each.heading)}
+					{:else if 'item' in each}
+						<!-- All, one by one, under the heading of its day. -->
+						{#if each.item.event}{@render line(each.item.event)}{:else}{@render releaseItem(
+								each.id,
+								each.item
+							)}{/if}
+					{:else if 'group' in each}
+						<!-- All, grouped: everything in groups, each one person's back-to-back work, the bell's new
+						     versions back to back as one too, under the heading of its newest. -->
+						{#if each.group.run}
+							{@render runPanel(each.id, each.group.run)}
+						{:else if each.group.releases}
+							{@render releasePanel(each.id, each.group.releases)}
 						{/if}
-					{/each}
-				{/each}
-			</ul>
-		{:else if view === 'projects'}
-			<!-- Projects: each project's newest line; grouped, every line under the project's picture. -->
-			<ul>
-				{#each projects as group (group.id)}
-					{@const newest = group.events[0]}
-					{@const by = group.people.length ? ` by ${firstNames(group.people)}` : ''}
-					{#snippet picture()}{@render projectMark(
-							group.id,
-							group.title,
-							isGrouped ? undefined : newest.kind
-						)}{/snippet}
-					{#snippet first()}{@render bold(
-							group.id ? group.title || 'A project no longer there' : 'Not in a project'
-						)}{/snippet}
-					{#if isGrouped}
-						{#snippet body()}{@render children(group.events, true, false)}{/snippet}
-						{@render panel(
-							picture,
-							first,
-							agoOf(group.at),
-							`${updates(group.events.length)}${by}`,
-							body,
-							{ counts: group.events, fresh: unreadIn(group.events) }
-						)}
-					{:else}
-						<li class="py-[3px]">
-							{@render row(
+					{:else if 'project' in each}
+						<!-- Projects: each project's newest line; grouped, every line under the project's picture. -->
+						{@const group = each.project}
+						{@const newest = group.events[0]}
+						{@const by = group.people.length ? ` by ${firstNames(group.people)}` : ''}
+						{#snippet picture()}{@render projectMark(
+								group.id,
+								group.title,
+								isGrouped ? undefined : newest.kind
+							)}{/snippet}
+						{#snippet first()}{@render bold(
+								group.id ? group.title || 'A project no longer there' : 'Not in a project'
+							)}{/snippet}
+						{#if isGrouped}
+							{#snippet body()}{@render groupLines(group.events, true, false)}{/snippet}
+							{@render panel(
+								each.id,
 								picture,
 								first,
 								agoOf(group.at),
 								`${updates(group.events.length)}${by}`,
-								{
+								body,
+								{ counts: group.events, fresh: unreadIn(group.events) }
+							)}
+						{:else}
+							<div class="py-[3px]">
+								{@render row(
+									picture,
+									first,
+									agoOf(group.at),
+									`${updates(group.events.length)}${by}`,
+									{
+										isNew: isUnread(newest),
+										onclick: () => tap(newest)
+									}
+								)}
+							</div>
+						{/if}
+					{:else}
+						<!-- Users: one row each, their face with its online dot; grouped, their lines under it. -->
+						{@const group = each.person}
+						{@const newest = group.events[0]}
+						{@const when = presenceWords(group.who) ?? agoOf(group.at)}
+						{#snippet picture()}{#if isGrouped}<Avatar
+									{...faceOf(group.who)}
+									size={40}
+								/>{:else}{@render face(newest, 40, true)}{/if}{/snippet}
+						{#snippet first()}{#if isGrouped}{@render bold(
+									group.who === me ? `${group.who} (you)` : group.who
+								)}{@render devices(group.who)}{:else}{@render said(newest)}{/if}{/snippet}
+						{#if isGrouped}
+							{#snippet body()}{@render groupLines(group.events, false, true)}{/snippet}
+							{@render panel(each.id, picture, first, when, updates(group.events.length), body, {
+								counts: group.events,
+								fresh: unreadIn(group.events)
+							})}
+						{:else}
+							<div class="py-[3px]">
+								{@render row(picture, first, when, whereOf(newest), {
 									isNew: isUnread(newest),
 									onclick: () => tap(newest)
-								}
-							)}
-						</li>
+								})}
+							</div>
+						{/if}
 					{/if}
-				{/each}
-			</ul>
-		{:else}
-			<!-- Users: one row each, their face with its online dot; grouped, their lines under it. -->
-			<ul>
-				{#each people as group (group.userId ?? group.who)}
-					{@const newest = group.events[0]}
-					{@const when = presenceWords(group.who) ?? agoOf(group.at)}
-					{#snippet picture()}{#if isGrouped}<Avatar
-								{...faceOf(group.who)}
-								size={40}
-							/>{:else}{@render face(newest, 40, true)}{/if}{/snippet}
-					{#snippet first()}{#if isGrouped}{@render bold(
-								group.who === me ? `${group.who} (you)` : group.who
-							)}{@render devices(group.who)}{:else}{@render said(newest)}{/if}{/snippet}
-					{#if isGrouped}
-						{#snippet body()}{@render children(group.events, false, true)}{/snippet}
-						{@render panel(picture, first, when, updates(group.events.length), body, {
-							counts: group.events,
-							fresh: unreadIn(group.events)
-						})}
-					{:else}
-						<li class="py-[3px]">
-							{@render row(picture, first, when, whereOf(newest), {
-								isNew: isUnread(newest),
-								onclick: () => tap(newest)
-							})}
-						</li>
-					{/if}
-				{/each}
-			</ul>
+				{/snippet}
+			</List>
 		{/if}
 	</div>
 </div>

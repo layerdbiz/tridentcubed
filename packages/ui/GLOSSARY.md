@@ -307,7 +307,7 @@ One line of a list: a picture, icon or dot at its start, a line or two of words,
 _Avoid_: Row (a grid's row), list item, menu item (a Menu's own row)
 
 **List**:
-Rows one under the other that builds only the rows on screen and a strip above and below, however many it is given, so a list of thousands scrolls like a list of ten. It is set inside a Scroller, and is a list of rows or a table with a heading row. A line stands where every row will be, so a hard flick shows rows filling in, never an empty hole (Justin, 2026-11-29, #484).
+Rows one under the other that builds only the rows on screen and a strip above and below, however many it is given, so a list of thousands scrolls like a list of ten. It is set inside a Scroller, and is a list of rows or a table with a heading row. A line stands where every row will be, so a hard flick shows rows filling in, never an empty hole (Justin, 2026-11-29, #484). Headings may stand among its rows (Today, Yesterday): the one over the rows at the top sticks there while they scroll under it (#485).
 _Avoid_: virtual list, virtual scroller, windowing, Table (the older piece, which builds every row)
 
 **Stack**:

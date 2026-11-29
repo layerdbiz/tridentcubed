@@ -3,14 +3,23 @@
 // 252 rows on every screen. What is counted is what a person reads: each customer's name, drawn once.
 //
 // The Customers list also builds only the rows on screen and one screen more above and below (#484), through the
-// library's List: of 500 customers, the ones that fit a scroll box of a known height, twice over. jsdom lays nothing
-// out, so the box's height comes from a stand-in for the browser's ResizeObserver.
-import { render, screen, within } from '@testing-library/svelte';
+// library's List: of 500 customers, the ones that fit a scroll box of a known height, twice over. Projects, Team,
+// Transport and Facilities do the same (#485). jsdom lays nothing out, so the box's height comes from a stand-in for
+// the browser's ResizeObserver.
+import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
 import DashboardList from './dashboard-views.svelte';
-import { withLook, type LookState } from '#lib';
+import {
+	withLook,
+	type DatasetType,
+	type FacilityType,
+	type LookState,
+	type ProjectType,
+	type TeamMemberType,
+	type TransportType
+} from '#lib';
 
 const CUSTOMERS = ['Gulf Freight', 'Harbor Lines', 'Port Star'];
 
@@ -41,8 +50,14 @@ class SizedObserver {
 	disconnect() {}
 }
 
+// What a tap on a row asks of the app: open a project, or a record.
+const open = vi.fn();
+const openRecord = vi.fn();
+
 beforeEach(() => {
 	vi.stubGlobal('ResizeObserver', SizedObserver);
+	open.mockClear();
+	openRecord.mockClear();
 });
 
 afterEach(() => {
@@ -57,8 +72,8 @@ async function settle() {
 	}
 }
 
-// The app's state as far as the Customers list reads it, in its list view.
-function createLook(customers = CUSTOMERS) {
+// The app's state as far as a list reads it, in its list view: Customers unless told.
+function createLook(customers = CUSTOMERS, more: Partial<LookState> = {}) {
 	return toState({
 		dataset: 'customers',
 		filter: 'All',
@@ -71,10 +86,69 @@ function createLook(customers = CUSTOMERS) {
 		facilities: [],
 		workspaces: {},
 		pins: [],
-		open: vi.fn(),
-		openRecord: vi.fn()
+		open,
+		openRecord,
+		progressOf: () => 0,
+		...more
 	}) as unknown as LookState;
 }
+
+const DAY = '2026-11-29T09:00:00.000Z';
+
+function toProject(title: string, index: number): ProjectType {
+	return {
+		id: `p${index}`,
+		title,
+		subtitle: '',
+		type: '',
+		client: '',
+		stops: [],
+		location: '',
+		created: DAY,
+		updated: DAY,
+		status: 'Draft',
+		team: [],
+		progress: 0
+	};
+}
+
+function toMember(name: string): TeamMemberType {
+	return {
+		rank: 0,
+		name,
+		title: '',
+		label: '',
+		role: 'team',
+		phone: '',
+		email: '',
+		location: '',
+		href: ''
+	};
+}
+
+function toTransport(name: string): TransportType {
+	return { name, type: 'Sea', mode: 'Vessel', source: 'manual' };
+}
+
+function toFacility(name: string): FacilityType {
+	return { name, kind: 'Port', city: '' } as FacilityType;
+}
+
+// The other lists (#485), each as its own 500 rows named like the customers, in the look as that list holds them.
+const LISTS = {
+	projects: { projects: MANY.map(toProject) },
+	team: { members: MANY.map(toMember) },
+	transport: { transports: MANY.map(toTransport) },
+	facilities: { facilities: MANY.map(toFacility) }
+} satisfies Partial<Record<DatasetType, Partial<LookState>>>;
+
+// Each list's row height with its line, on a phone and in the desktop's table, as the app gives them.
+const ROWS: Record<keyof typeof LISTS, { phone: number; desktop: number }> = {
+	projects: { phone: 113, desktop: 68 },
+	team: { phone: 101, desktop: 68 },
+	transport: { phone: 101, desktop: 63 },
+	facilities: { phone: 101, desktop: 63 }
+};
 
 // Resize the window as a person does, wait the one frame MQ waits before it reads the new width, then let the list
 // draw again. The test setup's stand-in for matchMedia matches nothing, so MQ reads the window's width itself.
@@ -85,9 +159,14 @@ async function resizeTo(width: number) {
 	await settle();
 }
 
-async function draw(customers = CUSTOMERS) {
-	render(withLook(DashboardList, () => createLook(customers)));
+async function draw(customers = CUSTOMERS, more: Partial<LookState> = {}) {
+	render(withLook(DashboardList, () => createLook(customers, more)));
 	await settle();
+}
+
+// One of the other lists, its 500 rows.
+async function drawList(dataset: keyof typeof LISTS) {
+	return draw([], { dataset, ...LISTS[dataset] });
 }
 
 /** The customers built now, by the number in each name. */
@@ -161,5 +240,59 @@ describe('the dashboard list', () => {
 		expect(rows[0].textContent).toBe('Customer 1');
 		expect(rows.length).toBeGreaterThanOrEqual(12);
 		expect(rows.length).toBeLessThanOrEqual(13);
+	});
+
+	// Two screens' worth: the rows the box shows and as many below, give or take the one each edge touches.
+	function expectTwoScreens(rows: number[], height: number) {
+		expect(rows[0]).toBe(1);
+		expect(rows.length).toBeGreaterThanOrEqual(Math.floor((BOX * 2) / height));
+		expect(rows.length).toBeLessThanOrEqual(Math.ceil((BOX * 2) / height) + 1);
+		expect(rows).not.toContain(100);
+	}
+
+	for (const dataset of Object.keys(LISTS) as (keyof typeof LISTS)[]) {
+		it(`builds only the ${dataset} on screen and one screen more on a phone, of 500`, async () => {
+			await resizeTo(390);
+			await drawList(dataset);
+
+			expect(screen.queryByRole('table')).toBeNull();
+			expectTwoScreens(built(), ROWS[dataset].phone);
+		});
+
+		it(`builds only the ${dataset} on screen and one screen more on a desktop, of 500`, async () => {
+			await resizeTo(1440);
+			await drawList(dataset);
+
+			const table = screen.getByRole('table');
+			const names = within(table).getAllByText(/^Customer \d+$/);
+			expectTwoScreens(
+				names.map((each) => Number(each.textContent?.slice(9))),
+				ROWS[dataset].desktop
+			);
+		});
+	}
+
+	it('opens a project or a record with a tap on its row in the desktop table', async () => {
+		await resizeTo(1440);
+		await drawList('projects');
+		await fireEvent.click(screen.getByText('Customer 2'));
+		expect(open).toHaveBeenCalledWith('p1');
+
+		document.body.innerHTML = '';
+		await drawList('team');
+		await fireEvent.click(screen.getByText('Customer 3'));
+		expect(openRecord).toHaveBeenCalledWith('team', 'Customer 3');
+	});
+
+	it('opens a project or a record with a tap on its row on a phone', async () => {
+		await resizeTo(390);
+		await drawList('projects');
+		await fireEvent.click(screen.getByText('Customer 2'));
+		expect(open).toHaveBeenCalledWith('p1');
+
+		document.body.innerHTML = '';
+		await drawList('transport');
+		await fireEvent.click(screen.getByText('Customer 3'));
+		expect(openRecord).toHaveBeenCalledWith('transport', 'Customer 3');
 	});
 });
