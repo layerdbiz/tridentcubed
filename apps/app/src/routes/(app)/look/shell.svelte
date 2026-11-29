@@ -29,13 +29,14 @@
 		MapWorld as WorldMap,
 		ActivityBell as Notifications,
 		NOTIFICATIONS_EVERY_MS,
-		NotificationsState
+		NotificationsState,
+		Settings as AccountPage,
+		SettingsOrganization as SettingsPage
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';
 	import AccountMenu from './account-menu.svelte';
-	import AccountPage from './account-page.svelte';
 	import DashboardList from './dashboard-list.svelte';
 	import HeroChart from './hero-chart.svelte';
 	import AddSheet from './add-sheet.svelte';
@@ -48,7 +49,6 @@
 	import ProjectPage from './project-page.svelte';
 	import RecordPage from './record-page.svelte';
 	import SearchPopup from './search-popup.svelte';
-	import SettingsPage from './settings-page.svelte';
 	import BarC from './variants/bar-c.svelte';
 	import ReportPreview from './report-preview.svelte';
 	import Sidebar from './sidebar.svelte';
