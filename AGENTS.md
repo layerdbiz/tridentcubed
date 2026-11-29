@@ -167,8 +167,9 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   "Library first"). Every component, library or app, is designed with
   Matt Pocock's `/codebase-design` (Justin, 2026-11-29).
 - **Plans before building.** Before any component, utility, route or other
-  set of files is created or changed, show Justin the plan in the format of
-  `docs/agents/component-plans.md` and wait for his yes (A).
+  set of files is created or changed, show Justin the plan as a chat reply,
+  never a file, in the format of `docs/agents/component-plans.md`, and wait
+  for his yes (A).
 - **Work from the monorepo root.** Never `cd` into an app or a package;
   reach a workspace with `pnpm --filter <name>` (Justin, 2026-11-28). The
   glossaries, standards and AGENTS files are read from the root.

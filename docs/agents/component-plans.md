@@ -27,8 +27,9 @@ Work from the monorepo root throughout.
    `/blast-radius`: its exports, every caller in every app, what could
    change for each. Plan the phone and desktop check on every caller. Put a
    finding in the plan only when it changes Justin's choice.
-6. **Show the plan** in the format below and wait. A is his yes to build
-   exactly that plan; B or C sends you back to step 3 with his change.
+6. **Show the plan** as a chat reply, never a file, in the format below,
+   and wait. A is his yes to build exactly that plan; B or C sends you back
+   to step 3 with his change.
 
 ## Pieces to copy
 
