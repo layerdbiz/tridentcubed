@@ -64,10 +64,6 @@
 	const ROW_HEIGHT = { phone: 101, desktop: 68 };
 	const CUSTOMER_COLUMNS =
 		'4rem minmax(0, 3097fr) minmax(0, 2391fr) minmax(0, 2513fr) minmax(0, 1439fr) 5rem';
-	// The List draws the line under every row; the last row has none, as in the lists that build every row.
-	function lineOf(index: number): string {
-		return index < records.length - 1 ? '' : 'after:hidden';
-	}
 </script>
 
 <!-- A record's customers as overlapping logos, the library's stack (#379). -->
@@ -254,8 +250,8 @@
 				items={records}
 				key={(record) => record.key}
 				rowHeight={ROW_HEIGHT.desktop}
-				rowProps={(record, index) => ({
-					class: `group cursor-pointer transition hover:bg-neutral-100 ${lineOf(index)}`,
+				rowProps={(record) => ({
+					class: 'group cursor-pointer transition hover:bg-neutral-100',
 					onclick: () => look.openRecord(record.page, record.key)
 				})}
 				head={headCells}
@@ -342,7 +338,6 @@
 				items={records}
 				key={(record) => record.key}
 				rowHeight={ROW_HEIGHT.phone}
-				rowProps={(record, index) => ({ class: lineOf(index) })}
 			>
 				{#snippet children(record)}<RecordRow {record} />{/snippet}
 			</List>

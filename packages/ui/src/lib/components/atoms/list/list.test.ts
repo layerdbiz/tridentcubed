@@ -185,6 +185,14 @@ describe('List', () => {
 		expect(table.style.getPropertyValue('--list-columns')).toBe('4rem 2fr 5rem');
 	});
 
+	it('leaves a fixed box inside a row placed against the screen, not the row', async () => {
+		await draw({ items: CUSTOMERS.slice(0, 3) });
+
+		// A row walled off from the page's layout would hold a fixed box, such as an open menu, inside itself.
+		const row = screen.getAllByRole('listitem', { hidden: true })[0];
+		expect(row.style.contain).toBe('style');
+	});
+
 	it('takes its look from outside, on its box', async () => {
 		await draw({ class: 'place-list', primary: true, sm: true });
 
@@ -200,8 +208,15 @@ describe('List', () => {
 		expect(list.className).toContain('list-lines');
 		expect(list.style.getPropertyValue('--list-row')).toBe('50px');
 
-		await view.rerender({ lines: false });
+		await view.rerender({ hasLines: false });
 		expect(list.className).not.toContain('list-lines');
+	});
+
+	it('draws no line under its last row', async () => {
+		await draw({ items: CUSTOMERS.slice(0, 3) });
+
+		const rows = screen.getAllByRole('listitem', { hidden: true });
+		expect(rows.map((each) => each.className.includes('list-last'))).toEqual([false, false, true]);
 	});
 
 	it('with no items shows its name, or the words it is given', async () => {
