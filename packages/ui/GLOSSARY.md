@@ -349,9 +349,13 @@ A large section made of several atoms and molecules, such as a header.
 A full-page layout that places components and shows where content goes, without real content. Atomic design's fourth level. The library's own template is a stub.
 
 **Page**:
-A template filled with real content: the level a user actually sees. Atomic design's fifth level. The library's own pages are stubs, and the letter-sized report sheet is not what this word means; that sheet is still unnamed.
+A template filled with real content: the level a user actually sees. Atomic design's fifth level. The library's own pages are stubs, and the letter-sized report sheet is not what this word means; that sheet is still unnamed. In an app, `page` is also a **Place**: the frame every opened screen shares (`page-detail`, `page-edit`, `page-preview`), not this level (Justin, 2026-11-29).
 
 **App component**:
 A component owned by one app and specific to what that app is about, such as one screen's panel group: it starts from the reusable component it builds on, an Accordion, and adds only what that screen knows. Every app component starts from a reusable UI component, and none is ever moved into the library. One is made only when no reusable component does the job as it is, or would with a change that serves every app (Justin, 2026-11-29).
+
+**Place**:
+One area of an app, such as its dashboard, a project or the photo editor, that keeps that app's own components and code together, every name starting with the place's name. A place is never a level and never part of the library (Justin, 2026-11-29).
+_Avoid_: feature, section, module
 
 Every level is built on the base component; the level says what a component is made of, not how it is built. A component's level is what it is to its author; built-in niceties, such as a section's dividers, do not make it a molecule.

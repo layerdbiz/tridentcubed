@@ -55,13 +55,29 @@ what could change for each. Then check the change everywhere it is used, on
 a phone and a desktop, so every place stays the same, and show the before
 and after pictures. Nothing changes for a caller unless Justin asked for it.
 
-A change meant to look and act the same, such as moving files (`git mv`,
-only the import lines change) or swapping a hand-made piece for a library
-piece, is proven by script (Justin, 2026-11-29): the build and the tests
-pass, tests written first cover what each screen does, every screen it
-reaches is photographed on a phone and a desktop before and after and
-compared pixel by pixel, and load and swipe times are measured before and
-after. Justin sees one summary, with pictures only where something differs.
+Moving files (`git mv`, only the import lines change) is proven without
+pictures (Justin, 2026-11-29, #449): the build, the tests and the type check
+pass, a script shows that every changed line is an import line, and the
+built app is the same size before and after, so it cannot be slower.
+
+Swapping a hand-made piece for a library piece can change a look, so it is
+proven on every screen the piece is on (Justin, 2026-11-29, #449): tests
+written first cover what the piece does, then one before and after picture
+per screen on a phone and a desktop. Justin is told how many pictures
+before they are taken. Where the piece repeats in a long list (a dashboard
+row), the swipe and load times are measured before and after too.
+
+## Every screen is its own route
+
+Justin's rule, 2026-11-29 (#449): every screen a person opens, such as a
+project, a customer or Settings, is its own SvelteKit route under `routes/`
+with its own address (`/project/42`, `/settings`), and so is each dashboard
+list (#448). Its `+page.svelte` stays thin: it hands its `params` to the
+remote functions that fetch the screen's data and draws the screen's
+component from the app's place folder. The signed-in app is one route today:
+the look prototype's one screen was carried into the app whole (#180), a
+known exception in `apps/app/AGENTS.md`; the screen addresses work that
+follows #449 gives each screen its route.
 
 ## Library components (`packages/ui`)
 
