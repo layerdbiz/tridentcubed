@@ -154,7 +154,7 @@
 			>
 		{:else if tone === 'photo'}
 			<span
-				class="flex size-9 items-center justify-center rounded-full bg-slate-950/25 text-on-shade backdrop-blur-sm"
+				class="flex size-9 items-center justify-center rounded-full bg-secondary-600/25 text-on-shade backdrop-blur-sm"
 				><span class="icon-[mdi--dots-vertical] size-[22px]"></span></span
 			>
 		{:else}

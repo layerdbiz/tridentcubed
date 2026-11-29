@@ -69,19 +69,19 @@
 				><Avatar
 					{...faceOf(member.name, { presence })}
 					{size}
-					ring="ring-2 ring-slate-200"
+					ring="ring-2 ring-neutral-300"
 				/></span
 			>{/snippet}
 		{#snippet label()}
 			<span class="flex min-w-0 items-center gap-1.5">
-				<span class="truncate text-sm text-slate-800">{member.name}</span>
+				<span class="truncate text-sm text-secondary">{member.name}</span>
 				{#if member.deviceName}
 					<span
 						class="flex shrink-0 items-center gap-1"
 						role="img"
 						aria-label={member.deviceName}
 					>
-						{#if icons.kind}<span class="{icons.kind} size-3.5 text-slate-400"></span>{/if}
+						{#if icons.kind}<span class="{icons.kind} size-3.5 text-base-400"></span>{/if}
 						{#if icons.system}<span class="{icons.system} size-3"></span>{/if}
 						{#if icons.isApp}<img
 								src={ICON_192}

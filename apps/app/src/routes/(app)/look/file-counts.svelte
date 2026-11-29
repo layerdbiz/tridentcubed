@@ -19,7 +19,7 @@
 	<span
 		class="flex shrink-0 items-center tabular-nums {isBig ? 'gap-4' : 'gap-2.5'} {isLight
 			? 'text-on-shade/90'
-			: 'text-slate-600'}"
+			: 'text-secondary-400'}"
 	>
 		{#each shown as each (each.kind)}
 			{@const number = count[each.kind]}

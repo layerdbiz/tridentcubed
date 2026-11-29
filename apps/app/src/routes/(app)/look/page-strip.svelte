@@ -32,7 +32,7 @@
 		const copy = page.cloneNode(true) as HTMLElement;
 		copy.removeAttribute('data-page');
 		copy.className =
-			'pointer-events-none absolute top-0 left-0 overflow-hidden bg-surface text-slate-800';
+			'pointer-events-none absolute top-0 left-0 overflow-hidden bg-surface text-secondary';
 		copy.style.cssText = `width: ${W}px; height: ${H}px; transform: scale(${scale}); transform-origin: 0 0`;
 		return copy;
 	}

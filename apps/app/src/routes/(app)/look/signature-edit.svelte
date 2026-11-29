@@ -158,7 +158,7 @@
 		class="flex justify-center py-8"
 		role="status"
 	>
-		<span class="icon-[svg-spinners--ring-resize] size-6 text-slate-400"></span>
+		<span class="icon-[svg-spinners--ring-resize] size-6 text-base-400"></span>
 		<span class="sr-only">Loading the email signature</span>
 	</div>
 {:else if signature.found && !signature.found.isAllowed}

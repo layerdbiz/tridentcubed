@@ -67,7 +67,7 @@
 		class="flex min-h-dvh items-center justify-center"
 		role="status"
 	>
-		<span class="icon-[svg-spinners--ring-resize] size-8 text-slate-400"></span>
+		<span class="icon-[svg-spinners--ring-resize] size-8 text-base-400"></span>
 		<span class="sr-only">Loading</span>
 	</div>
 {:then { rows, self }}
@@ -84,7 +84,7 @@
 	{/if}
 {:catch}
 	<div class="flex min-h-dvh flex-col items-center justify-center gap-4 p-6 text-center">
-		<p class="text-slate-700">
+		<p class="text-base-600">
 			The app could not load its data. Check the connection and try again.
 		</p>
 		<Button

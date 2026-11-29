@@ -3,5 +3,5 @@
 // Activity's runs of entries wear it, so the two stay one look.
 export const FOLD_LOOK = {
 	class: 'rounded-2xl bg-secondary/[0.03] transition',
-	icon: 'icon-[mdi--chevron-down] text-slate-400'
+	icon: 'icon-[mdi--chevron-down] text-base-400'
 };

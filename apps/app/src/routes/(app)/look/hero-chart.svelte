@@ -242,7 +242,7 @@
 								>
 									{#if isCentred}
 										<span
-											class="{DATASETS[look.dataset].icon} mb-1 shrink-0 text-slate-400"
+											class="{DATASETS[look.dataset].icon} mb-1 shrink-0 text-base-400"
 											style="width: {Math.round(inner * 0.5)}px; height: {Math.round(
 												inner * 0.5
 											)}px"
@@ -282,7 +282,7 @@
 										onpointerleave={() => (hovered = undefined)}
 									>
 										<span class="size-2.5 shrink-0 rounded-full {slice.tone.bg}"></span>
-										<span class="min-w-0 flex-1 truncate text-slate-600">{slice.name}</span>
+										<span class="min-w-0 flex-1 truncate text-secondary-400">{slice.name}</span>
 										<span class="font-semibold text-secondary tabular-nums">{slice.value}</span>
 									</button>
 								</li>

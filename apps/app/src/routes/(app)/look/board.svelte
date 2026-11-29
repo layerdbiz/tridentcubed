@@ -71,7 +71,9 @@
 		<div
 			class="flex h-full w-80 shrink-0 snap-start flex-col rounded-t-3xl bg-secondary/[0.035] p-2 pb-0"
 		>
-			<p class="flex shrink-0 items-center gap-2 px-2 py-2 text-xs font-semibold text-slate-600">
+			<p
+				class="flex shrink-0 items-center gap-2 px-2 py-2 text-xs font-semibold text-secondary-400"
+			>
 				<span class="size-2 rounded-full {column.tone.bg}"></span>{column.label}
 				<Badge
 					count={column.items.length}
@@ -91,7 +93,7 @@
 						{@render card(item)}
 					</div>
 				{:else}
-					<p class="px-2 py-4 text-center text-xs text-slate-400">Nothing here</p>
+					<p class="px-2 py-4 text-center text-xs text-base-400">Nothing here</p>
 				{/each}
 			</Scroller>
 		</div>

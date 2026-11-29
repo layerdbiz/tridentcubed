@@ -19,7 +19,7 @@
 	const RING = {
 		admin: 'ring-violet-600',
 		manager: 'ring-primary',
-		team: 'ring-slate-400'
+		team: 'ring-base-400'
 	};
 	const badge = $derived(Math.max(16, Math.round(size * 0.4)));
 </script>
@@ -66,7 +66,7 @@
 			max={9}
 			class="absolute -right-1 -bottom-1 px-1 text-on-shade ring-2 ring-surface {record.open
 				? 'bg-primary'
-				: 'bg-slate-400'}"
+				: 'bg-base-400'}"
 			style="min-width: {badge}px; height: {badge}px; font-size: {Math.round(badge * 0.6)}px"
 			title="{record.count} project{record.count === 1 ? '' : 's'}, {record.open} open"
 		/>

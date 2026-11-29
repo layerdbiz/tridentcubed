@@ -153,7 +153,7 @@
 	});
 </script>
 
-<div class="relative h-full overflow-hidden bg-slate-100">
+<div class="relative h-full overflow-hidden bg-neutral-200">
 	<div
 		class="absolute inset-0 touch-none select-none [-webkit-touch-callout:none] {viewport.isMoving
 			? 'cursor-grabbing'
@@ -169,7 +169,7 @@
 			style="transform: {viewport.transform}; width: {PAGE}px"
 		>
 			<article
-				class="overflow-hidden {isCode ? 'bg-slate-950' : 'bg-surface'} {PAGE_LOOK}"
+				class="overflow-hidden {isCode ? 'bg-secondary-600' : 'bg-surface'} {PAGE_LOOK}"
 				style="padding: {PAD}px"
 				bind:offsetHeight={height}
 				aria-label={isCode ? 'The signature’s code' : 'The signature'}
@@ -187,7 +187,7 @@
 				></iframe>
 				{#if isCode}
 					<pre
-						class="m-0 font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap text-slate-100">{html.trim()}</pre>
+						class="m-0 font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap text-neutral-200">{html.trim()}</pre>
 				{/if}
 			</article>
 		</div>

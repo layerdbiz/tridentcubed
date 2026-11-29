@@ -92,7 +92,7 @@ export function toPrintDocument({
 		</style>
 	</head>
 	<body>
-		<div class="look font-sans text-slate-800 [color-scheme:light]">${pages}</div>
+		<div class="look font-sans text-secondary [color-scheme:light]">${pages}</div>
 	</body>
 </html>`;
 }

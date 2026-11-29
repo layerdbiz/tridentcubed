@@ -85,7 +85,7 @@
 		class="flex justify-center py-16"
 		role="status"
 	>
-		<span class="icon-[svg-spinners--ring-resize] size-8 text-slate-400"></span>
+		<span class="icon-[svg-spinners--ring-resize] size-8 text-base-400"></span>
 		<span class="sr-only">Loading</span>
 	</div>
 {:then found}

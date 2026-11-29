@@ -65,7 +65,7 @@
 		class="mt-2.5 {section.changes.some((change) => change.points) ? 'space-y-4' : 'space-y-2.5'}"
 	>
 		{#each section.changes as change (change.text)}
-			<li class="text-[15px] leading-snug text-slate-700">
+			<li class="text-[15px] leading-snug text-base-600">
 				{#if change.points}
 					<p class="font-bold text-secondary">{change.text}</p>
 					<ul class="mt-1.5 space-y-1.5">
@@ -86,7 +86,7 @@
 					<div class="mt-2 grid gap-2 pl-7">
 						{#each change.pictures as picture (picture)}
 							<img
-								class="w-full rounded-xl border border-slate-200"
+								class="w-full rounded-xl border border-neutral-300"
 								src={picture}
 								alt="Before and after: {change.text}"
 								loading="lazy"

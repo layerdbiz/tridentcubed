@@ -11,13 +11,15 @@
 	let isFailed = $state(false);
 </script>
 
-<div class="fixed inset-0 flex flex-col bg-slate-950 font-sans text-on-shade [color-scheme:dark]">
+<div
+	class="fixed inset-0 flex flex-col bg-secondary-600 font-sans text-on-shade [color-scheme:dark]"
+>
 	<header
 		class="flex shrink-0 items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3"
 	>
 		<a
 			href="/"
-			class="flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold text-slate-200 transition hover:bg-on-shade/10"
+			class="flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold text-neutral-300 transition hover:bg-on-shade/10"
 			><img
 				src="/branding/logo-dark.svg"
 				alt=""
@@ -40,9 +42,9 @@
 			></video>
 		{:else}
 			<div class="max-w-sm text-center">
-				<span class="icon-[mdi--video-off-outline] size-10 text-slate-400"></span>
+				<span class="icon-[mdi--video-off-outline] size-10 text-base-400"></span>
 				<p class="mt-3 text-lg font-semibold">This video cannot be played here.</p>
-				<p class="mt-1 text-sm text-slate-400">
+				<p class="mt-1 text-sm text-base-400">
 					It may have been deleted, or this browser cannot play its format. Open it on another
 					device, or ask whoever added it.
 				</p>

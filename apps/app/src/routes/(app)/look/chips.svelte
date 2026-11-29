@@ -22,7 +22,7 @@
 				{label}
 				class="px-2 py-0.5 text-[10px] font-medium {isLight
 					? 'bg-on-shade/20 text-on-shade backdrop-blur'
-					: 'bg-slate-100 text-slate-600'}"
+					: 'bg-neutral-200 text-secondary-400'}"
 			/>
 		{/each}
 	</span>
@@ -31,6 +31,6 @@
 		label={placeholder}
 		class="inline border border-dashed px-2 py-px text-[10px] font-medium {isLight
 			? 'border-on-shade/50 text-on-shade/75'
-			: 'border-neutral-500 text-slate-400'}"
+			: 'border-neutral-500 text-base-400'}"
 	/>
 {/if}

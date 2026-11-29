@@ -123,7 +123,7 @@
 		highlight = '',
 		days = 'parens',
 		start = 'column',
-		surface = 'bg-slate-100',
+		surface = 'bg-neutral-200',
 		left = 0,
 		top = 0,
 		isLeft = false
@@ -1320,12 +1320,12 @@
 			</p>
 			{#if organization.phone}
 				<p class="flex items-center gap-1">
-					<span class="icon-[mdi--phone] size-2.5 text-slate-950"></span>{organization.phone}
+					<span class="icon-[mdi--phone] size-2.5 text-secondary-600"></span>{organization.phone}
 				</p>
 			{/if}
 			{#if organization.email}
 				<p class="flex items-center gap-1">
-					<span class="icon-[mdi--email] size-2.5 text-slate-950"></span>{organization.email}
+					<span class="icon-[mdi--email] size-2.5 text-secondary-600"></span>{organization.email}
 				</p>
 			{/if}
 		</div>
@@ -1354,11 +1354,11 @@
 		<div class="min-w-0 text-[7.5px] leading-[1.5] text-base-500">
 			<p class="truncate text-[10px] font-bold text-secondary">{company}</p>
 			<p class="flex items-center gap-1 tabular-nums">
-				<span class="icon-[mdi--barcode] size-2.5 text-slate-950"></span>{documentNumber}
+				<span class="icon-[mdi--barcode] size-2.5 text-secondary-600"></span>{documentNumber}
 			</p>
 			{#if reference}
 				<p class="flex items-center gap-1 tabular-nums">
-					<span class="icon-[mdi--card-account-details-outline] size-2.5 text-slate-950"
+					<span class="icon-[mdi--card-account-details-outline] size-2.5 text-secondary-600"
 					></span><span class="truncate">{reference}</span>
 				</p>
 			{/if}
@@ -1394,7 +1394,7 @@
 			class="relative mt-px icon-[mdi--clock-time-four-outline] size-[14px] shrink-0 text-primary"
 		></span>
 		<span class="w-11 shrink-0 font-bold text-secondary tabular-nums">{time || '--:--'}</span>
-		<span class={activity ? 'text-slate-700' : 'text-neutral-500 italic'}
+		<span class={activity ? 'text-base-600' : 'text-neutral-500 italic'}
 			>{activity || 'No activity yet'}</span
 		>
 	</li>
@@ -1404,7 +1404,7 @@
      as it does on the team cards, the name, the labels as the same blue chips (Justin, 2026-11-19; before that
      blue capitals), then phone, email and the group email. -->
 {#snippet signature()}
-	<p class="text-[11px] text-slate-950">{organization.signoff}</p>
+	<p class="text-[11px] text-secondary-600">{organization.signoff}</p>
 	{#if signer}
 		<div class="mt-6 flex items-start gap-3">
 			<Avatar
@@ -1414,13 +1414,13 @@
 				badgeScale={0.37}
 			/>
 			<div class="min-w-0 pt-1.5 text-[9px] leading-[1.5] text-base-500">
-				<p class="text-[17px] leading-tight font-semibold text-slate-950">{signer.name}</p>
+				<p class="text-[17px] leading-tight font-semibold text-secondary-600">{signer.name}</p>
 				{@render labelChips(labelsOf(signer), true, 'mt-1')}
 				<div class="mt-1.5 space-y-0.5">
 					{#each [['icon-[mdi--phone]', signer.phone], ['icon-[mdi--email]', signer.email], ['icon-[mdi--web]', organization.groupEmail]] as [icon, text] (icon)}
 						{#if text}
 							<p class="flex items-center gap-1.5">
-								<span class="{icon} size-3 text-slate-950"></span>{text}
+								<span class="{icon} size-3 text-secondary-600"></span>{text}
 							</p>
 						{/if}
 					{/each}
@@ -1440,7 +1440,7 @@
 		tabindex="-1"
 		onclick={(event) => event.preventDefault()}
 	>
-		<span class="{icon} mt-px size-[4.9px] shrink-0 text-slate-950"></span>
+		<span class="{icon} mt-px size-[4.9px] shrink-0 text-secondary-600"></span>
 		<span class="min-w-0 [overflow-wrap:anywhere]">{text}</span>
 	</a>
 {/snippet}
@@ -1454,7 +1454,7 @@
 				<span
 					class="rounded-full px-1.5 py-px text-[7px] font-medium {isOwn
 						? 'bg-primary/15 text-primary-700'
-						: 'bg-surface text-slate-600'}">{label}</span
+						: 'bg-surface text-secondary-400'}">{label}</span
 				>
 			{/each}
 		</p>
@@ -1474,7 +1474,7 @@
 )}
 	{@const phone = contact?.phone.trim()}
 	{@const email = contact?.email.trim()}
-	<div class="flex min-w-0 flex-col items-center rounded-xl bg-slate-50 px-1.5 py-2 text-center">
+	<div class="flex min-w-0 flex-col items-center rounded-xl bg-neutral-100 px-1.5 py-2 text-center">
 		<!-- Anyone without the organization's badge is Personnel: black initials on white (#355). -->
 		<Avatar
 			{...faceOf(name, { hasPresence: false, tone: badge ? undefined : 'personnel' })}
@@ -1496,7 +1496,7 @@
 						`tel:${phone.replace(/[^+\d]/g, '')}`,
 						'icon-[mdi--phone]',
 						phone,
-						'text-slate-600'
+						'text-secondary-400'
 					)}
 				{/if}
 				{#if email}
@@ -1508,7 +1508,7 @@
 {/snippet}
 
 {#snippet caption(text: string)}
-	<p class="pb-1 text-[7.5px] font-semibold tracking-[0.14em] text-slate-400 uppercase">{text}</p>
+	<p class="pb-1 text-[7.5px] font-semibold tracking-[0.14em] text-base-400 uppercase">{text}</p>
 {/snippet}
 
 <!-- A transport's mark: its own photo when it has one, else its mode's icon on pale blue. -->
@@ -1554,7 +1554,7 @@
 	>
 		<span class="icon-[mdi--folder-open-outline] size-3.5"></span>
 		<span>{LINK_TITLE}</span>
-		<span class="font-medium text-slate-400">· {linkNameOf(filesLink)}</span>
+		<span class="font-medium text-base-400">· {linkNameOf(filesLink)}</span>
 		<span class="icon-[mdi--open-in-new] size-3"></span>
 	</a>
 {/snippet}
@@ -1577,15 +1577,16 @@
 					goTo(line.to - 1);
 				}}
 				class="group flex items-baseline gap-2 {line.isSub
-					? 'py-[3px] pl-8 text-[11px] text-slate-600'
+					? 'py-[3px] pl-8 text-[11px] text-secondary-400'
 					: 'pt-2.5 pb-[3px] text-[12.5px] font-semibold text-secondary'}"
 			>
-				<span class="w-6 shrink-0 font-semibold text-slate-950 tabular-nums">{line.number}</span>
+				<span class="w-6 shrink-0 font-semibold text-secondary-600 tabular-nums">{line.number}</span
+				>
 				<span class="group-hover:underline">{line.title}</span>
 				<span
-					class="h-[3px] min-w-4 flex-1 bg-[radial-gradient(circle,var(--color-slate-400)_0.8px,transparent_1.1px)] bg-size-[7px_3px] bg-bottom bg-repeat-x"
+					class="h-[3px] min-w-4 flex-1 bg-[radial-gradient(circle,var(--color-base-400)_0.8px,transparent_1.1px)] bg-size-[7px_3px] bg-bottom bg-repeat-x"
 				></span>
-				<span class="min-w-5 shrink-0 text-right text-slate-950 tabular-nums">{line.page}</span>
+				<span class="min-w-5 shrink-0 text-right text-secondary-600 tabular-nums">{line.page}</span>
 			</a>
 		</li>
 	{/if}
@@ -1593,20 +1594,20 @@
 
 {#snippet flowBlock(block: BlockType)}
 	{#if block.kind === 'intro'}
-		<p class="pt-2 text-[10.5px] leading-relaxed whitespace-pre-line text-slate-600">
+		<p class="pt-2 text-[10.5px] leading-relaxed whitespace-pre-line text-secondary-400">
 			{introduction}
 		</p>
 	{:else if block.kind === 'strip'}
 		<!-- The project in one strip: what it is, who it is for, where they are and when. -->
 		<div class="pt-3">
-			<div class="rounded-xl bg-slate-50 px-3.5 py-2.5">
+			<div class="rounded-xl bg-neutral-100 px-3.5 py-2.5">
 				<div class="flex items-baseline justify-between gap-3">
-					<p class="min-w-0 text-[15px] leading-tight font-bold text-slate-950">
+					<p class="min-w-0 text-[15px] leading-tight font-bold text-secondary-600">
 						{detail('Title') || 'Untitled project'}
 					</p>
 					{#if detail('Project Type')}
 						<span
-							class="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[8px] font-semibold text-slate-600"
+							class="shrink-0 rounded-full bg-surface px-2 py-0.5 text-[8px] font-semibold text-secondary-400"
 							>{detail('Project Type')}</span
 						>
 					{/if}
@@ -1615,7 +1616,7 @@
 					<p class="text-[10.5px] text-base-500">{detail('Subtitle')}</p>
 				{/if}
 				<div
-					class="mt-2 grid grid-cols-[1.4fr_1fr_1fr] gap-3 border-t border-slate-200 pt-2 text-[10px]"
+					class="mt-2 grid grid-cols-[1.4fr_1fr_1fr] gap-3 border-t border-neutral-300 pt-2 text-[10px]"
 				>
 					<div class="flex min-w-0 items-center gap-2">
 						<Avatar
@@ -1631,20 +1632,20 @@
 							{/if}
 						</div>
 					</div>
-					<p class="flex min-w-0 items-center gap-1 text-slate-600">
-						<span class="icon-[mdi--map-marker] size-3.5 shrink-0 text-slate-400"></span><span
+					<p class="flex min-w-0 items-center gap-1 text-secondary-400">
+						<span class="icon-[mdi--map-marker] size-3.5 shrink-0 text-base-400"></span><span
 							class="truncate">{customerLocation || 'No location yet'}</span
 						>
 					</p>
-					<p class="flex min-w-0 items-center gap-1 text-slate-600">
-						<span class="icon-[mdi--calendar-blank-outline] size-3.5 shrink-0 text-slate-400"
+					<p class="flex min-w-0 items-center gap-1 text-secondary-400">
+						<span class="icon-[mdi--calendar-blank-outline] size-3.5 shrink-0 text-base-400"
 						></span><span class="truncate">{dates}</span>
 					</p>
 				</div>
 			</div>
 		</div>
 	{:else if block.kind === 'heading'}
-		<h3 class="pt-4 pb-1.5 text-[12.5px] font-bold text-slate-950">{block.text}</h3>
+		<h3 class="pt-4 pb-1.5 text-[12.5px] font-bold text-secondary-600">{block.text}</h3>
 	{:else if block.kind === 'team'}
 		<!-- The organization's own people on one row, the lead first in a blue ring, each wearing its badge. -->
 		<div>
@@ -1686,7 +1687,7 @@
 							size={14}
 						/>
 					{/if}
-					<p class="text-[7.5px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
+					<p class="text-[7.5px] font-semibold tracking-[0.14em] text-base-400 uppercase">
 						{other.company || 'Other personnel'}
 					</p>
 				</div>
@@ -1719,7 +1720,7 @@
 				     photo's shape is fixed, so the card measures the same before the picture has loaded. A transport
 				     with no photo of its own shows its mode's icon, never a stock picture of some other ship. -->
 				<div class="pt-3">
-					<section class="overflow-hidden rounded-xl bg-slate-50">
+					<section class="overflow-hidden rounded-xl bg-neutral-100">
 						{#if photo}
 							<img
 								src={photo}
@@ -1732,7 +1733,7 @@
 						<div class="flex items-center gap-3 p-3">
 							{#if !photo}
 								<span
-									class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-slate-200 text-slate-400"
+									class="flex size-12 shrink-0 items-center justify-center rounded-lg bg-neutral-300 text-base-400"
 									><span class="{MODE_ICONS[lead.mode] ?? PAGE_ICONS.transport} size-6"
 									></span></span
 								>
@@ -1740,12 +1741,12 @@
 							<div class="min-w-0 flex-1">
 								<p
 									class="text-[14px] leading-tight font-bold {lead.name
-										? 'text-slate-950'
+										? 'text-secondary-600'
 										: 'text-neutral-500 italic'}"
 								>
 									{lead.name || 'Not filled in yet'}
 								</p>
-								<p class="text-[7.5px] font-semibold tracking-[0.12em] text-slate-400 uppercase">
+								<p class="text-[7.5px] font-semibold tracking-[0.12em] text-base-400 uppercase">
 									{lead.mode}
 								</p>
 								{#if PARTICULARS[lead.mode]}
@@ -1753,7 +1754,7 @@
 										{#each PARTICULARS[lead.mode] as label (label)}
 											<div class="min-w-0">
 												<dt
-													class="truncate text-[6.5px] font-semibold tracking-[0.1em] text-slate-400 uppercase"
+													class="truncate text-[6.5px] font-semibold tracking-[0.1em] text-base-400 uppercase"
 												>
 													{label}
 												</dt>
@@ -1771,14 +1772,14 @@
 							</div>
 						</div>
 						{#if calls.length}
-							<div class="grid grid-cols-2 gap-1.5 border-t border-slate-200 p-3">
+							<div class="grid grid-cols-2 gap-1.5 border-t border-neutral-300 p-3">
 								{#each calls as stop (stop.id)}
 									{@const place = placeOf(stop.facility)}
 									<div class="flex min-w-0 gap-2 rounded-lg bg-surface p-2">
 										<span
 											class="flex size-7 shrink-0 items-center justify-center rounded-full {stop.point
 												? POINTS[stop.point].chip
-												: 'bg-slate-100 text-slate-400'}"
+												: 'bg-neutral-200 text-base-400'}"
 											><span
 												class="{place ? FACILITY_ICONS[place.kind] : PAGE_ICONS.facilities} size-4"
 											></span></span
@@ -1787,7 +1788,7 @@
 											<p
 												class="text-[7px] font-semibold tracking-[0.12em] uppercase {stop.point
 													? POINTS[stop.point].text
-													: 'text-slate-400'}"
+													: 'text-base-400'}"
 											>
 												{stop.point || 'Point'}
 											</p>
@@ -1810,7 +1811,7 @@
 			{:else}
 				<!-- On the Project Report: the transport once, then where it goes, facility to facility. -->
 				<div class="pb-1.5">
-					<div class="rounded-xl bg-slate-50 px-3 py-2">
+					<div class="rounded-xl bg-neutral-100 px-3 py-2">
 						<div class="flex items-center gap-2">
 							{@render carrierMark(leg, 28)}
 							<p
@@ -1820,7 +1821,7 @@
 							>
 								{lead.name || 'Not filled in yet'}
 							</p>
-							<span class="text-[7.5px] font-semibold tracking-[0.12em] text-slate-400 uppercase"
+							<span class="text-[7.5px] font-semibold tracking-[0.12em] text-base-400 uppercase"
 								>{lead.mode}</span
 							>
 						</div>
@@ -1836,7 +1837,7 @@
 												].chip}">{stop.point}</span
 											>
 										{/if}
-										<span class="font-medium text-slate-800">{stop.facility}</span>
+										<span class="font-medium text-secondary">{stop.facility}</span>
 										{#if cityStateOf(placeOf(stop.facility)?.city ?? '')}
 											<span class="text-base-500"
 												>{cityStateOf(placeOf(stop.facility)?.city ?? '')}</span
@@ -1856,19 +1857,19 @@
 		<table class="w-full text-left text-[10.5px]">
 			{#if !block.from}
 				<thead>
-					<tr class="text-[7.5px] font-semibold tracking-[0.14em] text-slate-400 uppercase">
+					<tr class="text-[7.5px] font-semibold tracking-[0.14em] text-base-400 uppercase">
 						<th class="w-14 pb-1 font-semibold">Qty</th>
 						<th class="pb-1 font-semibold">Description</th>
 					</tr>
 				</thead>
 			{/if}
-			<tbody class="divide-y divide-slate-100">
+			<tbody class="divide-y divide-neutral-200">
 				{#each cargo.slice(block.from, block.to) as item (item.id)}
 					<tr>
 						<td class="w-14 py-1 pr-[0.5714286em] font-bold text-secondary tabular-nums"
 							>{item.quantity || '–'}</td
 						>
-						<td class="py-1 pl-[0.5714286em] text-slate-700">{item.description}</td>
+						<td class="py-1 pl-[0.5714286em] text-base-600">{item.description}</td>
 					</tr>
 				{/each}
 			</tbody>
@@ -1904,7 +1905,7 @@
 		{@const file = attachments.find((item) => item.id === block.id)}
 		{#if file}
 			<div class="pt-3">
-				<p class="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-slate-700">
+				<p class="flex min-w-0 items-center gap-1.5 text-[11px] font-semibold text-base-600">
 					<span class="truncate">{file.name}</span>
 					{#if markOf(block.part, block.parts)}<span class="shrink-0"
 							>{markOf(block.part, block.parts)}</span
@@ -1938,7 +1939,7 @@
 		<div class="flex flex-wrap items-start gap-1.5 pt-2">
 			{#each documents as file (file.id)}
 				<span
-					class="flex items-center gap-1 rounded-lg bg-slate-50 px-2 py-1 text-[9px] text-slate-600"
+					class="flex items-center gap-1 rounded-lg bg-neutral-100 px-2 py-1 text-[9px] text-secondary-400"
 					><span class="icon-[mdi--file-table-outline] size-3.5 text-primary"
 					></span>{file.name}</span
 				>
@@ -1966,15 +1967,15 @@
 			{@render entryRow(block.time, block.activity, block.isLast)}
 		</ul>
 	{:else if block.kind === 'text'}
-		<p class="pt-3 text-[9.5px] leading-[1.5] text-slate-700">{block.text}</p>
+		<p class="pt-3 text-[9.5px] leading-[1.5] text-base-600">{block.text}</p>
 	{:else if block.kind === 'note'}
 		<!-- The Disclaimer's closing note, as far under the points as they stand under the opening (#275). -->
-		<p class="pt-[18px] text-[9.5px] leading-[1.5] text-slate-700">{block.text}</p>
+		<p class="pt-[18px] text-[9.5px] leading-[1.5] text-base-600">{block.text}</p>
 	{:else if block.kind === 'point'}
 		<!-- One bullet each: the title on its own line, no colon, its words under it, no lone last word (#275). -->
 		{@const point = organization.disclaimer.points.find((item) => item.id === block.id)}
 		{#if point}
-			<ul class="list-disc pt-1.5 pl-4 text-[9.5px] leading-[1.45] text-pretty text-slate-700">
+			<ul class="list-disc pt-1.5 pl-4 text-[9.5px] leading-[1.45] text-pretty text-base-600">
 				<li><b class="block text-secondary">{point.title}</b>{point.text}</li>
 			</ul>
 		{/if}
@@ -2033,7 +2034,7 @@
 				<!-- Presenting, only the page shown and the two beside it are drawn, and a page moves with no easing. -->
 				<!-- A page is the printed page, so `light` (the library's light lock) keeps it light whatever the theme around it. -->
 				<article
-					class="light absolute overflow-hidden bg-surface text-slate-800 shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-4 {item.kind ===
+					class="light absolute overflow-hidden bg-surface text-secondary shadow-[0_1px_3px_rgb(15_23_42/0.08),0_24px_48px_-24px_rgb(15_23_42/0.25)] ring-4 {item.kind ===
 					'photos'
 						? 'flex flex-col'
 						: ''} {isPresenting || landing !== undefined
@@ -2066,7 +2067,7 @@
 								/>
 							{/if}
 							<p
-								class="mt-8 max-w-[499px] text-[34px] leading-tight font-bold tracking-tight text-balance text-slate-950 uppercase"
+								class="mt-8 max-w-[499px] text-[34px] leading-tight font-bold tracking-tight text-balance text-secondary-600 uppercase"
 								bind:offsetHeight={coverTitleHeight}
 							>
 								{detail('Title') || 'Untitled project'}
@@ -2080,11 +2081,11 @@
 							</div>
 						</div>
 						<div
-							class="absolute inset-x-0 bottom-0 flex min-h-[200px] flex-col justify-end bg-slate-100 pt-6 pb-12"
+							class="absolute inset-x-0 bottom-0 flex min-h-[200px] flex-col justify-end bg-neutral-200 pt-6 pb-12"
 							bind:offsetHeight={coverBandHeight}
 						>
 							<svg
-								class="absolute -top-[59px] left-0 h-[60px] w-full fill-slate-100"
+								class="absolute -top-[59px] left-0 h-[60px] w-full fill-neutral-200"
 								viewBox="0 0 1200 120"
 								preserveAspectRatio="none"
 								aria-hidden="true"
@@ -2111,7 +2112,7 @@
 							<!-- The link to the project's files stands beside the title of the Project Report's first page and of
 							     the Operations panel's first (#233), where it takes no room from what is under it. -->
 							<div class="flex items-baseline justify-between gap-4">
-								<h2 class="min-w-0 text-[24px] font-bold tracking-tight text-slate-950">
+								<h2 class="min-w-0 text-[24px] font-bold tracking-tight text-secondary-600">
 									{item.title}
 								</h2>
 								{#if filesLink && hasFilesLine(item, index)}{@render filesLine()}{/if}
@@ -2153,10 +2154,10 @@
 									item.panel.key === 'operations'
 										? stageNumbersOf(item.panel.groups)[item.group ?? 0]
 										: undefined}
-								<p class="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-slate-700">
+								<p class="mt-2 flex items-center gap-1.5 text-[13px] font-semibold text-base-600">
 									{#if stageNumber}
 										<span
-											class="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-slate-950 text-[10px] leading-none font-bold text-on-shade tabular-nums"
+											class="flex size-[18px] shrink-0 items-center justify-center rounded-full bg-secondary-600 text-[10px] leading-none font-bold text-on-shade tabular-nums"
 											>{stageNumber}</span
 										>
 									{/if}
@@ -2182,7 +2183,7 @@
 							<div class="absolute inset-x-10 bottom-[96px]">{@render signature()}</div>
 						{/if}
 						<footer
-							class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 bg-surface px-10 pt-3 pb-6 text-[9px] text-slate-400"
+							class="absolute inset-x-0 bottom-0 flex items-center justify-between gap-4 bg-surface px-10 pt-3 pb-6 text-[9px] text-base-400"
 						>
 							{@render customer()}
 							<!-- At the footer's bottom right (Justin, 2026-11-22). -->
@@ -2197,7 +2198,7 @@
 	<!-- Every flowing block once more, out of sight, at the width it prints, so its height can be read. -->
 	<div
 		bind:this={measurer}
-		class="pointer-events-none invisible absolute top-0 -left-[9999px] text-slate-800"
+		class="pointer-events-none invisible absolute top-0 -left-[9999px] text-secondary"
 		style="width: {W - 80}px"
 		aria-hidden="true"
 		inert

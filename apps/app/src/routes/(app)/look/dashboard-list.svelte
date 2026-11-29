@@ -107,7 +107,7 @@
 
 	{#snippet body()}
 		{#if total === 0}
-			<div class="flex flex-col items-center gap-2 py-16 text-slate-400">
+			<div class="flex flex-col items-center gap-2 py-16 text-base-400">
 				<span class="icon-[mdi--sail-boat] size-14"></span>
 				<p class="font-medium">Calm waters. Nothing here yet.</p>
 			</div>
@@ -162,7 +162,7 @@
 			<div class="hidden md:block">
 				<table class="w-full text-sm">
 					<thead
-						class="border-b border-slate-200 text-left text-[11px] tracking-wide text-slate-400 uppercase"
+						class="border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase"
 					>
 						<tr>
 							<th class="w-16 py-3 pl-4"></th>
@@ -182,14 +182,14 @@
 							<th class="w-20 py-3 pr-4"></th>
 						</tr>
 					</thead>
-					<tbody class="divide-y divide-slate-100">
+					<tbody class="divide-y divide-neutral-200">
 						{#if dataset === 'projects'}
 							{#each projects as project (project.id)}
 								{@const isArchived = project.status === 'Archived'}
 								<tr
 									class="group cursor-pointer transition {isArchived
-										? 'text-slate-400'
-										: 'hover:bg-slate-50'}"
+										? 'text-base-400'
+										: 'hover:bg-neutral-100'}"
 									animate:flip={{ duration: 200 }}
 									onclick={() => look.open(project.id)}
 								>
@@ -249,7 +249,7 @@
 						{:else}
 							{#each records as record (record.key)}
 								<tr
-									class="group cursor-pointer transition hover:bg-slate-50"
+									class="group cursor-pointer transition hover:bg-neutral-100"
 									animate:flip={{ duration: 200 }}
 									onclick={() => look.openRecord(record.page, record.key)}
 								>
@@ -282,12 +282,12 @@
 											onclick={(event) => event.stopPropagation()}
 										>
 											<a
-												class="block text-slate-600 hover:text-primary"
+												class="block text-secondary-400 hover:text-primary"
 												href="tel:{record.member?.phone.replace(/[^+\d]/g, '')}"
 												>{record.member?.phone}</a
 											>
 											<a
-												class="block text-slate-400 hover:text-primary"
+												class="block text-base-400 hover:text-primary"
 												href="mailto:{record.member?.email}">{record.member?.email}</a
 											>
 										</td>
@@ -318,7 +318,7 @@
 					</tbody>
 				</table>
 			</div>
-			<ul class="divide-y divide-slate-100 md:hidden">
+			<ul class="divide-y divide-neutral-200 md:hidden">
 				{#if dataset === 'projects'}
 					{#each projects as project (project.id)}
 						<li animate:flip={{ duration: 200 }}>

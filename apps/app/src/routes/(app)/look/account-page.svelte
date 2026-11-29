@@ -128,7 +128,7 @@
 
 {#snippet heading(label: string)}
 	<h3
-		class="px-1 pt-5 pb-2 text-xs font-semibold tracking-[0.08em] text-slate-400 uppercase first:pt-0"
+		class="px-1 pt-5 pb-2 text-xs font-semibold tracking-[0.08em] text-base-400 uppercase first:pt-0"
 	>
 		{label}
 	</h3>
@@ -139,7 +139,7 @@
 	{#snippet mark()}<span
 			class="mr-3 size-5 shrink-0 {isOn
 				? 'icon-[mdi--check-circle] text-success'
-				: 'icon-[mdi--close-circle-outline] text-slate-400'}"
+				: 'icon-[mdi--close-circle-outline] text-base-400'}"
 			aria-hidden="true"
 		></span>{/snippet}
 	<li>
@@ -155,7 +155,7 @@
 {#snippet notifications()}
 	{@render heading('The bell shows')}
 	<ul
-		class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-surface ring-1 ring-secondary/[0.06]"
+		class="divide-y divide-neutral-200 overflow-hidden rounded-2xl bg-surface ring-1 ring-secondary/[0.06]"
 	>
 		{#each RINGS as [label, note] (label)}{@render rule(label, note, true)}{/each}
 	</ul>
@@ -184,10 +184,10 @@
 	{#snippet icon()}<span
 			class="mr-3 flex shrink-0 items-center justify-center {isWide
 				? ''
-				: 'size-8 rounded-xl bg-slate-100'} {isOn ? 'text-primary' : 'text-base-500'}"
+				: 'size-8 rounded-xl bg-neutral-200'} {isOn ? 'text-primary' : 'text-base-500'}"
 			><span class="{each.icon} size-[18px]"></span></span
 		>{/snippet}
-	{#snippet end()}{#if each.note}<span class="ml-2 text-xs text-slate-400">{each.note}</span
+	{#snippet end()}{#if each.note}<span class="ml-2 text-xs text-base-400">{each.note}</span
 			>{/if}{#if !isWide}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-neutral-500"
 			></span>{/if}{/snippet}
 	<li>
@@ -195,7 +195,7 @@
 			tag="button"
 			type="button"
 			class="w-full transition {isWide
-				? `rounded-xl px-2 py-1.5 text-sm ${isOn ? 'bg-surface font-semibold text-secondary shadow-sm ring-1 ring-secondary/[0.06]' : 'text-slate-600 hover:bg-secondary/[0.04]'}`
+				? `rounded-xl px-2 py-1.5 text-sm ${isOn ? 'bg-surface font-semibold text-secondary shadow-sm ring-1 ring-secondary/[0.06]' : 'text-secondary-400 hover:bg-secondary/[0.04]'}`
 				: 'min-h-13 px-3 py-2.5 text-[15px] font-medium text-secondary'}"
 			aria-current={isOn ? 'page' : undefined}
 			start={icon}
@@ -209,7 +209,7 @@
 <!-- ---------- Phone ---------- -->
 
 {#if !isWide}
-	<div class="flex h-dvh flex-col bg-slate-100">
+	<div class="flex h-dvh flex-col bg-neutral-200">
 		<header
 			class="flex shrink-0 items-center gap-1 px-2 pt-[calc(env(safe-area-inset-top)+0.75rem)] pb-2"
 		>
@@ -272,7 +272,7 @@
 						{#each groups as group (group.label)}
 							{@render heading(group.label)}
 							<ul
-								class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-surface ring-1 ring-secondary/[0.06]"
+								class="divide-y divide-neutral-200 overflow-hidden rounded-2xl bg-surface ring-1 ring-secondary/[0.06]"
 							>
 								{#each group.items as each (each.id)}{@render item(each, false)}{/each}
 							</ul>
@@ -287,7 +287,7 @@
 						class="mt-6 w-full"
 						onclick={logOut}
 					/>
-					<p class="pt-6 text-center text-xs text-slate-400">
+					<p class="pt-6 text-center text-xs text-base-400">
 						{look.organization.name} · {VERSION_LABEL}
 					</p>
 				{/if}
@@ -299,7 +299,7 @@
 {:else}
 	<div class="flex h-dvh bg-surface">
 		<nav
-			class="flex w-72 shrink-0 flex-col border-r border-slate-200 bg-slate-50 px-3 py-4"
+			class="flex w-72 shrink-0 flex-col border-r border-neutral-300 bg-neutral-100 px-3 py-4"
 			aria-label="Settings"
 		>
 			<div class="mb-3 flex items-center gap-1">
@@ -331,7 +331,7 @@
 			>
 				{#each groups as group (group.label)}
 					<p
-						class="px-2 pt-4 pb-1 text-[11px] font-semibold tracking-[0.08em] text-slate-400 uppercase"
+						class="px-2 pt-4 pb-1 text-[11px] font-semibold tracking-[0.08em] text-base-400 uppercase"
 					>
 						{group.label}
 					</p>

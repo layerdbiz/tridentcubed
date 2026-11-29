@@ -25,6 +25,6 @@
 	<span
 		class="w-9 text-right text-xs font-semibold tabular-nums {isLight
 			? 'text-on-shade'
-			: 'text-slate-600'}">{progress}%</span
+			: 'text-secondary-400'}">{progress}%</span
 	>
 </span>

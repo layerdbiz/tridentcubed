@@ -619,7 +619,7 @@
 <div class="relative size-full">
 	<div
 		bind:this={node}
-		class="size-full {isDark ? 'bg-secondary' : 'bg-slate-100'}"
+		class="size-full {isDark ? 'bg-secondary' : 'bg-neutral-200'}"
 		style:--pin={size}
 		role="region"
 		aria-label="Map"

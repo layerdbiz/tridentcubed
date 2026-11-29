@@ -26,7 +26,7 @@
 			? look.facilities.find((item) => item.name === record.key)
 			: undefined
 	);
-	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-secondary/[0.04]';
+	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
 	const HEADING = 'mb-2 px-1 text-sm font-semibold text-secondary';
 
 	type LineType = { icon: string; text: string; href?: string };
@@ -94,14 +94,14 @@
 {#snippet row(line: LineType)}
 	{#if line.href}
 		<a
-			class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-100"
+			class="flex items-center gap-3 px-4 py-3 text-sm text-base-600 hover:bg-neutral-200"
 			href={line.href}
 			><span class="{line.icon} size-5 shrink-0 text-primary"></span><span class="min-w-0 truncate"
 				>{line.text}</span
 			></a
 		>
 	{:else}
-		<p class="flex items-center gap-3 px-4 py-3 text-sm text-slate-700">
+		<p class="flex items-center gap-3 px-4 py-3 text-sm text-base-600">
 			<span class="{line.icon} size-5 shrink-0 text-primary"></span><span class="min-w-0"
 				>{line.text}</span
 			>
@@ -122,7 +122,7 @@
 	{#if details.length}
 		<section>
 			<h3 class={HEADING}>{record.member ? 'Contact' : 'Details'}</h3>
-			<div class="divide-y divide-slate-100 overflow-hidden {CARD}">
+			<div class="divide-y divide-neutral-200 overflow-hidden {CARD}">
 				{#each details as line (line.icon)}{@render row(line)}{/each}
 			</div>
 		</section>
@@ -135,7 +135,7 @@
 				<ListRow
 					tag="button"
 					type="button"
-					class="gap-3 px-4 py-3 text-sm text-slate-700 hover:bg-slate-100"
+					class="gap-3 px-4 py-3 text-sm text-base-600 hover:bg-neutral-200"
 					label="Email Signature"
 					note="On Preview, with Copy for Outlook"
 					onclick={() => (look.tab = 'preview')}
@@ -143,7 +143,7 @@
 					{#snippet start()}<span
 							class="icon-[mdi--card-account-mail-outline] size-5 shrink-0 text-primary"
 						></span>{/snippet}
-					{#snippet end()}<span class="icon-[mdi--chevron-right] size-5 shrink-0 text-slate-400"
+					{#snippet end()}<span class="icon-[mdi--chevron-right] size-5 shrink-0 text-base-400"
 						></span>{/snippet}
 				</ListRow>
 			</div>
@@ -154,7 +154,7 @@
 		<section>
 			<h3 class={HEADING}>{people.length > 1 ? 'Contacts' : 'Contact'}</h3>
 			{#each people as person (person.id)}
-				<div class="mb-2 divide-y divide-slate-100 overflow-hidden {CARD}">
+				<div class="mb-2 divide-y divide-neutral-200 overflow-hidden {CARD}">
 					{#if person.name}
 						<div class="flex items-center gap-3 px-4 py-3">
 							<!-- No photo: their initials, sky blue for a customer's people (#355), in the library's avatar (#379). -->
@@ -183,7 +183,7 @@
 	{#if transport && PARTICULARS[transport.mode]}
 		<section>
 			<h3 class={HEADING}>Particulars</h3>
-			<dl class="divide-y divide-slate-100 {CARD}">
+			<dl class="divide-y divide-neutral-200 {CARD}">
 				{#each PARTICULARS[transport.mode] as label (label)}
 					<div class="flex justify-between gap-3 px-4 py-2.5 text-sm">
 						<dt class="text-base-500">{label}</dt>
@@ -206,7 +206,7 @@
 					/>
 				{:else}
 					{#each record.logos as name (name)}
-						<span class="flex items-center gap-2 text-sm text-slate-700"
+						<span class="flex items-center gap-2 text-sm text-base-600"
 							><Avatar
 								{...logoOf(name, { shape: 'circle' })}
 								size={32}
@@ -221,7 +221,7 @@
 	<section>
 		<h3 class={HEADING}>Projects</h3>
 		{#if record.projects.length}
-			<div class="divide-y divide-slate-100 overflow-hidden {CARD}">
+			<div class="divide-y divide-neutral-200 overflow-hidden {CARD}">
 				{#each record.projects as project (project.id)}
 					<ProjectRow
 						{look}
@@ -230,7 +230,7 @@
 				{/each}
 			</div>
 		{:else}
-			<p class="px-4 py-6 text-center text-sm text-slate-400 {CARD}">
+			<p class="px-4 py-6 text-center text-sm text-base-400 {CARD}">
 				No projects with this {DATASETS[record.page].one} yet.
 			</p>
 		{/if}

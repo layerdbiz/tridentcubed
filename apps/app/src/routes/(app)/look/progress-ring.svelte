@@ -31,7 +31,7 @@
 		aria-hidden="true"
 	>
 		<circle
-			class="fill-none stroke-slate-200"
+			class="fill-none stroke-neutral-300"
 			cx={size / 2}
 			cy={size / 2}
 			r={radius}
@@ -52,7 +52,7 @@
 		{@render children()}
 	{:else}
 		<span
-			class="relative font-semibold text-slate-800 tabular-nums"
+			class="relative font-semibold text-secondary tabular-nums"
 			style="font-size: {Math.max(10, size / 4.6)}px">{percent}%</span
 		>
 	{/if}

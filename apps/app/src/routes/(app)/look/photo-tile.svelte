@@ -88,7 +88,7 @@
 	type="button"
 	class="relative block size-full overflow-hidden {shape} {isFramed
 		? 'bg-secondary/[0.06] p-4'
-		: 'bg-slate-100'} select-none [-webkit-touch-callout:none]"
+		: 'bg-neutral-200'} select-none [-webkit-touch-callout:none]"
 	aria-label="{isSelecting ? 'Select' : 'Open'} photo {index + 1}{isChosen ? ', in use' : ''}"
 	aria-pressed={isSelecting ? isPicked : undefined}
 	data-grip={sortKey}
@@ -100,8 +100,8 @@
 		<span
 			class="pointer-events-none flex size-full flex-col items-center justify-center gap-1 p-2 pb-8 text-center"
 		>
-			<span class="{ATTACHMENT_ICONS[photo.kind ?? 'photo']} size-6 shrink-0 text-slate-400"></span>
-			<span class="line-clamp-2 text-[11px] font-medium break-all text-slate-600"
+			<span class="{ATTACHMENT_ICONS[photo.kind ?? 'photo']} size-6 shrink-0 text-base-400"></span>
+			<span class="line-clamp-2 text-[11px] font-medium break-all text-secondary-400"
 				>{upload.name}</span
 			>
 		</span>
@@ -187,7 +187,7 @@
      the server converts it, the mark says so. -->
 {#if upload?.isConverting}
 	<span
-		class="pointer-events-none absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-surface px-1.5 py-1 text-[11px] font-semibold text-slate-700 shadow"
+		class="pointer-events-none absolute inset-x-1 bottom-1 flex items-center justify-center gap-1 rounded-lg bg-surface px-1.5 py-1 text-[11px] font-semibold text-base-600 shadow"
 		role="status"
 		aria-label="Converting photo {index + 1}"
 		><span class="icon-[svg-spinners--ring-resize] size-3.5 shrink-0 text-primary"

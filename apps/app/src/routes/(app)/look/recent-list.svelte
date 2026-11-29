@@ -47,8 +47,8 @@
 			label={item.name}
 			note={item.note}
 			textClass={words}
-			labelClass="text-sm text-slate-800"
-			noteClass="text-xs text-slate-400"
+			labelClass="text-sm text-secondary"
+			noteClass="text-xs text-base-400"
 		>
 			{#snippet start()}<span
 					class="flex shrink-0 justify-center"

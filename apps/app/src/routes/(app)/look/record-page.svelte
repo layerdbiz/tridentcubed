@@ -207,10 +207,10 @@
 			{top}
 		/>
 	{:else}
-		<div class="flex h-full items-center justify-center bg-slate-100 px-6 text-center">
+		<div class="flex h-full items-center justify-center bg-neutral-200 px-6 text-center">
 			{#if signature.isLoading}
 				<span
-					class="icon-[svg-spinners--ring-resize] size-8 text-slate-400"
+					class="icon-[svg-spinners--ring-resize] size-8 text-base-400"
 					role="status"
 					aria-label="Loading the email signature"
 				></span>
@@ -277,7 +277,7 @@
 						<p
 							class="flex items-center gap-0.5 text-sm {isLight
 								? 'text-on-shade/85'
-								: 'text-slate-600'}"
+								: 'text-secondary-400'}"
 						>
 							<span class="icon-[mdi--map-marker] size-4 shrink-0 {record.tone.text}"></span>
 							<span class="truncate"
@@ -301,16 +301,16 @@
 	<div class="fixed inset-0">{@render preview(0)}</div>
 {:else if isWide && look.tab !== 'edit'}
 	<!-- A desktop's Page: the record as it reads, alone (Justin, 2026-11-16: Page and Edit are two views). -->
-	<div class="fixed inset-0 bg-slate-100">{@render page(0)}</div>
+	<div class="fixed inset-0 bg-neutral-200">{@render page(0)}</div>
 {:else if isWide}
-	<div class="fixed inset-0 bg-slate-100">{@render page(444)}</div>
+	<div class="fixed inset-0 bg-neutral-200">{@render page(444)}</div>
 	<aside class="fixed top-3 bottom-3 left-3 z-40 flex w-[420px] flex-col overflow-hidden {FLOAT}">
 		<div class="pt-4 pr-3 pb-4 pl-4">{@render header()}</div>
 		<div class="flex-1 overflow-y-auto px-4 pb-4">{@render form()}</div>
 	</aside>
 {:else}
 	<!-- Clipped, not hidden: a clipped box can never be slid sideways by the browser. -->
-	<div class="relative h-dvh overflow-clip bg-slate-100">
+	<div class="relative h-dvh overflow-clip bg-neutral-200">
 		{#if isShared}
 			<PageHeader
 				{look}

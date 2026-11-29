@@ -79,7 +79,7 @@
 	const isOver = $derived(isPhoto || isAlike);
 	const GLASS = $derived(
 		isDark
-			? 'bg-slate-950/35 text-on-shade backdrop-blur-md'
+			? 'bg-secondary-600/35 text-on-shade backdrop-blur-md'
 			: 'bg-surface/85 text-secondary shadow-sm backdrop-blur-md'
 	);
 
@@ -120,17 +120,17 @@
 			{#if !photos.length}
 				<!-- No photo yet: the dark card a project with no photos shows in the Cards view. -->
 				<div
-					class="absolute inset-0 flex flex-col items-center gap-1.5 bg-linear-to-br from-slate-700 to-slate-950 pt-[30%] md:pt-[12%]"
+					class="absolute inset-0 flex flex-col items-center gap-1.5 bg-linear-to-br from-base-600 to-secondary-600 pt-[30%] md:pt-[12%]"
 				>
 					<span class="icon-[mdi--image-off-outline] size-9 text-on-shade/30"></span>
 					<span class="text-sm font-medium text-on-shade/50">No photos yet</span>
 				</div>
 			{/if}
 			<div
-				class="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-slate-950/50 to-transparent"
+				class="pointer-events-none absolute inset-x-0 top-0 h-32 bg-linear-to-b from-secondary-600/50 to-transparent"
 			></div>
 			<div
-				class="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-slate-950/90 via-slate-950/45 to-transparent"
+				class="pointer-events-none absolute inset-x-0 bottom-0 h-3/4 bg-linear-to-t from-secondary-600/90 via-secondary-600/45 to-transparent"
 			></div>
 		</div>
 	{:else}
@@ -147,7 +147,7 @@
 			{/key}
 			{#if isAlike}
 				<div
-					class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-slate-950/90 via-slate-950/45 to-transparent"
+					class="pointer-events-none absolute inset-x-0 bottom-0 h-2/3 bg-linear-to-t from-secondary-600/90 via-secondary-600/45 to-transparent"
 				></div>
 			{/if}
 		</div>

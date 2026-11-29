@@ -139,9 +139,9 @@
 		},
 		signOut: {
 			icon: 'icon-[mdi--logout-variant]',
-			badge: 'bg-slate-400 text-on-shade',
-			ink: 'text-slate-400',
-			tint: 'bg-slate-400/15',
+			badge: 'bg-base-400 text-on-shade',
+			ink: 'text-base-400',
+			tint: 'bg-base-400/15',
 			label: 'Signed out'
 		},
 		code: {
@@ -350,7 +350,7 @@
 	// A project's picture: its folder in the colours of its state, as the dashboard's lists show it.
 	function projectTint(id: string) {
 		const status = look.projects.find((each) => each.id === id)?.status;
-		return status && STATUS[status] ? STATUS[status].pill : 'bg-slate-100 text-base-500';
+		return status && STATUS[status] ? STATUS[status].pill : 'bg-neutral-200 text-base-500';
 	}
 
 	// "Marco and Priya", "Leo, Sofia and 1 more".
@@ -485,7 +485,7 @@
 	note: string,
 	counts?: ActivityEventType[]
 )}
-	<span class="block truncate text-xs leading-5 text-slate-400"
+	<span class="block truncate text-xs leading-5 text-base-400"
 		>{#if when}<span class="font-medium {when.tone}">{when.words}</span>{/if}{#if counts}<span
 				class="@md:hidden"
 				>{' · '}<span class="inline-flex align-top">{@render tally(counts)}</span></span
@@ -531,7 +531,7 @@
 			role="img"
 			aria-label={member.deviceName}
 		>
-			{#if icons.kind}<span class="{icons.kind} size-3.5 text-slate-400"></span>{/if}
+			{#if icons.kind}<span class="{icons.kind} size-3.5 text-base-400"></span>{/if}
 			{#if icons.system}<span class="{icons.system} size-3"></span>{/if}
 			{#if icons.browser}<span class="{icons.browser} size-3"></span>{/if}
 		</span>
@@ -540,7 +540,9 @@
 
 <!-- A group's counts: each action's icon in its colour and how many, like the file counts (#350). -->
 {#snippet tally(list: ActivityEventType[])}
-	<span class="flex shrink-0 items-center gap-2.5 text-xs font-medium text-slate-600 tabular-nums">
+	<span
+		class="flex shrink-0 items-center gap-2.5 text-xs font-medium text-secondary-400 tabular-nums"
+	>
 		{#each toTally(list) as each (each.kind)}
 			<span
 				class="flex items-center gap-1"
@@ -574,7 +576,7 @@
 				: ''}"
 		start={picture}
 	>
-		{#snippet label()}<span class="block truncate text-sm leading-5 text-slate-600"
+		{#snippet label()}<span class="block truncate text-sm leading-5 text-secondary-400"
 				>{@render first()}</span
 			>{@render second(when, note)}{/snippet}
 		{#snippet end()}{#if isNew}<span
@@ -651,10 +653,10 @@
 								: 'hover:bg-secondary/[0.03]'}"
 						>
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-[13px] leading-5 text-slate-600"
+								<span class="block truncate text-[13px] leading-5 text-secondary-400"
 									>{@render bold(release.title)} release notes</span
 								>
-								<span class="block truncate text-xs leading-5 text-slate-400"
+								<span class="block truncate text-xs leading-5 text-base-400"
 									><span class="font-medium {ago.tone}">{ago.words}</span
 									>{#if release.words}{' · '}{release.words}{/if}</span
 								>
@@ -717,14 +719,14 @@
 		<Accordion
 			group={panels}
 			snap
-			icon="icon-[mdi--chevron-down] text-slate-400"
+			icon="icon-[mdi--chevron-down] text-base-400"
 			class="text-base [&_.accordion-body]:space-y-0 [&_.accordion-body]:p-0 [&_.accordion-foot]:hidden [&_.accordion-head]:gap-3 [&_.accordion-head]:rounded-2xl [&_.accordion-head]:p-2 [&_.accordion-head]:transition [&_.accordion-head:hover]:bg-secondary/[0.03]"
 			style="scroll-margin-top: {top + HEADING_HEIGHT}px"
 		>
 			{#snippet head()}
 				<span class="flex shrink-0">{@render picture()}</span>
 				<span class="min-w-0 flex-1"
-					><span class="block truncate text-sm leading-5 text-slate-600">{@render first()}</span
+					><span class="block truncate text-sm leading-5 text-secondary-400">{@render first()}</span
 					>{@render second(when, note, counts)}</span
 				>
 				{#if counts}<span class="hidden shrink-0 @md:flex">{@render tally(counts)}</span>{/if}
@@ -798,10 +800,10 @@
 								: 'hover:bg-secondary/[0.03]'}"
 						>
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-[13px] leading-5 text-slate-600"
+								<span class="block truncate text-[13px] leading-5 text-secondary-400"
 									>{@render said(event, hasFace, hasProject)}</span
 								>
-								<span class="block truncate text-xs leading-5 text-slate-400"
+								<span class="block truncate text-xs leading-5 text-base-400"
 									><span class="font-medium {ago.tone}">{ago.words}</span
 									>{#if note}{' · '}{note}{/if}</span
 								>
@@ -823,7 +825,7 @@
 {#snippet heading(label: string)}
 	<li
 		data-sticky
-		class="sticky z-10 h-8 bg-surface px-2 pt-3 pb-1 text-xs leading-4 font-semibold text-slate-400"
+		class="sticky z-10 h-8 bg-surface px-2 pt-3 pb-1 text-xs leading-4 font-semibold text-base-400"
 		style="top: {top}px"
 	>
 		{label}

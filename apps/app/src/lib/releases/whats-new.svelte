@@ -372,14 +372,14 @@
 									{#snippet head()}
 										<span class="min-w-0 flex-1">
 											<span
-												class="block text-[15px] leading-snug font-bold text-slate-800 tabular-nums"
+												class="block text-[15px] leading-snug font-bold text-secondary tabular-nums"
 												>{toTitle(batch)}</span
 											>
 											<span
 												class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-snug text-base-500"
 											>
 												{#if batch.release}<span
-														class="font-semibold whitespace-nowrap text-slate-600"
+														class="font-semibold whitespace-nowrap text-secondary-400"
 														>{toTag(batch.release.version)}</span
 													>{/if}
 												{#each toBatchTallies(batch) as tally (tally.kind)}
@@ -426,14 +426,14 @@
 					class="flex justify-center py-10"
 					role="status"
 				>
-					<span class="icon-[svg-spinners--ring-resize] size-6 text-slate-400"></span>
+					<span class="icon-[svg-spinners--ring-resize] size-6 text-base-400"></span>
 					<span class="sr-only">Loading</span>
 				</p>
 			{/if}
 		</div>
 
 		{#snippet footer()}
-			<div class="-mx-5 border-t border-slate-200 px-5 pt-3">
+			<div class="-mx-5 border-t border-neutral-300 px-5 pt-3">
 				<Button
 					secondary
 					heavy

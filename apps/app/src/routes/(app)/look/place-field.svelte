@@ -55,7 +55,7 @@
 		<p
 			class="mt-1.5 flex items-center gap-1 px-1 text-xs {pinned
 				? 'text-success'
-				: 'text-slate-400'}"
+				: 'text-base-400'}"
 		>
 			<span
 				class="{pinned

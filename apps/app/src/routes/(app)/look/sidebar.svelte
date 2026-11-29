@@ -142,7 +142,7 @@
 					onpick={onnavigate}
 				/>
 			{:else}
-				<p class="px-4 pt-0.5 pb-1.5 text-xs text-slate-400 {WORDS}">
+				<p class="px-4 pt-0.5 pb-1.5 text-xs text-base-400 {WORDS}">
 					Pin anything from its ⋮ menu.
 				</p>
 			{/if}
@@ -194,7 +194,7 @@
 							><Avatar
 								{...faceOf(me.name)}
 								size={40}
-								ring="ring-2 ring-slate-200"
+								ring="ring-2 ring-neutral-300"
 							/></span
 						>
 						<span class="min-w-0 flex-1 text-sm {WORDS}"
@@ -205,7 +205,7 @@
 							></span
 						>
 						<span
-							class="mr-2 icon-[mdi--unfold-more-horizontal] size-5 shrink-0 text-slate-400 {WORDS}"
+							class="mr-2 icon-[mdi--unfold-more-horizontal] size-5 shrink-0 text-base-400 {WORDS}"
 						></span>
 					</span>
 				{/snippet}
