@@ -12,7 +12,7 @@ import {
 	DIRECTIONS,
 	FITS,
 	LAYOUTS,
-	RATIOS
+	REPORT_RATIOS
 } from '#lib/report/report.constants.js';
 import { toPageLayout } from '#lib/report/report.utils.js';
 import { toPageGrid, toPageGridText, type EditType } from './attachments';
@@ -152,7 +152,7 @@ export function takePhotos(panel: PanelType, rows: SavedRowType[]) {
 			isEnabled: group.values.isEnabled !== false,
 			grid: toPageGrid(group.values.grid),
 			isAuto: group.values.isAuto === true,
-			ratio: RATIOS.find((ratio) => ratio === group.values.ratio) ?? DEFAULT_RATIO,
+			ratio: REPORT_RATIOS.find((ratio) => ratio === group.values.ratio) ?? DEFAULT_RATIO,
 			fit: FITS.find((fit) => fit === group.values.fit) ?? DEFAULT_FIT,
 			direction:
 				DIRECTIONS.find((direction) => direction === group.values.direction) ?? DEFAULT_DIRECTION,

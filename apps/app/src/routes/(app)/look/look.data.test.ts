@@ -8,7 +8,7 @@ import {
 	nextJobOf,
 	numberOf,
 	onlineOf,
-	personOf,
+	lookPersonOf,
 	projectNumberOf,
 	presenceOf,
 	resetPeople,
@@ -249,20 +249,20 @@ describe('a face with no photo', () => {
 			{ ...member('Ben Ruiz'), role: 'manager' },
 			member('Dee Shaw')
 		]);
-		expect(decodeURIComponent(personOf('Ana Lopez').photo)).toContain('>AL</text>');
-		expect(decodeURIComponent(personOf('Ana Lopez').photo)).toContain('#7c3aed');
-		expect(decodeURIComponent(personOf('Ben Ruiz').photo)).toContain('#2563eb');
-		expect(decodeURIComponent(personOf('Dee Shaw').photo)).toContain('#64748b');
+		expect(decodeURIComponent(lookPersonOf('Ana Lopez').photo)).toContain('>AL</text>');
+		expect(decodeURIComponent(lookPersonOf('Ana Lopez').photo)).toContain('#7c3aed');
+		expect(decodeURIComponent(lookPersonOf('Ben Ruiz').photo)).toContain('#2563eb');
+		expect(decodeURIComponent(lookPersonOf('Dee Shaw').photo)).toContain('#64748b');
 	});
 
 	it('shows their photo once they have one', () => {
 		resetPeople([{ ...member('Ana Lopez'), photo: '/files/ana' }]);
-		expect(personOf('Ana Lopez').photo).toBe('/files/ana');
+		expect(lookPersonOf('Ana Lopez').photo).toBe('/files/ana');
 	});
 
 	it('changes colour with the role', () => {
 		resetPeople([member('Ana Lopez')]);
 		resetPeople([{ ...member('Ana Lopez'), role: 'admin' }]);
-		expect(decodeURIComponent(personOf('Ana Lopez').photo)).toContain('#7c3aed');
+		expect(decodeURIComponent(lookPersonOf('Ana Lopez').photo)).toContain('#7c3aed');
 	});
 });

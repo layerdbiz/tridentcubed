@@ -78,11 +78,11 @@
 		toParts
 	} from './download';
 	import { downloadToast } from './toasts';
-	import { LINK_TITLE, linkNameOf, toLink } from './link';
+	import { LINK_TITLE, linkNameOf, toPanelLink } from './link';
 	import {
 		createFollower,
 		columnsFitOf,
-		columnsOf,
+		reportColumnsOf,
 		contentLinesOf,
 		flowOf,
 		heightOf,
@@ -276,7 +276,7 @@
 	// The Operations panel's link to the project's files (#233), as an address to open, and what to call where it
 	// goes. None when the panel is switched off, as with everything a panel holds, or when nothing usable is typed.
 	const filesLink = $derived(
-		toLink(panels.find((panel) => panel.key === 'operations' && panel.isEnabled)?.link)
+		toPanelLink(panels.find((panel) => panel.key === 'operations' && panel.isEnabled)?.link)
 	);
 	const people = $derived(
 		[team?.owner, ...(team?.assigned ?? [])].filter((name): name is string => Boolean(name))
@@ -638,7 +638,7 @@
 			);
 			const first = indexes[0] ?? flow.blocks.length;
 			const last = indexes.at(-1) ?? first - 1;
-			const columns = columnsOf(indexes.map((_, at) => points.heights[at] ?? 0));
+			const columns = reportColumnsOf(indexes.map((_, at) => points.heights[at] ?? 0));
 			return [
 				{
 					key: flow.key,

@@ -20,7 +20,7 @@
 	import {
 		notesOf,
 		readLog,
-		toRows,
+		toPanelImportRows,
 		toTypedClock,
 		type ImportRowType,
 		type SkippedLineType
@@ -62,7 +62,7 @@
 
 	function read() {
 		const log = readLog(text, { year });
-		rows = toRows(log, days, () => crypto.randomUUID());
+		rows = toPanelImportRows(log, days, () => crypto.randomUUID());
 		skipped = log.skipped;
 		reason = rows.length
 			? ''

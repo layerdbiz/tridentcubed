@@ -9,7 +9,7 @@ import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { LookState, metricsOf } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toRows } from './mapper';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
 import {
 	addSampleProjects,
 	finishSampleProjects,
@@ -41,15 +41,15 @@ async function open(actor: ActorType): Promise<DeviceType> {
 	look.userId = actor.userId;
 	look.role = actor.role ?? '';
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look), actor };
+	return { look, confirmed: toLookRows(look), actor };
 }
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toRows(device.look), result.reads ?? []);
+		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
 		if (result.reads) takeReads(device.look, result.reads);
 	}
 	return result;

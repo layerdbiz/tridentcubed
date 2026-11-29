@@ -7,7 +7,7 @@
 import type { Attachment } from 'svelte/attachments';
 import { tapOn, type RectType } from './viewport.svelte';
 
-export type SizeType = { width: number; height: number };
+export type ReportSizeType = { width: number; height: number };
 // How the preview lays its pages out: one under another (Stack), spread out in rows (Spread), or one at a time.
 export type LayoutType = 'column' | 'spread' | 'present';
 
@@ -26,7 +26,12 @@ const IDLE = 2500;
 // The room the page shown fills, whole. On a desktop room at either side, for the presentation bar at the right; on a
 // phone a slim edge, with room under the page for its number. `above` and `below` are what the screen keeps at the
 // top (a phone's status bar) and at the bottom (the strip of small pages).
-export function slideRoomOf(screen: SizeType, isWide: boolean, above = 0, below = 0): RectType {
+export function slideRoomOf(
+	screen: ReportSizeType,
+	isWide: boolean,
+	above = 0,
+	below = 0
+): RectType {
 	const [top, side, bottom] = isWide ? [32, 140, 32] : [16, 16, 48];
 	return {
 		x: side,
@@ -37,7 +42,7 @@ export function slideRoomOf(screen: SizeType, isWide: boolean, above = 0, below 
 }
 
 // As big as the room allows, whole.
-export function slideZoomOf(room: RectType, page: SizeType) {
+export function slideZoomOf(room: RectType, page: ReportSizeType) {
 	return Math.max(0.05, Math.min(room.width / page.width, room.height / page.height));
 }
 

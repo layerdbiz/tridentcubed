@@ -13,7 +13,7 @@
 		MODES,
 		newContact,
 		PARTICULARS,
-		personOf,
+		lookPersonOf,
 		typeOfMode,
 		type ClientType,
 		type ContactType,
@@ -198,7 +198,7 @@
 			<ImageField
 				label="Photo"
 				shape="face"
-				value={member.photo || (isNew ? '' : personOf(member.name).photo)}
+				value={member.photo || (isNew ? '' : lookPersonOf(member.name).photo)}
 				canRemove={Boolean(member.photo)}
 				target={{ table: 'team', column: 'photo', id: member.id }}
 				help={look.helpOf('team.photo')}

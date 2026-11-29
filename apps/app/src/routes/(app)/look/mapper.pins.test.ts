@@ -12,7 +12,7 @@ import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { draftPanel } from './look.data';
 import { LookState } from './look.state.svelte';
-import { takeRows, toRows } from './mapper';
+import { takeRows, toLookRows } from './mapper';
 import { isPinnable, isPinned, pinnedOf, togglePin } from './pins';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
@@ -29,13 +29,13 @@ async function open(actor: ActorType) {
 	const look = new LookState();
 	look.userId = actor.userId;
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look) };
+	return { look, confirmed: toLookRows(look) };
 }
 
 async function save(device: { look: LookState; confirmed: RowType[] }, actor: ActorType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, actor, { changes });
-	if (result.isSaved) device.confirmed = toRows(device.look);
+	if (result.isSaved) device.confirmed = toLookRows(device.look);
 	return { result, changes };
 }
 
@@ -44,7 +44,7 @@ function names(look: LookState) {
 }
 
 function pinRows(look: LookState) {
-	return toRows(look).filter((row) => row.table === 'pinned');
+	return toLookRows(look).filter((row) => row.table === 'pinned');
 }
 
 function minutesAgo(minutes: number) {
@@ -88,7 +88,7 @@ describe('the menu’s pins', () => {
 		expect(names(again.look)).toEqual(names(mine.look));
 		expect(pinnedOf(again.look)[1]).toMatchObject({ page: 'projects', id: projectId });
 		expect(pinRows(again.look)).toEqual(pinRows(mine.look));
-		expect(toChanges(again.confirmed, toRows(again.look))).toEqual([]);
+		expect(toChanges(again.confirmed, toLookRows(again.look))).toEqual([]);
 	});
 
 	it('unpins from the same menu, and an unpinned one stays gone after a reload', async () => {

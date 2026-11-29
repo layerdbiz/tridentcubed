@@ -1,17 +1,17 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { linkNameOf, toLink } from './link';
+import { linkNameOf, toPanelLink } from './link';
 
 describe('the address a typed link opens', () => {
 	it('is the link as pasted', () => {
-		expect(toLink('https://1drv.ms/f/s!AkR3xyz')).toBe('https://1drv.ms/f/s!AkR3xyz');
-		expect(toLink('  https://nmt.sharepoint.com/:f:/s/Projects/Susana?e=4%3aAbC  ')).toBe(
+		expect(toPanelLink('https://1drv.ms/f/s!AkR3xyz')).toBe('https://1drv.ms/f/s!AkR3xyz');
+		expect(toPanelLink('  https://nmt.sharepoint.com/:f:/s/Projects/Susana?e=4%3aAbC  ')).toBe(
 			'https://nmt.sharepoint.com/:f:/s/Projects/Susana?e=4%3aAbC'
 		);
 	});
 
 	it('gets https:// when it was typed without', () => {
-		expect(toLink('1drv.ms/f/abc')).toBe('https://1drv.ms/f/abc');
-		expect(toLink('onedrive.live.com:443/folder')).toBe('https://onedrive.live.com/folder');
+		expect(toPanelLink('1drv.ms/f/abc')).toBe('https://1drv.ms/f/abc');
+		expect(toPanelLink('onedrive.live.com:443/folder')).toBe('https://onedrive.live.com/folder');
 	});
 
 	it('is nothing for what is not a web address', () => {
@@ -28,7 +28,7 @@ describe('the address a typed link opens', () => {
 			'mailto:michael@nmt.example',
 			'https://michael:secret@1drv.ms/f/abc'
 		])
-			expect(toLink(typed)).toBe('');
+			expect(toPanelLink(typed)).toBe('');
 	});
 });
 

@@ -63,7 +63,7 @@ import {
 	toGroupChoices,
 	toGroupEmails,
 	toIconPictures,
-	toLink,
+	toSignatureLink,
 	toMailboxLook,
 	toMailboxSignature,
 	toPersonBanner,
@@ -633,7 +633,7 @@ export async function saveSignature(
 			if (!photos.some((each) => each.source === save.photo?.source)) {
 				return { isAllowed: false, reason: 'That photo is not one to pick.' };
 			}
-			const link = toLink(save.photo.link);
+			const link = toSignatureLink(save.photo.link);
 			if (link === undefined)
 				return { isAllowed: false, reason: 'That photo link is not an address.' };
 			save.photo = { ...save.photo, link };
@@ -651,7 +651,7 @@ export async function saveSignature(
 			if (!banners.some((each) => each.source === save.banner?.source)) {
 				return { isAllowed: false, reason: 'That banner is not one to pick.' };
 			}
-			const link = toLink(save.banner.link);
+			const link = toSignatureLink(save.banner.link);
 			if (link === undefined) {
 				return { isAllowed: false, reason: 'That banner link is not an address.' };
 			}

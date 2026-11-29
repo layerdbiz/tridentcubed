@@ -163,7 +163,7 @@ export type LineType = { text: string; unit: string };
  * A column as it prints. `index` is the sheet's own row numbers, `quantity` and `item` the two the report leads
  * with, `value` everything else. `sub` is what a merged heading held under it ("L × W × H").
  */
-export type ColumnType = {
+export type PanelColumnType = {
 	kind: 'index' | 'quantity' | 'item' | 'value';
 	head: string;
 	sub: string;
@@ -176,7 +176,7 @@ export type TableType = {
 	notes: string[];
 	// Whether the sheet had headings to print at all.
 	hasHeads: boolean;
-	columns: ColumnType[];
+	columns: PanelColumnType[];
 	rows: LineType[][][];
 	totals?: LineType[][];
 };
@@ -238,7 +238,7 @@ function baseOf(head: string) {
 }
 
 // A printed column before its cells are made: the sheet columns it reads, once for each unit it stacks.
-type DraftType = ColumnType & { parts: { unit: string; members: number[] }[] };
+type DraftType = PanelColumnType & { parts: { unit: string; members: number[] }[] };
 
 /**
  * The table a grid prints as. Quantity leads, then the item; lengths under one merged heading share a column

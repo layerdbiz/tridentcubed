@@ -5,17 +5,17 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { withLook, type LookState } from './look.state.svelte';
-import type { PlaceType } from './map.data';
+import type { MapPlaceType } from './map.data';
 import PlaceField from './place-field.svelte';
 
-const SAVED: PlaceType[] = [
+const SAVED: MapPlaceType[] = [
 	{ id: 'p1', name: 'Houston, TX', lat: 29.76, lng: -95.37 },
 	{ id: 'p2', name: 'Houma, LA', lat: 29.6, lng: -90.72 },
 	{ id: 'p3', name: 'Galveston, TX', lat: 29.3, lng: -94.8 }
 ];
 
 // What the server finds for a text: a place under its own name, with a line that places it.
-function foundFor(text: string): PlaceType[] {
+function foundFor(text: string): MapPlaceType[] {
 	return [
 		{ name: `${text} Port`, lat: 1, lng: 2, detail: `${text} Port, Texas, United States` },
 		{ name: 'Houston, TX', lat: 29.76, lng: -95.37, detail: 'Houston, Texas, United States' }
@@ -29,7 +29,7 @@ function lookOf() {
 		places,
 		placeOf: (name: string) =>
 			places.find((place) => place.name.toLowerCase() === name.trim().toLowerCase()),
-		keepPlace: vi.fn((place: PlaceType) => places.push(place))
+		keepPlace: vi.fn((place: MapPlaceType) => places.push(place))
 	};
 }
 

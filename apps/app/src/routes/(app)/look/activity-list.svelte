@@ -73,11 +73,11 @@
 		toAgo,
 		toPeopleGroups,
 		toProjectGroups,
-		personOf,
+		activityPersonOf,
 		toRun,
 		toRunSummary,
 		toStreaks,
-		toTally,
+		toActivityTally,
 		type ActivityRunType,
 		type ActivityTimeType,
 		type AgoToneType
@@ -283,7 +283,7 @@
 				...shown.map((event) => ({ at: event.at, event })),
 				...releases.map((release) => ({ at: release.at, release }))
 			].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at)),
-			(item) => ('event' in item ? personOf(item.event) : '')
+			(item) => ('event' in item ? activityPersonOf(item.event) : '')
 		).map((streak) => {
 			const [newest] = streak;
 			if ('event' in newest) {
@@ -543,7 +543,7 @@
 	<span
 		class="flex shrink-0 items-center gap-2.5 text-xs font-medium text-secondary-400 tabular-nums"
 	>
-		{#each toTally(list) as each (each.kind)}
+		{#each toActivityTally(list) as each (each.kind)}
 			<span
 				class="flex items-center gap-1"
 				title="{each.count} {MARKS[each.kind].label.toLowerCase()}"

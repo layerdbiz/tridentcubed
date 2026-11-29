@@ -37,9 +37,9 @@ import {
 	type TransportType
 } from './look.data';
 import { knowPlaces } from './location';
-import type { PlaceType } from './map.data';
+import type { MapPlaceType } from './map.data';
 import { readMenuPanels, writeMenuPanels, type MenuPanelsType } from './menu-panels';
-import type { PinType } from './pins';
+import type { MenuPinType } from './pins';
 import type { SeenType } from './seen';
 import type { ActivityAboutType } from '#lib/activity/activity.types.js';
 import type { RowType } from '#lib/rows/rows.schema.js';
@@ -270,7 +270,7 @@ export class LookState {
 	// the device (menu-panels.ts).
 	menuPanels = $state(readMenuPanels());
 	// The signed-in person's own pins (#346, pins.ts), newest first: the menu's Pinned list.
-	pins = $state<PinType[]>([]);
+	pins = $state<MenuPinType[]>([]);
 	// What the signed-in person has seen (#403, seen.ts): the bell's lines they opened, and when they last opened the
 	// Activity Log.
 	seen = $state<SeenType[]>([]);
@@ -325,7 +325,7 @@ export class LookState {
 	organization = $state<OrganizationType>(structuredClone(ORGANIZATION));
 	// Every place a location field has been given, with where it is: looked up once, then read from here. The
 	// server's rows since #184 (the seed's starting places, then every one a member picked).
-	places = $state<PlaceType[]>([]);
+	places = $state<MapPlaceType[]>([]);
 	// The Help text of every input by its key (#299), from the server's `help_text` rows. The app holds none of its own:
 	// an input whose key has no row shows no ?.
 	help = $state.raw<Record<string, string>>({});
@@ -503,7 +503,7 @@ export class LookState {
 		return this.help[key] ?? '';
 	}
 
-	keepPlace(place: PlaceType) {
+	keepPlace(place: MapPlaceType) {
 		if (this.placeOf(place.name)) return;
 		const id = toStableId(this.organization.id ?? '', 'place', place.name.trim().toLowerCase());
 		this.places.push({ ...place, id, created: nowIso() });

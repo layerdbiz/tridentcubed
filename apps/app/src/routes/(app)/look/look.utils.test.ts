@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import { toReportAddress } from '#lib/report/report.utils.js';
 import { draftOf, draftPanel } from './look.data';
 import { LookState } from './look.state.svelte';
-import { openAddress, placeOf, toAddress } from './look.utils';
+import { openAddress, lookPlaceOf, toAddress } from './look.utils';
 import type { TeamMemberType } from './team.data';
 
 const HOME = 'https://dev.app.tridentcubed.com/';
@@ -184,7 +184,7 @@ describe('the address', () => {
 	});
 
 	it('names a new place for another screen, project or record, and the same place for a tab or view', () => {
-		const place = (search: string) => placeOf(new URLSearchParams(search));
+		const place = (search: string) => lookPlaceOf(new URLSearchParams(search));
 		expect(place('')).toBe(place('screen=dashboard&set=team&view=board'));
 		expect(place('screen=workspace&project=a&tab=page')).toBe(
 			place('screen=workspace&project=a&tab=edit&panel=items')

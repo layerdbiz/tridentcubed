@@ -15,7 +15,7 @@
 	} from '#lib/files/files.schema.js';
 	import { fileDetailsOf } from '#lib/files/files.state.svelte.js';
 	import { toLengthLabel, toVideoLink } from '#lib/video/video.utils.js';
-	import { placeOf, type AttachmentPageType } from './attachments';
+	import { photoPlaceOf, type AttachmentPageType } from './attachments';
 	import type { GroupType, PhotoType } from './look.data';
 	import { drawnOf, spotAspectOf } from './shapes';
 
@@ -31,7 +31,9 @@
 
 	let width = $state(0);
 	let height = $state(0);
-	const placed = $derived(placeOf(page, group, (spot) => spotAspectOf(group, spot), width, height));
+	const placed = $derived(
+		photoPlaceOf(page, group, (spot) => spotAspectOf(group, spot), width, height)
+	);
 
 	// What a video's thumbnail opens (#327): the video played in the app this report was made in.
 	function videoLinkOf(source: string | undefined) {

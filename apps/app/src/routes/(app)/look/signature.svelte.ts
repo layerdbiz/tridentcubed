@@ -16,7 +16,7 @@ import type {
 	SignaturePartsType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
-import { toLink } from '#lib/signature/signature.utils.js';
+import { toSignatureLink } from '#lib/signature/signature.utils.js';
 import type { GroupType } from './look.data';
 import type { SelectionSourceType } from './selection.svelte';
 
@@ -319,7 +319,7 @@ export class SignatureState {
 
 	/** A link is kept as it is left: an address as typed, an email as a mail link, anything else on the web. */
 	setLink(what: PanelKindType, typed: string) {
-		const link = toLink(typed);
+		const link = toSignatureLink(typed);
 		if (link === undefined) {
 			this.problem = 'That link is not an address. Check it and try again.';
 			return;

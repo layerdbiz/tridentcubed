@@ -7,7 +7,7 @@
 	import { DATASETS } from './look.data';
 	import { getLook, type ViewType } from './look.state.svelte';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
-	import { columnsOf, countOf } from './records.data';
+	import { lookColumnsOf, countOf } from './records.data';
 
 	const look = getLook();
 
@@ -31,7 +31,7 @@
 			label: `All ${DATASETS[look.dataset].label.toLowerCase()}`,
 			count: countOf(look, look.dataset)
 		},
-		...columnsOf(look, look.dataset).map((column) => ({
+		...lookColumnsOf(look, look.dataset).map((column) => ({
 			id: column.label,
 			label: column.label,
 			dot: column.tone.bg,

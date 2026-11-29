@@ -10,7 +10,7 @@
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
-import { CROP_RATIOS } from '#lib/report/report.constants.js';
+import { REPORT_CROP_RATIOS } from '#lib/report/report.constants.js';
 import {
 	readSignature,
 	readUpload,
@@ -42,7 +42,7 @@ const EDIT = v.optional(
 		turns: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(3))),
 		isFlipped: v.optional(v.boolean()),
 		tilt: v.optional(v.pipe(v.number(), v.minValue(-45), v.maxValue(45))),
-		ratio: v.optional(v.picklist(CROP_RATIOS)),
+		ratio: v.optional(v.picklist(REPORT_CROP_RATIOS)),
 		frame: v.optional(
 			v.object({
 				x: PART,

@@ -283,7 +283,7 @@ export const STATUS: Record<
 // their face.
 export const PEOPLE: PersonType[] = [];
 
-export function personOf(name: string): PersonType {
+export function lookPersonOf(name: string): PersonType {
 	seen();
 	return (
 		PEOPLE.find((person) => person.name === name) ?? {
@@ -298,7 +298,7 @@ export function personOf(name: string): PersonType {
 // dot at, so a list that keeps time (the menu's Online panel) reads every dot at one time.
 export function presenceOf(name: string, now = Date.now()): PresenceType {
 	if (name && name === selfName) return 'online';
-	const last = personOf(name).seen;
+	const last = lookPersonOf(name).seen;
 	if (!last) return 'offline';
 	const minutes = (now - new Date(last).getTime()) / 60000;
 	return minutes < ONLINE_MINUTES ? 'online' : minutes < IDLE_MINUTES ? 'idle' : 'offline';
@@ -921,14 +921,14 @@ function createBase() {
 }
 
 // What a panel row names (#186).
-export type PanelRowType = Pick<
+export type LookPanelRowType = Pick<
 	PanelType,
 	'id' | 'key' | 'name' | 'icon' | 'kind' | 'control' | 'isEnabled' | 'link' | 'grid'
 >;
 
 // A saved panel as the screens hold it, empty: the Project panel with its fields, the Transport Mode panel with one
 // stop and the Items panel with one row to type into, as a new project's are. What the panels hold fills them after.
-export function panelOf(row: PanelRowType): PanelType {
+export function panelOf(row: LookPanelRowType): PanelType {
 	const fields =
 		row.kind === 'project'
 			? projectPanel(

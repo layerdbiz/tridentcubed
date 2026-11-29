@@ -53,7 +53,7 @@ export function openAddress(look: LookState, params: AddressType) {
 
 // Which place an address is: its screen, and the project or record that screen shows. Two addresses of one place
 // differ only in a tab, view, panel or the dashboard's page, which replace the history entry instead of adding one.
-export function placeOf(params: AddressType) {
+export function lookPlaceOf(params: AddressType) {
 	const screen = params.get('screen') ?? 'dashboard';
 	if (screen === 'workspace') return `${screen}:${params.get('project') ?? ''}`;
 	if (screen === 'record') return `${screen}:${params.get('record') ?? ''}`;

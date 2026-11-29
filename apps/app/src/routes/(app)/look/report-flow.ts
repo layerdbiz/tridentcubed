@@ -46,7 +46,7 @@ export function paginate(
 // allow this white space gap here"). Any point may go to either side and each side keeps the points in their own
 // order; the first point always opens the left one. What is left over is spread between the shorter side's points.
 // Past 16 points the list is only cut in two where the sides come out closest, in its own order.
-export function columnsOf(heights: number[]): [number[], number[]] {
+export function reportColumnsOf(heights: number[]): [number[], number[]] {
 	const total = heights.reduce((sum, each) => sum + each, 0);
 	const indexes = heights.map((_, index) => index);
 	let left: number[] = [];
@@ -83,7 +83,7 @@ export function columnsOf(heights: number[]): [number[], number[]] {
 export function columnsFitOf(heightsAt: (fit: number) => number[], room: number) {
 	function tallestAt(fit: number) {
 		const heights = heightsAt(fit);
-		return fit * Math.max(...columnsOf(heights).map((side) => heightOf(heights, side)));
+		return fit * Math.max(...reportColumnsOf(heights).map((side) => heightOf(heights, side)));
 	}
 	if (tallestAt(1) <= room) return 1;
 	let low = 0.1;

@@ -18,7 +18,7 @@ import {
 	takeRows,
 	toFacilityId,
 	toFacilityName,
-	toRows,
+	toLookRows,
 	toTransportId,
 	toTransportName
 } from './mapper';
@@ -36,13 +36,13 @@ beforeEach(async () => {
 async function open(actor: ActorType) {
 	const look = new LookState();
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look) };
+	return { look, confirmed: toLookRows(look) };
 }
 
 async function save(device: { look: LookState; confirmed: RowType[] }, actor: ActorType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, actor, { changes });
-	if (result.isSaved) device.confirmed = toRows(device.look);
+	if (result.isSaved) device.confirmed = toLookRows(device.look);
 	return { result, changes };
 }
 
@@ -79,7 +79,7 @@ const LIST_TABLES = [
 
 // The rows of the tables this file is about (a member's first sign-in adds their own Team row, #185).
 function listRows(look: LookState) {
-	return toRows(look).filter((row) => LIST_TABLES.includes(row.table));
+	return toLookRows(look).filter((row) => LIST_TABLES.includes(row.table));
 }
 
 // What a screen shows of a record, without the times only the server knows.
@@ -172,7 +172,7 @@ describe('Transport Modes', () => {
 		const [row] = await test.db.select().from(schema.transport).where(eq(schema.transport.id, id!));
 
 		expect(toTransportName(renamed.look, id!)).toBe('MV Ocean Queen');
-		expect(toChanges(renamed.confirmed, toRows(renamed.look))).toEqual([]);
+		expect(toChanges(renamed.confirmed, toLookRows(renamed.look))).toEqual([]);
 		expect(again.look.transports.map((each) => each.name)).not.toContain('MV Ocean Queen');
 		expect(toTransportName(again.look, id!)).toBe('MV Ocean Queen');
 		expect(row.deletedAt).toBeInstanceOf(Date);
@@ -419,7 +419,7 @@ describe('the Help text (#299)', () => {
 
 	it('never goes out, and a row changed in the database shows on the next open', async () => {
 		const device = await open(team);
-		expect(toRows(device.look).some((row) => row.table === 'help_text')).toBe(false);
+		expect(toLookRows(device.look).some((row) => row.table === 'help_text')).toBe(false);
 
 		await test.db
 			.update(schema.helpText)

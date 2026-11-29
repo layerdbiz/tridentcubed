@@ -61,7 +61,7 @@
 	import { pagePictureOf } from '#lib/pdf/pdf.state.svelte.js';
 	import { toLengthLabel, toVideoLink } from '#lib/video/video.utils.js';
 	import {
-		CROP_RATIOS,
+		PHOTO_CROP_RATIOS,
 		centredFrame,
 		cleanEdit,
 		draggedFrame,
@@ -71,7 +71,7 @@
 		isWholeFrame,
 		lockedAspectOf,
 		RATIO_VALUES,
-		RATIOS,
+		PHOTO_RATIOS,
 		ratioOf,
 		fitOf,
 		stageAspectOf,
@@ -697,7 +697,7 @@
 	const stageShapeName = $derived(`${word.charAt(0).toUpperCase()}${word.slice(1)}`);
 	const stageShapeLabel = $derived(
 		fitOf(group) === 'fit'
-			? `${RATIOS.find(({ id: each }) => each === ratioOf(group))?.label}, the ${word}’s Ratio`
+			? `${PHOTO_RATIOS.find(({ id: each }) => each === ratioOf(group))?.label}, the ${word}’s Ratio`
 			: `Shaped to fill the ${word}’s page`
 	);
 
@@ -1471,7 +1471,7 @@
 						>{stageShapeName}</button
 					>
 				{/if}
-				{#each CROP_RATIOS as ratio (ratio.id)}
+				{#each PHOTO_CROP_RATIOS as ratio (ratio.id)}
 					{@const glyph = glyphOf(ratio.id)}
 					{@const isOn = stageAspect
 						? current.ratio === ratio.id

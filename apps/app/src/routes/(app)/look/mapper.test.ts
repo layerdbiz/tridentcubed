@@ -11,7 +11,7 @@ import { readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { draftOf, newContact, type ClientType } from './look.data';
 import { LookState } from './look.state.svelte';
-import { takeRows, toRows } from './mapper';
+import { takeRows, toLookRows } from './mapper';
 import { customerOf } from './records.data';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
@@ -28,14 +28,14 @@ beforeEach(async () => {
 async function open(actor: ActorType) {
 	const look = new LookState();
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look) };
+	return { look, confirmed: toLookRows(look) };
 }
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: { look: LookState; confirmed: RowType[] }, actor: ActorType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, actor, { changes });
-	if (result.isSaved) device.confirmed = toRows(device.look);
+	if (result.isSaved) device.confirmed = toLookRows(device.look);
 	return { result, changes };
 }
 
@@ -95,7 +95,7 @@ describe('customers and contacts', () => {
 		]);
 		// The second member signed in after the first device opened, so only the team differs (their own Team record).
 		const customers = (rows: RowType[]) => rows.filter((row) => row.table !== 'team');
-		expect(customers(toRows(theirs.look))).toEqual(customers(toRows(mine.look)));
+		expect(customers(toLookRows(theirs.look))).toEqual(customers(toLookRows(mine.look)));
 	});
 
 	it('saves an edit, a reorder and a removed contact, sending only what changed', async () => {
@@ -316,7 +316,7 @@ describe('the change record and repeated changes', () => {
 	it('changes nothing for a batch with one invalid change, and says why', async () => {
 		const device = await open(team);
 		addCustomer(device.look, 'Maersk');
-		const changes = toChanges(device.confirmed, toRows(device.look));
+		const changes = toChanges(device.confirmed, toLookRows(device.look));
 		changes.push({
 			changeId: crypto.randomUUID(),
 			table: 'customer',
@@ -367,7 +367,7 @@ describe('who may', () => {
 		addCustomer(device.look, 'Maersk');
 
 		const result = await saveBatch(test.claims, guest, {
-			changes: toChanges(device.confirmed, toRows(device.look))
+			changes: toChanges(device.confirmed, toLookRows(device.look))
 		});
 
 		expect(await readRows(test.claims, guest)).toEqual([]);

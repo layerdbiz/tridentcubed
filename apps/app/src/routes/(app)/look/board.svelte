@@ -10,14 +10,14 @@
 	import { Badge, Scroller } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import type { ColumnType } from './records.data';
+	import type { LookColumnType } from './records.data';
 
 	let {
 		columns,
 		card,
 		keyOf
 	}: {
-		columns: (ColumnType & { items: T[] })[];
+		columns: (LookColumnType & { items: T[] })[];
 		card: Snippet<[T]>;
 		keyOf: (item: T) => string;
 	} = $props();

@@ -7,7 +7,7 @@ import { agoOf, type DatasetType, type RecentType } from './look.data';
 import type { LookState } from './look.state.svelte';
 
 /** One pin as the screens hold it: its own id, what it points at, and when it was pinned. */
-export type PinType = { id: string; page: DatasetType; recordId: string; at: string };
+export type MenuPinType = { id: string; page: DatasetType; recordId: string; at: string };
 
 type NamedType = { id?: string; name: string };
 

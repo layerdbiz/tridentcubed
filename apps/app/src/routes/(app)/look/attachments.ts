@@ -62,17 +62,17 @@ export type EditedType = {
 	ownLayout?: number;
 };
 
-export const RATIOS: { id: RatioType; label: string }[] = [
+export const PHOTO_RATIOS: { id: RatioType; label: string }[] = [
 	{ id: 'free', label: 'Free' },
 	{ id: '16:9', label: '16:9' },
 	{ id: '9:16', label: '9:16' },
 	{ id: '1:1', label: '1:1' },
 	{ id: '4:3', label: '4:3' }
 ];
-export const CROP_RATIOS: { id: CropRatioType; label: string }[] = [
+export const PHOTO_CROP_RATIOS: { id: CropRatioType; label: string }[] = [
 	{ id: 'free', label: 'Free' },
 	{ id: 'original', label: 'Original' },
-	...RATIOS.slice(1)
+	...PHOTO_RATIOS.slice(1)
 ];
 /** The most All (Per page) puts on one page. */
 export const AUTO_MOST = 100;
@@ -278,7 +278,7 @@ export function editOf(photo: EditedType, page = 1): EditType {
 }
 
 export function cellAspectOf(grid: PageGridType, room = ROOM) {
-	const gap = gapOf(grid.columns, grid.rows);
+	const gap = photoGapOf(grid.columns, grid.rows);
 	const width = (room.width - gap * (grid.columns - 1)) / grid.columns;
 	const height = (room.height - gap * (grid.rows - 1)) / grid.rows;
 	return width / height;
@@ -324,7 +324,7 @@ export function stageAspectOf(
 export type PlacedType<T> = { spot: SpotType<T>; x: number; y: number; w: number; h: number };
 
 /** The room between spots: less the more there are in a row or a column. */
-export function gapOf(columns: number, rows: number) {
+export function photoGapOf(columns: number, rows: number) {
 	const most = Math.max(columns, rows);
 	return most <= 4 ? 12 : Math.max(3, 12 - (most - 4) * 2);
 }
@@ -336,7 +336,7 @@ export function gapOf(columns: number, rows: number) {
  * Direction runs them across or down; under Auto, where the stage sets no shape of its own and `aspectOf` is each
  * picture's, each page takes whichever way crops the pictures the least, or under Fit shows them biggest.
  */
-export function placeOf<T>(
+export function photoPlaceOf<T>(
 	page: AttachmentPageType<T>,
 	stage: StageLayoutType,
 	aspectOf: (spot: SpotType<T>) => number,
@@ -443,7 +443,7 @@ function inside<T>(each: PlacedType<T>, shape: number): PlacedType<T> {
 // Fill: the rows the spots need share the room's height, and each row's spots its width.
 function fillGrid<T>(spots: SpotType<T>[], grid: PageGridType, width: number, height: number) {
 	const rows = Math.max(1, Math.ceil(spots.length / grid.columns));
-	const gap = gapOf(grid.columns, rows);
+	const gap = photoGapOf(grid.columns, rows);
 	const rowHeight = (height - gap * (rows - 1)) / rows;
 	const placed: PlacedType<T>[] = [];
 	for (let row = 0; row < rows; row += 1) {
@@ -466,7 +466,7 @@ function fitGrid<T>(
 	height: number
 ) {
 	const { columns, rows } = grid;
-	const gap = gapOf(columns, rows);
+	const gap = photoGapOf(columns, rows);
 	const cellWidth = (width - gap * (columns - 1)) / columns;
 	const cellHeight = (height - gap * (rows - 1)) / rows;
 	const placed: PlacedType<T>[] = [];
@@ -507,7 +507,7 @@ function bestGrid(count: number, target: number, width: number, height: number):
 	for (let columns = 1; columns <= Math.min(count, 10); columns += 1) {
 		const rows = Math.ceil(count / columns);
 		if (rows > 10) continue;
-		const gap = gapOf(columns, rows);
+		const gap = photoGapOf(columns, rows);
 		const cell = (width - gap * (columns - 1)) / columns / ((height - gap * (rows - 1)) / rows);
 		const score = Math.abs(Math.log(cell / target)) + (columns * rows - count) * 0.35;
 		if (score < best.score) best = { columns, rows, score };
@@ -526,7 +526,7 @@ function justified<T>(spots: SpotType<T>[], aspects: number[], width: number, he
 		if (!best || score < best.score) best = { rows, score };
 	}
 	const rows = best?.rows ?? [];
-	const gap = gapOf(Math.max(...rows.map((row) => row.length)), rows.length);
+	const gap = photoGapOf(Math.max(...rows.map((row) => row.length)), rows.length);
 	const scale = Math.min(1, height / rowsHeight(rows, aspects, width));
 	const placed: PlacedType<T>[] = [];
 	let y = 0;
@@ -545,7 +545,7 @@ function justified<T>(spots: SpotType<T>[], aspects: number[], width: number, he
 }
 
 function rowsHeight(rows: number[][], aspects: number[], width: number) {
-	const gap = gapOf(Math.max(...rows.map((row) => row.length)), rows.length);
+	const gap = photoGapOf(Math.max(...rows.map((row) => row.length)), rows.length);
 	const heights = rows.map(
 		(row) => (width - gap * (row.length - 1)) / row.reduce((sum, at) => sum + aspects[at], 0)
 	);

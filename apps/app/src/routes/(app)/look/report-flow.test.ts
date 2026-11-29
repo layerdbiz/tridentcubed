@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	createFollower,
 	columnsFitOf,
-	columnsOf,
+	reportColumnsOf,
 	contentLinesOf,
 	flowOf,
 	heightOf,
@@ -104,9 +104,9 @@ describe('paginate, with parts that stay whole', () => {
 });
 
 // Justin, 2026-11-23: the Disclaimer's points in two columns, "We need to not allow this white space gap here."
-describe('columnsOf', () => {
+describe('reportColumnsOf', () => {
 	it('shares the points out so both columns end as level as they can, each in its own order', () => {
-		const [left, right] = columnsOf([40, 10, 10, 20, 20]);
+		const [left, right] = reportColumnsOf([40, 10, 10, 20, 20]);
 
 		expect(left).toEqual([0, 1]);
 		expect(right).toEqual([2, 3, 4]);
@@ -114,22 +114,22 @@ describe('columnsOf', () => {
 
 	it('may move a point to the other side to level them', () => {
 		// In order, the closest cut is 30 against 50; taking the third point left and the second right makes 40 and 40.
-		const [left, right] = columnsOf([30, 30, 10, 10]);
+		const [left, right] = reportColumnsOf([30, 30, 10, 10]);
 
 		expect(left).toEqual([0, 2]);
 		expect(right).toEqual([1, 3]);
 	});
 
 	it('always opens the left column with the first point', () => {
-		expect(columnsOf([10, 50])[0]).toEqual([0]);
-		expect(columnsOf([10])).toEqual([[0], []]);
-		expect(columnsOf([])).toEqual([[], []]);
+		expect(reportColumnsOf([10, 50])[0]).toEqual([0]);
+		expect(reportColumnsOf([10])).toEqual([[0], []]);
+		expect(reportColumnsOf([])).toEqual([[], []]);
 	});
 
 	it('cuts a very long list in its own order', () => {
 		const heights = Array.from({ length: 20 }, () => 10);
 
-		expect(columnsOf(heights)).toEqual([
+		expect(reportColumnsOf(heights)).toEqual([
 			heights.slice(0, 10).map((_, index) => index),
 			heights.slice(10).map((_, index) => index + 10)
 		]);

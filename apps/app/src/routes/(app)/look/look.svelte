@@ -23,8 +23,8 @@
 	import ActivitySheet from './activity-sheet.svelte';
 	import TranslateSheet from './translate-sheet.svelte';
 	import { IS_TRANSLATING } from './translation';
-	import { openAddress, placeOf, toAddress } from './look.utils';
-	import { isOfProject, takeProject, toRows } from './mapper';
+	import { openAddress, lookPlaceOf, toAddress } from './look.utils';
+	import { isOfProject, takeProject, toLookRows } from './mapper';
 	import { downloadToast, photoToasts } from './toasts';
 	import { toEmptyNote } from './tally';
 
@@ -49,7 +49,7 @@
 
 	// Any change to what saves: the sync loop sends it a second after the last one.
 	$effect(() => {
-		JSON.stringify(toRows(look));
+		JSON.stringify(toLookRows(look));
 		untrack(() => sync.notice());
 	});
 
@@ -181,7 +181,8 @@
 	$effect(() => {
 		const url = toAddress(look, new URL(location.href));
 		if (url.search === location.search) return;
-		const isNewPlace = placeOf(url.searchParams) !== placeOf(new URLSearchParams(location.search));
+		const isNewPlace =
+			lookPlaceOf(url.searchParams) !== lookPlaceOf(new URLSearchParams(location.search));
 		goto(url, { shallow: true, replace: !isNewPlace });
 	});
 

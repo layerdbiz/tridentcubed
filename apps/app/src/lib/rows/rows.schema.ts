@@ -18,7 +18,13 @@
 // The order of `TABLES` is the order a batch's puts are applied in: a parent comes before its children.
 // The rules of who may change what are not here: they live in the one permission check (`#lib/server/permission.ts`).
 import * as v from 'valibot';
-import { CROP_RATIOS, DIRECTIONS, FITS, LAYOUTS, RATIOS } from '#lib/report/report.constants.js';
+import {
+	REPORT_CROP_RATIOS,
+	DIRECTIONS,
+	FITS,
+	LAYOUTS,
+	REPORT_RATIOS
+} from '#lib/report/report.constants.js';
 
 const TEXT = v.pipe(v.string(), v.maxLength(20_000));
 /** The most an item list read from a spreadsheet may take in its panel's row, as JSON (#242): about 2,000 rows. */
@@ -88,7 +94,7 @@ const EDIT = {
 	turns: v.optional(v.picklist([1, 2, 3])),
 	isFlipped: v.optional(v.literal(true)),
 	tilt: v.optional(v.pipe(v.number(), v.minValue(-45), v.maxValue(45))),
-	ratio: v.optional(v.picklist(CROP_RATIOS)),
+	ratio: v.optional(v.picklist(REPORT_CROP_RATIOS)),
 	frame: v.optional(v.object({ h: PART, w: PART, x: PART, y: PART }))
 };
 
@@ -321,7 +327,7 @@ export const TABLES = {
 			// they run (horizontal, vertical or auto).
 			grid: v.pipe(v.string(), v.regex(/^(?:[1-9]x[1-9])?$/)),
 			isAuto: v.boolean(),
-			ratio: v.picklist(RATIOS),
+			ratio: v.picklist(REPORT_RATIOS),
 			fit: v.picklist(FITS),
 			direction: v.picklist(DIRECTIONS)
 		}

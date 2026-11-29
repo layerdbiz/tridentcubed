@@ -18,7 +18,7 @@ import {
 	toDriveFile,
 	toFetchAddress,
 	toIconPictures,
-	toLink,
+	toSignatureLink,
 	toMailboxLook,
 	toMailboxSignature,
 	toOriginal,
@@ -311,16 +311,16 @@ describe('the photo a signature shows', () => {
 
 describe('the links a signature’s photo and banners take', () => {
 	it('keep an address as typed, an email as a mail link, anything else on the web', () => {
-		expect(toLink(' https://x.example/a ')).toBe('https://x.example/a');
-		expect(toLink('tridentcubed.com/expo')).toBe('https://tridentcubed.com/expo');
-		expect(toLink('ops@tridentcubed.com')).toBe('mailto:ops@tridentcubed.com');
-		expect(toLink('')).toBe('');
+		expect(toSignatureLink(' https://x.example/a ')).toBe('https://x.example/a');
+		expect(toSignatureLink('tridentcubed.com/expo')).toBe('https://tridentcubed.com/expo');
+		expect(toSignatureLink('ops@tridentcubed.com')).toBe('mailto:ops@tridentcubed.com');
+		expect(toSignatureLink('')).toBe('');
 	});
 
 	it('refuse what is not an address', () => {
-		expect(toLink('not a link')).toBeUndefined();
-		expect(toLink('nowhere')).toBeUndefined();
-		expect(toLink(`https://x.example/${'a'.repeat(2100)}`)).toBeUndefined();
+		expect(toSignatureLink('not a link')).toBeUndefined();
+		expect(toSignatureLink('nowhere')).toBeUndefined();
+		expect(toSignatureLink(`https://x.example/${'a'.repeat(2100)}`)).toBeUndefined();
 	});
 });
 

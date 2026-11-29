@@ -11,7 +11,7 @@ import {
 	type StackItemType
 } from '@layerd/ui';
 import { toCrossOrigin } from '#lib/files/files.schema.js';
-import { clientOf, PAGE_ICONS, personOf, presenceOf } from './look.data';
+import { clientOf, PAGE_ICONS, lookPersonOf, presenceOf } from './look.data';
 import type { PresenceType } from './team.data';
 
 type FaceOptionsType = {
@@ -24,7 +24,7 @@ type FaceOptionsType = {
 
 /** A person's face by name: their photo or initials, and their presence dot. */
 export function faceOf(name: string, { tone, presence, hasPresence = true }: FaceOptionsType = {}) {
-	const saved = personOf(name).photo;
+	const saved = lookPersonOf(name).photo;
 	const drawn =
 		tone && isInitialsPicture(saved) ? toInitialsPicture(initialsOf(name), tone) : saved;
 	// No name typed yet has no letters: the avatar's person icon shows instead.

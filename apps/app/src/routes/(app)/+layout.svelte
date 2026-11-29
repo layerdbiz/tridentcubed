@@ -18,7 +18,7 @@
 	import { FOLD_LOOK } from './look/fold';
 	import { LookState, setLook } from './look/look.state.svelte';
 	import { openAddress } from './look/look.utils';
-	import { takeReads, takeRows, toRows } from './look/mapper';
+	import { takeReads, takeRows, toLookRows } from './look/mapper';
 
 	let { children } = $props();
 
@@ -36,7 +36,7 @@
 	// state into rows, and the loop sends the difference (look/look.svelte tells it of each change).
 	const sync = setSyncLoop(
 		new SyncLoop({
-			read: () => toRows(look),
+			read: () => toLookRows(look),
 			take: (taken) => takeRows(look, taken),
 			takeReads: (reads) => takeReads(look, reads),
 			send: (batch) => saveRows(batch),
