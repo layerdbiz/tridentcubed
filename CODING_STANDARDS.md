@@ -84,11 +84,16 @@ as the menu names it, then one project or record under it, then the tab.
 | The Dashboard, where you land | `/` |
 | A list | `/projects`, `/customers`, `/team`, `/transport`, `/facilities` |
 | A project's Page, Edit, Preview | `/projects/<id>`, `/projects/<id>/edit`, `/projects/<id>/preview` |
-| A record's Page and Edit | `/customers/<name>`, `/customers/<name>/edit` |
-| A Team member's Email Signature | `/team/<name>/signature` |
+| A record's Page and Edit | `/customers/koga`, `/customers/koga/edit` |
+| A Team member's Email Signature | `/team/justin-oneill/signature` |
 | Organization | `/organization` |
 | Settings, each User's own | `/settings`, `/settings/activity`, `/settings/notifications` |
 
+- **A record is named in kebab-case** (Justin, 2026-11-29): its name in
+  lowercase, accents and apostrophes dropped, every other run of marks one
+  hyphen, so `KOGA` is `/customers/koga` and `Justin O'Neill` is
+  `/team/justin-oneill`. Two records on one list never share an address.
+  A project is named by its id.
 - **`/` stays `/`.** The Dashboard keeps its own address and never sends
   you on; until its map view is built it shows the Projects list.
 - **The path names the screen, the record and the tab.** How the screen is
