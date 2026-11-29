@@ -23,7 +23,9 @@
 		customerOf,
 		photosOf,
 		type RecordType,
-		ROLE_LABELS
+		ROLE_LABELS,
+		SignatureCanvas,
+		SignatureState
 	} from '#lib';
 	import { pinOfRecord, pinsAt } from './chart.data';
 	import Back from './back.svelte';
@@ -36,8 +38,6 @@
 	import RecordForm from './record-form.svelte';
 	import RecordMark from './record-mark.svelte';
 	import RecordView from './record-view.svelte';
-	import SignatureCanvas from './signature-canvas.svelte';
-	import { SignatureState } from './signature.svelte';
 	import { teamPanelsOf } from './tally';
 	import TeamEdit from './team-edit.svelte';
 

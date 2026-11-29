@@ -11,11 +11,9 @@
 	import { untrack } from 'svelte';
 	import { focusInput, inputIn } from './focus';
 	import Group from './group.svelte';
-	import { getLook, metricsFrom, type RecordType } from '#lib';
+	import { getLook, metricsFrom, type RecordType, SignatureEdit, type SignatureState } from '#lib';
 	import PanelCard from './panel-card.svelte';
 	import RecordFields from './record-fields.svelte';
-	import SignatureEdit from './signature-edit.svelte';
-	import type { SignatureState } from './signature.svelte';
 	import { emptyOf, toEmptyNote, valuesOf, type EmptyType, type TeamPanelType } from './tally';
 
 	let {
