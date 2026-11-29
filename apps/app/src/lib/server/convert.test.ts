@@ -1,5 +1,5 @@
 // Converting on the server (#294; ADR 0004): a photo the device could not read (HEIC in Chrome on Windows and Android,
-// TIFF) is sent untouched, and the server turns it into the same 2048 px WebP a device makes, every metadata field
+// TIFF) is sent untouched, and the server turns it into the same 1024 px WebP a device makes (#517), every metadata field
 // carried, swaps it in and deletes the untouched file once the copy checks out. Fields are compared with ExifTool,
 // every field in every group, as the device's carry is (research #281, section 7).
 import { mkdtemp, readdir, rm, writeFile } from 'node:fs/promises';
@@ -127,18 +127,18 @@ describe('turning a picture into the copy the app keeps', () => {
 		expect(converted.metadata).toHaveProperty('exif');
 	});
 
-	it('shrinks a big photo to 2048 px on its long side, drawn upright, every field kept', async () => {
+	it('shrinks a big photo to 1024 px on its long side, drawn upright, every field kept', async () => {
 		const original = await bigCameraPhoto();
 
 		const converted = await convertPicture(original, 'photo');
 
 		expect(converted.type).toBe('image/webp');
-		expect([converted.width, converted.height]).toEqual([1024, 2048]);
+		expect([converted.width, converted.height]).toEqual([512, 1024]);
 		const { changed, after } = await compare('camera-big.jpg', original, converted.bytes);
 		expect(changed).toEqual(ORIENTATION);
 		expect(after.get('IFD0:Orientation')).toBe(1);
 		const drawn = await sharp(converted.bytes).metadata();
-		expect([drawn.width, drawn.height]).toEqual([1024, 2048]);
+		expect([drawn.width, drawn.height]).toEqual([512, 1024]);
 	});
 
 	it('shrinks a logo to 1024 px', async () => {
@@ -338,7 +338,7 @@ describe('converting a file in storage', () => {
 		await convert(id);
 
 		const file = await readFile(test.claims, team, id);
-		expect(file).toMatchObject({ type: 'image/webp', width: 1024, height: 2048 });
+		expect(file).toMatchObject({ type: 'image/webp', width: 512, height: 1024 });
 		expect(await filesInStorage()).toEqual([file?.path.split('/').pop()]);
 	});
 

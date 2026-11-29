@@ -16,6 +16,7 @@ import {
 	toDrawing,
 	toPageLink,
 	toParts,
+	toSlimWidth,
 	toTurn
 } from './download';
 
@@ -97,6 +98,42 @@ describe('splitting a report into parts', () => {
 
 	it('has nothing to send for no pages', () => {
 		expect(toParts([])).toEqual([]);
+	});
+});
+
+describe('a picture as it goes into the PDF (#517)', () => {
+	const PHOTO = '/files/0b9f3c1e-6a52-4d1b-9c47-2f8e5a7d3b10';
+
+	function pictureOf(natural: [number, number], spot: [number, number], currentSrc = PHOTO) {
+		const [naturalWidth, naturalHeight] = natural;
+		const [offsetWidth, offsetHeight] = spot;
+		return { naturalWidth, naturalHeight, offsetWidth, offsetHeight, currentSrc };
+	}
+
+	it('goes at three times its spot on the page when it is bigger than that', () => {
+		expect(toSlimWidth(pictureOf([2048, 1536], [200, 150]))).toBe(600);
+		expect(toSlimWidth(pictureOf([1024, 768], [300, 225]))).toBe(900);
+	});
+
+	it('goes at its own size when its spot is bigger than a third of it, never wider', () => {
+		expect(toSlimWidth(pictureOf([1024, 768], [400, 300]))).toBe(1024);
+		expect(toSlimWidth(pictureOf([640, 480], [515, 386]))).toBe(640);
+	});
+
+	it('goes at three times the size it shows at when it is cut to cover a spot of another shape', () => {
+		// A wide photo in a tall spot shows 440 px wide, its sides cut off, and goes at three times that.
+		expect(toSlimWidth(pictureOf([2048, 1536], [250, 330]))).toBe(1320);
+	});
+
+	it('stays as it is when it is not drawn, or is a drawing that stays sharp at any size', () => {
+		for (const picture of [
+			pictureOf([0, 0], [200, 150]),
+			pictureOf([1024, 768], [0, 0]),
+			pictureOf([24, 24], [40, 40], '/icons/ship.svg'),
+			pictureOf([24, 24], [40, 40], '/icons/ship.SVG?v=2'),
+			pictureOf([24, 24], [40, 40], 'data:image/svg+xml,%3Csvg%3E')
+		])
+			expect(toSlimWidth(picture)).toBe(0);
 	});
 });
 

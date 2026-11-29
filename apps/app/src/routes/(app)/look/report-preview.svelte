@@ -85,7 +85,8 @@
 		printParts,
 		sizeOf,
 		toPageLink,
-		toParts
+		toParts,
+		toSlimWidth
 	} from './download';
 	import { LINK_TITLE, linkNameOf, toPanelLink } from './link';
 	import {
@@ -1112,11 +1113,12 @@
 	// (download.ts); a toast shows how far it is from the click until the file is saved (the library's Toast, #293).
 	let canvas: HTMLDivElement | undefined = $state();
 
-	// A photo far bigger than it prints is sent at three times its printed size, as a JPEG, so the PDF stays small
-	// enough to email. Logos and anything already small go as they are.
+	// Every picture is sent drawn again as a JPEG, at most three times its printed size (`toSlimWidth`), so the PDF
+	// stays small enough to email and each part's PDF fits the host's answer (#517): the export browser keeps any
+	// other picture whole. A logo with a see-through ground keeps it as a PNG; a drawing goes as it is.
 	function slimOf(image: HTMLImageElement) {
-		const wide = image.offsetWidth * 3;
-		if (!image.naturalWidth || image.naturalWidth <= wide * 1.3) return undefined;
+		const wide = toSlimWidth(image);
+		if (!wide) return undefined;
 		const board = document.createElement('canvas');
 		board.width = wide;
 		board.height = Math.round((image.naturalHeight * wide) / image.naturalWidth);
@@ -1159,7 +1161,7 @@
 		}
 	}
 
-	// One page as it is sent: its markup as drawn, at the page's own size, its big photos slimmed. #327: an attached
+	// One page as it is sent: its markup as drawn, at the page's own size, its pictures slimmed. #327: an attached
 	// PDF's page goes as its empty spot; its own page is put there once the report is printed (`placementsOf`). The
 	// marks that say what kind each attachment is stay on the Preview.
 	function sheetOf(node: HTMLElement) {

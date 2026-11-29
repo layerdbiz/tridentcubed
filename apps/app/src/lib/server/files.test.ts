@@ -369,6 +369,21 @@ describe('who may open a file', () => {
 		expect(new Uint8Array(await answer!.arrayBuffer())).toEqual(PICTURE);
 	});
 
+	it('still lets a device keep for good a photo kept at 2048 px before photos were kept at 1024 (#517)', async () => {
+		const photo = {
+			...logoOf(),
+			for: { table: 'customer', column: 'picture' },
+			width: 2048,
+			height: 1536
+		};
+		const { id } = await upload(team, photo);
+
+		const answer = await answerFile(test.claims, team, store, id);
+
+		expect(answer?.status).toBe(200);
+		expect(answer?.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+	});
+
 	it('sends a signed-out visitor, a Guest, another organization and a guessed address nothing (#481)', async () => {
 		const { id } = await upload(team, logoOf());
 		const { actor: guest } = await test.signIn('someone@personal.example');

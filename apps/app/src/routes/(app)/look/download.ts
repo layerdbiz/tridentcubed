@@ -57,6 +57,32 @@ export function toParts(pages: string[], room = PART_LIMIT) {
 	return parts;
 }
 
+// How many times its spot on the page a picture goes at: about 200 dots an inch when the page prints (#146).
+const SLIM_SCALE = 3;
+const DRAWING = /\.svg(?:[?#]|$)|^data:image\/svg/i;
+
+/** A picture on a page as the device has drawn it: its own size, its spot's, and where it came from. */
+export type DrawnPictureType = {
+	naturalWidth: number;
+	naturalHeight: number;
+	offsetWidth: number;
+	offsetHeight: number;
+	currentSrc: string;
+};
+
+/**
+ * The width a picture goes into the PDF at, drawn again as a JPEG (#517): three times the size it shows at on the page
+ * at most (one cut to cover its spot shows bigger than the spot), never wider than it is. The export browser keeps any
+ * other picture whole, so a 1024 px photo can weigh over 1 MB and a part's PDF pass the 4.5 MB the host answers.
+ * Nothing (0) for a picture not drawn, or a drawing, which stays sharp at any size as it is.
+ */
+export function toSlimWidth(picture: DrawnPictureType) {
+	const { naturalWidth, naturalHeight, offsetWidth, offsetHeight } = picture;
+	if (!naturalWidth || !naturalHeight || !offsetWidth || DRAWING.test(picture.currentSrc)) return 0;
+	const shown = Math.max(offsetWidth / naturalWidth, offsetHeight / naturalHeight);
+	return Math.min(naturalWidth, Math.round(naturalWidth * shown * SLIM_SCALE));
+}
+
 /** Why the export refused, in plain words. `message` is what the app's own route said, when it said anything. */
 export function reasonOf(status: number, message?: string) {
 	if (status === 401) return 'You are signed out. Sign in again, then download the PDF.';

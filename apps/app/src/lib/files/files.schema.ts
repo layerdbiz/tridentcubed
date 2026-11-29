@@ -16,8 +16,12 @@ export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 export type PictureKindType = 'photo' | 'logo';
 
-/** The longest side a kept picture has (ADR 0004): a photo 2048 px, a logo 1024. */
-export const MAX_PICTURE_SIDE: Record<PictureKindType, number> = { photo: 2048, logo: 1024 };
+/** The longest side a new picture is kept at (ADR 0004): 1024 px, a photo's since #517 (2026-11-29) and a logo's. */
+export const MAX_PICTURE_SIDE: Record<PictureKindType, number> = { photo: 1024, logo: 1024 };
+
+// The longest side a picture the app has kept may have: photos were kept at 2048 px until #517, and those stay as they
+// are, never converted or downloaded again.
+const MAX_KEPT_SIDE: Record<PictureKindType, number> = { photo: 2048, logo: 1024 };
 
 /** How well each kind of picture is kept, from 0 to 1: a photo's detail, a logo's sharp edges. */
 export const QUALITY: Record<PictureKindType, number> = { photo: 0.82, logo: 0.9 };
@@ -132,6 +136,20 @@ export function isToConvert(
 	if (isConvertibleType(picture.type)) return true;
 	if (!picture.type.startsWith('image/')) return false;
 	return Math.max(picture.width ?? 0, picture.height ?? 0) > MAX_PICTURE_SIDE[kind];
+}
+
+/**
+ * Whether a stored picture is done, as the app keeps it: a type every browser shows, no bigger than the app has ever
+ * kept, so a photo kept at 2048 px before #517 still counts.
+ */
+export function isKeptPicture(
+	picture: { type: string; width?: number | null; height?: number | null },
+	kind: PictureKindType
+) {
+	return (
+		isShownType(picture.type) &&
+		Math.max(picture.width ?? 0, picture.height ?? 0) <= MAX_KEPT_SIDE[kind]
+	);
 }
 
 /** What the User reads about a picture neither the device nor the server can read (camera RAW, a broken file). */

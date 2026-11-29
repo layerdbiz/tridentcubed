@@ -151,6 +151,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'Lighter photos and PDFs',
+				points: [
+					'New photos are saved smaller, so they upload and open faster and take less than half the space.',
+					'Report PDFs come out smaller, so they are easier to email.'
+				]
+			},
+			{
 				title: 'Help on every box',
 				points: ['Every box you type in now has a ? that tells you what goes in it.']
 			},

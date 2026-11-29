@@ -1,7 +1,7 @@
 // Getting a picture ready on the device (ADR 0004; spec #179 "Files"; #187; #292). The file is read once: the time
 // and place it was taken, its full field list for the File row, and its metadata blocks. Then it is shrunk: a photo to
-// at most 2048 px on its long side as a WebP (the app's own encoder where the browser cannot write one, as on Safari;
-// a JPEG if that fails too), and a logo to at most 1024 px, kept as WebP or PNG so its clear background stays. The
+// at most 1024 px on its long side as a WebP (#517; the app's own encoder where the browser cannot write one, as on
+// Safari; a JPEG if that fails too), and a logo to at most 1024 px, kept as WebP or PNG so its clear background stays. The
 // copy gets every metadata field of the original, only Orientation turned upright (`#lib/metadata`); when it cannot,
 // a photo goes untouched instead, and the server converts it (#294). A picture the device cannot read at all (HEIC in
 // Chrome on Windows and Android, TIFF) goes untouched for the server too; one the server cannot convert either is

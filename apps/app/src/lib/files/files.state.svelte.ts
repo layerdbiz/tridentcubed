@@ -57,8 +57,8 @@ export type UploadOptionsType = {
 	/** The table, column and (when made) row the picture is for. */
 	for: FileTargetType;
 	/**
-	 * A photo is shrunk to 2048 px as WebP or JPEG; a logo to 1024 px, keeping its clear background; a document is
-	 * sent as it is.
+	 * A photo is shrunk to 1024 px as WebP or JPEG (#517); a logo to 1024 px too, keeping its clear background; a
+	 * document is sent as it is.
 	 */
 	kind: UploadKindType;
 	/** Gets the app's file address once the file is in storage: put it in the row. */

@@ -1,7 +1,7 @@
 // Converting a picture on the server (#294; ADR 0004; research #281, section 5). A device that cannot read a photo
 // (HEIC in Chrome on Windows and Android, TIFF), or whose own copy fell short of carrying every field (#292), sends it
 // untouched and then asks for it to be converted. The server turns it into the same copy a device makes: a WebP at most
-// 2048 px on its long side (1024 for a logo), drawn upright, with the original's EXIF, XMP and ICC blocks carried byte
+// 1024 px on its long side (#517), drawn upright, with the original's EXIF, XMP and ICC blocks carried byte
 // for byte by the same carry the device uses (`#lib/metadata`), only Orientation turned upright, and read back to check.
 //
 // HEIC's pixels come from libheif (`heic-decode`, WebAssembly; LGPL, which running on the server does not distribute);
