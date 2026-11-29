@@ -60,8 +60,10 @@ src/lib/report/                the report link: report.utils.ts builds it and th
 src/lib/activity/              the Activity (#306): activity.remote.ts (`fetchActivity`, an Admin's only;
                                `recordActivity`, a project opened or its PDF downloaded), activity.note.ts
                                (`noteActivity`, which loads that command when first used), activity.types.ts
-                               and activity.utils.ts (the Grouped view's runs); the screen is
-                               routes/(app)/look/activity-page.svelte
+                               and activity.utils.ts (the Grouped view's runs); its pieces (#465): the log
+                               (activity-log.svelte, drawn in Settings, and its rows, activity-list.svelte),
+                               the phone's sheet (activity-sheet.svelte) and the bell with its state
+                               (activity-bell.svelte, activity.bell.svelte.ts)
 src/lib/signature/             Email Signature (#354): signature.utils.ts (a signature from the Team record, the
                                signature Sheets filling in the rest), .types.ts, .constants.ts, and the
                                editor's state, signature.state.svelte.ts (#464); the server's
