@@ -11,9 +11,9 @@ export type PageLayoutType = (typeof LAYOUTS)[number];
 export const DEFAULT_LAYOUT: PageLayoutType = 4;
 
 /** #295: the shapes a stage's spots keep under Fit; free is each attachment's own. A new stage's is 4:3. */
-export const RATIOS = ['free', '16:9', '9:16', '1:1', '4:3'] as const;
+export const REPORT_RATIOS = ['free', '16:9', '9:16', '1:1', '4:3'] as const;
 
-export type RatioType = (typeof RATIOS)[number];
+export type RatioType = (typeof REPORT_RATIOS)[number];
 
 export const DEFAULT_RATIO: RatioType = '4:3';
 
@@ -36,6 +36,6 @@ export type DirectionType = (typeof DIRECTIONS)[number];
 export const DEFAULT_DIRECTION: DirectionType = 'auto';
 
 /** #295: the shapes the crop frame takes: a stage's ratios, and the picture's own (original). */
-export const CROP_RATIOS = ['free', 'original', '16:9', '9:16', '1:1', '4:3'] as const;
+export const REPORT_CROP_RATIOS = ['free', 'original', '16:9', '9:16', '1:1', '4:3'] as const;
 
-export type CropRatioType = (typeof CROP_RATIOS)[number];
+export type CropRatioType = (typeof REPORT_CROP_RATIOS)[number];

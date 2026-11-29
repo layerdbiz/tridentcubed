@@ -32,7 +32,7 @@
 	// how it fits that room. With `fit` it draws one part at those sizes. With neither it is the table as it lies,
 	// for a box that scrolls.
 	import type { Attachment } from 'svelte/attachments';
-	import type { ColumnType, LineType, TableType } from './spreadsheet';
+	import type { PanelColumnType, LineType, TableType } from './spreadsheet';
 
 	let {
 		table,
@@ -60,7 +60,7 @@
 	const totals = $derived(part === 'all' || part === 'totals' ? table.totals : undefined);
 
 	// A long heading over a column of numbers goes on two lines, its unit on the second, so the column stays narrow.
-	function linesOf(column: ColumnType) {
+	function linesOf(column: PanelColumnType) {
 		const head = column.head;
 		if (column.kind !== 'value' || column.sub) return [head];
 		const unit = head.match(/^(.*\S)\s+(\([^)]*\))$/);
@@ -126,7 +126,7 @@
 	};
 </script>
 
-{#snippet cell(column: ColumnType, lines: LineType[])}
+{#snippet cell(column: PanelColumnType, lines: LineType[])}
 	<td class={[column.kind, column.isNumber && 'number']}>
 		<div class={[isTight && !column.isNumber && lines.some(isLong) && 'wrap']}>
 			{#each lines as line, at (at)}

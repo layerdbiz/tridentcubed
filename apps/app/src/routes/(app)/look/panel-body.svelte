@@ -71,7 +71,7 @@
 		laidGridOf,
 		PRESETS,
 		RATIO_VALUES,
-		RATIOS,
+		PHOTO_RATIOS,
 		ratioOf,
 		toPageGrid,
 		toPageGridText,
@@ -85,18 +85,18 @@
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
 		ATTACHMENT_NOUNS,
-		toPictureType
-	} from '#lib/files/files.schema.js';
-	import { startUpload, type Upload } from '#lib/files/files.state.svelte.js';
-	import {
+		toPictureType,
+		startUpload,
+		type Upload,
 		DEFAULT_LAYOUT,
 		DIRECTIONS,
 		FITS,
 		LAYOUTS,
-		type PageLayoutType
-	} from '#lib/report/report.constants.js';
-	import { GRID_LIMIT, INTRODUCTION_LIMIT } from '#lib/rows/rows.schema.js';
-	import { pageCountOf } from '#lib/pdf/pdf.state.svelte.js';
+		type PageLayoutType,
+		GRID_LIMIT,
+		INTRODUCTION_LIMIT,
+		pageCountOf
+	} from '#lib';
 	import ImageField from './image-field.svelte';
 	import { generatedOf, INTRODUCTION_LABEL } from './introduction';
 	import ItemBox from './item-box.svelte';
@@ -123,7 +123,7 @@
 	} from './look.data';
 	import { getLook, type LookState } from './look.state.svelte';
 	import PhotoPanel from './photo-panel.svelte';
-	import { LINK_LABEL, linkNameOf, toLink } from './link';
+	import { LINK_LABEL, linkNameOf, toPanelLink } from './link';
 	import { countsOfPhotos } from './counts';
 	import {
 		addGroup as addPhotoGroup,
@@ -168,7 +168,7 @@
 
 	// The Operations panel's link to the project's files (#233), as an address to open; none until it is one. Its
 	// label names its field by an id of this panel body's own: a panel is drawn twice, for the phone and the desk.
-	const link = $derived(toLink(panel.link));
+	const link = $derived(toPanelLink(panel.link));
 	const uid = $props.id();
 
 	// The Project panel's sections, open or folded: Project, Customer, Team, and one per company of personnel.
@@ -603,7 +603,7 @@
 	const GRID_CELLS = Array.from({ length: GRID_MOST * GRID_MOST }, (_, at) =>
 		toPageGridText({ columns: (at % GRID_MOST) + 1, rows: Math.floor(at / GRID_MOST) + 1 })
 	);
-	const RATIO_IDS = RATIOS.map(({ id }) => id);
+	const RATIO_IDS = PHOTO_RATIOS.map(({ id }) => id);
 	// Direction (Justin, 2026-11-28): across, down, or each page whichever way crops the least.
 	const DIRECTION_NAMES = { horizontal: 'Horizontal', vertical: 'Vertical', auto: 'Auto' } as const;
 	const DIRECTION_ICONS = {
@@ -1146,7 +1146,7 @@
 								: ''}"
 							style="width: {glyph.width}px; height: {glyph.height}px"
 							aria-hidden="true"
-						></span>{RATIOS.find(({ id }) => id === value)?.label}
+						></span>{PHOTO_RATIOS.find(({ id }) => id === value)?.label}
 					</button>
 				{/snippet}
 			</Radio>

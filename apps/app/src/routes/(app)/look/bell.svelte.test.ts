@@ -1,6 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import type { HistoryBatchType } from '#lib/releases/history.utils.js';
-import type { WhatsNewState } from '#lib/releases/releases.state.svelte.js';
+import type { HistoryBatchType, WhatsNewState } from '#lib';
 import { toReleaseLines } from './bell.svelte';
 
 function batch(day: string, to: string, version?: string, landed = 1): HistoryBatchType {

@@ -10,7 +10,7 @@
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
-import { CROP_RATIOS } from '#lib/report/report.constants.js';
+import { REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
 import {
 	readSignature,
 	readUpload,
@@ -18,7 +18,6 @@ import {
 	uploadSignature,
 	UPLOAD_TYPES
 } from '#lib/server/signature.js';
-import { MAX_LINK, MAX_UPLOAD_BYTES } from '#lib/signature/signature.constants.js';
 import type { RequestHandler } from './$types';
 
 // Its own Vercel function: sharp loads only here, with time for a cold start and a few pictures made at once.
@@ -42,7 +41,7 @@ const EDIT = v.optional(
 		turns: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(3))),
 		isFlipped: v.optional(v.boolean()),
 		tilt: v.optional(v.pipe(v.number(), v.minValue(-45), v.maxValue(45))),
-		ratio: v.optional(v.picklist(CROP_RATIOS)),
+		ratio: v.optional(v.picklist(REPORT_CROP_RATIOS)),
 		frame: v.optional(
 			v.object({
 				x: PART,

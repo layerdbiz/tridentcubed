@@ -9,7 +9,7 @@ import {
 	agoOf,
 	clientOf,
 	facilitiesOf,
-	personOf,
+	lookPersonOf,
 	FACILITY_ICONS,
 	MODE_ICONS,
 	PAGE_ICONS,
@@ -394,7 +394,7 @@ function baseRecordsOf(look: LookState, page: PageType): Omit<RecordType, 'tone'
 }
 
 export function recordsOf(look: LookState, page: PageType): RecordType[] {
-	const columns = columnsOf(look, page);
+	const columns = lookColumnsOf(look, page);
 	return baseRecordsOf(look, page).map((record) => ({
 		...record,
 		tone: (columns.find((column) => column.label === (record.labels[0] ?? OTHER)) ?? columns[0])
@@ -420,10 +420,10 @@ export function labelsFor(look: LookState, page: DatasetType): string[] {
 	];
 }
 
-export type ColumnType = { label: string; tone: ToneType };
+export type LookColumnType = { label: string; tone: ToneType };
 
 // One colour per label, the same on the board, the filter and the pie.
-export function columnsOf(look: LookState, page: DatasetType): ColumnType[] {
+export function lookColumnsOf(look: LookState, page: DatasetType): LookColumnType[] {
 	return labelsFor(look, page).map((label, index) => ({
 		label,
 		tone: TONES[
@@ -547,7 +547,7 @@ function toPhoto(file: string) {
 }
 
 export function photosOf(record: RecordType) {
-	if (record.member) return [personOf(record.key).photo];
+	if (record.member) return [lookPersonOf(record.key).photo];
 	const keys = record.page === 'transport' ? [record.sub] : record.labels;
 	const stock = [...new Set(keys.map((key) => PHOTOS[key]).filter(Boolean))].map(toPhoto);
 	return record.photo ? [record.photo, ...stock] : stock;

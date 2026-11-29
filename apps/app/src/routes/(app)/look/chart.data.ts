@@ -6,10 +6,10 @@
 import { cityStateOf } from './location';
 import { clientOf, PAGE_ICONS, STATUS, type DatasetType, type ProjectType } from './look.data';
 import type { LookState } from './look.state.svelte';
-import type { PlaceType } from './map.data';
+import type { MapPlaceType } from './map.data';
 import { faceOf, logoOf } from './marks';
 import {
-	columnsOf,
+	lookColumnsOf,
 	countOf,
 	customerOf,
 	shownProjects,
@@ -126,7 +126,7 @@ export type SliceType = { name: string; value: number; tone: ToneType };
 
 // Pie slices are today's counts, never shares (note 12), one per label, zero or not.
 export function slicesOf(look: LookState, dataset: DatasetType): SliceType[] {
-	return columnsOf(look, dataset).map((column) => ({
+	return lookColumnsOf(look, dataset).map((column) => ({
 		name: column.label,
 		value: countOf(look, dataset, column.label),
 		tone: column.tone
@@ -147,7 +147,7 @@ export type PinItemType = {
 	id?: string;
 };
 
-export type PinType = {
+export type DashboardPinType = {
 	city: string;
 	lng: number;
 	lat: number;
@@ -159,8 +159,8 @@ export type PinType = {
 // Pins for the map, one per place with what is there. Where a place is comes from the saved places (run 17): the
 // location itself when it was picked, else (an address typed by hand and never looked up, #320) its city's, so it
 // still shows near enough. Words that are neither get no pin.
-export function pinsAt(saved: PlaceType[], items: PinItemType[]): PinType[] {
-	const pins = new Map<string, PinType>();
+export function pinsAt(saved: MapPlaceType[], items: PinItemType[]): DashboardPinType[] {
+	const pins = new Map<string, DashboardPinType>();
 	const find = (text: string) =>
 		text ? saved.find((place) => place.name.toLowerCase() === text) : undefined;
 	for (const item of items) {

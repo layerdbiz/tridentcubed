@@ -11,7 +11,7 @@
 	// (activity-sheet.svelte).
 	import { DATASETS, type DatasetType } from './look.data';
 	import { FROZEN, getLook } from './look.state.svelte';
-	import type { ActivityTableType } from '#lib/activity/activity.types.js';
+	import type { ActivityTableType } from '#lib';
 	import { isPinnable, isPinned, recordIdOf, togglePin } from './pins';
 	import { IS_TRANSLATING } from './translation';
 	import { Menu, type MenuOptionType } from '@layerd/ui';

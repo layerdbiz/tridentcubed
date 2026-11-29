@@ -6,7 +6,6 @@ export * from "./activity/activity.utils.ts";
 export * from "./auth/auth.remote.ts";
 export { default as ChangeList } from "./releases/change-list.svelte";
 export * from "./definitions/definitions.ts";
-export * from "./start/files.ts";
 export * from "./files/files.remote.ts";
 export * from "./files/files.schema.ts";
 export * from "./files/files.state.svelte.ts";

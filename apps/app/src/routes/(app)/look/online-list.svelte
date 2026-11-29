@@ -6,8 +6,7 @@
 	// installed app), then how long they have been online or away ("Online 30 min"), in place of the job title this
 	// list showed before. Everything comes from stamps the server sets when someone uses the app (#185), so nobody here
 	// is made up. The list keeps time while it is open. A tap opens their Team record.
-	import { ICON_192 } from '#lib/install/install.constants.js';
-	import { toDeviceIcons } from '#lib/presence/presence.utils.js';
+	import { ICON_192, toDeviceIcons } from '#lib';
 	import { Avatar, ListRow } from '@layerd/ui';
 	import { onlineOf, presenceOf, toPresenceText } from './look.data';
 	import { faceOf } from './marks';

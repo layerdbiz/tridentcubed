@@ -8,11 +8,7 @@
 	// own Team page at its Preview. Settings (#403) holds them all on one page, and the Activity Log and what rings
 	// the bell; the rest stay here too.
 	import type { Snippet } from 'svelte';
-	import { signOut } from '#lib/auth/auth.remote.js';
-	import HowTo from '#lib/install/how-to.svelte';
-	import { install } from '#lib/install/install.state.svelte.js';
-	import { VERSION_LABEL } from '#lib/releases/releases.constants.js';
-	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
+	import { signOut, HowTo, install, VERSION_LABEL, whatsNew } from '#lib';
 	import { getLook } from './look.state.svelte';
 	import { Menu } from '@layerd/ui';
 

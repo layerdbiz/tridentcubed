@@ -5,7 +5,7 @@
 import { render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import type { PinType } from './chart.data';
+import type { DashboardPinType } from './chart.data';
 import WorldMap from './world-map.svelte';
 
 type CallType = { name: string; args: unknown[] };
@@ -111,7 +111,7 @@ function sizeOf(element: Element, width: number, height: () => number) {
 // A phone: 390 by 844, the panel's top 400 down at first.
 const SCREEN = 844;
 const PADDING = { top: 100, bottom: 100, left: 24, right: 24 };
-const PINS: PinType[] = [
+const PINS: DashboardPinType[] = [
 	{ city: 'Houston, TX', lng: -95.37, lat: 29.76, count: 1, names: ['A'], items: [] },
 	{ city: 'Mobile, AL', lng: -88.04, lat: 30.69, count: 1, names: ['B'], items: [] }
 ];

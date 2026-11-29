@@ -71,7 +71,8 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                own record: its Edit holds routes/(app)/look/signature-edit.svelte (the photo
                                and banner panels, photo-panel.svelte, and the group emails), its Preview
                                signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
-src/lib/start/files.ts         the starting files' built addresses, for routes/start and the signature pictures
+src/lib/start/files.server.ts  the starting files' built addresses, for routes/start and the signature pictures;
+                               server-only, so the app's barrel leaves its pictures out of what an installed app keeps
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with
@@ -96,12 +97,21 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
   server-only takes `.server.ts`.
 - Route-colocated components are kebab nouns (`photo-grid.svelte`).
   Route-local types end in `Type`.
-- Imports: `@layerd/ui` for the library, the `#lib/...js` subpath import for app code
+- Imports: `@layerd/ui` for the library, `#lib` for the app's own pieces
   (Kit 3 replaced the `$lib` alias with `package.json#imports`). Decided
-  2026-11-29 (#430): app code moves to the app's own barrel, `import {
-  PageDetail } from '#lib'`, once `apps/app/package.json` carries the same
-  `sideEffects` line as `packages/ui/package.json`, which keeps unused
-  styles out of the build; until that line lands, import by path.
+  2026-11-29 (#430), built on #461: `apps/app/package.json` carries the
+  library's `sideEffects` line, so the build leaves out what a page does not
+  use, and a file outside `src/lib` imports the app's pieces from the one
+  barrel, `import { PageDetail } from '#lib'`, and so does a component
+  inside it. A TypeScript module inside `src/lib` imports another by path
+  (`./x`, `#lib/<folder>/<file>.js`): the barrel imported from inside
+  itself makes a loop, and a value a module builds as it loads came out
+  empty when the file it reads had not run yet. Also by path: a lazy `import()`, what the barrel
+  leaves out (`lib/server/`, `.server.ts`, tests), and the service worker,
+  type-checked on its own. A module only the server uses is named
+  `.server.ts`: in the barrel, the pictures it brings in would join the
+  files the installed app keeps. A component test gets stand-ins for the
+  remote functions the barrel brings in (`src/test-setup.ts`).
 - Every app component is designed with `/codebase-design` (root
   `CODING_STANDARDS.md`).
 

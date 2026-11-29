@@ -8,4 +8,4 @@
  * holds for a box of any size.
  */
 export type CropType = { zoom: number; x: number; y: number };
-export type SizeType = { width: number; height: number };
+export type PhotoSizeType = { width: number; height: number };

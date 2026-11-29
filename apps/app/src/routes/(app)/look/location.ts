@@ -5,7 +5,7 @@
 // by hand is read by the library's address reader, which remembers each line. Either way a view only reads.
 import { toAddressParts, toCityState, type AddressPartsType } from '@layerd/ui';
 import { SvelteMap } from 'svelte/reactivity';
-import type { PlaceType } from './map.data';
+import type { MapPlaceType } from './map.data';
 
 // The parts of every saved place that has them, by its name in lower case.
 const KNOWN = new SvelteMap<string, AddressPartsType>();
@@ -15,7 +15,7 @@ function keyOf(text: string) {
 }
 
 /** Remembers the parts of saved places, as they load or one is picked. */
-export function knowPlaces(places: PlaceType[]) {
+export function knowPlaces(places: MapPlaceType[]) {
 	for (const place of places) if (place.parts) KNOWN.set(keyOf(place.name), place.parts);
 }
 

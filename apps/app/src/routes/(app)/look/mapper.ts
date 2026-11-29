@@ -2,10 +2,9 @@
 // into that state. It is the only code that knows both shapes. The screens keep naming records by name, as the look
 // prototype does; rows hold ids, and this is where one becomes the other.
 //
-// `toRows` must give back exactly what `takeRows` took in (order included), so the sync loop's difference after a
+// `toLookRows` must give back exactly what `takeRows` took in (order included), so the sync loop's difference after a
 // load is empty. A new table adds its part to both, and a round trip to `mapper.test.ts`.
-import { toDeviceKind } from '#lib/presence/presence.utils.js';
-import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
+import { toDeviceKind, type RowType, type SavedRowType } from '#lib';
 import {
 	type ClientType,
 	type ContactType,
@@ -32,7 +31,7 @@ import type { TeamMemberType } from './team.data';
 export { toFacilityId, toFacilityName, toTransportId, toTransportName } from './mapper.lists';
 
 /** The screens' state as rows: every table the state holds, parents before their children. */
-export function toRows(look: LookState): RowType[] {
+export function toLookRows(look: LookState): RowType[] {
 	const rows: RowType[] = [];
 	for (const name of look.customers) {
 		const customer = customerOf(look, name);

@@ -21,7 +21,7 @@
 	import { totalOf, type CountType } from './counts';
 	import FileCounts from './file-counts.svelte';
 	import { FOLD_LOOK } from './fold';
-	import { toTally } from './tally';
+	import { toPanelTally } from './tally';
 
 	// The Delete at a group's foot: the theme's red words and bin on no box (#384).
 	const DELETE_LOOK = {
@@ -125,7 +125,8 @@
 			{#if !isEnabled}<span class="block truncate text-xs text-base-500"
 					>Left out of the report</span
 				>
-			{:else if values}<span class="block truncate text-xs text-base-500">{toTally(values)}</span
+			{:else if values}<span class="block truncate text-xs text-base-500"
+					>{toPanelTally(values)}</span
 				>{/if}
 			{#if files && totalOf(files)}<span class="mt-0.5 flex"><FileCounts count={files} /></span
 				>{/if}

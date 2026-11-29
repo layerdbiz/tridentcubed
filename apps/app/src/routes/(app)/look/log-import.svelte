@@ -13,14 +13,14 @@
 	// says its end in the activity, "Loading (until 02:15)". The pasted text and the file are not kept: the Time Log
 	// has no place for a file yet. A photo of a handwritten log, or a scan, needs its writing read, which is not built.
 	import { Accordion, Button, Compact, Dialog, Icon, Switch, Textarea } from '@layerd/ui';
-	import WindowHead from '#lib/releases/window-head.svelte';
+	import { WindowHead } from '#lib';
 	import type { DayType } from './look.data';
 	import { readLogFile } from './log-files';
 	import { toCountLabel } from './look.utils';
 	import {
 		notesOf,
 		readLog,
-		toRows,
+		toPanelImportRows,
 		toTypedClock,
 		type ImportRowType,
 		type SkippedLineType
@@ -62,7 +62,7 @@
 
 	function read() {
 		const log = readLog(text, { year });
-		rows = toRows(log, days, () => crypto.randomUUID());
+		rows = toPanelImportRows(log, days, () => crypto.randomUUID());
 		skipped = log.skipped;
 		reason = rows.length
 			? ''

@@ -1,7 +1,7 @@
 // What every part of the mapper shares (mapper.ts and its parts, mapper.<part>.ts): reading a column as text, the
 // order of rows by `position`, the server's times as the screens' stamps, and the name <-> id lookup of a record the
 // screens name by name.
-import type { RowType } from '#lib/rows/rows.schema.js';
+import type { RowType } from '#lib';
 
 /** A column's value as the screens' text: '' for nothing. */
 export function text(values: RowType['values'], column: string) {

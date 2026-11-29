@@ -27,11 +27,16 @@
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
 	import { updated } from '$app/state';
-	import type { SaveStatusType } from '#lib/rows/rows.state.svelte.js';
+	import {
+		type SaveStatusType,
+		noteReload,
+		takeLastResort,
+		downloadWorker,
+		forgetWorker,
+		takeOver
+	} from '#lib';
 	import { Accordion, Button, Dialog, Divider, Glow, Tabs, type AccordionProps } from '@layerd/ui';
 	import { UpdateState } from '../update/update.state.svelte';
-	import { noteReload, takeLastResort } from '../update/rescue';
-	import { downloadWorker, forgetWorker, takeOver } from '../update/update.utils';
 	import ChangeList from './change-list.svelte';
 	import { CHECK_EVERY, KIND_COLORS } from './releases.constants';
 	import { whatsNew } from './releases.state.svelte';

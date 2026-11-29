@@ -35,7 +35,7 @@ export function toStreaks<T>(items: T[], keyOf: (item: T) => string): T[][] {
 }
 
 /** Who did an entry: their User, or their name when they have none. */
-export function personOf(event: ActivityEventType): string {
+export function activityPersonOf(event: ActivityEventType): string {
 	return event.userId ?? event.who;
 }
 
@@ -44,7 +44,7 @@ export function personOf(event: ActivityEventType): string {
  * far apart and across days, until someone else's comes in between (Justin, 2026-11-28).
  */
 export function toRuns(events: ActivityEventType[]): ActivityRunType[] {
-	return toStreaks(events, personOf).map((streak) => toRun(streak));
+	return toStreaks(events, activityPersonOf).map((streak) => toRun(streak));
 }
 
 /** A run of `events` (newest first, at least one), by the person who did the first. */
@@ -206,7 +206,7 @@ const TALLY_ORDER: ActivityEventType['kind'][] = [
 ];
 
 /** How many of each action `events` hold, in the counts' order, the kinds with none left out. */
-export function toTally(events: ActivityEventType[]) {
+export function toActivityTally(events: ActivityEventType[]) {
 	const counts = new Map<ActivityEventType['kind'], number>();
 	for (const event of events) counts.set(event.kind, (counts.get(event.kind) ?? 0) + 1);
 	return TALLY_ORDER.filter((kind) => counts.has(kind)).map((kind) => ({

@@ -4,19 +4,20 @@
 // it shows on this device and keeps its place, but nothing of it is sent (photos.ts holds its upload). #312: a photo's
 // crop is kept on its row, and so moves with it to another group. #327: a PDF or a video is a `photo` row too, its
 // picture in `file` and the PDF or video itself in `source`.
-import type { CropType } from '#lib/components/photo/photo.types.js';
 import {
+	type CropType,
 	DEFAULT_DIRECTION,
 	DEFAULT_FIT,
 	DEFAULT_RATIO,
 	DIRECTIONS,
 	FITS,
 	LAYOUTS,
-	RATIOS
-} from '#lib/report/report.constants.js';
-import { toPageLayout } from '#lib/report/report.utils.js';
+	REPORT_RATIOS,
+	toPageLayout,
+	type RowType,
+	type SavedRowType
+} from '#lib';
 import { toPageGrid, toPageGridText, type EditType } from './attachments';
-import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
 import type { GroupType, PanelType, PhotoType } from './look.data';
 import { byPosition, text } from './mapper.utils';
 
@@ -152,7 +153,7 @@ export function takePhotos(panel: PanelType, rows: SavedRowType[]) {
 			isEnabled: group.values.isEnabled !== false,
 			grid: toPageGrid(group.values.grid),
 			isAuto: group.values.isAuto === true,
-			ratio: RATIOS.find((ratio) => ratio === group.values.ratio) ?? DEFAULT_RATIO,
+			ratio: REPORT_RATIOS.find((ratio) => ratio === group.values.ratio) ?? DEFAULT_RATIO,
 			fit: FITS.find((fit) => fit === group.values.fit) ?? DEFAULT_FIT,
 			direction:
 				DIRECTIONS.find((direction) => direction === group.values.direction) ?? DEFAULT_DIRECTION,

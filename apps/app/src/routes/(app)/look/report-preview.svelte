@@ -34,15 +34,21 @@
 	// at the foot of the last page. Their one-page A versions are gone (#372).
 	import { onMount, tick, untrack } from 'svelte';
 	import { Avatar } from '@layerd/ui';
-	import { noteActivity } from '#lib/activity/activity.note.js';
-	import PdfPage from '#lib/components/attachment/pdf-page.svelte';
-	import { bytesOf, drawPage, pdfOf } from '#lib/pdf/pdf.utils.js';
-	import { pageCountOf } from '#lib/pdf/pdf.state.svelte.js';
-	import Trip from '#lib/components/trip/trip.svelte';
-	import type { TripLegType } from '#lib/components/trip/trip.types.js';
-	import { ATTACHMENT_ICONS, ATTACHMENT_NAMES, toCrossOrigin } from '#lib/files/files.schema.js';
-	import { ICON_192 } from '#lib/install/install.constants.js';
-	import { toReportLink } from '#lib/report/report.utils.js';
+	import {
+		noteActivity,
+		PdfPage,
+		bytesOf,
+		drawPage,
+		pdfOf,
+		pageCountOf,
+		Trip,
+		type TripLegType,
+		ATTACHMENT_ICONS,
+		ATTACHMENT_NAMES,
+		toCrossOrigin,
+		ICON_192,
+		toReportLink
+	} from '#lib';
 	import { introductionOf, listOf } from './introduction';
 	import ItemTable, { type FitType, type PartType } from './item-table.svelte';
 	import { legsOf, type LegType } from './legs';
@@ -78,11 +84,11 @@
 		toParts
 	} from './download';
 	import { downloadToast } from './toasts';
-	import { LINK_TITLE, linkNameOf, toLink } from './link';
+	import { LINK_TITLE, linkNameOf, toPanelLink } from './link';
 	import {
 		createFollower,
 		columnsFitOf,
-		columnsOf,
+		reportColumnsOf,
 		contentLinesOf,
 		flowOf,
 		heightOf,
@@ -276,7 +282,7 @@
 	// The Operations panel's link to the project's files (#233), as an address to open, and what to call where it
 	// goes. None when the panel is switched off, as with everything a panel holds, or when nothing usable is typed.
 	const filesLink = $derived(
-		toLink(panels.find((panel) => panel.key === 'operations' && panel.isEnabled)?.link)
+		toPanelLink(panels.find((panel) => panel.key === 'operations' && panel.isEnabled)?.link)
 	);
 	const people = $derived(
 		[team?.owner, ...(team?.assigned ?? [])].filter((name): name is string => Boolean(name))
@@ -638,7 +644,7 @@
 			);
 			const first = indexes[0] ?? flow.blocks.length;
 			const last = indexes.at(-1) ?? first - 1;
-			const columns = columnsOf(indexes.map((_, at) => points.heights[at] ?? 0));
+			const columns = reportColumnsOf(indexes.map((_, at) => points.heights[at] ?? 0));
 			return [
 				{
 					key: flow.key,

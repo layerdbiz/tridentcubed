@@ -9,7 +9,7 @@ import {
 	lockedAspectOf,
 	stagePagesOf,
 	perPageLabelOf,
-	placeOf,
+	photoPlaceOf,
 	toPageGrid,
 	toStageGrid,
 	type StageLayoutType
@@ -20,10 +20,10 @@ const ROOM = { width: 500, height: 700 };
 
 function placed(stage: StageLayoutType & { photos: { id: string }[] }, aspect = 4 / 3) {
 	const [page] = stagePagesOf(stage);
-	return placeOf(page, stage, () => aspect, ROOM.width, ROOM.height);
+	return photoPlaceOf(page, stage, () => aspect, ROOM.width, ROOM.height);
 }
 
-describe('placeOf: Fill fills the page (Justin, 2026-11-27)', () => {
+describe('photoPlaceOf: Fill fills the page (Justin, 2026-11-27)', () => {
 	it('lays four to a page in two rows that reach from margin to margin and down to the footer', () => {
 		const spots = placed({ layout: 4, fit: 'fill', photos: photos(4) });
 		expect(spots.map(({ x, y, w, h }) => [x, y, w, h])).toEqual([
@@ -55,7 +55,7 @@ describe('placeOf: Fill fills the page (Justin, 2026-11-27)', () => {
 	});
 });
 
-describe('placeOf: Fit keeps the Ratio', () => {
+describe('photoPlaceOf: Fit keeps the Ratio', () => {
 	it('keeps four 4:3 spots in their shape, leaving the rest of the page', () => {
 		const spots = placed({ layout: 4, fit: 'fit', ratio: '4:3', photos: photos(4) });
 		expect(spots[0]).toMatchObject({ w: 244, h: 183 });
@@ -64,7 +64,7 @@ describe('placeOf: Fit keeps the Ratio', () => {
 
 	it('gives each spot its own shape under Free', () => {
 		const [page] = stagePagesOf({ layout: 2, fit: 'fit', ratio: 'free', photos: photos(2) });
-		const spots = placeOf(
+		const spots = photoPlaceOf(
 			page,
 			{ layout: 2, fit: 'fit', ratio: 'free' },
 			(spot) => (spot.photo.id === 'p0' ? 2 : 0.5),
@@ -190,14 +190,14 @@ describe('an edit', () => {
 	});
 });
 
-describe('placeOf: an attachment with a shape of its own', () => {
+describe('photoPlaceOf: an attachment with a shape of its own', () => {
 	const own = (stage: StageLayoutType) => {
 		const shaped = {
 			...stage,
 			photos: [{ id: 'own', edit: { ratio: '9:16' as const } }, ...photos(3)]
 		};
 		const [page] = stagePagesOf(shaped);
-		return placeOf(
+		return photoPlaceOf(
 			page,
 			shaped,
 			(spot) => (spot.photo.id === 'own' ? 9 / 16 : 16 / 9),
@@ -238,11 +238,11 @@ describe('a picked grid', () => {
 
 // Justin, 2026-11-28: "a directional control, which would let you select if it was either left to right or top to
 // bottom", Horizontal, Vertical or Auto beside Fill and Fit; Auto turns each page whichever way crops the least.
-describe('placeOf: Direction', () => {
+describe('photoPlaceOf: Direction', () => {
 	const box = (spots: { x: number; y: number; w: number; h: number }[]) =>
 		spots.map(({ x, y, w, h }) => [x, y, w, h].map((each) => Math.round(each)));
 	const pagesOf = (stage: StageLayoutType & { photos: { id: string }[] }, aspect: number) =>
-		stagePagesOf(stage).map((page) => placeOf(page, stage, () => aspect, 500, 700));
+		stagePagesOf(stage).map((page) => photoPlaceOf(page, stage, () => aspect, 500, 700));
 
 	it('runs two to a page side by side when Horizontal, one over the other when Vertical', () => {
 		const stage = { layout: 2, fit: 'fill' as const, photos: photos(2) };

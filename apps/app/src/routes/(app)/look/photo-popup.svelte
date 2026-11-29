@@ -40,8 +40,8 @@
 	import { tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { fade } from 'svelte/transition';
-	import Picture from '#lib/components/photo/picture.svelte';
 	import {
+		Picture,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NOUNS,
 		type FileFactsType,
@@ -55,13 +55,15 @@
 		toSizeLabel,
 		toSmallerPercent,
 		toTakenFromLabel,
-		toTypeLabel
-	} from '#lib/files/files.schema.js';
-	import { fieldListOf, fileDetailsOf } from '#lib/files/files.state.svelte.js';
-	import { pagePictureOf } from '#lib/pdf/pdf.state.svelte.js';
-	import { toLengthLabel, toVideoLink } from '#lib/video/video.utils.js';
+		toTypeLabel,
+		fieldListOf,
+		fileDetailsOf,
+		pagePictureOf,
+		toLengthLabel,
+		toVideoLink
+	} from '#lib';
 	import {
-		CROP_RATIOS,
+		PHOTO_CROP_RATIOS,
 		centredFrame,
 		cleanEdit,
 		draggedFrame,
@@ -71,7 +73,7 @@
 		isWholeFrame,
 		lockedAspectOf,
 		RATIO_VALUES,
-		RATIOS,
+		PHOTO_RATIOS,
 		ratioOf,
 		fitOf,
 		stageAspectOf,
@@ -697,7 +699,7 @@
 	const stageShapeName = $derived(`${word.charAt(0).toUpperCase()}${word.slice(1)}`);
 	const stageShapeLabel = $derived(
 		fitOf(group) === 'fit'
-			? `${RATIOS.find(({ id: each }) => each === ratioOf(group))?.label}, the ${word}’s Ratio`
+			? `${PHOTO_RATIOS.find(({ id: each }) => each === ratioOf(group))?.label}, the ${word}’s Ratio`
 			: `Shaped to fill the ${word}’s page`
 	);
 
@@ -1471,7 +1473,7 @@
 						>{stageShapeName}</button
 					>
 				{/if}
-				{#each CROP_RATIOS as ratio (ratio.id)}
+				{#each PHOTO_CROP_RATIOS as ratio (ratio.id)}
 					{@const glyph = glyphOf(ratio.id)}
 					{@const isOn = stageAspect
 						? current.ratio === ratio.id

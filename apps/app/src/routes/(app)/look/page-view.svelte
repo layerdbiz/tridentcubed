@@ -12,7 +12,7 @@
 	import type { Snippet } from 'svelte';
 	import { Scroller, Tabs } from '@layerd/ui';
 	import Back from './back.svelte';
-	import type { PinType } from './chart.data';
+	import type { DashboardPinType } from './chart.data';
 	import Dots from './dots.svelte';
 	import { Slides } from './slides.svelte';
 	import Split from './split.svelte';
@@ -33,7 +33,7 @@
 		children
 	}: {
 		photos: string[];
-		pins: PinType[];
+		pins: DashboardPinType[];
 		route?: [number, number][];
 		isBlurred?: boolean;
 		isWide: boolean;

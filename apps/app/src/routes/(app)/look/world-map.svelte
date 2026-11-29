@@ -31,11 +31,11 @@
 	import { Avatar } from '@layerd/ui';
 	import { mount, onMount, unmount, untrack } from 'svelte';
 	import { on } from 'svelte/events';
-	import type { PinItemType, PinType } from './chart.data';
+	import type { PinItemType, DashboardPinType } from './chart.data';
 	import { PAGE_ICONS } from './look.data';
 	import {
 		extentOf,
-		gapOf,
+		mapGapOf,
 		reachOf,
 		RESTS,
 		scatterOf,
@@ -57,7 +57,7 @@
 		refit = 0,
 		onpick
 	}: {
-		pins: PinType[];
+		pins: DashboardPinType[];
 		// A tap on a marker that is one thing.
 		onpick?: (item: PinItemType) => void;
 		route?: [number, number][];
@@ -109,7 +109,7 @@
 	// Spread: each marker with its place, its seat in the scatter round it, and how many share the place.
 	type SpotType = { marker: MarkerType; centre: [number, number]; seat: SeatType; count: number };
 	let spots: SpotType[] = [];
-	// A gap of the scatter on the ground, in degrees: about a kilometre, so the gap in pixels (gapOf) is the bigger
+	// A gap of the scatter on the ground, in degrees: about a kilometre, so the gap in pixels (mapGapOf) is the bigger
 	// one until the map is zoomed in past where it fits a city, and from there the things move apart.
 	const GROUND = 0.012;
 	// The rest the map is showing; it follows `closeness` once the sheet has settled.
@@ -190,7 +190,7 @@
 	}
 
 	// The pins as the map's data. A pin whose things share one colour carries its number in `tone`; mixed is -1.
-	function featuresOf(items: PinType[]) {
+	function featuresOf(items: DashboardPinType[]) {
 		const tones = [
 			...new Set(items.flatMap((pin) => pin.items.map((item) => item.tone ?? '')))
 		].filter(Boolean);
@@ -321,7 +321,7 @@
 	}
 
 	// What each thing at a place is known by: its seat in the scatter comes from it.
-	function keysOf(pin: PinType) {
+	function keysOf(pin: DashboardPinType) {
 		return pin.items.map((item) => `${item.page ?? ''}|${item.id ?? item.name}`);
 	}
 
@@ -350,7 +350,7 @@
 			const [lng, lat] = spot.centre;
 			const [here, there] = [target.project(spot.centre), target.project([lng + GROUND, lat])];
 			const gap = Math.max(
-				gapOf(spot.count) * size,
+				mapGapOf(spot.count) * size,
 				Math.hypot(there.x - here.x, there.y - here.y)
 			);
 			spot.marker.setOffset([spot.seat.x * gap, spot.seat.y * gap]);
@@ -465,7 +465,7 @@
 			const half = 24 * size;
 			for (const pin of pins) {
 				const far = extentOf(keysOf(pin));
-				const gap = gapOf(pin.items.length) * size;
+				const gap = mapGapOf(pin.items.length) * size;
 				if (pin.lng <= middle.lng) free.left = Math.max(free.left, far.left * gap + half);
 				if (pin.lng >= middle.lng) free.right = Math.max(free.right, far.right * gap + half);
 				if (pin.lat >= middle.lat) free.top = Math.max(free.top, far.up * gap + half);

@@ -26,7 +26,7 @@
 	import { countsOf } from './counts';
 	import FileCounts from './file-counts.svelte';
 	import {
-		columnsOf,
+		lookColumnsOf,
 		hasLabel,
 		shownProjects,
 		shownRecords,
@@ -47,7 +47,7 @@
 	const records = $derived(dataset === 'projects' ? [] : shownRecords(look, dataset, filter));
 	const total = $derived(dataset === 'projects' ? projects.length : records.length);
 	const columns = $derived(
-		columnsOf(look, dataset).filter((column) => filter === 'All' || column.label === filter)
+		lookColumnsOf(look, dataset).filter((column) => filter === 'All' || column.label === filter)
 	);
 	// A desktop gets the table, a phone the rows: only the one for the screen in use is built (#479), read from the
 	// library's MQ, so a window turned narrow or wide switches with no reload.

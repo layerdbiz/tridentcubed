@@ -3,8 +3,7 @@
 // query and the mapper again. Who may change a role, and what a role change does to the membership, are checked
 // here through the same seam. Every email of a made-up person here is made up.
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges } from '#lib';
 import { stampSeen } from '#lib/server/access.js';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
@@ -13,7 +12,7 @@ import { readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { draftOf } from './look.data';
 import { LookState } from './look.state.svelte';
-import { takeRows, toRows } from './mapper';
+import { takeRows, toLookRows } from './mapper';
 import type { TeamMemberType } from './team.data';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
@@ -35,14 +34,14 @@ async function open(actor: ActorType) {
 	const look = new LookState();
 	look.userId = actor.userId;
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look) };
+	return { look, confirmed: toLookRows(look) };
 }
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: { look: LookState; confirmed: RowType[] }, actor: ActorType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, actor, { changes });
-	if (result.isSaved) device.confirmed = toRows(device.look);
+	if (result.isSaved) device.confirmed = toLookRows(device.look);
 	return result;
 }
 
@@ -92,7 +91,7 @@ describe('Team records', () => {
 			email: 'r.vega@tridentcubed.com',
 			role: 'team'
 		});
-		expect(toRows(added.look)).toEqual(toRows(mine.look));
+		expect(toLookRows(added.look)).toEqual(toLookRows(mine.look));
 
 		const id = memberOf(mine.look, 'Rosa Vega')?.id;
 		mine.look.patch('team', 'Rosa Vega', { phone: '+1 555 0100' });

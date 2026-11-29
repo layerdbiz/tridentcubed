@@ -12,7 +12,7 @@
 // this same list, so every input a count is short of is named, and each one opens its input.
 import { INTRODUCTION_LABEL } from './introduction';
 import { legsOf } from './legs';
-import { LINK_LABEL, toLink } from './link';
+import { LINK_LABEL, toPanelLink } from './link';
 import { isPdfAttachment, type OrganizationType, type PanelType } from './look.data';
 import { isStored } from './mapper.photos';
 import { labelsOf, type TeamMemberType } from './team.data';
@@ -60,7 +60,7 @@ export function toPercent(done: number, total: number) {
 }
 
 /** "2 of 7 complete". A section with nothing in it yet has one thing to do, as a panel with no rows does. */
-export function toTally(values: unknown[]) {
+export function toPanelTally(values: unknown[]) {
 	const { done, total } = tallyOf(values);
 	return `${done} of ${Math.max(1, total)} complete`;
 }
@@ -200,7 +200,7 @@ function photoSections(panel: PanelType): SectionType[] {
 			inputs: [
 				{ label: 'Title', value: panel.name },
 				...(panel.key === 'operations'
-					? [{ label: LINK_LABEL, value: toLink(panel.link), isOptional: true }]
+					? [{ label: LINK_LABEL, value: toPanelLink(panel.link), isOptional: true }]
 					: []),
 				...(groups.length ? [] : [{ label: MARKED_LABELS.photos, value: false }])
 			]

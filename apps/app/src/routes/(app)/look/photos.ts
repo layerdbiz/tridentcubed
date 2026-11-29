@@ -19,9 +19,7 @@ import {
 	type AttachmentKindType,
 	toAttachmentKind,
 	toAttachmentType,
-	toTyped
-} from '#lib/files/files.schema.js';
-import {
+	toTyped,
 	type AttachmentUpload,
 	type MadeType,
 	startAttachment,
@@ -29,10 +27,10 @@ import {
 	type Upload,
 	UploadBatch,
 	type UploadOptionsType,
-	type UploadStepsType
-} from '#lib/files/files.state.svelte.js';
-import { readPdf } from '#lib/pdf/pdf.utils.js';
-import { readVideo } from '#lib/video/video.utils.js';
+	type UploadStepsType,
+	readPdf,
+	readVideo
+} from '#lib';
 import { groupOf, type GroupType, type PanelType, type PhotoType } from './look.data';
 
 // The photos on their way, or whose upload failed, by photo id. A photo whose file is stored has none.

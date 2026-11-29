@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { DayType } from './look.data';
-import { addToLog, notesOf, readLog, toRows, toTypedClock } from './log-import';
+import { addToLog, notesOf, readLog, toPanelImportRows, toTypedClock } from './log-import';
 
 const YEAR = 2026;
 
@@ -183,7 +183,7 @@ function counter(prefix = 'id') {
 }
 
 function rowsOf(text: string, days: DayType[] = []) {
-	return toRows(readLog(text, { year: YEAR }), days, counter('row'));
+	return toPanelImportRows(readLog(text, { year: YEAR }), days, counter('row'));
 }
 
 describe('the check before an imported log is added', () => {

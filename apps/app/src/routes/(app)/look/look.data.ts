@@ -2,19 +2,21 @@
 // starting data (the organization Trident Cubed here; its customers come from the database since #183, its team
 // since #185), and the helpers every screen reads. Carried over from the look prototype (#161); since V1 (#180) no
 // sample projects, transports or facilities ship (Justin's rule of 2026-11-10: every value on screen is real).
-import type { CropType } from '#lib/components/photo/photo.types.js';
-import { toAttachmentType } from '#lib/files/files.schema.js';
-import { IDLE_MINUTES, ONLINE_MINUTES } from '#lib/presence/presence.constants.js';
 import {
+	type CropType,
+	toAttachmentType,
+	IDLE_MINUTES,
+	ONLINE_MINUTES,
 	DEFAULT_LAYOUT,
 	type DirectionType,
 	type FitType,
 	type PageLayoutType,
-	type RatioType
-} from '#lib/report/report.constants.js';
+	type RatioType,
+	toDuration,
+	ORGANIZATION,
+	type OrganizationType
+} from '#lib';
 import type { EditType, PageGridType } from './attachments';
-import { toDuration } from '#lib/presence/presence.utils.js';
-import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js';
 import { cityStateOf } from './location';
 import { seen, touch } from './registry.svelte';
 import type { GridType } from './spreadsheet';
@@ -283,7 +285,7 @@ export const STATUS: Record<
 // their face.
 export const PEOPLE: PersonType[] = [];
 
-export function personOf(name: string): PersonType {
+export function lookPersonOf(name: string): PersonType {
 	seen();
 	return (
 		PEOPLE.find((person) => person.name === name) ?? {
@@ -298,7 +300,7 @@ export function personOf(name: string): PersonType {
 // dot at, so a list that keeps time (the menu's Online panel) reads every dot at one time.
 export function presenceOf(name: string, now = Date.now()): PresenceType {
 	if (name && name === selfName) return 'online';
-	const last = personOf(name).seen;
+	const last = lookPersonOf(name).seen;
 	if (!last) return 'offline';
 	const minutes = (now - new Date(last).getTime()) / 60000;
 	return minutes < ONLINE_MINUTES ? 'online' : minutes < IDLE_MINUTES ? 'idle' : 'offline';
@@ -921,14 +923,14 @@ function createBase() {
 }
 
 // What a panel row names (#186).
-export type PanelRowType = Pick<
+export type LookPanelRowType = Pick<
 	PanelType,
 	'id' | 'key' | 'name' | 'icon' | 'kind' | 'control' | 'isEnabled' | 'link' | 'grid'
 >;
 
 // A saved panel as the screens hold it, empty: the Project panel with its fields, the Transport Mode panel with one
 // stop and the Items panel with one row to type into, as a new project's are. What the panels hold fills them after.
-export function panelOf(row: PanelRowType): PanelType {
+export function panelOf(row: LookPanelRowType): PanelType {
 	const fields =
 		row.kind === 'project'
 			? projectPanel(

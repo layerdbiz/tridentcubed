@@ -17,7 +17,7 @@ export const LINK_TITLE = 'Project Files';
  * not a web address (`javascript:`, a few words, a name with no dot), so a report never prints a link that goes
  * nowhere or does something else.
  */
-export function toLink(value: string | undefined) {
+export function toPanelLink(value: string | undefined) {
 	const typed = value?.trim() ?? '';
 	if (!typed || /\s/.test(typed)) return '';
 	const address = /^https?:\/\//i.test(typed) ? typed : `https://${typed}`;

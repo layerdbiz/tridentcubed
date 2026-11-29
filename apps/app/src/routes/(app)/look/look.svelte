@@ -10,11 +10,7 @@
 	import { untrack } from 'svelte';
 	import { Toast } from '@layerd/ui';
 	import { goto } from '$app/navigation';
-	import { noteActivity } from '#lib/activity/activity.note.js';
-	import { fetchProject } from '#lib/rows/rows.remote.js';
-	import { type RowType, TABLES } from '#lib/rows/rows.schema.js';
-	import { getSyncLoop } from '#lib/rows/rows.state.svelte.js';
-	import { askInParts } from '#lib/rows/rows.utils.js';
+	import { noteActivity, fetchProject, type RowType, TABLES, getSyncLoop, askInParts } from '#lib';
 	import { getLook } from './look.state.svelte';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';
@@ -23,8 +19,8 @@
 	import ActivitySheet from './activity-sheet.svelte';
 	import TranslateSheet from './translate-sheet.svelte';
 	import { IS_TRANSLATING } from './translation';
-	import { openAddress, placeOf, toAddress } from './look.utils';
-	import { isOfProject, takeProject, toRows } from './mapper';
+	import { openAddress, lookPlaceOf, toAddress } from './look.utils';
+	import { isOfProject, takeProject, toLookRows } from './mapper';
 	import { downloadToast, photoToasts } from './toasts';
 	import { toEmptyNote } from './tally';
 
@@ -49,7 +45,7 @@
 
 	// Any change to what saves: the sync loop sends it a second after the last one.
 	$effect(() => {
-		JSON.stringify(toRows(look));
+		JSON.stringify(toLookRows(look));
 		untrack(() => sync.notice());
 	});
 
@@ -181,7 +177,8 @@
 	$effect(() => {
 		const url = toAddress(look, new URL(location.href));
 		if (url.search === location.search) return;
-		const isNewPlace = placeOf(url.searchParams) !== placeOf(new URLSearchParams(location.search));
+		const isNewPlace =
+			lookPlaceOf(url.searchParams) !== lookPlaceOf(new URLSearchParams(location.search));
 		goto(url, { shallow: true, replace: !isNewPlace });
 	});
 

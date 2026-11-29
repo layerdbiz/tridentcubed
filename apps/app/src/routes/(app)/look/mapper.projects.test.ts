@@ -5,8 +5,7 @@
 // rules on status, the freeze of a Sent project and deleting. Every email of a made-up person here is made up.
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges, toMerged, toRead } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges, toMerged, toRead } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
@@ -14,7 +13,7 @@ import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { draftPanel, newPerson, numberOf, type PanelType } from './look.data';
 import { LookState, metricsOf } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toRows } from './mapper';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };
@@ -42,7 +41,7 @@ async function open(actor: ActorType): Promise<DeviceType> {
 	look.userId = actor.userId;
 	look.role = actor.role ?? '';
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look), actor };
+	return { look, confirmed: toLookRows(look), actor };
 }
 
 // Opening a project on a device: its rows load and count as confirmed (the sync loop's `merge`).
@@ -58,10 +57,10 @@ async function openProject(device: DeviceType, id: string) {
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toRows(device.look), result.reads ?? []);
+		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
 		if (result.reads) takeReads(device.look, result.reads);
 	}
 	return { result, changes };
@@ -121,7 +120,7 @@ describe('making a project', () => {
 			['discharge', 'Discharge', true]
 		]);
 		expect(projectPanel(theirs.look).owner).toBe('Tom');
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });
 
@@ -232,7 +231,7 @@ describe('the Project panel', () => {
 			['Llegada del buque', 'Vessel arrived'],
 			['Grúa detenida por lluvia', 'Crane stopped by rain']
 		]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		// One cleared in the Translate window goes; the other stays.
 		shown.translations?.shift();
@@ -551,7 +550,7 @@ describe('the project number', () => {
 		expect(numberIn(first)).toBe('KOG-2026-10-27-J02');
 		await openProject(theirs, second);
 		expect(projectPanel(theirs.look)).toMatchObject({ day: '2026-10-27', job: 1 });
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 
 	it('keeps a typed Job Sequence Number, and gives the next one when it is cleared', async () => {
@@ -620,10 +619,10 @@ describe('the Customer Reference Number', () => {
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
 		expect(projectOf(theirs.look, id)?.customerReference).toBe('SO025484');
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 		await openProject(theirs, id);
 		expect(projectPanel(theirs.look).customerReference).toBe('SO025484');
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });
 
@@ -638,10 +637,10 @@ describe('the report’s opening sentence as typed (#244)', () => {
 		projectPanel(mine.look).introduction = `  ${typed}  `;
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 		await openProject(theirs, id);
 		expect(projectPanel(theirs.look).introduction).toBe(typed);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		projectPanel(theirs.look).introduction = '';
 		expect((await save(theirs)).result.isSaved).toBe(true);
@@ -668,7 +667,7 @@ describe('the Operations panel’s link to the project’s files (#233)', () => 
 		const theirs = await open(mia);
 		await openProject(theirs, id);
 		expect(operations(theirs.look).link).toBe('https://1drv.ms/f/s!AkR3xyz');
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		operations(theirs.look).link = '';
 		expect((await save(theirs)).result.isSaved).toBe(true);
@@ -700,7 +699,7 @@ describe('the Items panel’s item list as a table (#242)', () => {
 		const theirs = await open(mia);
 		await openProject(theirs, id);
 		expect(items(theirs.look).grid).toEqual(grid);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		items(theirs.look).grid = undefined;
 		expect((await save(theirs)).result.isSaved).toBe(true);
@@ -717,9 +716,9 @@ describe('loading', () => {
 		await save(mine);
 		const theirs = await open(mia);
 
-		expect(toRows(theirs.look).some((row) => row.table === 'panel')).toBe(false);
+		expect(toLookRows(theirs.look).some((row) => row.table === 'panel')).toBe(false);
 		await openProject(theirs, id);
-		expect(toRows(theirs.look).filter((row) => row.table === 'panel')).toHaveLength(7);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toLookRows(theirs.look).filter((row) => row.table === 'panel')).toHaveLength(7);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });

@@ -3,7 +3,7 @@
 // that rows keep. The address sends the browser on to the file as the build named it. Signed-in Users only, like
 // every address of the app but the login page.
 import { error } from '@sveltejs/kit';
-import { toStartFile } from '#lib/start/files.js';
+import { toStartFile } from '#lib/start/files.server.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params }) => {

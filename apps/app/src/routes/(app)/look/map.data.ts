@@ -10,7 +10,7 @@ import type { AddressPartsType } from '@layerd/ui';
 // A saved place: what a location field's text means on the map. `detail` is the full address the lookup gave, and
 // `parts` its street, city, state, zip and country (#320). Its id is the saved row's (#184): worked out from its name,
 // so it is the same on every device.
-export type PlaceType = {
+export type MapPlaceType = {
 	id?: string;
 	name: string;
 	lat: number;

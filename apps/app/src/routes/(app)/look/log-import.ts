@@ -431,7 +431,11 @@ function toMonthDay(date: string) {
 }
 
 /** The entries read, ready to check: each chosen unless it is already in the time log or read twice. */
-export function toRows(read: ReadLogType, days: DayType[], newId: () => string): ImportRowType[] {
+export function toPanelImportRows(
+	read: ReadLogType,
+	days: DayType[],
+	newId: () => string
+): ImportRowType[] {
 	return read.entries.map((entry, index, all) => ({
 		...entry,
 		id: newId(),

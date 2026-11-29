@@ -667,7 +667,7 @@ export function toPersonParts(
  * A link as it is kept: an address as typed, an email address as a mail link, anything else on the web; '' for none.
  * Nothing for one that is not an address.
  */
-export function toLink(typed: string) {
+export function toSignatureLink(typed: string) {
 	const text = typed.trim();
 	if (!text) return '';
 	const link = /^(https?:|mailto:|tel:)/i.test(text)

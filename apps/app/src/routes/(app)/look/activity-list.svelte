@@ -64,8 +64,9 @@
 		Tabs,
 		type MenuOptionType
 	} from '@layerd/ui';
-	import type { ActivityEventType, ChangeEventType } from '#lib/activity/activity.types.js';
 	import {
+		type ActivityEventType,
+		type ChangeEventType,
 		ACTIVITY_TIMES,
 		byBucket,
 		isInTime,
@@ -73,17 +74,17 @@
 		toAgo,
 		toPeopleGroups,
 		toProjectGroups,
-		personOf,
+		activityPersonOf,
 		toRun,
 		toRunSummary,
 		toStreaks,
-		toTally,
+		toActivityTally,
 		type ActivityRunType,
 		type ActivityTimeType,
-		type AgoToneType
-	} from '#lib/activity/activity.utils.js';
-	import { ICON_192 } from '#lib/install/install.constants.js';
-	import { toDeviceIcons } from '#lib/presence/presence.utils.js';
+		type AgoToneType,
+		ICON_192,
+		toDeviceIcons
+	} from '#lib';
 	import { PAGE_ICONS, STATUS, presenceOf, toPresenceText } from './look.data';
 	import { getLook } from './look.state.svelte';
 	import { faceOf } from './marks';
@@ -283,7 +284,7 @@
 				...shown.map((event) => ({ at: event.at, event })),
 				...releases.map((release) => ({ at: release.at, release }))
 			].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at)),
-			(item) => ('event' in item ? personOf(item.event) : '')
+			(item) => ('event' in item ? activityPersonOf(item.event) : '')
 		).map((streak) => {
 			const [newest] = streak;
 			if ('event' in newest) {
@@ -543,7 +544,7 @@
 	<span
 		class="flex shrink-0 items-center gap-2.5 text-xs font-medium text-secondary-400 tabular-nums"
 	>
-		{#each toTally(list) as each (each.kind)}
+		{#each toActivityTally(list) as each (each.kind)}
 			<span
 				class="flex items-center gap-1"
 				title="{each.count} {MARKS[each.kind].label.toLowerCase()}"

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import { toPictureType } from '#lib/files/files.schema.js';
+	import { toPictureType } from '#lib';
 
 	// The Items panel's one way in (#242; settled with Justin on a prototype, 2026-11-19): a dashed box that takes rows
 	// pasted from a spreadsheet, a file or photo dropped on it, or one chosen with its button. Click or tap it and it

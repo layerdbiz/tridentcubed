@@ -9,16 +9,12 @@
 	// release is new to this device, and the moment a newer version is out: its button is the one way to update
 	// (Justin, 2026-11-27: no "New version, tap to update" note).
 	import { page } from '$app/state';
-	import { fetchSelf } from '#lib/auth/auth.remote.js';
-	import { fetchLists, saveRows } from '#lib/rows/rows.remote.js';
-	import { setSyncLoop, SyncLoop } from '#lib/rows/rows.state.svelte.js';
-	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
-	import WhatsNew from '#lib/releases/whats-new.svelte';
+	import { fetchSelf, fetchLists, saveRows, setSyncLoop, SyncLoop, whatsNew, WhatsNew } from '#lib';
 	import { Button, mq } from '@layerd/ui';
 	import { FOLD_LOOK } from './look/fold';
 	import { LookState, setLook } from './look/look.state.svelte';
 	import { openAddress } from './look/look.utils';
-	import { takeReads, takeRows, toRows } from './look/mapper';
+	import { takeReads, takeRows, toLookRows } from './look/mapper';
 
 	let { children } = $props();
 
@@ -36,7 +32,7 @@
 	// state into rows, and the loop sends the difference (look/look.svelte tells it of each change).
 	const sync = setSyncLoop(
 		new SyncLoop({
-			read: () => toRows(look),
+			read: () => toLookRows(look),
 			take: (taken) => takeRows(look, taken),
 			takeReads: (reads) => takeReads(look, reads),
 			send: (batch) => saveRows(batch),

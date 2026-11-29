@@ -11,7 +11,7 @@ import {
 	teamPanelsOf,
 	toEmptyNote,
 	toPercent,
-	toTally,
+	toPanelTally,
 	valuesOf
 } from './tally';
 
@@ -47,11 +47,11 @@ describe('how much of a section is filled in', () => {
 	});
 
 	it('reads the way a panel does', () => {
-		expect(toTally(['Barge move', '', ''])).toBe('1 of 3 complete');
+		expect(toPanelTally(['Barge move', '', ''])).toBe('1 of 3 complete');
 	});
 
 	it('has one thing to do when nothing is in it yet', () => {
-		expect(toTally([])).toBe('0 of 1 complete');
+		expect(toPanelTally([])).toBe('0 of 1 complete');
 	});
 });
 
@@ -98,8 +98,8 @@ describe('the inputs each section of the Project panel holds', () => {
 		panel.customerReference = 'S00025484';
 		const contacts = [{ id: 'steve' }];
 		const sections = sectionsOf(panel, contacts);
-		expect(toTally(valuesOf(sections, 'project'))).toBe('5 of 6 complete');
-		expect(toTally(valuesOf(sections, 'customer'))).toBe('3 of 3 complete');
+		expect(toPanelTally(valuesOf(sections, 'project'))).toBe('5 of 6 complete');
+		expect(toPanelTally(valuesOf(sections, 'customer'))).toBe('3 of 3 complete');
 	});
 
 	it('shows the date and the job number as done: one is always there, typed or given', () => {
@@ -131,11 +131,11 @@ describe('the inputs each section of the Project panel holds', () => {
 
 	it('counts the Team Assigned as done with only a Team Lead: the lead alone is the team (Justin, 2026-11-25)', () => {
 		const panel = draftPanel('Trident Cubed', 'Ana');
-		expect(toTally(valuesOf(sectionsOf(panel), 'team'))).toBe('3 of 3 complete');
+		expect(toPanelTally(valuesOf(sectionsOf(panel), 'team'))).toBe('3 of 3 complete');
 		panel.owner = '';
-		expect(toTally(valuesOf(sectionsOf(panel), 'team'))).toBe('1 of 3 complete');
+		expect(toPanelTally(valuesOf(sectionsOf(panel), 'team'))).toBe('1 of 3 complete');
 		panel.assigned = ['Ben'];
-		expect(toTally(valuesOf(sectionsOf(panel), 'team'))).toBe('2 of 3 complete');
+		expect(toPanelTally(valuesOf(sectionsOf(panel), 'team'))).toBe('2 of 3 complete');
 	});
 
 	it('counts a company of personnel: its name, then a name and a title for each person', () => {
@@ -148,14 +148,14 @@ describe('the inputs each section of the Project panel holds', () => {
 			}
 		];
 		expect(labelsOf(panel, 'crew')).toEqual(['Company', 'Name', 'Title']);
-		expect(toTally(valuesOf(sectionsOf(panel), 'crew'))).toBe('2 of 3 complete');
+		expect(toPanelTally(valuesOf(sectionsOf(panel), 'crew'))).toBe('2 of 3 complete');
 	});
 
 	it("leaves a person's phone and email out of the count: a job is complete without them (#326)", () => {
 		const panel = panelOf('project');
 		const person = { id: 'p1', name: 'Ilse', title: 'Rigger', phone: '', email: '' };
 		panel.personnel = [{ id: 'crew', company: 'Mammoet', people: [person] }];
-		expect(toTally(valuesOf(sectionsOf(panel), 'crew'))).toBe('3 of 3 complete');
+		expect(toPanelTally(valuesOf(sectionsOf(panel), 'crew'))).toBe('3 of 3 complete');
 		person.phone = '+31 10 555 0100';
 		person.email = 'ilse@mammoet.example';
 		expect(labelsOf(panel, 'crew')).toEqual(['Company', 'Name', 'Title']);
@@ -189,7 +189,9 @@ describe('the inputs the other panels hold', () => {
 			'Vessel',
 			'Facility'
 		]);
-		expect(toTally(valuesOf(sectionsOf(panel), sectionsOf(panel)[0].id))).toBe('3 of 3 complete');
+		expect(toPanelTally(valuesOf(sectionsOf(panel), sectionsOf(panel)[0].id))).toBe(
+			'3 of 3 complete'
+		);
 	});
 
 	it('counts both boxes of an item row', () => {
@@ -268,7 +270,7 @@ describe('the inputs the other panels hold', () => {
 			}
 		];
 		expect(labelsOf(panel, 'day')).toEqual(['Date', 'Time', 'Activity', 'Time', 'Activity']);
-		expect(toTally(valuesOf(sectionsOf(panel), 'day'))).toBe('3 of 5 complete');
+		expect(toPanelTally(valuesOf(sectionsOf(panel), 'day'))).toBe('3 of 5 complete');
 	});
 
 	it('counts a photo panel’s own title, then a title, a description and the photos of each stage', () => {
@@ -402,7 +404,7 @@ describe('the inputs the Settings sections hold', () => {
 			signoff: ''
 		});
 		expect(sections.map((section) => section.inputs.length)).toEqual([7, 4, 2]);
-		expect(toTally(valuesOf(sections, 'disclaimer'))).toBe('2 of 4 complete');
+		expect(toPanelTally(valuesOf(sections, 'disclaimer'))).toBe('2 of 4 complete');
 	});
 });
 
@@ -423,7 +425,7 @@ describe("a Team member's panels", () => {
 		const [profile, ...rest] = teamPanelsOf(member);
 		expect(rest).toEqual([]);
 		expect(profile.sections.map((section) => section.id)).toEqual(['details', 'contact']);
-		expect(toTally(valuesOf(profile.sections, 'details'))).toBe('3 of 5 complete');
+		expect(toPanelTally(valuesOf(profile.sections, 'details'))).toBe('3 of 5 complete');
 		expect(emptyOf(profile.sections).map((input) => input.label)).toEqual([
 			'Photo',
 			'Title',
@@ -436,7 +438,7 @@ describe("a Team member's panels", () => {
 			status: 'In progress'
 		});
 		const [withPhoto] = teamPanelsOf({ ...member, photo: '/start/team/rosa.jpg' });
-		expect(toTally(valuesOf(withPhoto.sections, 'details'))).toBe('4 of 5 complete');
+		expect(toPanelTally(valuesOf(withPhoto.sections, 'details'))).toBe('4 of 5 complete');
 	});
 
 	it('adds the Email Signature, its Photo, its one Banner and its Group email in one section, once it is given', () => {
@@ -447,7 +449,7 @@ describe("a Team member's panels", () => {
 		});
 		expect(panels.map((panel) => panel.name)).toEqual(['Profile', 'Email Signature']);
 		expect(panels[1].sections.map((section) => section.id)).toEqual(['signature-details']);
-		expect(toTally(valuesOf(panels[1].sections, 'signature-details'))).toBe('3 of 5 complete');
+		expect(toPanelTally(valuesOf(panels[1].sections, 'signature-details'))).toBe('3 of 5 complete');
 		expect(metricsFrom(panels[1].sections)).toEqual({
 			done: 3,
 			total: 5,

@@ -10,11 +10,7 @@
 	// the pages they have always had, and Email Signature one's Team page at its Preview (#354), whose back comes back
 	// here; What's New opens its window.
 	import { Avatar, Button, Chip, ListRow, mq, Scroller } from '@layerd/ui';
-	import { signOut } from '#lib/auth/auth.remote.js';
-	import HowTo from '#lib/install/how-to.svelte';
-	import { install } from '#lib/install/install.state.svelte.js';
-	import { VERSION_LABEL } from '#lib/releases/releases.constants.js';
-	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
+	import { signOut, HowTo, install, VERSION_LABEL, whatsNew } from '#lib';
 	import { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
 	import ActivityLog from './activity-log.svelte';
 	import Back from './back.svelte';

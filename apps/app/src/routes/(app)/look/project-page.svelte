@@ -15,7 +15,7 @@
 		MODE_ICONS,
 		createdDayOf,
 		numberOf,
-		personOf,
+		lookPersonOf,
 		POINTS,
 		STATUS,
 		type ProjectType
@@ -195,7 +195,7 @@
 							tag="button"
 							class="gap-3 px-4 py-2.5"
 							onclick={() => look.openRecord('team', name)}
-							label={personOf(name).name}
+							label={lookPersonOf(name).name}
 							labelClass="text-sm font-medium text-secondary"
 							note={look.members.find((member) => member.name === name)?.title ?? ''}
 							noteClass="text-xs text-base-500"

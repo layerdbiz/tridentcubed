@@ -10,8 +10,7 @@
 	// and height", then "underneath it"); a phone keeps the tall top. Under everything is a small Install App link
 	// (#203), for a visitor who wants the app on their phone before signing in.
 	import { page } from '$app/state';
-	import HowTo from '#lib/install/how-to.svelte';
-	import { install } from '#lib/install/install.state.svelte.js';
+	import { HowTo, install } from '#lib';
 	import { fetchSignInWays, submitCode, submitEmail, submitProvider } from './login.remote';
 	import { readWaiting, toWaiting } from './waiting';
 	import { Button, Divider, Input } from '@layerd/ui';

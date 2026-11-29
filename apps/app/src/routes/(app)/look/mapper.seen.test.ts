@@ -2,8 +2,7 @@
 // opening, through the mapper, the save command's work as an acting User, the in-process Postgres with the real schema
 // and policies, and back. Each person has their own, on every device. Every email here is made up.
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import { readRows, saveBatch } from '#lib/server/rows.js';
 import { readActivity } from '#lib/server/activity.js';
@@ -11,7 +10,7 @@ import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { LookState } from './look.state.svelte';
-import { takeRows, toRows } from './mapper';
+import { takeRows, toLookRows } from './mapper';
 import { LOG_LINE, NEW_DAYS, logSeenAt, markLogSeen, markSeen, unseenOf } from './seen';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
@@ -28,13 +27,13 @@ async function open(actor: ActorType) {
 	const look = new LookState();
 	look.userId = actor.userId;
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look) };
+	return { look, confirmed: toLookRows(look) };
 }
 
 async function save(device: { look: LookState; confirmed: RowType[] }, actor: ActorType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, actor, { changes });
-	if (result.isSaved) device.confirmed = toRows(device.look);
+	if (result.isSaved) device.confirmed = toLookRows(device.look);
 	return { result, changes };
 }
 
@@ -59,11 +58,11 @@ describe('what each person has seen', () => {
 
 		const desktop = await open(tom);
 		expect([...unseenOf(desktop.look, LINES)]).toEqual(['a']);
-		expect(toChanges(desktop.confirmed, toRows(desktop.look))).toEqual([]);
+		expect(toChanges(desktop.confirmed, toLookRows(desktop.look))).toEqual([]);
 
 		// Seen again, it adds nothing.
 		markSeen(desktop.look, ['b']);
-		expect(toChanges(desktop.confirmed, toRows(desktop.look))).toEqual([]);
+		expect(toChanges(desktop.confirmed, toLookRows(desktop.look))).toEqual([]);
 	});
 
 	it('lets marks older than the days a line stays new go', async () => {

@@ -9,10 +9,15 @@ import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { Progress } from '@layerd/ui';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { UploadAnswerType, UploadRequestType } from '#lib/files/files.schema.js';
-import type { UploadStepsType } from '#lib/files/files.state.svelte.js';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges, toMerged, toRead } from '#lib/rows/rows.utils.js';
+import {
+	type UploadAnswerType,
+	type UploadRequestType,
+	type UploadStepsType,
+	type RowType,
+	toChanges,
+	toMerged,
+	toRead
+} from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
@@ -22,7 +27,7 @@ import { createLocalStore } from '#lib/server/store.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { draftPanel, type GroupType, type PanelType } from './look.data';
 import { LookState } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toRows } from './mapper';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
 import {
 	addGroup,
 	addPhotos,
@@ -55,7 +60,7 @@ async function open(actor: ActorType): Promise<DeviceType> {
 	look.userId = actor.userId;
 	look.role = actor.role ?? '';
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look), actor };
+	return { look, confirmed: toLookRows(look), actor };
 }
 
 // Opening a project on a device: its rows load and count as confirmed (the sync loop's `merge`).
@@ -70,10 +75,10 @@ async function openProject(device: DeviceType, id: string) {
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toRows(device.look), result.reads ?? []);
+		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
 		if (result.reads) takeReads(device.look, result.reads);
 	}
 	return { result, changes };
@@ -189,7 +194,7 @@ describe('photo groups and photos', () => {
 		expect(shown(panelOf(theirs.look, 'operations'))).toEqual(shown(operations));
 		expect(shown(panelOf(theirs.look, 'damages'))).toEqual(shown(damages));
 		expect(panelOf(theirs.look, 'discharge').groups).toEqual([]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });
 
@@ -211,7 +216,7 @@ describe('a group switched off', () => {
 			true,
 			false
 		]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		panelOf(theirs.look, 'discharge').groups[1].isEnabled = true;
 		const { result, changes } = await save(theirs);
@@ -286,7 +291,7 @@ describe('a project from before stages', () => {
 		const next = await open(tom);
 		await openProject(next, id);
 		expect(shown(panelOf(next.look, 'operations'))).toEqual(shown(panel));
-		expect(toChanges(next.confirmed, toRows(next.look))).toEqual([]);
+		expect(toChanges(next.confirmed, toLookRows(next.look))).toEqual([]);
 
 		// A stage removed afterwards stays removed.
 		panelOf(next.look, 'operations').groups.splice(2, 1);
@@ -313,7 +318,7 @@ describe('a project from before stages', () => {
 		const sent = panelOf(theirs.look, 'inspection');
 		expect(sent.name).toBe('Inspection');
 		expect(sent.groups.map((group) => group.title)).toEqual(['Overview']);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		mine.look.unsend(project());
 		expect((await save(mine)).result.isSaved).toBe(true);
@@ -356,7 +361,7 @@ describe('order and removal', () => {
 			['Third', []],
 			['First', ['C', 'B']]
 		]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 
 	it('moves a photo dragged into another group, to where it was dropped or to the end, for another member', async () => {
@@ -399,7 +404,7 @@ describe('order and removal', () => {
 		]);
 		expect(shown(panelOf(theirs.look, 'discharge'))).toEqual(shown(discharge));
 		expect(panelOf(theirs.look, 'damages').groups[0].photos).toEqual([]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });
 
@@ -478,7 +483,7 @@ describe('several photos selected', () => {
 			kind: 'pdf',
 			pageCount: 2
 		});
-		expect(toChanges(other.confirmed, toRows(other.look))).toEqual([]);
+		expect(toChanges(other.confirmed, toLookRows(other.look))).toEqual([]);
 	});
 
 	it('moves them about inside their own group, before the photo they were dropped on', async () => {
@@ -517,7 +522,7 @@ describe('several photos selected', () => {
 			['Loading', ['B', 'C']],
 			['Lashing', ['D']]
 		]);
-		expect(toChanges(other.confirmed, toRows(other.look))).toEqual([]);
+		expect(toChanges(other.confirmed, toLookRows(other.look))).toEqual([]);
 	});
 });
 
@@ -549,8 +554,8 @@ describe('a crop', () => {
 				?.photos.map((photo) => [photo.description, photo.crop]);
 		expect(cropsOf('Hatch 2')).toEqual([['Deck', undefined]]);
 		expect(cropsOf('Hatch 3')).toEqual([['Lashing', { zoom: 2.5, x: 0.3, y: 0.7 }]]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
-		expect(toChanges(mine.confirmed, toRows(mine.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(mine.confirmed, toLookRows(mine.look))).toEqual([]);
 	});
 
 	it('taken off leaves the whole photo for another member', async () => {
@@ -574,7 +579,7 @@ describe('a crop', () => {
 			(group) => group.title === 'Hatch 2'
 		);
 		expect(hatch2?.photos.map((photo) => photo.crop)).toEqual([undefined]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });
 
@@ -638,8 +643,8 @@ describe('a stage’s layout and an edit (#295)', () => {
 			{ description: 'Plan', edit: undefined, pageEdits: plan.pageEdits, ownLayout: undefined },
 			{ description: 'Deck', edit: undefined, pageEdits: undefined, ownLayout: undefined }
 		]);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
-		expect(toChanges(mine.confirmed, toRows(mine.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(mine.confirmed, toLookRows(mine.look))).toEqual([]);
 	});
 });
 
@@ -941,7 +946,7 @@ describe('PDFs and videos in a photo group (#327)', () => {
 			(each) => each.id === group.id
 		);
 		expect(theirGroup?.photos).toEqual(group.photos);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 		toast.close();
 	});
 

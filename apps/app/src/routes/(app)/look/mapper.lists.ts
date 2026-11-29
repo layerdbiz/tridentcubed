@@ -2,7 +2,7 @@
 // organization's own details (its name, letterhead, wording and disclaimer points), and the inputs' Help text (#299),
 // which only comes in. `toListRows` and `takeListRows` are called by mapper.ts's `toRows` and `takeRows`; the same
 // rule holds: what goes out comes back equal.
-import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
+import type { RowType, SavedRowType } from '#lib';
 import type { AddressPartsType } from '@layerd/ui';
 import {
 	type DatasetType,
@@ -16,8 +16,8 @@ import {
 } from './look.data';
 import { knowPlaces } from './location';
 import type { LookState } from './look.state.svelte';
-import type { PlaceType } from './map.data';
-import type { PinType } from './pins';
+import type { MapPlaceType } from './map.data';
+import type { MenuPinType } from './pins';
 import type { SeenType } from './seen';
 import { text, toRecordId, toRecordName, toStamp } from './mapper.utils';
 
@@ -133,7 +133,7 @@ function toSeen(rows: SavedRowType[]): SeenType[] {
 }
 
 // The signed-in person's pins (#346), newest first; Row Level Security sends nobody else's.
-function toPins(rows: SavedRowType[]): PinType[] {
+function toPins(rows: SavedRowType[]): MenuPinType[] {
 	return rows
 		.filter((row) => row.table === 'pinned' && !row.deletedAt)
 		.map((row) => ({
@@ -177,7 +177,7 @@ function toFacility(row: SavedRowType): FacilityType {
 	};
 }
 
-function toPlace(row: SavedRowType): PlaceType {
+function toPlace(row: SavedRowType): MapPlaceType {
 	const { values } = row;
 	return {
 		id: row.id,

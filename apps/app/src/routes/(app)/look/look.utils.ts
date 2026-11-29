@@ -4,7 +4,7 @@
 // for, and the dashboard's page, range and chart ride in the
 // address's search, so a reload, the back button or a shared link lands on the same place. The app's layout reads it
 // at start (#460); look.svelte reads it on back or forward, and writes it.
-import { toPageNumber } from '#lib/report/report.utils.js';
+import { toPageNumber } from '#lib';
 import type { ChartKindType, RangeType } from './chart.data';
 import { PAGES, type DatasetType } from './look.data';
 import type { LookState, ScreenType, TabType, ViewType } from './look.state.svelte';
@@ -53,7 +53,7 @@ export function openAddress(look: LookState, params: AddressType) {
 
 // Which place an address is: its screen, and the project or record that screen shows. Two addresses of one place
 // differ only in a tab, view, panel or the dashboard's page, which replace the history entry instead of adding one.
-export function placeOf(params: AddressType) {
+export function lookPlaceOf(params: AddressType) {
 	const screen = params.get('screen') ?? 'dashboard';
 	if (screen === 'workspace') return `${screen}:${params.get('project') ?? ''}`;
 	if (screen === 'record') return `${screen}:${params.get('record') ?? ''}`;

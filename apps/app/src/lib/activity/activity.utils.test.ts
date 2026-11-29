@@ -11,7 +11,7 @@ import {
 	toRunSummary,
 	toRuns,
 	toStreaks,
-	toTally
+	toActivityTally
 } from './activity.utils';
 
 // A local time on 25 November 2026, so a test reads the same in every time zone.
@@ -233,7 +233,7 @@ describe('isInTime', () => {
 	});
 });
 
-describe('toTally', () => {
+describe('toActivityTally', () => {
 	it('counts what a group did by kind, added first, then changed, deleted, opened and downloaded', () => {
 		const events = [
 			change('Duncan', at(15, 40)),
@@ -249,7 +249,7 @@ describe('toTally', () => {
 			} as ActivityEventType
 		];
 
-		expect(toTally(events)).toEqual([
+		expect(toActivityTally(events)).toEqual([
 			{ kind: 'add', count: 1 },
 			{ kind: 'change', count: 2 },
 			{ kind: 'open', count: 1 }

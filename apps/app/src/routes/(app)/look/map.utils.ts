@@ -39,7 +39,7 @@ function chanceOf(text: string) {
 const GOLDEN = Math.PI * (3 - Math.sqrt(5));
 
 /**
- * Where each thing sharing a place sits, in gaps from the place (`gapOf`): alone, on the place itself; several, on
+ * Where each thing sharing a place sits, in gaps from the place (`mapGapOf`): alone, on the place itself; several, on
  * the seats of a sunflower's seeds, which never crowd, each nudged a little off its seat and the whole turned by an
  * amount of its own, with the things dealt to the seats in the order their names happen to give.
  */
@@ -75,11 +75,11 @@ export function extentOf(keys: string[]) {
 }
 
 /** A gap in pixels at the scatter's tightest: neighbours overlap a little but each shows; a crowd sits closer. */
-export function gapOf(count: number) {
+export function mapGapOf(count: number) {
 	return Math.min(22, Math.max(15, 24 - count * 0.4));
 }
 
 /** How far, in pixels, a scatter of `count` reaches from its place at its tightest. */
 export function reachOf(count: number) {
-	return count < 2 ? 0 : (Math.sqrt(count) + 0.3) * gapOf(count);
+	return count < 2 ? 0 : (Math.sqrt(count) + 0.3) * mapGapOf(count);
 }

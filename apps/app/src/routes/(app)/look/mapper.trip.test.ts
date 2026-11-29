@@ -7,9 +7,7 @@
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { UploadRequestType } from '#lib/files/files.schema.js';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges, toMerged, toRead } from '#lib/rows/rows.utils.js';
+import { type UploadRequestType, type RowType, toChanges, toMerged, toRead } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
@@ -30,7 +28,7 @@ import {
 	type TransportType
 } from './look.data';
 import { LookState, metricsOf } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toRows } from './mapper';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
 type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };
@@ -58,7 +56,7 @@ async function open(actor: ActorType): Promise<DeviceType> {
 	look.userId = actor.userId;
 	look.role = actor.role ?? '';
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look), actor };
+	return { look, confirmed: toLookRows(look), actor };
 }
 
 // Opening a project on a device: its rows load and count as confirmed (the sync loop's `merge`).
@@ -73,10 +71,10 @@ async function openProject(device: DeviceType, id: string) {
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toRows(device.look), result.reads ?? []);
+		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
 		if (result.reads) takeReads(device.look, result.reads);
 	}
 	return { result, changes };
@@ -184,7 +182,7 @@ describe('the trip', () => {
 
 		await openProject(theirs, id);
 		expect(tripOf(theirs.look)).toEqual(trip);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });
 
@@ -231,7 +229,7 @@ describe('the items', () => {
 		await openProject(theirs, id);
 		expect(panelOf(theirs.look, 'items').items).toEqual(items);
 		expect(panelOf(theirs.look, 'items').attachments).toEqual(attachments);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		// Taken out and moved: the rest come back in the new order.
 		const shown = panelOf(theirs.look, 'items');
@@ -278,7 +276,7 @@ describe('the time log', () => {
 		const theirs = await open(mia);
 		await openProject(theirs, id);
 		expect(panelOf(theirs.look, 'timelog').days).toEqual(days);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 
 		// An entry dragged above another and a day moved: still so after a reload.
 		const shown = panelOf(theirs.look, 'timelog');
@@ -341,7 +339,7 @@ describe('order and percent', () => {
 		expect(theirs.look.workspaces[id].map((panel) => metricsOf(panel, theirs.look).status)).toEqual(
 			statuses
 		);
-		expect(toChanges(theirs.confirmed, toRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
 	});
 });
 

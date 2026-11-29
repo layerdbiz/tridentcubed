@@ -18,7 +18,7 @@
 	// over the list's menus. Run 15 (2026-11-10): Settings is a screen of its own (settings-page.svelte), opened from
 	// the menu's cog or Admin, and slides in like a record.
 	import { Avatar, Badge, Button, mq, Popover } from '@layerd/ui';
-	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
+	import { whatsNew } from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';

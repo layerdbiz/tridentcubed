@@ -5,9 +5,9 @@
 import { SvelteMap } from 'svelte/reactivity';
 import { toFileId } from '#lib/files/files.schema.js';
 import { type AskDetailsType, fileDetailsOf } from '#lib/files/files.state.svelte.js';
-import type { SizeType } from './photo.types';
+import type { PhotoSizeType } from './photo.types';
 
-const shapes = new SvelteMap<string, SizeType>();
+const shapes = new SvelteMap<string, PhotoSizeType>();
 const asked = new Set<string>();
 
 // Reads the size from the picture itself, once: a starting file, a preview, or a stored file the server has no size of.
@@ -38,6 +38,6 @@ export function shapeOf(src: string, ask?: AskDetailsType) {
 }
 
 /** What a picture's size is known to be, for one that drew its own: a loaded image tells it. */
-export function keepShape(src: string, shape: SizeType) {
+export function keepShape(src: string, shape: PhotoSizeType) {
 	if (src && shape.width && shape.height && !shapes.has(src)) shapes.set(src, shape);
 }

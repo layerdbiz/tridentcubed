@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { extentOf, gapOf, PIN_SIZES, reachOf, RESTS, scatterOf } from './map.utils';
+import { extentOf, mapGapOf, PIN_SIZES, reachOf, RESTS, scatterOf } from './map.utils';
 
 const NAMES = [
 	'US Ocean',
@@ -58,7 +58,7 @@ describe('the scatter of things that share a place', () => {
 	it('reaches further the more it holds, and a crowd sits closer', () => {
 		expect(reachOf(1)).toBe(0);
 		expect(reachOf(12)).toBeGreaterThan(reachOf(4));
-		expect(gapOf(17)).toBeLessThan(gapOf(4));
+		expect(mapGapOf(17)).toBeLessThan(mapGapOf(4));
 	});
 });
 

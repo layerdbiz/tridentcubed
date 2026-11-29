@@ -9,7 +9,7 @@
 	// the notched field, its label on the border, on every form that has it.
 	import { Select } from '@layerd/ui';
 	import { getLook, type LookState } from './look.state.svelte';
-	import { foundPlace, PLACES, toSavedChoice } from './places';
+	import { foundPlace, RECORD_PLACES, toSavedChoice } from './places';
 
 	let {
 		label,
@@ -46,7 +46,7 @@
 		{help}
 		required={isRequired}
 		options={saved}
-		lookup={PLACES}
+		lookup={RECORD_PLACES}
 		{value}
 		{oninput}
 		onpick={pick}

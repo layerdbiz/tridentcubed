@@ -1,15 +1,14 @@
 // The sample projects through the save round trip (as mapper.projects.test.ts does it): made on one device, saved by
 // the one save command as an Admin, and read back by another member on another device.
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges, toMerged, toRead } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges, toMerged, toRead } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { LookState, metricsOf } from './look.state.svelte';
-import { isOfProject, takeProject, takeReads, takeRows, toRows } from './mapper';
+import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './mapper';
 import {
 	addSampleProjects,
 	finishSampleProjects,
@@ -41,15 +40,15 @@ async function open(actor: ActorType): Promise<DeviceType> {
 	look.userId = actor.userId;
 	look.role = actor.role ?? '';
 	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toRows(look), actor };
+	return { look, confirmed: toLookRows(look), actor };
 }
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.look));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toRows(device.look), result.reads ?? []);
+		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
 		if (result.reads) takeReads(device.look, result.reads);
 	}
 	return result;
