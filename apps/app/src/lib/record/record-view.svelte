@@ -16,7 +16,7 @@
 		customerOf,
 		type RecordType
 	} from '#lib';
-	import ProjectRow from './project-row.svelte';
+	import ProjectRow from '../../routes/(app)/look/project-row.svelte';
 
 	let { record }: { record: RecordType } = $props();
 

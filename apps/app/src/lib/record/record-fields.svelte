@@ -6,7 +6,7 @@
 	// customer has any number of contacts (2026-11-10). Since #373 every input is the library's notched field with its
 	// ? on the border, like the Project panel's: Input for what is typed, Select for what is picked.
 	import { Button, initialsOf, Input, Select, toCode, toInitialsPicture } from '@layerd/ui';
-	import ImageField from './image-field.svelte';
+	import ImageField from './record-image-field.svelte';
 	import {
 		FACILITY_ICONS,
 		MODE_ICONS,
@@ -30,7 +30,7 @@
 		ROLE_LABELS,
 		type TeamMemberType
 	} from '#lib';
-	import PlaceField from './place-field.svelte';
+	import PlaceField from './record-location-field.svelte';
 
 	let {
 		page,

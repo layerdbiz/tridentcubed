@@ -17,10 +17,10 @@
 		ReportPreview,
 		organizationSectionsOf,
 		valuesOf,
-		PageHeader
+		PageHeader,
+		RecordImageField as ImageField,
+		RecordLocationField as PlaceField
 	} from '#lib';
-	import ImageField from '../../routes/(app)/look/image-field.svelte';
-	import PlaceField from '../../routes/(app)/look/place-field.svelte';
 
 	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).

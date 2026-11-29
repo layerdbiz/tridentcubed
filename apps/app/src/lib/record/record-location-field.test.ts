@@ -5,7 +5,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import { withLook, type LookState, type MapPlaceType } from '#lib';
-import PlaceField from './place-field.svelte';
+import PlaceField from './record-location-field.svelte';
 
 const SAVED: MapPlaceType[] = [
 	{ id: 'p1', name: 'Houston, TX', lat: 29.76, lng: -95.37 },

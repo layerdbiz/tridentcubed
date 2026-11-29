@@ -4,7 +4,7 @@
 // shows the code made from the name, a Generated value, until someone types over it.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { toState } from '../../../test-state.svelte';
+import { toState } from '../../test-state.svelte';
 import {
 	draftOf,
 	type ClientType,

@@ -9,7 +9,7 @@
 	// the notched field, its label on the border, on every form that has it.
 	import { Select } from '@layerd/ui';
 	import { getLook, type LookState } from '#lib';
-	import { foundPlace, RECORD_PLACES, toSavedChoice } from './places';
+	import { foundPlace, RECORD_PLACES, toSavedChoice } from './record.places';
 
 	let {
 		label,
