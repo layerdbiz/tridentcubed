@@ -631,7 +631,6 @@
 			<RecordPage
 				{look}
 				{record}
-				{isWide}
 			/>
 		</div>
 	{/if}
@@ -641,10 +640,7 @@
 			class="fixed inset-0 z-50"
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
-			<SettingsPage
-				{look}
-				{isWide}
-			/>
+			<SettingsPage {look} />
 		</div>
 	{/if}
 
@@ -655,10 +651,7 @@
 			class="fixed inset-0 z-50"
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
-			<AccountPage
-				{look}
-				{isWide}
-			/>
+			<AccountPage {look} />
 		</div>
 	{/if}
 
@@ -731,13 +724,11 @@
 	>
 		<BarC
 			{look}
-			{isWide}
 			left={barLeft()}
 		/>
 	</div>
 	<PhotoSelection
 		{look}
-		{isWide}
 		left={barLeft()}
 	/>
 	<!-- Run 14 (note 11): a desktop dashboard has no floating bar (the sidebar has the pages), so its + floats on its

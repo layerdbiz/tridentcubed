@@ -14,7 +14,7 @@
 	// edit panels"): a Team member's Edit is their panels, drawn as a project's are (team-edit.svelte), under the bar a
 	// project's Edit has, with how complete their profile is (project-bar.svelte on a desktop, the page header's
 	// percent and bar on a phone). A tap on that percent lists everything still empty.
-	import { Email } from '@layerd/ui';
+	import { Email, mq } from '@layerd/ui';
 	import { cityStateOf } from './location';
 	import { pinOfRecord, pinsAt } from './chart.data';
 	import Back from './back.svelte';
@@ -36,7 +36,9 @@
 	import TeamEdit from './team-edit.svelte';
 	import { ROLE_LABELS } from './team.data';
 
-	let { look, record, isWide }: { look: LookState; record: RecordType; isWide: boolean } = $props();
+	let { look, record }: { look: LookState; record: RecordType } = $props();
+	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
+	const isWide = $derived(!mq.sm);
 
 	const FLOAT =
 		'rounded-[28px] bg-white/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-white/70 backdrop-blur-xl';

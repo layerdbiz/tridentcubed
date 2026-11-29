@@ -1,8 +1,9 @@
 // The Organization settings' Edit on the library's inputs (#377): every text field the notched field with its ?, as
 // the Project panel's are (#57), while typing keeps saving as it did, the name follows into the projects through
 // `nameOrganization`, and the disclaimer's points are still added, changed and deleted.
+import { syncMqState } from '@layerd/ui';
 import { fireEvent, render, screen } from '@testing-library/svelte';
-import { describe, expect, it, vi } from 'vite-plus/test';
+import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
 import type { LookState } from './look.state.svelte';
 import SettingsPage from './settings-page.svelte';
@@ -62,9 +63,15 @@ function lookOf(isEditable: boolean) {
 	};
 }
 
+// Drawn on a phone: a window under 768 px wide, as the library's breakpoints (MQ) read it (#433).
+beforeAll(() => {
+	Object.defineProperty(window, 'innerWidth', { configurable: true, value: 390 });
+	syncMqState();
+});
+
 function show(isEditable = true) {
 	const look = lookOf(isEditable);
-	const view = render(SettingsPage, { props: { look, isWide: false } });
+	const view = render(SettingsPage, { props: { look } });
 	return { ...view, look };
 }
 
