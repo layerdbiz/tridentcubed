@@ -15,9 +15,12 @@
 		FROZEN,
 		getLook,
 		type ActivityTableType,
-		IS_TRANSLATING
+		IS_TRANSLATING,
+		isPinnable,
+		isPinned,
+		recordIdOf,
+		togglePin
 	} from '#lib';
-	import { isPinnable, isPinned, recordIdOf, togglePin } from '../../routes/(app)/look/pins';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 
 	let {

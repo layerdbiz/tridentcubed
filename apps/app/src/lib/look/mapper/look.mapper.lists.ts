@@ -16,7 +16,7 @@ import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js'
 import { knowPlaces } from '../look.location';
 import type { LookState } from '../look.state.svelte';
 import type { MapPlaceType } from '#lib/map/map.data.js';
-import type { MenuPinType } from '../../../routes/(app)/look/pins';
+import type { MenuPinType } from '#lib/menu/menu.pins.js';
 import type { SeenType } from '../look.seen';
 import { text, toRecordId, toRecordName, toStamp } from './look.mapper.utils';
 

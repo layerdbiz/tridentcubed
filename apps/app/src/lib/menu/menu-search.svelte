@@ -10,7 +10,7 @@
 	// a 36rem box from md up, the search field staying put while the results scroll.
 	import { Avatar, Button, Chip, Dialog } from '@layerd/ui';
 	import { PAGE_ICONS, STATUS, getLook, logoOf, openItem, RecordMark } from '#lib';
-	import { searchOf, type SearchRowType } from './search';
+	import { searchOf, type SearchRowType } from './menu.search';
 
 	let { onclose }: { onclose: () => void } = $props();
 

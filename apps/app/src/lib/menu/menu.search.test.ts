@@ -9,7 +9,7 @@ import {
 	type TransportType,
 	LookState
 } from '#lib';
-import { searchOf } from './search';
+import { searchOf } from './menu.search';
 
 function addCustomer(look: LookState, name: string, city = '', kind = '') {
 	const draft = draftOf('customers') as ClientType;
