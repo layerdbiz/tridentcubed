@@ -10,12 +10,17 @@
 	// the same menu. On a desktop Edit keeps its floating column and the report it changes shows beside it.
 	// #377: its text fields are the library's, the label on the border and the ? beside it, as the Project panel's are.
 	import { Button, Input, mq, Textarea } from '@layerd/ui';
-	import Group from '../../routes/(app)/look/group.svelte';
+	import {
+		PanelGroup as Group,
+		getLook,
+		cityStateOf,
+		ReportPreview,
+		organizationSectionsOf,
+		valuesOf
+	} from '#lib';
 	import ImageField from '../../routes/(app)/look/image-field.svelte';
-	import { getLook, cityStateOf, ReportPreview } from '#lib';
 	import PageHeader from '../../routes/(app)/look/page-header.svelte';
 	import PlaceField from '../../routes/(app)/look/place-field.svelte';
-	import { organizationSectionsOf, valuesOf } from '../../routes/(app)/look/tally';
 
 	const look = getLook();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).

@@ -6,11 +6,11 @@
 // Worked out, it names where the project is (the facility of its first stop, the one its Location comes from) and
 // the transport that calls there, not every facility and transport of the trip; the cargo typed into the Items
 // panel, else the item list read from a spreadsheet; and the days of the Time Log, else the project's date.
-import { legsOf } from './legs';
+import { legsOf } from './panel.legs';
 import { cityStateOf } from '#lib/look/look.location.js';
 import { createdDayOf, dayOf, type PanelType, type ProjectType } from '#lib/look/look.data.js';
 import type { OrganizationType } from '#lib/start/organization.js';
-import { toTable } from './spreadsheet';
+import { toTable } from './panel.spreadsheet';
 
 /** What the sentence is made of, each as it prints. Any of them but the organization and dates may be empty. */
 export type IntroductionType = {

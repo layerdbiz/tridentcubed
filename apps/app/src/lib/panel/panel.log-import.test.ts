@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { DayType } from '#lib';
-import { addToLog, notesOf, readLog, toPanelImportRows, toTypedClock } from './log-import';
+import { addToLog, notesOf, readLog, toPanelImportRows, toTypedClock } from './panel.log-import';
 
 const YEAR = 2026;
 

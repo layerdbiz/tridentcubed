@@ -10,9 +10,9 @@
 // there is nothing to pick (the Contact of a customer with no contacts). An input added to a panel is added here.
 // #305: tapping a panel's or the project's percent lists the inputs that keep it under 100% (`emptyOf`), read from
 // this same list, so every input a count is short of is named, and each one opens its input.
-import { INTRODUCTION_LABEL } from './introduction';
-import { legsOf } from './legs';
-import { LINK_LABEL, toPanelLink } from './link';
+import { INTRODUCTION_LABEL } from './panel.introduction';
+import { legsOf } from './panel.legs';
+import { LINK_LABEL, toPanelLink } from './panel.link';
 import { isPdfAttachment, type PanelType } from '#lib/look/look.data.js';
 import type { OrganizationType } from '#lib/start/organization.js';
 import { isStored } from '#lib/look/mapper/look.mapper.photos.js';

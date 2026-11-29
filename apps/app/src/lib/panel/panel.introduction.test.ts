@@ -1,6 +1,6 @@
 // The report's opening sentence (#244): what it says with nothing typed, and what typing changes.
 import { describe, expect, it } from 'vite-plus/test';
-import { introductionOf, toIntroduction } from './introduction';
+import { introductionOf, toIntroduction } from './panel.introduction';
 import { createPanels, type PanelType, type ProjectType, type StopType } from '#lib';
 
 const ORGANIZATION = { name: 'Trident Cubed' };

@@ -9,12 +9,23 @@
 	// the header's percent reads too. A tap on a percent lists what is still empty in the app's toast, as a project's
 	// does, and an entry opens its panel and section and puts the focus on it. One panel is open at a time, Profile to start with.
 	import { untrack } from 'svelte';
-	import { focusInput, inputIn } from './focus';
-	import Group from './group.svelte';
-	import { getLook, metricsFrom, type RecordType, SignatureEdit, type SignatureState } from '#lib';
-	import PanelCard from './panel-card.svelte';
+	import {
+		focusInput,
+		inputIn,
+		PanelGroup as Group,
+		getLook,
+		metricsFrom,
+		type RecordType,
+		SignatureEdit,
+		type SignatureState,
+		PanelCard,
+		emptyOf,
+		toEmptyNote,
+		valuesOf,
+		type EmptyType,
+		type TeamPanelType
+	} from '#lib';
 	import RecordFields from './record-fields.svelte';
-	import { emptyOf, toEmptyNote, valuesOf, type EmptyType, type TeamPanelType } from './tally';
 
 	let {
 		record,

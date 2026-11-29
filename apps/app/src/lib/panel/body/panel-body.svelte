@@ -130,21 +130,34 @@
 		hasFiles,
 		movePhoto,
 		uploadOf,
-		stageNumbersOf
+		stageNumbersOf,
+		PanelGroup as Group,
+		generatedOf,
+		INTRODUCTION_LABEL,
+		LINK_LABEL,
+		linkNameOf,
+		toPanelLink,
+		readFile,
+		readText,
+		toGrid,
+		toSaved,
+		toTable,
+		type SkippedType,
+		MARKED_LABELS,
+		sectionsOf,
+		valuesOf,
+		focusInput,
+		inputIn,
+		addToLog,
+		toTypedClock,
+		type ImportRowType
 	} from '#lib';
-	import Group from './group.svelte';
-	import TransportLegs from './variants/transport-legs.svelte';
-	import ImageField from './image-field.svelte';
-	import { generatedOf, INTRODUCTION_LABEL } from './introduction';
-	import ItemBox from './item-box.svelte';
-	import ItemTable from './item-table.svelte';
-	import { LINK_LABEL, linkNameOf, toPanelLink } from './link';
-	import { countsOfPhotos } from './counts';
-	import { readFile, readText, toGrid, toSaved, toTable, type SkippedType } from './spreadsheet';
-	import { MARKED_LABELS, sectionsOf, valuesOf } from './tally';
-	import { focusInput, inputIn } from './focus';
-	import LogImport from './log-import.svelte';
-	import { addToLog, toTypedClock, type ImportRowType } from './log-import';
+	import TransportLegs from './panel-transport.svelte';
+	import ImageField from '../../../routes/(app)/look/image-field.svelte';
+	import ItemBox from './panel-items-box.svelte';
+	import ItemTable from './panel-items-table.svelte';
+	import { countsOfPhotos } from '../../../routes/(app)/look/counts';
+	import LogImport from './panel-timelog-import.svelte';
 
 	// Words people type in sentences keep the phone's own help: a capital to start, autocorrect and spelling. The
 	// library's inputs switch all three off, which suits codes and addresses but not names, titles and descriptions.

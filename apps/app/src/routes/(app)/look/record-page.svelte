@@ -25,7 +25,8 @@
 		type RecordType,
 		ROLE_LABELS,
 		SignatureCanvas,
-		SignatureState
+		SignatureState,
+		teamPanelsOf
 	} from '#lib';
 	import { pinOfRecord, pinsAt } from './chart.data';
 	import Back from './back.svelte';
@@ -38,7 +39,6 @@
 	import RecordForm from './record-form.svelte';
 	import RecordMark from './record-mark.svelte';
 	import RecordView from './record-view.svelte';
-	import { teamPanelsOf } from './tally';
 	import TeamEdit from './team-edit.svelte';
 
 	let { record }: { record: RecordType } = $props();

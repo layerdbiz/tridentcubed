@@ -33,7 +33,8 @@
 		Settings as AccountPage,
 		SettingsOrganization as SettingsPage,
 		PhotoSelection,
-		ReportPreview
+		ReportPreview,
+		PanelList
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -45,7 +46,6 @@
 	import { pinsOf } from './chart.data';
 	import ListMenus from './list-menus.svelte';
 	import { freeText, holdText } from './hold';
-	import PanelList from './panel-list.svelte';
 	import ProjectBar from './project-bar.svelte';
 	import ProjectPage from './project-page.svelte';
 	import RecordPage from './record-page.svelte';

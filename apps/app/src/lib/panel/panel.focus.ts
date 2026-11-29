@@ -5,7 +5,7 @@
 // border, #57), else the label drawn for it, else the name read out for it (a picker's button); an input with none of
 // these, or one read out in more words ("Quantity of item 2"), says it with `data-input`, from tally.ts's
 // `MARKED_LABELS`.
-import type { EmptyType } from './tally';
+import type { EmptyType } from './panel.tally';
 
 const CONTROLS = 'input, textarea, select, button';
 

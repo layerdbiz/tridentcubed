@@ -16,8 +16,8 @@
 	// is the Start, the last the End, any between are Stops.
 	import { untrack } from 'svelte';
 	import { flip } from 'svelte/animate';
-	import Group from '../group.svelte';
 	import {
+		PanelGroup as Group,
 		addLeg,
 		addRow,
 		legsOf,
@@ -25,9 +25,7 @@
 		removeLeg,
 		removeStop,
 		setTransport,
-		type LegType
-	} from '../legs';
-	import {
+		type LegType,
 		FACILITY_ICONS,
 		MODE_ICONS,
 		MODES,
@@ -40,10 +38,12 @@
 		type StopType,
 		cityStateOf,
 		getLook,
-		sortable
+		sortable,
+		MARKED_LABELS,
+		sectionsOf,
+		valuesOf
 	} from '#lib';
 	import { Button, Chip, Menu, Select } from '@layerd/ui';
-	import { MARKED_LABELS, sectionsOf, valuesOf } from '../tally';
 
 	let { panel, onsave }: { panel: PanelType; onsave: () => void } = $props();
 

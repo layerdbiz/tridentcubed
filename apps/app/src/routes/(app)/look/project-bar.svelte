@@ -20,10 +20,10 @@
 		type StatusType,
 		getLook,
 		progressToneOf,
-		themeOf
+		themeOf,
+		PanelPercent as Percent
 	} from '#lib';
 	import MoreMenu from './more-menu.svelte';
-	import Percent from './percent.svelte';
 	import SaveCloud from './save-cloud.svelte';
 
 	let {

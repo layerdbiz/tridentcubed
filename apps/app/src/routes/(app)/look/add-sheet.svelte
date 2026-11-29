@@ -21,9 +21,9 @@
 		addSampleProjects,
 		finishSampleProjects,
 		hasSamples,
-		unfinishedSamples
+		unfinishedSamples,
+		PanelBody
 	} from '#lib';
-	import PanelBody from './panel-body.svelte';
 	import RecordFields from './record-fields.svelte';
 
 	const look = getLook();

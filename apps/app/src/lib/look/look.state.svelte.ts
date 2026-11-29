@@ -62,7 +62,7 @@ import {
 	toPercent,
 	type EmptyType,
 	type SectionType
-} from '../../routes/(app)/look/tally';
+} from '#lib/panel/panel.tally.js';
 
 export type RecordDraftType = ClientType | TeamMemberType | TransportType | FacilityType;
 import type { TeamMemberType } from './look.team';
