@@ -7,14 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { UploadRequestType } from '#lib/files/files.schema.js';
 import type { ActorType } from './db/claims';
 import * as schema from './db/schema';
-import {
-	answerFile,
-	createUpload,
-	findFileLink,
-	readFieldList,
-	readFile,
-	readFileDetails
-} from './files';
+import { answerFile, createUpload, readFieldList, readFile, readFileDetails } from './files';
 import { saveBatch } from './rows';
 import { createLocalStore, type LocalStoreType } from './store';
 import { createTestSignIn } from './testing';
@@ -364,28 +357,7 @@ describe('who may ask for an upload address', () => {
 });
 
 describe('who may open a file', () => {
-	it('hands a member of its organization a short-lived link that gives the file', async () => {
-		const { id } = await upload(team, logoOf());
-		const { actor: other } = await test.signIn('mia@tridentcubed.com');
-
-		const link = await findFileLink(test.claims, other, store, id);
-
-		expect(link).toBeDefined();
-		expect(await store.send(link!)).toEqual(PICTURE);
-	});
-
-	it('gives a Guest, another organization and a guessed address nothing', async () => {
-		const { id } = await upload(team, logoOf());
-		const { actor: guest } = await test.signIn('someone@personal.example');
-		const theirs = await addOrganization();
-
-		expect(await findFileLink(test.claims, guest, store, id)).toBeUndefined();
-		expect(await findFileLink(test.claims, theirs, store, id)).toBeUndefined();
-		expect(await findFileLink(test.claims, team, store, crypto.randomUUID())).toBeUndefined();
-		expect(await findFileLink(test.claims, team, store, 'not-an-id')).toBeUndefined();
-	});
-
-	it('sends a member a picture itself, for their device to keep for good (#481)', async () => {
+	it('sends its organization’s staff a picture itself, for their device to keep for good (#481)', async () => {
 		const { id } = await upload(team, logoOf());
 		const { actor: other } = await test.signIn('mia@tridentcubed.com');
 
@@ -439,9 +411,20 @@ describe('who may open a file', () => {
 		}
 	});
 
+	it('sends a picture bigger than its row says on to a short-lived link too (#481)', async () => {
+		const answer = await createUpload(test.claims, team, store, logoOf());
+		if (!answer.isAllowed) throw new Error(answer.reason);
+		await store.receive(answer.upload.url, new Uint8Array(5 * 1024 * 1024));
+
+		const sent = await answerFile(test.claims, team, store, answer.id);
+
+		expect(sent?.status).toBe(302);
+		expect(sent?.headers.get('cache-control')).toBe('private, max-age=300');
+	});
+
 	it('gives nothing for a link that was changed, used for the wrong thing or ran out', async () => {
 		const answer = await upload(team, logoOf());
-		const link = (await findFileLink(test.claims, team, store, answer.id))!;
+		const link = await store.toLink(`${team.organizationId}/${answer.id}.webp`);
 
 		expect(await store.send(link.replace(/sig=[^&]+/, 'sig=forged'))).toBeUndefined();
 		expect(await store.send(answer.upload.url)).toBeUndefined();

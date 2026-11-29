@@ -1131,10 +1131,12 @@
 
 	// #481: a page's photos load only as they near the screen, so before a page is sent every picture on it is
 	// fetched and drawn, again for any drawn anew meanwhile (a photo is redrawn in its frame once its shape is
-	// known), so each can be slimmed and none is left out. A picture that never arrives holds the page 15 seconds at
-	// most; the export browser then tries it again.
+	// known), so each can be slimmed and none is left out. A picture that never arrives holds each round 15 seconds at
+	// most, so a page 45; the export browser then tries it again.
+	const PICTURE_ROUNDS = 3;
+	const PICTURE_WAIT_MS = 15000;
 	async function loadPictures(node: HTMLElement) {
-		for (let round = 0; round < 3; round += 1) {
+		for (let round = 0; round < PICTURE_ROUNDS; round += 1) {
 			const waiting = [...node.querySelectorAll('img')].filter(
 				(image) => image.loading === 'lazy' || !image.complete
 			);
@@ -1145,7 +1147,7 @@
 					return image.decode().catch(() => undefined);
 				})
 			);
-			await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, 15000))]);
+			await Promise.race([loaded, new Promise((resolve) => setTimeout(resolve, PICTURE_WAIT_MS))]);
 			await tick();
 		}
 	}

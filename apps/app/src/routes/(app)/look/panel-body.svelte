@@ -1351,8 +1351,6 @@
 								<img
 									src={file.src}
 									alt={file.name}
-									loading="lazy"
-									decoding="async"
 									class="block max-h-64 w-auto max-w-full"
 								/>
 							</a>
