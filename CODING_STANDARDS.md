@@ -67,11 +67,12 @@ per screen on a phone and a desktop. Justin is told how many pictures
 before they are taken. Where the piece repeats in a long list (a dashboard
 row), the swipe and load times are measured before and after too.
 
-## One screen, one address
+## Every screen is its own route
 
 Justin's rule, 2026-11-29 (#449): every screen a person opens, such as a
-project, a customer or Settings, has its own address, a SvelteKit route
-under `routes/`. Its `+page.svelte` stays thin and draws that screen's
+project, a customer or Settings, is its own SvelteKit route under `routes/`,
+with its own address (`/project/42`, `/settings`); the app is never one route
+that swaps its screens. Its `+page.svelte` stays thin and draws that screen's
 component from the app's place folder. A screen is never swapped in by state
 inside another route. The signed-in app breaks this today: the look
 prototype's one screen was carried into the app whole (#180) and listed in
