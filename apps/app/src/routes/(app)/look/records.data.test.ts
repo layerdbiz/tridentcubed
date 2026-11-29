@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { createPanels, groupOf, type ProjectType } from './look.data';
 import { LookState } from './look.state.svelte';
-import { customerOf, locationOf, projectPhotosOf } from './records.data';
+import { customerOf, locationOf, photosOf, projectPhotosOf, type RecordType } from './records.data';
 
 // Each test names a customer of its own: an edited customer is also kept in the pack every LookState reads.
 describe('locationOf', () => {
@@ -79,5 +79,49 @@ describe('projectPhotosOf', () => {
 
 	it('is nothing for a project that has not opened yet', () => {
 		expect(projectPhotosOf(new LookState(), project)).toEqual([]);
+	});
+});
+
+// The picture at the top of a record's Page (#483): a big one (2 to 3 MB) as the lighter copy SvelteKit's image tool
+// makes of it, a light one as the file the Website serves.
+describe('photosOf', () => {
+	function createRecord(page: RecordType['page'], kind: string, photo?: string) {
+		const labels = page === 'transport' ? [] : [kind];
+		const sub = page === 'transport' ? kind : '';
+		return { page, key: kind, labels, sub, photo } as unknown as RecordType;
+	}
+
+	const BIG = [
+		createRecord('transport', 'Vessel'),
+		createRecord('transport', 'Barge'),
+		createRecord('transport', 'Trailer'),
+		createRecord('customers', 'Carrier'),
+		createRecord('customers', 'Freight Forwarder'),
+		createRecord('customers', 'Insurer')
+	];
+
+	it('shows each big picture as a lighter copy of its own, never the big file', () => {
+		const covers = BIG.map((record) => photosOf(record));
+
+		for (const cover of covers) {
+			expect(cover).toHaveLength(1);
+			expect(cover[0]).toBeTruthy();
+			expect(cover[0]).not.toMatch(/^\/services\//);
+		}
+		expect(new Set(covers.flat()).size).toBe(BIG.length);
+	});
+
+	it('shows a light picture as the file the Website serves', () => {
+		expect(photosOf(createRecord('transport', 'Truck'))).toEqual(['/services/road-transport.webp']);
+		expect(photosOf(createRecord('facilities', 'Port'))).toEqual([
+			'/services/terminal-surveys.webp'
+		]);
+	});
+
+	it("puts the record's own picture first, and has none for a kind without one", () => {
+		const own = photosOf(createRecord('transport', 'Truck', '/files/1'));
+
+		expect(own).toEqual(['/files/1', '/services/road-transport.webp']);
+		expect(photosOf(createRecord('transport', 'Train'))).toEqual([]);
 	});
 });
