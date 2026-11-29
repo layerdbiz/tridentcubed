@@ -34,7 +34,8 @@
 		SettingsOrganization as SettingsPage,
 		PhotoSelection,
 		ReportPreview,
-		PanelList
+		PanelList,
+		PageSplit as Split
 	} from '#lib';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -52,7 +53,6 @@
 	import SearchPopup from './search-popup.svelte';
 	import BarC from './variants/bar-c.svelte';
 	import Sidebar from './sidebar.svelte';
-	import Split from './split.svelte';
 	import StatCards from './stat-cards.svelte';
 	import WorkspacePhone from './workspace-phone.svelte';
 

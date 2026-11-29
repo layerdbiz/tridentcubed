@@ -20,9 +20,9 @@
 		hasLabel,
 		shownProjects,
 		shownRecords,
-		type RecordType
+		type RecordType,
+		PageMore as MoreMenu
 	} from '#lib';
-	import MoreMenu from './more-menu.svelte';
 	import PlaceLine from './place-line.svelte';
 	import ProjectCard from './project-card.svelte';
 	import ProjectLogo from './project-logo.svelte';

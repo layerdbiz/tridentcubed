@@ -3,7 +3,7 @@
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { describe, expect, it } from 'vite-plus/test';
 import { LookState, withLook } from '#lib';
-import SaveCloud from './save-cloud.svelte';
+import SaveCloud from './page-save-state.svelte';
 
 function show(change: (look: LookState) => void = () => {}) {
 	let look!: LookState;

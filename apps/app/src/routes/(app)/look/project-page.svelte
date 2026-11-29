@@ -26,11 +26,11 @@
 		facesOf,
 		logoOf,
 		projectPhotosOf,
-		recordOf
+		recordOf,
+		PageMore as MoreMenu,
+		PageDetail as PageView
 	} from '#lib';
 	import { pinOfRecord, pinsAt } from './chart.data';
-	import MoreMenu from './more-menu.svelte';
-	import PageView from './page-view.svelte';
 	import ProjectLogo from './project-logo.svelte';
 	import ProjectRoute from './project-route.svelte';
 	import StatusPill from './status-pill.svelte';

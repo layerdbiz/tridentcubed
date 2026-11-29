@@ -4,8 +4,7 @@
 	// where it is; its projects are the badge on its icon. The ⋮ sits top right and the › under it, as on a project's
 	// row; a tap opens its own page.
 	import { Stack } from '@layerd/ui';
-	import { facesOf, logoOf, getLook, type RecordType } from '#lib';
-	import MoreMenu from './more-menu.svelte';
+	import { facesOf, logoOf, getLook, type RecordType, PageMore as MoreMenu } from '#lib';
 	import PlaceLine from './place-line.svelte';
 	import RecordMark from './record-mark.svelte';
 	import Chips from './chips.svelte';

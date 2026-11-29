@@ -19,9 +19,9 @@
 		progressToneOf,
 		PanelPercent as Percent
 	} from '#lib';
-	import Back from './back.svelte';
-	import MoreMenu from './more-menu.svelte';
-	import SaveCloud from './save-cloud.svelte';
+	import Back from './page-back.svelte';
+	import MoreMenu from './page-more.svelte';
+	import SaveCloud from './page-save-state.svelte';
 
 	let {
 		page,

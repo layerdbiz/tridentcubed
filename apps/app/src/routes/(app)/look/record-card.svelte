@@ -2,8 +2,7 @@
 	// PROTOTYPE (#161) run 12: a customer, team member, transport or facility as a card, the same on all four pages:
 	// its icon with the projects badge, its name, labels and place, and the ⋮ at the top right. A tap opens its page.
 	import Chips from './chips.svelte';
-	import { getLook, type RecordType } from '#lib';
-	import MoreMenu from './more-menu.svelte';
+	import { getLook, type RecordType, PageMore as MoreMenu } from '#lib';
 	import PlaceLine from './place-line.svelte';
 	import RecordMark from './record-mark.svelte';
 

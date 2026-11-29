@@ -13,9 +13,8 @@
 	// three tabs, and the bar with the title and the progress fades in from Edit on, so the Page's picture still
 	// runs to the top.
 	import type { ComponentProps } from 'svelte';
-	import { PROJECT_TABS, getLook, type TabType, ReportPreview, PanelList } from '#lib';
+	import { PROJECT_TABS, getLook, type TabType, ReportPreview, PanelList, PageHeader } from '#lib';
 	import ProjectPage from './project-page.svelte';
-	import PageHeader from './page-header.svelte';
 
 	let {
 		panels = 'soft',

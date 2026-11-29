@@ -8,8 +8,15 @@
 	// menu's Pinned list (#346) draws its rows here too, given as `items`.
 	// #383: each row is the library ListRow; its ⋮ stands beside it, since a button cannot hold another.
 	import { ListRow } from '@layerd/ui';
-	import { PAGE_ICONS, type RecentType, getLook, openItem, recentOf, toneOfItem } from '#lib';
-	import MoreMenu from './more-menu.svelte';
+	import {
+		PAGE_ICONS,
+		type RecentType,
+		getLook,
+		openItem,
+		recentOf,
+		toneOfItem,
+		PageMore as MoreMenu
+	} from '#lib';
 
 	let {
 		size = 36,

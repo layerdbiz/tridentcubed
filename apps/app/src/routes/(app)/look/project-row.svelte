@@ -2,8 +2,7 @@
 	// PROTOTYPE (#161): one project as a row, in the phone's list, on the board and on a record's own page: the
 	// customer's logo with the state as a dot on it, the title and team, where the trip starts and ends, and the bar.
 	// The ⋮ sits top right and the › under it, the same as every other page's rows (record-row.svelte).
-	import { type ProjectType, getLook } from '#lib';
-	import MoreMenu from './more-menu.svelte';
+	import { type ProjectType, getLook, PageMore as MoreMenu } from '#lib';
 	import ProjectLines from './project-lines.svelte';
 	import ProjectLogo from './project-logo.svelte';
 

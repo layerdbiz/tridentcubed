@@ -16,10 +16,10 @@
 		cityStateOf,
 		ReportPreview,
 		organizationSectionsOf,
-		valuesOf
+		valuesOf,
+		PageHeader
 	} from '#lib';
 	import ImageField from '../../routes/(app)/look/image-field.svelte';
-	import PageHeader from '../../routes/(app)/look/page-header.svelte';
 	import PlaceField from '../../routes/(app)/look/place-field.svelte';
 
 	const look = getLook();
