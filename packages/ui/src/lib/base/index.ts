@@ -15,6 +15,7 @@ export * from "./helpers/mq/mq.svelte.ts";
 export { default as Mq } from "./helpers/mq/mq.svelte";
 export * from "./helpers/persist/adapters/noop.ts";
 export * from "./helpers/observe.svelte.ts";
+export * from "./helpers/paint.ts";
 export * from "./helpers/persist/persist.svelte.ts";
 export * from "./helpers/rails.svelte.ts";
 export * from "./root.svelte.ts";

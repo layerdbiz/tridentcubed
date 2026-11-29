@@ -2,7 +2,7 @@
 // English. What is typed stays as typed, Spanish and all; each text that prints has its English kept beside it (the
 // Project panel's `translations`, one row per text), and the report prints that English in its place
 // (`toEnglish`). The English is made on the device by the browser's own translator where it has one
-// (translator.ts), or typed, and a person reads it before it is saved (translate-sheet.svelte).
+// (project.translator.ts), or typed, and a person reads it before it is saved (project-translate.svelte).
 //
 // Decided by default on 2026-11-26, for Justin to change (#360 asks him five questions): every text the team types
 // that prints is offered (the title and subtitle, the opening sentence, the personnel's job titles, a photo panel's
@@ -131,7 +131,7 @@ export function keptWordsOf(panels: PanelType[]) {
 	return [...new Set(words.map((word) => word.trim()).filter(Boolean))];
 }
 
-/** What puts a text into English: the browser's translator (translator.ts), or a stand-in in tests. */
+/** What puts a text into English: the browser's translator (project.translator.ts), or a stand-in in tests. */
 export type TranslateType = (text: string) => Promise<string>;
 
 // What stands in for a kept word while the rest is translated: letters and a number no translator changes.

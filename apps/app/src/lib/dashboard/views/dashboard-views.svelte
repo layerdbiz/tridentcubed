@@ -2,8 +2,8 @@
 	// PROTOTYPE (#161): the lower part of the dashboard, the list of whatever the selected card counts, in the white
 	// sheet (shell.svelte); its heading row is a grip for that sheet (data-sheet-grip). Run 12 (Justin, 2026-11-07, from
 	// the Trident team's meeting): all five pages are built from the same parts, so a change to one shows on all of
-	// them: a row (project-row, record-row), a card (project-card, record-card) and a board (board.svelte) with a column
-	// per label, plus the desktop's table. Only the data changes (records.data.ts). The four menus sit over this
+	// them: a row (project-row, record-row), a card (project-card, record-card) and a board (dashboard-board.svelte) with a column
+	// per label, plus the desktop's table. Only the data changes (look.records.ts). The four menus sit over this
 	// heading in shell.svelte, so a page swipe slides the title and the list but never the menus. Rows run edge to edge
 	// and fade out at the bottom of the sheet.
 	import { flip } from 'svelte/animate';

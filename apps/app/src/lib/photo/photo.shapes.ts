@@ -1,4 +1,4 @@
-// #295: the shapes a stage's attachments have, read from the pictures themselves (lib/components/photo/shape.svelte.ts)
+// #295: the shapes a stage's attachments have, read from the pictures themselves (lib/photo/photo.shape.svelte.ts)
 // and from a PDF's pages (lib/pdf): what a stage laid out Free or Fit gives each its spot by, and what the editor's
 // frame keeps to. Until a picture is read it is taken as 4:3, and a PDF's page as A4 upright.
 import { shapeOf } from './photo.shape.svelte.js';

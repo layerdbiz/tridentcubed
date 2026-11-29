@@ -2,7 +2,7 @@
 	// #350: how many photos, videos, PDFs and spreadsheets something holds, each kind its own coloured icon and a
 	// number (the Icon Row Justin picked on the File Count Icons prototype, in colour). A kind with none is left out,
 	// and with none of any it draws nothing. Each is the library Chip, bare, its icon the library Icon; the colours are
-	// the app's (counts.ts). `isLight` over a photo, `isBig` on a project's own page.
+	// the app's (project.counts.ts). `isLight` over a photo, `isBig` on a project's own page.
 	import { Chip, Icon } from '@layerd/ui';
 	import { FILE_KINDS, type CountType } from './project.counts';
 

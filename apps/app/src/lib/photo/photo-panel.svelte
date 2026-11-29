@@ -11,7 +11,7 @@
 		has: (id: string) => boolean;
 		/** A click on a photo: true when it was taken as selecting, so the photo does not open. */
 		tap: (photo: PhotoType, event: MouseEvent) => boolean;
-		/** What the drag knows of the selection (sortable.ts). */
+		/** What the drag knows of the selection (look.sortable.ts). */
 		pick: PickType;
 	};
 </script>
@@ -20,7 +20,7 @@
 	// The photo panel (Justin, 2026-11-28: "It needs to be universal, that the photo editor that we've been creating
 	// here in the project edit panel. It should be able to be applied anywhere we want"): a group's pictures as tiles
 	// in a grid (photo-grid.svelte) in the shape `ratio` gives, square unless told, each a photo tile
-	// (photo-tile.svelte) that a tap opens in the photo editor (photo-popup.svelte) and whose ⋮ holds Crop, Edit
+	// (photo-tile.svelte) that a tap opens in the photo editor (photo-editor.svelte) and whose ⋮ holds Crop, Edit
 	// description and Delete; dragged to reorder, held still to start selecting several (#402); then the add tiles,
 	// Upload and, where it is offered, Camera. A Project panel's photo groups (panel-body.svelte) and an Email
 	// Signature's photos and banners (signature-edit.svelte) are each one.
@@ -77,7 +77,7 @@
 	}: {
 		/** Its pictures, in order; the editor opens on them. */
 		group: GroupType;
-		/** The list its tiles drag in (sortable.ts). */
+		/** The list its tiles drag in (look.sortable.ts). */
 		sortKey: string;
 		/** "group", "stage", or what the pictures are part of, for the editor's questions. */
 		word: string;

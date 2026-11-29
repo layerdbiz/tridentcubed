@@ -25,7 +25,7 @@ export type InputType = { label: string; value: unknown; isOptional?: boolean };
 export type SectionType = { id: string; inputs: InputType[] };
 
 /**
- * The labels of the inputs a panel marks with `data-input` for the empty-inputs list to find (focus.ts, #305): an
+ * The labels of the inputs a panel marks with `data-input` for the empty-inputs list to find (panel.focus.ts, #305): an
  * input with no label drawn of its own (an Add button, a file picker) or one read out in more words ("Quantity of
  * item 2"). The panels mark them with these, so the list and the mark cannot name an input differently.
  */
@@ -313,7 +313,7 @@ export function organizationSectionsOf(organization: WordingType): SectionType[]
 
 /**
  * The photo, banner and group emails of a Team member's Email Signature, as its Edit holds them
- * (signature.svelte.ts).
+ * (signature.state.svelte.ts).
  */
 type SignatureInputsType = {
 	photo: { source: string; link: string };

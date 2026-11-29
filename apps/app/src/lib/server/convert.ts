@@ -172,7 +172,7 @@ export async function convertPicture(
 	return { ...webp, bytes: partial, type: 'image/webp', isChecked: false, hasSome, ...kept };
 }
 
-// A logo is kept at logo size; every other picture column holds a photo (as `image-field.svelte` picks its kind).
+// A logo is kept at logo size; every other picture column holds a photo (as `record-image-field.svelte` picks its kind).
 function toPictureKind(column: string): PictureKindType {
 	return column === 'logo' ? 'logo' : 'photo';
 }

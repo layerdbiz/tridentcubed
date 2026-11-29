@@ -112,7 +112,7 @@
 			look.openFromAccount(() => look.openRecord('team', me.name, 'page'));
 	}
 
-	// What the bell shows, and what it never does (bell.svelte.ts and the server's `readNotifications`).
+	// What the bell shows, and what it never does (activity.bell.svelte.ts and the server's `readNotifications`).
 	const RINGS: [string, string][] = [
 		[
 			'Changes in your projects',

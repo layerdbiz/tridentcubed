@@ -1,10 +1,10 @@
 <script lang="ts">
 	// Import a Time Log (#359): a log kept somewhere else brought into the Time Log panel, so it is not typed again.
-	// First its words: pasted from Notes, an email, a message, Word or a PDF, or read from its file (log-files.ts).
+	// First its words: pasted from Notes, an email, a message, Word or a PDF, or read from its file (panel.log-files.ts).
 	// Then the check: every entry read, with its date, time and activity to fix and a switch to leave it out, what
 	// to check on it said beside it (no date, a guessed day or month, past midnight, moved to the next day, an
 	// overlap, already in the time log, read twice), and the lines that held no entry listed under them, so nothing
-	// is left out unseen. Add puts the chosen entries into the days (log-import.ts `addToLog`); what was typed in the
+	// is left out unseen. Add puts the chosen entries into the days (panel.log-import.ts `addToLog`); what was typed in the
 	// time log is never changed or moved.
 	//
 	// Decided by default on 2026-11-26, for Justin to change (#359 asks him three questions): pasted text comes first;

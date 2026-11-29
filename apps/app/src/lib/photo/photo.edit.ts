@@ -2,7 +2,7 @@
 // change its file: quarter turns, a mirror, a straighten in degrees, and the frame, the part of the picture that
 // prints, in parts of the picture once it is turned. The crop frame grows and shrinks from its middle (Justin,
 // 2026-11-27: "if I grab the bottom right edge, it will scale it from the middle"). How a stage lays its pictures
-// out is routes/(app)/look/attachments.ts.
+// out is lib/photo/photo.attachments.ts.
 import type { CropRatioType, FitType } from '#lib/report/report.constants.js';
 
 /** A part of a picture, from its top left, in parts of its width and height once it is turned. */

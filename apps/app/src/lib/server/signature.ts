@@ -214,7 +214,7 @@ function toBox(picture: OutputInfo, left: number, top: number, width: number, he
 }
 
 /**
- * A picture as the screen's editor leaves it (edit.ts, drawn by picture.svelte): turned to the left a quarter at a
+ * A picture as the screen's editor leaves it (photo.edit.ts, drawn by photo-picture.svelte): turned to the left a quarter at a
  * time, then mirrored, then straightened clockwise about its frame's middle and grown so the frame stays covered, then
  * cut to its frame. `kept` is the shape the frame keeps when the edit picks none (a photo's circle is square). The
  * picture comes back as it is cut, at its own pixels; nothing is made larger.

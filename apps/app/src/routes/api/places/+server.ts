@@ -1,4 +1,4 @@
-// Place suggestions for the location field ((app)/look/place-field.svelte). The rules live in the place lookup
+// Place suggestions for the location field (lib/record/record-location-field.svelte). The rules live in the place lookup
 // (`#lib/server/places.ts`, #184): signed-in members only, one call per new text, the day's cap, nothing without
 // `GEOAPIFY_API_KEY`. The sign-in guard refuses a signed-out visitor or a Guest before this runs; the lookup checks
 // again itself.

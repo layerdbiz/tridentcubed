@@ -1,6 +1,6 @@
 <script lang="ts">
 	// PROTOTYPE (#161) run 26: the Transport Mode panel as legs (Justin, 2026-11-11: "without having to repeat
-	// ourselves"). The trip is one leg after another (legs.ts), each a card. A leg's transport is picked once.
+	// ourselves"). The trip is one leg after another (panel.legs.ts), each a card. A leg's transport is picked once.
 	// Run 28, from Justin's notes on the artifact (2026-11-12). Every pick is the library's Select (once
 	// picker.svelte, #298), on the notched field every other panel uses (#388).
 	// A leg starts with one facility, and each facility is a Start, a Stop or an End, because the job does not
@@ -53,7 +53,7 @@
 	const REMOVE = '__remove';
 
 	const legs = $derived(legsOf(panel.stops));
-	// What each leg's line counts: the inputs tally.ts says it holds (#229).
+	// What each leg's line counts: the inputs panel.tally.ts says it holds (#229).
 	const sections = $derived(sectionsOf(panel));
 	// The legs standing open: the first, and any just added.
 	let open = $state<string[]>(untrack(() => [legsOf(panel.stops)[0]?.id ?? '']));

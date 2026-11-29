@@ -14,7 +14,7 @@
 		children = undefined
 	}: {
 		record: RecordType;
-		/** What stands in place of the fields, before Delete: a Team member's panels (team-edit.svelte, 2026-11-28). */
+		/** What stands in place of the fields, before Delete: a Team member's panels (record-team-edit.svelte, 2026-11-28). */
 		children?: Snippet;
 	} = $props();
 

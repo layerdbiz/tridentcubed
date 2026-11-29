@@ -81,7 +81,7 @@ export type ConfirmType = { title: string; note?: string; onyes: () => void };
 // The states a project is no longer being worked on in: it opens on its Page, not on Edit (LookState.open).
 const FINISHED: StatusType[] = ['Sent', 'Complete', 'Archived'];
 
-// The inputs a panel holds, section by section (tally.ts, the one place that says what counts). The Project
+// The inputs a panel holds, section by section (panel.tally.ts, the one place that says what counts). The Project
 // panel's Contact field reads the picked customer's contacts, so the app's customers are needed to count it.
 function sectionsIn(panel: PanelType, look: LookState) {
 	const customer = panel.fields.find((field) => field.label === 'Customer')?.value ?? '';
@@ -98,7 +98,7 @@ export function metricsOf(panel: PanelType, look: LookState): MetricsType {
 }
 
 /**
- * The count, percent and state of any sections' inputs (tally.ts): a project's panel, or a Team member's panel and
+ * The count, percent and state of any sections' inputs (panel.tally.ts): a project's panel, or a Team member's panel and
  * their whole profile (2026-11-28), counted the one way.
  */
 export function metricsFrom(sections: SectionType[]): MetricsType {
@@ -122,7 +122,7 @@ export function percentOf(panels: PanelType[], look: LookState) {
 export type EmptyInputType = EmptyType & { panelId: string; text: string };
 
 // What keeps a percent under 100% (#305): the empty inputs of the switched-on panels, panel by panel, read from the
-// same list as their counts (tally.ts), so there is one named here for each input a count is short of.
+// same list as their counts (panel.tally.ts), so there is one named here for each input a count is short of.
 export function emptyInputsOf(panels: PanelType[], look: LookState): EmptyInputType[] {
 	return panels
 		.filter((panel) => panel.isEnabled)
@@ -270,11 +270,11 @@ export class LookState {
 	#isFromAccount = false;
 	navSection = $state<string>('projects');
 	// The menu's panels (#212): which are open, the same in the sidebar and the phone's drawer, and remembered on
-	// the device (menu-panels.ts).
+	// the device (menu.panels.ts).
 	menuPanels = $state(readMenuPanels());
-	// The signed-in person's own pins (#346, pins.ts), newest first: the menu's Pinned list.
+	// The signed-in person's own pins (#346, menu.pins.ts), newest first: the menu's Pinned list.
 	pins = $state<MenuPinType[]>([]);
-	// What the signed-in person has seen (#403, seen.ts): the bell's lines they opened, and when they last opened the
+	// What the signed-in person has seen (#403, look.seen.ts): the bell's lines they opened, and when they last opened the
 	// Activity Log.
 	seen = $state<SeenType[]>([]);
 	// Which way the dashboard's next page slides in: 1 from the right, -1 from the left.
@@ -289,7 +289,7 @@ export class LookState {
 	emptyFor = $state<{ projectId: string; panelId?: string }>();
 	// The input an entry of that list opens, until the panel showing it has put the focus on it (panel-body.svelte).
 	reaching = $state<EmptyInputType>();
-	// A record's own list of what is still empty, in that same toast: a Team member's Edit (team-edit.svelte).
+	// A record's own list of what is still empty, in that same toast: a Team member's Edit (record-team-edit.svelte).
 	recordEmpties = $state<{
 		note: string;
 		items: { label: string; onclick: () => void }[];
@@ -298,7 +298,7 @@ export class LookState {
 	workspaces = $state<Record<string, PanelType[]>>({});
 	transports = $state<TransportType[]>([]);
 	facilities = $state<FacilityType[]>([]);
-	// The customers' names, in the order the lists show them (#183: the server's rows, through mapper.ts).
+	// The customers' names, in the order the lists show them (#183: the server's rows, through look.mapper.ts).
 	customers = $state<string[]>([]);
 	// Every customer in `customers`, whole: its id, details and contacts.
 	added = $state<ClientType[]>([]);
@@ -313,7 +313,7 @@ export class LookState {
 	sync: SaveStatusType = { state: 'saved', reason: '', retry() {} };
 	// The Not saved sheet, opened from the red cloud.
 	isSaveSheetOpen = $state(false);
-	// The Team records (#185: the server's rows, through mapper.ts).
+	// The Team records (#185: the server's rows, through look.mapper.ts).
 	members = $state<TeamMemberType[]>([]);
 	// Who is signed in (#185): their User id and their membership's role, from the server (the app's layout). Their Team
 	// record is `me`; a new project's Team Lead is them.
@@ -335,15 +335,15 @@ export class LookState {
 	asking = $state<ConfirmType>();
 	// The photos selected in one photo panel, to move, describe or delete together (#402).
 	readonly selection = new Selection();
-	// Each project's row, Team Assigned rows and trip's stops (#188) as the server last gave them (#186, mapper.ts):
+	// Each project's row, Team Assigned rows and trip's stops (#188) as the server last gave them (#186, look.mapper.ts):
 	// what a project whose panels have not loaded saves as, since only its status and percent change from the lists.
 	fromServer: Record<
 		string,
 		{ values: Record<string, unknown>; team: RowType[]; stops: RowType[] }
 	> = {};
-	// The row ids of the Team Assigned, by project and Team record (mapper.ts).
+	// The row ids of the Team Assigned, by project and Team record (look.mapper.ts).
 	teamRowIds = new Map<string, string>();
-	// The J count the server last gave each project (mapper.ts, #217): how a new one from the server is told from
+	// The J count the server last gave each project (look.mapper.ts, #217): how a new one from the server is told from
 	// one someone typed while a save was on its way.
 	serverJobs = new Map<string, number>();
 
@@ -390,7 +390,7 @@ export class LookState {
 		writeMenuPanels(this.menuPanels);
 	}
 
-	// Whether a project's panels have loaded (look.svelte loads them as it opens).
+	// Whether a project's panels have loaded (shell-app.svelte loads them as it opens).
 	isLoaded(id: string) {
 		return Boolean(this.workspaces[id]);
 	}

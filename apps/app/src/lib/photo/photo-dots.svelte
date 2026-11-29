@@ -1,5 +1,5 @@
 <script lang="ts">
-	// The row of dots under a photo slider (#250): which dots to draw is slides.svelte.ts's `dotsOf`. White, for
+	// The row of dots under a photo slider (#250): which dots to draw is photo.slides.svelte.ts's `dotsOf`. White, for
 	// over a photo. Nothing is drawn for a single photo.
 	import { dotsOf } from './photo.slides.svelte';
 

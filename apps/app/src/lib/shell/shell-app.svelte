@@ -8,7 +8,7 @@
 	// here waits to be sent.
 	import '#lib/look/look.css';
 	import { untrack } from 'svelte';
-	import { Toast } from '@layerd/ui';
+	import { afterPaint, getLoadingScreen, Toast } from '@layerd/ui';
 	import { goto } from '$app/navigation';
 	import {
 		noteActivity,
@@ -44,6 +44,9 @@
 
 	const look = getLook();
 	const sync = getSyncLoop();
+	// The Loading screen (#486) waits for the projects' rows the first screen shows: the list's counts and the cards'
+	// photos, or the project opened from the address.
+	const loading = getLoadingScreen();
 
 	// What keeps a percent under 100% (#305): the empty inputs the toast lists, read anew as each is filled in. Once
 	// nothing is left, or the project is left, the toast is done and goes.
@@ -73,7 +76,7 @@
 		if (look.screen !== 'workspace' || !look.projectId) return;
 		const id = look.projectId;
 		untrack(() => {
-			void openProject(id);
+			loading.holdUntil(openProject(id));
 			noteActivity({ kind: 'open', projectId: id });
 		});
 	});
@@ -93,7 +96,7 @@
 		const ids = look.projects
 			.filter((project) => !look.isLoaded(project.id))
 			.map((each) => each.id);
-		if (ids.length) untrack(() => void fill(ids));
+		if (ids.length) untrack(() => loading.holdUntil(fill(ids)));
 	});
 
 	async function fill(ids: string[]) {
@@ -119,12 +122,6 @@
 			}
 		);
 		isFilling = false;
-	}
-
-	// Once the screen has drawn what it holds now: taking in many projects at once is a long task, so the list shows
-	// before it, not after.
-	function afterPaint() {
-		return new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve)));
 	}
 
 	async function openProject(id: string) {
@@ -250,7 +247,7 @@
 		/>
 	{/each}
 	{#if look.recordEmpties}
-		<!-- A Team member's, from their Edit (team-edit.svelte). -->
+		<!-- A Team member's, from their Edit (record-team-edit.svelte). -->
 		<Toast
 			text={look.recordEmpties.note}
 			items={look.recordEmpties.items}

@@ -4,7 +4,7 @@
 	// circle has its facility's name and location written inside its ring like a coin's legends, and its point's
 	// word (Start, Stop or End) on a filled band outside it. A plain line runs in before the first facility and
 	// out after the last, and the trip has one arrowhead, pointing into the End. Where everything goes is worked
-	// out in trip.utils.ts from the text's own widths; this measures the text and draws what that says.
+	// out in report.trip.utils.ts from the text's own widths; this measures the text and draws what that says.
 	//
 	// It takes the trip as legs and draws itself, at the report page's own width unless it is given another. The
 	// report's cover is its first user.
@@ -357,7 +357,7 @@
 </div>
 
 <style>
-	/* The paper's own colours: the strip prints the same in the app's light and dark. Sizes are trip.constants.ts's,
+	/* The paper's own colours: the strip prints the same in the app's light and dark. Sizes are report.trip.constants.ts's,
 	   the vehicle names at four times their size (see the note at the top). */
 	.strip {
 		--paper: #ffffff;

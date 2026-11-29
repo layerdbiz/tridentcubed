@@ -1,4 +1,4 @@
-// The toasts stacked over the app's screens (#293), each the library's Toast (look.svelte): the PDF download's, and
+// The toasts stacked over the app's screens (#293), each the library's Toast (shell-app.svelte): the PDF download's, and
 // one for each set of photos picked together. They live here, apart from the screens' state, so the many tests of
 // that state do not load the UI library.
 import { Progress } from '@layerd/ui';

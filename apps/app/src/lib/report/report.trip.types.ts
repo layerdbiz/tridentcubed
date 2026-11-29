@@ -1,4 +1,4 @@
-// The trip strip's own types (trip.svelte): what it is given, and what its layout (trip.utils.ts) says to draw.
+// The trip strip's own types (report-trip.svelte): what it is given, and what its layout (report.trip.utils.ts) says to draw.
 
 /** Where a facility sits on the trip. */
 export type TripPointType = 'Start' | 'Stop' | 'End';

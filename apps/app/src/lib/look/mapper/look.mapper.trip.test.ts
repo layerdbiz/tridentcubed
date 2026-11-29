@@ -3,7 +3,7 @@
 // acting User, the in-process Postgres with the real schema and policies, the lists query and a project's own query,
 // and the mapper again. What is checked is what another device or member would see: the legs and their facilities
 // in order, the items and their attachments, the days and their entries, the route and percent, and the server's
-// freeze of a Sent, Complete or Archived project. The helpers are mapper.projects.test.ts's.
+// freeze of a Sent, Complete or Archived project. The helpers are look.mapper.projects.test.ts's.
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
@@ -478,7 +478,7 @@ describe('a project not opened', () => {
 		expect(result.isSaved).toBe(true);
 		expect(changes.map((change) => [change.table, change.operation])).toEqual([['project', 'put']]);
 
-		// Opened while a change waits to be sent: only the rows inside it come (look.svelte), and the stops are the
+		// Opened while a change waits to be sent: only the rows inside it come (shell-app.svelte), and the stops are the
 		// ones the lists gave.
 		const found = await readProject(test.claims, theirs.actor, id);
 		if (!found.isFound) throw new Error(found.reason);

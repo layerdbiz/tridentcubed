@@ -357,7 +357,7 @@ export const TABLES = {
 					zoom: v.pipe(v.number(), v.minValue(1), v.maxValue(5))
 				})
 			),
-			// #295: how it is edited for the report, nothing for none (look/attachments.ts); a PDF's pages edited one by
+			// #295: how it is edited for the report, nothing for none (lib/photo/photo.attachments.ts); a PDF's pages edited one by
 			// one under `pages`, by their numbers. Kept in jsonb's own key order, as the crop is.
 			edit: v.nullable(
 				v.object({ ...EDIT, pages: v.optional(v.record(v.string(), v.object(EDIT))) })

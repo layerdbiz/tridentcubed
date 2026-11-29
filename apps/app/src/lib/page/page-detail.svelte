@@ -1,6 +1,6 @@
 <script lang="ts">
 	// PROTOTYPE (#161) run 13: the Page tab of a project, customer, team member, transport or facility (Justin,
-	// 2026-11-07 22:21). It is the dashboard's split (split.svelte): the lower half the same rounded sheet, dragged up
+	// 2026-11-07 22:21). It is the dashboard's split (page-split.svelte): the lower half the same rounded sheet, dragged up
 	// or down, holding everything there is to read; the upper half a big picture with the name and the main facts laid
 	// over it, the way a project card lays them over its photo. A switch at the top changes the picture for a map of
 	// where it is (a ship's last port, a project's trip). With several photos they swipe sideways. A team member's
@@ -55,7 +55,7 @@
 		{ isMap: true, label: 'Map', icon: 'icon-[mdi--map]' }
 	];
 	const isMap = $derived(picked ?? (pins.length > 0 || route.length > 0));
-	// Which photo is in view, the dots for it, and which photos have their picture yet (slides.svelte.ts).
+	// Which photo is in view, the dots for it, and which photos have their picture yet (photo.slides.svelte.ts).
 	const slides = new Slides();
 	let overlayHeight = $state(0);
 	const isPhoto = $derived(!isMap);
