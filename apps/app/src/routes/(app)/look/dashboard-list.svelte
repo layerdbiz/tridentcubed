@@ -8,7 +8,7 @@
 	// and fade out at the bottom of the sheet.
 	import { flip } from 'svelte/animate';
 	import Board from './board.svelte';
-	import { Scroller, Stack } from '@layerd/ui';
+	import { mq, Scroller, Stack } from '@layerd/ui';
 	import { facesOf, logoOf } from './marks';
 	import { DATASETS, type DatasetType, type ProjectType } from './look.data';
 	import type { LookState } from './look.state.svelte';
@@ -47,6 +47,9 @@
 	const columns = $derived(
 		columnsOf(look, dataset).filter((column) => filter === 'All' || column.label === filter)
 	);
+	// A desktop gets the table, a phone the rows: only the one for the screen in use is built (#479), read from the
+	// library's MQ, so a window turned narrow or wide switches with no reload.
+	const isWide = $derived(!mq.sm);
 	// The desktop table's side room in each cell, 4/7 of the cell's text size: the library's text styles gave it to
 	// every table cell in the app until they were limited to `.prose` (#371). A cell's own pl- or pr- wins over it.
 	const CELL_PADDING = 'px-[0.5714286em]';
@@ -157,168 +160,167 @@
 					{/each}
 				{/if}
 			</div>
-		{:else}
+		{:else if isWide}
 			<!-- Desktop: the same data as the phone's rows, in columns -->
-			<div class="hidden md:block">
-				<table class="w-full text-sm">
-					<thead
-						class="border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase"
-					>
-						<tr>
-							<th class="w-16 py-3 pl-4"></th>
-							<th class="py-3">{info.one}</th>
-							{#if dataset === 'projects'}
-								<th class="py-3">Labels</th>
-								<th class="py-3">Route</th>
-								<th class="py-3">Team</th>
-								<th class="py-3">Files</th>
-								<th class="w-52 py-3">Progress</th>
-							{:else}
-								<th class="py-3">Labels</th>
-								<th class="py-3">Place</th>
-								{#if dataset === 'team'}<th class="py-3">Contact</th>{/if}
-								<th class="py-3">{dataset === 'customers' ? 'Team' : 'Customers'}</th>
-							{/if}
-							<th class="w-20 py-3 pr-4"></th>
-						</tr>
-					</thead>
-					<tbody class="divide-y divide-neutral-200">
+			<table class="w-full text-sm">
+				<thead
+					class="border-b border-neutral-300 text-left text-[11px] tracking-wide text-base-400 uppercase"
+				>
+					<tr>
+						<th class="w-16 py-3 pl-4"></th>
+						<th class="py-3">{info.one}</th>
 						{#if dataset === 'projects'}
-							{#each projects as project (project.id)}
-								{@const isArchived = project.status === 'Archived'}
-								<tr
-									class="group cursor-pointer transition {isArchived
-										? 'text-base-400'
-										: 'hover:bg-neutral-100'}"
-									animate:flip={{ duration: 200 }}
-									onclick={() => look.open(project.id)}
-								>
-									<td class="py-3 {CELL_PADDING} pl-4"
-										><ProjectLogo
-											{project}
-											size={38}
-											isMuted={isArchived}
-										/></td
-									>
-									<td
-										class="py-3 {CELL_PADDING} font-medium group-hover:text-primary {isArchived
-											? 'text-base-500'
-											: 'text-secondary'}">{project.title}</td
-									>
-									<td class="py-3 {CELL_PADDING}"
-										><Chips labels={project.type ? [project.type] : []} /></td
-									>
-									<td class="max-w-56 py-3 {CELL_PADDING}"
-										><ProjectRoute
-											{look}
-											{project}
-										/></td
-									>
-									<td class="py-3 {CELL_PADDING}"
-										><Stack
-											items={facesOf(project.team, { isMuted: isArchived })}
-											size={30}
-										/></td
-									>
-									<!-- #350: how many photos, videos, PDFs and spreadsheets it holds. -->
-									<td class="py-3 {CELL_PADDING} pr-4"
-										><FileCounts count={countsOf(look.workspaces[project.id] ?? [])} /></td
-									>
-									<td class="py-3 {CELL_PADDING} pr-4"
-										><ProjectProgress
-											{look}
-											{project}
-										/></td
-									>
-									<td
-										class="py-3 {CELL_PADDING} pr-3"
-										onclick={(event) => event.stopPropagation()}
-									>
-										<span class="flex items-center justify-end">
-											<MoreMenu
-												{look}
-												page="projects"
-												id={project.id}
-												isOpenable
-											/>
-											<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
-										</span>
-									</td>
-								</tr>
-							{/each}
+							<th class="py-3">Labels</th>
+							<th class="py-3">Route</th>
+							<th class="py-3">Team</th>
+							<th class="py-3">Files</th>
+							<th class="w-52 py-3">Progress</th>
 						{:else}
-							{#each records as record (record.key)}
-								<tr
-									class="group cursor-pointer transition hover:bg-neutral-100"
-									animate:flip={{ duration: 200 }}
-									onclick={() => look.openRecord(record.page, record.key)}
+							<th class="py-3">Labels</th>
+							<th class="py-3">Place</th>
+							{#if dataset === 'team'}<th class="py-3">Contact</th>{/if}
+							<th class="py-3">{dataset === 'customers' ? 'Team' : 'Customers'}</th>
+						{/if}
+						<th class="w-20 py-3 pr-4"></th>
+					</tr>
+				</thead>
+				<tbody class="divide-y divide-neutral-200">
+					{#if dataset === 'projects'}
+						{#each projects as project (project.id)}
+							{@const isArchived = project.status === 'Archived'}
+							<tr
+								class="group cursor-pointer transition {isArchived
+									? 'text-base-400'
+									: 'hover:bg-neutral-100'}"
+								animate:flip={{ duration: 200 }}
+								onclick={() => look.open(project.id)}
+							>
+								<td class="py-3 {CELL_PADDING} pl-4"
+									><ProjectLogo
+										{project}
+										size={38}
+										isMuted={isArchived}
+									/></td
 								>
-									<td class="py-3 {CELL_PADDING} pl-4"
-										><RecordMark
-											{record}
-											size={38}
-										/></td
-									>
+								<td
+									class="py-3 {CELL_PADDING} font-medium group-hover:text-primary {isArchived
+										? 'text-base-500'
+										: 'text-secondary'}">{project.title}</td
+								>
+								<td class="py-3 {CELL_PADDING}"
+									><Chips labels={project.type ? [project.type] : []} /></td
+								>
+								<td class="max-w-56 py-3 {CELL_PADDING}"
+									><ProjectRoute
+										{look}
+										{project}
+									/></td
+								>
+								<td class="py-3 {CELL_PADDING}"
+									><Stack
+										items={facesOf(project.team, { isMuted: isArchived })}
+										size={30}
+									/></td
+								>
+								<!-- #350: how many photos, videos, PDFs and spreadsheets it holds. -->
+								<td class="py-3 {CELL_PADDING} pr-4"
+									><FileCounts count={countsOf(look.workspaces[project.id] ?? [])} /></td
+								>
+								<td class="py-3 {CELL_PADDING} pr-4"
+									><ProjectProgress
+										{look}
+										{project}
+									/></td
+								>
+								<td
+									class="py-3 {CELL_PADDING} pr-3"
+									onclick={(event) => event.stopPropagation()}
+								>
+									<span class="flex items-center justify-end">
+										<MoreMenu
+											{look}
+											page="projects"
+											id={project.id}
+											isOpenable
+										/>
+										<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
+									</span>
+								</td>
+							</tr>
+						{/each}
+					{:else}
+						{#each records as record (record.key)}
+							<tr
+								class="group cursor-pointer transition hover:bg-neutral-100"
+								animate:flip={{ duration: 200 }}
+								onclick={() => look.openRecord(record.page, record.key)}
+							>
+								<td class="py-3 {CELL_PADDING} pl-4"
+									><RecordMark
+										{record}
+										size={38}
+									/></td
+								>
+								<td class="py-3 {CELL_PADDING} font-medium text-secondary group-hover:text-primary"
+									>{record.key}</td
+								>
+								<td class="py-3 {CELL_PADDING}"
+									><Chips
+										labels={record.sub ? [...record.labels, record.sub] : record.labels}
+										isWrapped
+									/></td
+								>
+								<td class="py-3 {CELL_PADDING}"
+									><PlaceLine
+										place={record.location}
+										tone={record.tone.text}
+										isPlaced={record.page !== 'transport'}
+									/></td
+								>
+								{#if dataset === 'team'}
 									<td
-										class="py-3 {CELL_PADDING} font-medium text-secondary group-hover:text-primary"
-										>{record.key}</td
-									>
-									<td class="py-3 {CELL_PADDING}"
-										><Chips
-											labels={record.sub ? [...record.labels, record.sub] : record.labels}
-											isWrapped
-										/></td
-									>
-									<td class="py-3 {CELL_PADDING}"
-										><PlaceLine
-											place={record.location}
-											tone={record.tone.text}
-											isPlaced={record.page !== 'transport'}
-										/></td
-									>
-									{#if dataset === 'team'}
-										<td
-											class="py-3 {CELL_PADDING} text-xs leading-5"
-											onclick={(event) => event.stopPropagation()}
-										>
-											<a
-												class="block text-secondary-400 hover:text-primary"
-												href="tel:{record.member?.phone.replace(/[^+\d]/g, '')}"
-												>{record.member?.phone}</a
-											>
-											<a
-												class="block text-base-400 hover:text-primary"
-												href="mailto:{record.member?.email}">{record.member?.email}</a
-											>
-										</td>
-									{/if}
-									<td class="py-3 {CELL_PADDING}"
-										>{#if record.people.length}<Stack
-												items={facesOf(record.people)}
-												size={28}
-											/>{:else}{@render logoStack(record.logos)}{/if}</td
-									>
-									<td
-										class="py-3 {CELL_PADDING} pr-3"
+										class="py-3 {CELL_PADDING} text-xs leading-5"
 										onclick={(event) => event.stopPropagation()}
 									>
-										<span class="flex items-center justify-end">
-											<MoreMenu
-												{look}
-												page={record.page}
-												id={record.key}
-												isOpenable
-											/>
-											<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
-										</span>
+										<a
+											class="block text-secondary-400 hover:text-primary"
+											href="tel:{record.member?.phone.replace(/[^+\d]/g, '')}"
+											>{record.member?.phone}</a
+										>
+										<a
+											class="block text-base-400 hover:text-primary"
+											href="mailto:{record.member?.email}">{record.member?.email}</a
+										>
 									</td>
-								</tr>
-							{/each}
-						{/if}
-					</tbody>
-				</table>
-			</div>
-			<ul class="divide-y divide-neutral-200 md:hidden">
+								{/if}
+								<td class="py-3 {CELL_PADDING}"
+									>{#if record.people.length}<Stack
+											items={facesOf(record.people)}
+											size={28}
+										/>{:else}{@render logoStack(record.logos)}{/if}</td
+								>
+								<td
+									class="py-3 {CELL_PADDING} pr-3"
+									onclick={(event) => event.stopPropagation()}
+								>
+									<span class="flex items-center justify-end">
+										<MoreMenu
+											{look}
+											page={record.page}
+											id={record.key}
+											isOpenable
+										/>
+										<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"></span>
+									</span>
+								</td>
+							</tr>
+						{/each}
+					{/if}
+				</tbody>
+			</table>
+		{:else}
+			<!-- Phone: one row under the other -->
+			<ul class="divide-y divide-neutral-200">
 				{#if dataset === 'projects'}
 					{#each projects as project (project.id)}
 						<li animate:flip={{ duration: 200 }}>
