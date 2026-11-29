@@ -94,7 +94,11 @@ One knob a theme sets: a theme color, the theme font, the Scale, a radius, or th
 A friendly color name a theme defines: base, neutral, primary, secondary, accent, and the status colors. A Color is a theme color a component wears.
 
 **Status color**:
-The theme colors that signal state: info, warning, success, danger. Meant to be wearable as a Color like the others; not wired yet.
+The theme colors that signal state: info, warning, success, danger. Meant to be wearable as a Color like the others; not wired yet. A theme may set any one step of one (`--theme-color-warning-700`); the rest follow the Color scale.
+
+**Label color**:
+A theme color named by what it looks like, for what is told apart by color alone: a board's columns, a chart's slices, the kinds of file, how things travel. Eighteen of them (`label-red`, `label-orange` ... `label-rose`, and `label-gray`), each with Tailwind's own 50 to 950 steps (`text-label-red-400`), which a theme may set one by one (`--theme-color-label-red-700`). Not a Color prop: a class, as the app's tables use them (Justin, 2026-11-29, #436).
+_Avoid_: tone-1, tone-2 (numbered names say nothing of the color)
 
 **Surface**:
 The theme's color for what is raised over the page when no look is given: a dialog's sheet, a switch's thumb, the ring round an avatar. White unless a theme sets it. With it, the overlay colors a theme sets the same way: the scrim that dims the page, the grab handle, the sheet's shadow.

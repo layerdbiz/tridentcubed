@@ -141,7 +141,7 @@ export type PinItemType = {
 	name: string;
 	image?: string;
 	icon?: string;
-	// A background class, like 'bg-blue-900': a project's status colour, or a record's label colour.
+	// A background class, like 'bg-label-blue-900': a project's status colour, or a record's label colour.
 	tone?: string;
 	page?: DatasetType;
 	id?: string;

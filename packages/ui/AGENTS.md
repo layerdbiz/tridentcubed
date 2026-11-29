@@ -45,7 +45,7 @@ unfinished and stay unused.
   with `@reference "#ui.css"` when raw CSS is needed. Palette colours stay
   out, white and black too: colours are the theme's (base, neutral, primary,
   secondary, accent, the status colours, surface, scrim, grab, shade,
-  on-shade).
+  on-shade, and the label colours such as `label-red`).
 - Responsive layout branches on `mq` in the consumer (ADR 0002); the base
   component system is breakpoint-blind.
 - The empty placeholders (`checkbox`, `navbar`, `about`,

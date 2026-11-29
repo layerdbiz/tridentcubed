@@ -8,7 +8,7 @@ import { LookState } from './look.state.svelte';
 import type { RecordType } from './records.data';
 import type { TeamMemberType } from './team.data';
 
-const TONE = { stroke: '', fill: '', text: '', bg: 'bg-sky-500' };
+const TONE = { stroke: '', fill: '', text: '', bg: 'bg-label-sky' };
 
 function record(page: RecordType['page'], key: string) {
 	return { page, key, icon: PAGE_ICONS[page], tone: TONE, location: '' } as unknown as RecordType;

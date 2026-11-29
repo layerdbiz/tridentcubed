@@ -219,7 +219,7 @@ export function toneOf(status: PanelStatusType) {
 // once, on the Edit tab's project bar and panel list: the theme's blue and green are read where they are used
 // (@theme inline), so every ring, icon, word and bar under them follows, open panels included.
 const THEMES: Partial<Record<StatusType, string>> = {
-	Sent: '[--theme-color-primary:var(--color-violet-500)] [--theme-color-success:var(--color-violet-500)]',
+	Sent: '[--theme-color-primary:var(--color-label-violet)] [--theme-color-success:var(--color-label-violet)]',
 	Complete: '[--theme-color-primary:var(--theme-color-success)]',
 	Archived:
 		'[--theme-color-primary:var(--color-base-400)] [--theme-color-success:var(--color-base-400)]'

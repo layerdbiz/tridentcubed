@@ -1010,7 +1010,7 @@
 					>
 						<div
 							class="absolute inset-0 overflow-hidden {isPdf ? 'bg-surface' : ''} {isStacked
-								? 'outline-2 outline-offset-2 outline-sky-400'
+								? 'outline-2 outline-offset-2 outline-label-sky-400'
 								: ''}"
 						>
 							<div
@@ -1129,7 +1129,7 @@
 						width={printed.width}
 						height={printed.height}
 						class="shrink-0 rounded-sm {isPdf ? 'bg-surface' : 'bg-secondary'} {isStacked
-							? 'outline-2 outline-offset-2 outline-sky-400'
+							? 'outline-2 outline-offset-2 outline-label-sky-400'
 							: ''}"
 					>
 						<div
@@ -1248,7 +1248,7 @@
 										<button
 											type="button"
 											class="relative h-10 w-[29px] shrink-0 overflow-hidden rounded-[3px] bg-surface transition {isHere
-												? 'ring-2 ring-sky-400'
+												? 'ring-2 ring-label-sky-400'
 												: ''}"
 											aria-label="PDF page {page + 1}"
 											aria-current={isHere}
@@ -1551,7 +1551,7 @@
 							{/each}
 						</div>
 						<span
-							class="absolute bottom-0 left-1/2 h-6 w-0.5 -translate-x-1/2 rounded-full bg-sky-400"
+							class="absolute bottom-0 left-1/2 h-6 w-0.5 -translate-x-1/2 rounded-full bg-label-sky-400"
 						></span>
 					</div>
 				</div>

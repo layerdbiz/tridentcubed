@@ -7,6 +7,10 @@
 	- success (todo)
 	- warning (todo)
 	- error (todo)
+	- label colours: named colours for what is told apart by colour alone (a board's columns, a chart's slices, the
+	  kinds of file, how things travel): label-red, label-blue, label-teal and the rest, each step Tailwind's own
+	  unless a theme sets it (--theme-color-label-red, --theme-color-label-red-700)
+	- a status colour's steps follow its formula unless a theme sets one (--theme-color-warning-700)
 	- surface: the colour of what is raised over the page (a sheet, a switch's thumb, the ring round an avatar)
 	- shade: the dark laid over a picture so what sits on it reads (an image's fade, a label on a photo, a
 	  placeholder's cells), and on-shade, the words and marks drawn on it; black and white unless a theme says
@@ -34,6 +38,26 @@
 	/* shade */
 	--color-shade: var(--theme-color-shade, #000);
 	--color-on-shade: var(--theme-color-on-shade, #fff);
+
+	/* label colours: a theme sets one with --theme-color-label-<name> */
+	--color-label-red: var(--theme-color-label-red, var(--color-red-500));
+	--color-label-orange: var(--theme-color-label-orange, var(--color-orange-500));
+	--color-label-amber: var(--theme-color-label-amber, var(--color-amber-500));
+	--color-label-yellow: var(--theme-color-label-yellow, var(--color-yellow-500));
+	--color-label-lime: var(--theme-color-label-lime, var(--color-lime-500));
+	--color-label-green: var(--theme-color-label-green, var(--color-green-500));
+	--color-label-emerald: var(--theme-color-label-emerald, var(--color-emerald-500));
+	--color-label-teal: var(--theme-color-label-teal, var(--color-teal-500));
+	--color-label-cyan: var(--theme-color-label-cyan, var(--color-cyan-500));
+	--color-label-sky: var(--theme-color-label-sky, var(--color-sky-500));
+	--color-label-blue: var(--theme-color-label-blue, var(--color-blue-500));
+	--color-label-indigo: var(--theme-color-label-indigo, var(--color-indigo-500));
+	--color-label-violet: var(--theme-color-label-violet, var(--color-violet-500));
+	--color-label-purple: var(--theme-color-label-purple, var(--color-purple-500));
+	--color-label-fuchsia: var(--theme-color-label-fuchsia, var(--color-fuchsia-500));
+	--color-label-pink: var(--theme-color-label-pink, var(--color-pink-500));
+	--color-label-rose: var(--theme-color-label-rose, var(--color-rose-500));
+	--color-label-gray: var(--theme-color-label-gray, var(--color-zinc-500));
 }
 
 @theme {
@@ -107,54 +131,392 @@
 	/* STATUS 
 	****************************/
 	/* info */
-	--color-info-50: color-mix(in oklch, var(--color-info) 5%, white);
-	--color-info-100: color-mix(in oklch, var(--color-info) 10%, white);
-	--color-info-200: color-mix(in oklch, var(--color-info) 30%, white);
-	--color-info-300: color-mix(in oklch, var(--color-info) 50%, white);
-	--color-info-400: color-mix(in oklch, var(--color-info) 70%, white);
-	--color-info-500: color-mix(in oklch, var(--color-info) 100%, white);
-	--color-info-600: color-mix(in oklch, var(--color-info) 70%, black);
-	--color-info-700: color-mix(in oklch, var(--color-info) 40%, black);
-	--color-info-800: color-mix(in oklch, var(--color-info) 20%, black);
-	--color-info-900: color-mix(in oklch, var(--color-info) 10%, black);
-	--color-info-950: color-mix(in oklch, var(--color-info) 5%, black);
+	--color-info-50: var(--theme-color-info-50, color-mix(in oklch, var(--color-info) 5%, white));
+	--color-info-100: var(--theme-color-info-100, color-mix(in oklch, var(--color-info) 10%, white));
+	--color-info-200: var(--theme-color-info-200, color-mix(in oklch, var(--color-info) 30%, white));
+	--color-info-300: var(--theme-color-info-300, color-mix(in oklch, var(--color-info) 50%, white));
+	--color-info-400: var(--theme-color-info-400, color-mix(in oklch, var(--color-info) 70%, white));
+	--color-info-500: var(--theme-color-info-500, color-mix(in oklch, var(--color-info) 100%, white));
+	--color-info-600: var(--theme-color-info-600, color-mix(in oklch, var(--color-info) 70%, black));
+	--color-info-700: var(--theme-color-info-700, color-mix(in oklch, var(--color-info) 40%, black));
+	--color-info-800: var(--theme-color-info-800, color-mix(in oklch, var(--color-info) 20%, black));
+	--color-info-900: var(--theme-color-info-900, color-mix(in oklch, var(--color-info) 10%, black));
+	--color-info-950: var(--theme-color-info-950, color-mix(in oklch, var(--color-info) 5%, black));
 
 	/* warning */
-	--color-warning-50: color-mix(in oklch, var(--color-warning) 5%, white);
-	--color-warning-100: color-mix(in oklch, var(--color-warning) 10%, white);
-	--color-warning-200: color-mix(in oklch, var(--color-warning) 30%, white);
-	--color-warning-300: color-mix(in oklch, var(--color-warning) 50%, white);
-	--color-warning-400: color-mix(in oklch, var(--color-warning) 70%, white);
-	--color-warning-500: color-mix(in oklch, var(--color-warning) 100%, white);
-	--color-warning-600: color-mix(in oklch, var(--color-warning) 70%, black);
-	--color-warning-700: color-mix(in oklch, var(--color-warning) 40%, black);
-	--color-warning-800: color-mix(in oklch, var(--color-warning) 20%, black);
-	--color-warning-900: color-mix(in oklch, var(--color-warning) 10%, black);
-	--color-warning-950: color-mix(in oklch, var(--color-warning) 5%, black);
+	--color-warning-50: var(
+		--theme-color-warning-50,
+		color-mix(in oklch, var(--color-warning) 5%, white)
+	);
+	--color-warning-100: var(
+		--theme-color-warning-100,
+		color-mix(in oklch, var(--color-warning) 10%, white)
+	);
+	--color-warning-200: var(
+		--theme-color-warning-200,
+		color-mix(in oklch, var(--color-warning) 30%, white)
+	);
+	--color-warning-300: var(
+		--theme-color-warning-300,
+		color-mix(in oklch, var(--color-warning) 50%, white)
+	);
+	--color-warning-400: var(
+		--theme-color-warning-400,
+		color-mix(in oklch, var(--color-warning) 70%, white)
+	);
+	--color-warning-500: var(
+		--theme-color-warning-500,
+		color-mix(in oklch, var(--color-warning) 100%, white)
+	);
+	--color-warning-600: var(
+		--theme-color-warning-600,
+		color-mix(in oklch, var(--color-warning) 70%, black)
+	);
+	--color-warning-700: var(
+		--theme-color-warning-700,
+		color-mix(in oklch, var(--color-warning) 40%, black)
+	);
+	--color-warning-800: var(
+		--theme-color-warning-800,
+		color-mix(in oklch, var(--color-warning) 20%, black)
+	);
+	--color-warning-900: var(
+		--theme-color-warning-900,
+		color-mix(in oklch, var(--color-warning) 10%, black)
+	);
+	--color-warning-950: var(
+		--theme-color-warning-950,
+		color-mix(in oklch, var(--color-warning) 5%, black)
+	);
 
 	/* success */
-	--color-success-50: color-mix(in oklch, var(--color-success) 5%, white);
-	--color-success-100: color-mix(in oklch, var(--color-success) 10%, white);
-	--color-success-200: color-mix(in oklch, var(--color-success) 30%, white);
-	--color-success-300: color-mix(in oklch, var(--color-success) 50%, white);
-	--color-success-400: color-mix(in oklch, var(--color-success) 70%, white);
-	--color-success-500: color-mix(in oklch, var(--color-success) 100%, white);
-	--color-success-600: color-mix(in oklch, var(--color-success) 70%, black);
-	--color-success-700: color-mix(in oklch, var(--color-success) 40%, black);
-	--color-success-800: color-mix(in oklch, var(--color-success) 20%, black);
-	--color-success-900: color-mix(in oklch, var(--color-success) 10%, black);
-	--color-success-950: color-mix(in oklch, var(--color-success) 5%, black);
+	--color-success-50: var(
+		--theme-color-success-50,
+		color-mix(in oklch, var(--color-success) 5%, white)
+	);
+	--color-success-100: var(
+		--theme-color-success-100,
+		color-mix(in oklch, var(--color-success) 10%, white)
+	);
+	--color-success-200: var(
+		--theme-color-success-200,
+		color-mix(in oklch, var(--color-success) 30%, white)
+	);
+	--color-success-300: var(
+		--theme-color-success-300,
+		color-mix(in oklch, var(--color-success) 50%, white)
+	);
+	--color-success-400: var(
+		--theme-color-success-400,
+		color-mix(in oklch, var(--color-success) 70%, white)
+	);
+	--color-success-500: var(
+		--theme-color-success-500,
+		color-mix(in oklch, var(--color-success) 100%, white)
+	);
+	--color-success-600: var(
+		--theme-color-success-600,
+		color-mix(in oklch, var(--color-success) 70%, black)
+	);
+	--color-success-700: var(
+		--theme-color-success-700,
+		color-mix(in oklch, var(--color-success) 40%, black)
+	);
+	--color-success-800: var(
+		--theme-color-success-800,
+		color-mix(in oklch, var(--color-success) 20%, black)
+	);
+	--color-success-900: var(
+		--theme-color-success-900,
+		color-mix(in oklch, var(--color-success) 10%, black)
+	);
+	--color-success-950: var(
+		--theme-color-success-950,
+		color-mix(in oklch, var(--color-success) 5%, black)
+	);
 
 	/* danger */
-	--color-danger-50: color-mix(in oklch, var(--color-danger) 5%, white);
-	--color-danger-100: color-mix(in oklch, var(--color-danger) 10%, white);
-	--color-danger-200: color-mix(in oklch, var(--color-danger) 30%, white);
-	--color-danger-300: color-mix(in oklch, var(--color-danger) 50%, white);
-	--color-danger-400: color-mix(in oklch, var(--color-danger) 70%, white);
-	--color-danger-500: color-mix(in oklch, var(--color-danger) 100%, white);
-	--color-danger-600: color-mix(in oklch, var(--color-danger) 70%, black);
-	--color-danger-700: color-mix(in oklch, var(--color-danger) 40%, black);
-	--color-danger-800: color-mix(in oklch, var(--color-danger) 20%, black);
-	--color-danger-900: color-mix(in oklch, var(--color-danger) 10%, black);
-	--color-danger-950: color-mix(in oklch, var(--color-danger) 5%, black);
+	--color-danger-50: var(
+		--theme-color-danger-50,
+		color-mix(in oklch, var(--color-danger) 5%, white)
+	);
+	--color-danger-100: var(
+		--theme-color-danger-100,
+		color-mix(in oklch, var(--color-danger) 10%, white)
+	);
+	--color-danger-200: var(
+		--theme-color-danger-200,
+		color-mix(in oklch, var(--color-danger) 30%, white)
+	);
+	--color-danger-300: var(
+		--theme-color-danger-300,
+		color-mix(in oklch, var(--color-danger) 50%, white)
+	);
+	--color-danger-400: var(
+		--theme-color-danger-400,
+		color-mix(in oklch, var(--color-danger) 70%, white)
+	);
+	--color-danger-500: var(
+		--theme-color-danger-500,
+		color-mix(in oklch, var(--color-danger) 100%, white)
+	);
+	--color-danger-600: var(
+		--theme-color-danger-600,
+		color-mix(in oklch, var(--color-danger) 70%, black)
+	);
+	--color-danger-700: var(
+		--theme-color-danger-700,
+		color-mix(in oklch, var(--color-danger) 40%, black)
+	);
+	--color-danger-800: var(
+		--theme-color-danger-800,
+		color-mix(in oklch, var(--color-danger) 20%, black)
+	);
+	--color-danger-900: var(
+		--theme-color-danger-900,
+		color-mix(in oklch, var(--color-danger) 10%, black)
+	);
+	--color-danger-950: var(
+		--theme-color-danger-950,
+		color-mix(in oklch, var(--color-danger) 5%, black)
+	);
+
+	/* LABEL
+	****************************/
+	/* each step is Tailwind's own, 500 is the label colour itself, and a theme sets any one with
+	   --theme-color-label-<name>-<step>; gray is Tailwind's zinc */
+
+	/* red */
+	--color-label-red-50: var(--theme-color-label-red-50, var(--color-red-50));
+	--color-label-red-100: var(--theme-color-label-red-100, var(--color-red-100));
+	--color-label-red-200: var(--theme-color-label-red-200, var(--color-red-200));
+	--color-label-red-300: var(--theme-color-label-red-300, var(--color-red-300));
+	--color-label-red-400: var(--theme-color-label-red-400, var(--color-red-400));
+	--color-label-red-500: var(--theme-color-label-red-500, var(--color-label-red));
+	--color-label-red-600: var(--theme-color-label-red-600, var(--color-red-600));
+	--color-label-red-700: var(--theme-color-label-red-700, var(--color-red-700));
+	--color-label-red-800: var(--theme-color-label-red-800, var(--color-red-800));
+	--color-label-red-900: var(--theme-color-label-red-900, var(--color-red-900));
+	--color-label-red-950: var(--theme-color-label-red-950, var(--color-red-950));
+
+	/* orange */
+	--color-label-orange-50: var(--theme-color-label-orange-50, var(--color-orange-50));
+	--color-label-orange-100: var(--theme-color-label-orange-100, var(--color-orange-100));
+	--color-label-orange-200: var(--theme-color-label-orange-200, var(--color-orange-200));
+	--color-label-orange-300: var(--theme-color-label-orange-300, var(--color-orange-300));
+	--color-label-orange-400: var(--theme-color-label-orange-400, var(--color-orange-400));
+	--color-label-orange-500: var(--theme-color-label-orange-500, var(--color-label-orange));
+	--color-label-orange-600: var(--theme-color-label-orange-600, var(--color-orange-600));
+	--color-label-orange-700: var(--theme-color-label-orange-700, var(--color-orange-700));
+	--color-label-orange-800: var(--theme-color-label-orange-800, var(--color-orange-800));
+	--color-label-orange-900: var(--theme-color-label-orange-900, var(--color-orange-900));
+	--color-label-orange-950: var(--theme-color-label-orange-950, var(--color-orange-950));
+
+	/* amber */
+	--color-label-amber-50: var(--theme-color-label-amber-50, var(--color-amber-50));
+	--color-label-amber-100: var(--theme-color-label-amber-100, var(--color-amber-100));
+	--color-label-amber-200: var(--theme-color-label-amber-200, var(--color-amber-200));
+	--color-label-amber-300: var(--theme-color-label-amber-300, var(--color-amber-300));
+	--color-label-amber-400: var(--theme-color-label-amber-400, var(--color-amber-400));
+	--color-label-amber-500: var(--theme-color-label-amber-500, var(--color-label-amber));
+	--color-label-amber-600: var(--theme-color-label-amber-600, var(--color-amber-600));
+	--color-label-amber-700: var(--theme-color-label-amber-700, var(--color-amber-700));
+	--color-label-amber-800: var(--theme-color-label-amber-800, var(--color-amber-800));
+	--color-label-amber-900: var(--theme-color-label-amber-900, var(--color-amber-900));
+	--color-label-amber-950: var(--theme-color-label-amber-950, var(--color-amber-950));
+
+	/* yellow */
+	--color-label-yellow-50: var(--theme-color-label-yellow-50, var(--color-yellow-50));
+	--color-label-yellow-100: var(--theme-color-label-yellow-100, var(--color-yellow-100));
+	--color-label-yellow-200: var(--theme-color-label-yellow-200, var(--color-yellow-200));
+	--color-label-yellow-300: var(--theme-color-label-yellow-300, var(--color-yellow-300));
+	--color-label-yellow-400: var(--theme-color-label-yellow-400, var(--color-yellow-400));
+	--color-label-yellow-500: var(--theme-color-label-yellow-500, var(--color-label-yellow));
+	--color-label-yellow-600: var(--theme-color-label-yellow-600, var(--color-yellow-600));
+	--color-label-yellow-700: var(--theme-color-label-yellow-700, var(--color-yellow-700));
+	--color-label-yellow-800: var(--theme-color-label-yellow-800, var(--color-yellow-800));
+	--color-label-yellow-900: var(--theme-color-label-yellow-900, var(--color-yellow-900));
+	--color-label-yellow-950: var(--theme-color-label-yellow-950, var(--color-yellow-950));
+
+	/* lime */
+	--color-label-lime-50: var(--theme-color-label-lime-50, var(--color-lime-50));
+	--color-label-lime-100: var(--theme-color-label-lime-100, var(--color-lime-100));
+	--color-label-lime-200: var(--theme-color-label-lime-200, var(--color-lime-200));
+	--color-label-lime-300: var(--theme-color-label-lime-300, var(--color-lime-300));
+	--color-label-lime-400: var(--theme-color-label-lime-400, var(--color-lime-400));
+	--color-label-lime-500: var(--theme-color-label-lime-500, var(--color-label-lime));
+	--color-label-lime-600: var(--theme-color-label-lime-600, var(--color-lime-600));
+	--color-label-lime-700: var(--theme-color-label-lime-700, var(--color-lime-700));
+	--color-label-lime-800: var(--theme-color-label-lime-800, var(--color-lime-800));
+	--color-label-lime-900: var(--theme-color-label-lime-900, var(--color-lime-900));
+	--color-label-lime-950: var(--theme-color-label-lime-950, var(--color-lime-950));
+
+	/* green */
+	--color-label-green-50: var(--theme-color-label-green-50, var(--color-green-50));
+	--color-label-green-100: var(--theme-color-label-green-100, var(--color-green-100));
+	--color-label-green-200: var(--theme-color-label-green-200, var(--color-green-200));
+	--color-label-green-300: var(--theme-color-label-green-300, var(--color-green-300));
+	--color-label-green-400: var(--theme-color-label-green-400, var(--color-green-400));
+	--color-label-green-500: var(--theme-color-label-green-500, var(--color-label-green));
+	--color-label-green-600: var(--theme-color-label-green-600, var(--color-green-600));
+	--color-label-green-700: var(--theme-color-label-green-700, var(--color-green-700));
+	--color-label-green-800: var(--theme-color-label-green-800, var(--color-green-800));
+	--color-label-green-900: var(--theme-color-label-green-900, var(--color-green-900));
+	--color-label-green-950: var(--theme-color-label-green-950, var(--color-green-950));
+
+	/* emerald */
+	--color-label-emerald-50: var(--theme-color-label-emerald-50, var(--color-emerald-50));
+	--color-label-emerald-100: var(--theme-color-label-emerald-100, var(--color-emerald-100));
+	--color-label-emerald-200: var(--theme-color-label-emerald-200, var(--color-emerald-200));
+	--color-label-emerald-300: var(--theme-color-label-emerald-300, var(--color-emerald-300));
+	--color-label-emerald-400: var(--theme-color-label-emerald-400, var(--color-emerald-400));
+	--color-label-emerald-500: var(--theme-color-label-emerald-500, var(--color-label-emerald));
+	--color-label-emerald-600: var(--theme-color-label-emerald-600, var(--color-emerald-600));
+	--color-label-emerald-700: var(--theme-color-label-emerald-700, var(--color-emerald-700));
+	--color-label-emerald-800: var(--theme-color-label-emerald-800, var(--color-emerald-800));
+	--color-label-emerald-900: var(--theme-color-label-emerald-900, var(--color-emerald-900));
+	--color-label-emerald-950: var(--theme-color-label-emerald-950, var(--color-emerald-950));
+
+	/* teal */
+	--color-label-teal-50: var(--theme-color-label-teal-50, var(--color-teal-50));
+	--color-label-teal-100: var(--theme-color-label-teal-100, var(--color-teal-100));
+	--color-label-teal-200: var(--theme-color-label-teal-200, var(--color-teal-200));
+	--color-label-teal-300: var(--theme-color-label-teal-300, var(--color-teal-300));
+	--color-label-teal-400: var(--theme-color-label-teal-400, var(--color-teal-400));
+	--color-label-teal-500: var(--theme-color-label-teal-500, var(--color-label-teal));
+	--color-label-teal-600: var(--theme-color-label-teal-600, var(--color-teal-600));
+	--color-label-teal-700: var(--theme-color-label-teal-700, var(--color-teal-700));
+	--color-label-teal-800: var(--theme-color-label-teal-800, var(--color-teal-800));
+	--color-label-teal-900: var(--theme-color-label-teal-900, var(--color-teal-900));
+	--color-label-teal-950: var(--theme-color-label-teal-950, var(--color-teal-950));
+
+	/* cyan */
+	--color-label-cyan-50: var(--theme-color-label-cyan-50, var(--color-cyan-50));
+	--color-label-cyan-100: var(--theme-color-label-cyan-100, var(--color-cyan-100));
+	--color-label-cyan-200: var(--theme-color-label-cyan-200, var(--color-cyan-200));
+	--color-label-cyan-300: var(--theme-color-label-cyan-300, var(--color-cyan-300));
+	--color-label-cyan-400: var(--theme-color-label-cyan-400, var(--color-cyan-400));
+	--color-label-cyan-500: var(--theme-color-label-cyan-500, var(--color-label-cyan));
+	--color-label-cyan-600: var(--theme-color-label-cyan-600, var(--color-cyan-600));
+	--color-label-cyan-700: var(--theme-color-label-cyan-700, var(--color-cyan-700));
+	--color-label-cyan-800: var(--theme-color-label-cyan-800, var(--color-cyan-800));
+	--color-label-cyan-900: var(--theme-color-label-cyan-900, var(--color-cyan-900));
+	--color-label-cyan-950: var(--theme-color-label-cyan-950, var(--color-cyan-950));
+
+	/* sky */
+	--color-label-sky-50: var(--theme-color-label-sky-50, var(--color-sky-50));
+	--color-label-sky-100: var(--theme-color-label-sky-100, var(--color-sky-100));
+	--color-label-sky-200: var(--theme-color-label-sky-200, var(--color-sky-200));
+	--color-label-sky-300: var(--theme-color-label-sky-300, var(--color-sky-300));
+	--color-label-sky-400: var(--theme-color-label-sky-400, var(--color-sky-400));
+	--color-label-sky-500: var(--theme-color-label-sky-500, var(--color-label-sky));
+	--color-label-sky-600: var(--theme-color-label-sky-600, var(--color-sky-600));
+	--color-label-sky-700: var(--theme-color-label-sky-700, var(--color-sky-700));
+	--color-label-sky-800: var(--theme-color-label-sky-800, var(--color-sky-800));
+	--color-label-sky-900: var(--theme-color-label-sky-900, var(--color-sky-900));
+	--color-label-sky-950: var(--theme-color-label-sky-950, var(--color-sky-950));
+
+	/* blue */
+	--color-label-blue-50: var(--theme-color-label-blue-50, var(--color-blue-50));
+	--color-label-blue-100: var(--theme-color-label-blue-100, var(--color-blue-100));
+	--color-label-blue-200: var(--theme-color-label-blue-200, var(--color-blue-200));
+	--color-label-blue-300: var(--theme-color-label-blue-300, var(--color-blue-300));
+	--color-label-blue-400: var(--theme-color-label-blue-400, var(--color-blue-400));
+	--color-label-blue-500: var(--theme-color-label-blue-500, var(--color-label-blue));
+	--color-label-blue-600: var(--theme-color-label-blue-600, var(--color-blue-600));
+	--color-label-blue-700: var(--theme-color-label-blue-700, var(--color-blue-700));
+	--color-label-blue-800: var(--theme-color-label-blue-800, var(--color-blue-800));
+	--color-label-blue-900: var(--theme-color-label-blue-900, var(--color-blue-900));
+	--color-label-blue-950: var(--theme-color-label-blue-950, var(--color-blue-950));
+
+	/* indigo */
+	--color-label-indigo-50: var(--theme-color-label-indigo-50, var(--color-indigo-50));
+	--color-label-indigo-100: var(--theme-color-label-indigo-100, var(--color-indigo-100));
+	--color-label-indigo-200: var(--theme-color-label-indigo-200, var(--color-indigo-200));
+	--color-label-indigo-300: var(--theme-color-label-indigo-300, var(--color-indigo-300));
+	--color-label-indigo-400: var(--theme-color-label-indigo-400, var(--color-indigo-400));
+	--color-label-indigo-500: var(--theme-color-label-indigo-500, var(--color-label-indigo));
+	--color-label-indigo-600: var(--theme-color-label-indigo-600, var(--color-indigo-600));
+	--color-label-indigo-700: var(--theme-color-label-indigo-700, var(--color-indigo-700));
+	--color-label-indigo-800: var(--theme-color-label-indigo-800, var(--color-indigo-800));
+	--color-label-indigo-900: var(--theme-color-label-indigo-900, var(--color-indigo-900));
+	--color-label-indigo-950: var(--theme-color-label-indigo-950, var(--color-indigo-950));
+
+	/* violet */
+	--color-label-violet-50: var(--theme-color-label-violet-50, var(--color-violet-50));
+	--color-label-violet-100: var(--theme-color-label-violet-100, var(--color-violet-100));
+	--color-label-violet-200: var(--theme-color-label-violet-200, var(--color-violet-200));
+	--color-label-violet-300: var(--theme-color-label-violet-300, var(--color-violet-300));
+	--color-label-violet-400: var(--theme-color-label-violet-400, var(--color-violet-400));
+	--color-label-violet-500: var(--theme-color-label-violet-500, var(--color-label-violet));
+	--color-label-violet-600: var(--theme-color-label-violet-600, var(--color-violet-600));
+	--color-label-violet-700: var(--theme-color-label-violet-700, var(--color-violet-700));
+	--color-label-violet-800: var(--theme-color-label-violet-800, var(--color-violet-800));
+	--color-label-violet-900: var(--theme-color-label-violet-900, var(--color-violet-900));
+	--color-label-violet-950: var(--theme-color-label-violet-950, var(--color-violet-950));
+
+	/* purple */
+	--color-label-purple-50: var(--theme-color-label-purple-50, var(--color-purple-50));
+	--color-label-purple-100: var(--theme-color-label-purple-100, var(--color-purple-100));
+	--color-label-purple-200: var(--theme-color-label-purple-200, var(--color-purple-200));
+	--color-label-purple-300: var(--theme-color-label-purple-300, var(--color-purple-300));
+	--color-label-purple-400: var(--theme-color-label-purple-400, var(--color-purple-400));
+	--color-label-purple-500: var(--theme-color-label-purple-500, var(--color-label-purple));
+	--color-label-purple-600: var(--theme-color-label-purple-600, var(--color-purple-600));
+	--color-label-purple-700: var(--theme-color-label-purple-700, var(--color-purple-700));
+	--color-label-purple-800: var(--theme-color-label-purple-800, var(--color-purple-800));
+	--color-label-purple-900: var(--theme-color-label-purple-900, var(--color-purple-900));
+	--color-label-purple-950: var(--theme-color-label-purple-950, var(--color-purple-950));
+
+	/* fuchsia */
+	--color-label-fuchsia-50: var(--theme-color-label-fuchsia-50, var(--color-fuchsia-50));
+	--color-label-fuchsia-100: var(--theme-color-label-fuchsia-100, var(--color-fuchsia-100));
+	--color-label-fuchsia-200: var(--theme-color-label-fuchsia-200, var(--color-fuchsia-200));
+	--color-label-fuchsia-300: var(--theme-color-label-fuchsia-300, var(--color-fuchsia-300));
+	--color-label-fuchsia-400: var(--theme-color-label-fuchsia-400, var(--color-fuchsia-400));
+	--color-label-fuchsia-500: var(--theme-color-label-fuchsia-500, var(--color-label-fuchsia));
+	--color-label-fuchsia-600: var(--theme-color-label-fuchsia-600, var(--color-fuchsia-600));
+	--color-label-fuchsia-700: var(--theme-color-label-fuchsia-700, var(--color-fuchsia-700));
+	--color-label-fuchsia-800: var(--theme-color-label-fuchsia-800, var(--color-fuchsia-800));
+	--color-label-fuchsia-900: var(--theme-color-label-fuchsia-900, var(--color-fuchsia-900));
+	--color-label-fuchsia-950: var(--theme-color-label-fuchsia-950, var(--color-fuchsia-950));
+
+	/* pink */
+	--color-label-pink-50: var(--theme-color-label-pink-50, var(--color-pink-50));
+	--color-label-pink-100: var(--theme-color-label-pink-100, var(--color-pink-100));
+	--color-label-pink-200: var(--theme-color-label-pink-200, var(--color-pink-200));
+	--color-label-pink-300: var(--theme-color-label-pink-300, var(--color-pink-300));
+	--color-label-pink-400: var(--theme-color-label-pink-400, var(--color-pink-400));
+	--color-label-pink-500: var(--theme-color-label-pink-500, var(--color-label-pink));
+	--color-label-pink-600: var(--theme-color-label-pink-600, var(--color-pink-600));
+	--color-label-pink-700: var(--theme-color-label-pink-700, var(--color-pink-700));
+	--color-label-pink-800: var(--theme-color-label-pink-800, var(--color-pink-800));
+	--color-label-pink-900: var(--theme-color-label-pink-900, var(--color-pink-900));
+	--color-label-pink-950: var(--theme-color-label-pink-950, var(--color-pink-950));
+
+	/* rose */
+	--color-label-rose-50: var(--theme-color-label-rose-50, var(--color-rose-50));
+	--color-label-rose-100: var(--theme-color-label-rose-100, var(--color-rose-100));
+	--color-label-rose-200: var(--theme-color-label-rose-200, var(--color-rose-200));
+	--color-label-rose-300: var(--theme-color-label-rose-300, var(--color-rose-300));
+	--color-label-rose-400: var(--theme-color-label-rose-400, var(--color-rose-400));
+	--color-label-rose-500: var(--theme-color-label-rose-500, var(--color-label-rose));
+	--color-label-rose-600: var(--theme-color-label-rose-600, var(--color-rose-600));
+	--color-label-rose-700: var(--theme-color-label-rose-700, var(--color-rose-700));
+	--color-label-rose-800: var(--theme-color-label-rose-800, var(--color-rose-800));
+	--color-label-rose-900: var(--theme-color-label-rose-900, var(--color-rose-900));
+	--color-label-rose-950: var(--theme-color-label-rose-950, var(--color-rose-950));
+
+	/* gray */
+	--color-label-gray-50: var(--theme-color-label-gray-50, var(--color-zinc-50));
+	--color-label-gray-100: var(--theme-color-label-gray-100, var(--color-zinc-100));
+	--color-label-gray-200: var(--theme-color-label-gray-200, var(--color-zinc-200));
+	--color-label-gray-300: var(--theme-color-label-gray-300, var(--color-zinc-300));
+	--color-label-gray-400: var(--theme-color-label-gray-400, var(--color-zinc-400));
+	--color-label-gray-500: var(--theme-color-label-gray-500, var(--color-label-gray));
+	--color-label-gray-600: var(--theme-color-label-gray-600, var(--color-zinc-600));
+	--color-label-gray-700: var(--theme-color-label-gray-700, var(--color-zinc-700));
+	--color-label-gray-800: var(--theme-color-label-gray-800, var(--color-zinc-800));
+	--color-label-gray-900: var(--theme-color-label-gray-900, var(--color-zinc-900));
+	--color-label-gray-950: var(--theme-color-label-gray-950, var(--color-zinc-950));
 }

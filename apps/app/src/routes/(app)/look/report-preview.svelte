@@ -1925,7 +1925,7 @@
 								class="pointer-events-none absolute top-1 left-1 z-[1] flex items-center gap-0.5 rounded bg-shade/65 p-0.5 pr-1 text-[8px] leading-none font-semibold text-on-shade tabular-nums"
 								title={ATTACHMENT_NAMES.pdf}
 								data-screen-only
-								><span class="{ATTACHMENT_ICONS.pdf} size-3 text-red-400"></span>{count > 1
+								><span class="{ATTACHMENT_ICONS.pdf} size-3 text-label-red-400"></span>{count > 1
 									? `PDF · ${page} of ${count}`
 									: 'PDF'}</span
 							>

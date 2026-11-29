@@ -239,35 +239,35 @@ export const STATUS: Record<
 		tone: 'text-warning',
 		dot: 'bg-warning',
 		bar: 'bg-warning',
-		pill: 'bg-warning/15 text-amber-700'
+		pill: 'bg-warning/15 text-warning-700'
 	},
 	Ready: {
 		icon: 'icon-[mdi--check-circle-outline]',
-		tone: 'text-teal-500',
-		dot: 'bg-teal-500',
-		bar: 'bg-teal-500',
-		pill: 'bg-teal-500/10 text-teal-700'
+		tone: 'text-label-teal',
+		dot: 'bg-label-teal',
+		bar: 'bg-label-teal',
+		pill: 'bg-label-teal/10 text-label-teal-700'
 	},
 	Sent: {
 		icon: 'icon-[mdi--send-check-outline]',
-		tone: 'text-violet-500',
-		dot: 'bg-violet-500',
-		bar: 'bg-violet-500',
-		pill: 'bg-violet-500/10 text-violet-700'
+		tone: 'text-label-violet',
+		dot: 'bg-label-violet',
+		bar: 'bg-label-violet',
+		pill: 'bg-label-violet/10 text-label-violet-700'
 	},
 	Revision: {
 		icon: 'icon-[mdi--undo-variant]',
 		tone: 'text-danger',
 		dot: 'bg-danger',
 		bar: 'bg-danger',
-		pill: 'bg-danger/10 text-rose-700'
+		pill: 'bg-danger/10 text-danger-700'
 	},
 	Complete: {
 		icon: 'icon-[mdi--check-decagram-outline]',
 		tone: 'text-success',
 		dot: 'bg-success',
 		bar: 'bg-success',
-		pill: 'bg-success/15 text-emerald-700'
+		pill: 'bg-success/15 text-success-700'
 	},
 	Archived: {
 		icon: 'icon-[mdi--archive-outline]',
@@ -612,8 +612,8 @@ export const POINTS: Record<
 	Stop: {
 		icon: 'icon-[mdi--ray-vertex]',
 		hint: 'on the way',
-		text: 'text-amber-600',
-		chip: 'bg-warning/15 text-amber-700',
+		text: 'text-warning-600',
+		chip: 'bg-warning/15 text-warning-700',
 		dot: 'bg-warning',
 		solid: 'bg-warning text-on-shade'
 	},
@@ -621,7 +621,7 @@ export const POINTS: Record<
 		icon: 'icon-[mdi--ray-end]',
 		hint: 'where the trip ends',
 		text: 'text-success',
-		chip: 'bg-success/15 text-emerald-700',
+		chip: 'bg-success/15 text-success-700',
 		dot: 'bg-success',
 		solid: 'bg-success text-on-shade'
 	}

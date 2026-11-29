@@ -28,6 +28,15 @@
 	--theme-color-warning: var(--color-amber-500);
 	--theme-color-success: var(--color-emerald-500);
 	--theme-color-danger: var(--color-rose-500);
+	/* the status steps the app's words and pills use, kept at the exact shades they had (#436) */
+	--theme-color-warning-50: var(--color-amber-50);
+	--theme-color-warning-600: var(--color-amber-600);
+	--theme-color-warning-700: var(--color-amber-700);
+	--theme-color-warning-900: var(--color-amber-900);
+	--theme-color-success-600: var(--color-emerald-600);
+	--theme-color-success-700: var(--color-emerald-700);
+	--theme-color-danger-600: var(--color-rose-600);
+	--theme-color-danger-700: var(--color-rose-700);
 
 	/* fonts */
 	--theme-font: var(--font-asta);
