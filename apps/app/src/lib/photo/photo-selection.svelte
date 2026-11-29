@@ -4,7 +4,7 @@
 	// icons in his order: one description for all (asking first when any already has one), Delete (asking first) and
 	// Move to…, and an X at its far right. Escape, or a tap anywhere but the selection's photos, the bar and its sheets,
 	// ends it and does nothing else; a Ctrl, Cmd or Shift click on another panel's photo starts a selection there. The
-	// selection itself is selection.svelte.ts; selecting is in the photo tiles (panel-body.svelte, sortable.ts).
+	// selection itself is photo.selection.svelte.ts; selecting is in the photo tiles (panel-body.svelte, look.sortable.ts).
 	import { Button, Dialog, Input, mq, SelectionBar, Textarea } from '@layerd/ui';
 	import { fade } from 'svelte/transition';
 	import { groupWordOf, getLook, countsOfPhotos, ProjectCounts as FileCounts } from '#lib';

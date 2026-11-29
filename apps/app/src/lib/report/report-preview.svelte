@@ -1,6 +1,6 @@
 <script lang="ts">
 	// PROTOTYPE (#161): the live preview, built from the panels as they stand (cover, contents with page numbers,
-	// the report pages in panel order), laid on a free canvas you can drag in any direction (viewport.svelte.ts).
+	// the report pages in panel order), laid on a free canvas you can drag in any direction (report.viewport.svelte.ts).
 	// The project report (introduction, title, location, the facts, personnel, transport and cargo); the
 	// sample reports' disclaimer with the owner's signature, always last; each photo's own description over it.
 	// Customer and team come from the Project panel, the trip from the Transport panel: its stops print as a chain
@@ -27,7 +27,7 @@
 	// first with a blue ring, and nobody is labelled owner), with anyone not on the team under them; and every stop
 	// of the Transport Mode panel prints on one page.
 	// Run 32 (Justin, 2026-11-12). A section that grows too long runs on over more pages, each added to the contents
-	// (report-flow.ts): it is a list of blocks, drawn once out of sight to be measured, then dealt onto pages. The
+	// (report.flow.ts): it is a list of blocks, drawn once out of sight to be measured, then dealt onto pages. The
 	// Time Log always prints this way. Project Report B, Transport Mode B and Disclaimer B do too: the report with
 	// no "Introduction", the organization's people in one row with its badge and their labels, and the trip as
 	// facility, transport, facility; a transport's page with its photo, particulars and facilities; the signature
@@ -228,7 +228,7 @@
 	let back: 'column' | 'spread' = start;
 
 	// The panels as the report prints them (#360): each text typed in Spanish that has its English, in English, where
-	// the build translates (translation.ts); as typed everywhere else.
+	// the build translates (project.translation.ts); as typed everywhere else.
 	const panels = $derived(IS_TRANSLATING ? toEnglish(look.panels) : look.panels);
 
 	function valueOf(kind: string, label: string) {
@@ -269,7 +269,7 @@
 		const grid = fromSaved(listKey);
 		return grid && toTable(grid);
 	});
-	// How that table fits the page's width, read from a copy laid out at its natural size (item-table.svelte). It
+	// How that table fits the page's width, read from a copy laid out at its natural size (panel-items-table.svelte). It
 	// belongs to the list it was read from; a new list prints once it has been read too.
 	let fitted = $state<{ key: string; fit: FitType }>();
 	const listFit = $derived(fitted?.key === listKey ? fitted.fit : undefined);
@@ -354,7 +354,7 @@
 		return id ? toReportLink(document.location.origin, id, page) : siteLink;
 	}
 	const documentNumber = $derived(documentIdOf(look.project, look.projects, company));
-	// The trip as legs (legs.ts): one transport and the facilities it calls at.
+	// The trip as legs (panel.legs.ts): one transport and the facilities it calls at.
 	const legs = $derived(
 		legsOf(trip?.stops ?? []).filter((leg) =>
 			leg.stops.some((stop) => stop.name || stop.mode || stop.facility)
@@ -1073,7 +1073,7 @@
 		});
 	});
 
-	// Keys while presenting: the arrows and the rest turn the page (presentation.svelte.ts), Esc leaves. They are
+	// Keys while presenting: the arrows and the rest turn the page (report.presentation.svelte.ts), Esc leaves. They are
 	// taken before anything else on the page sees them.
 	function onkeydown(event: KeyboardEvent) {
 		if (!isPresenting) return;
@@ -1118,7 +1118,7 @@
 	// Download (run 33): the pages as they are drawn here, with this page's own styles, go to the server, which
 	// prints them to a PDF with the app's export browser (pdf/+server.ts) and hands the file back. #240: they go in
 	// parts that each fit under the host's cap on one request, and the PDFs that come back are joined into one
-	// (download.ts); a toast shows how far it is from the click until the file is saved (the library's Toast, #293).
+	// (report.download.ts); a toast shows how far it is from the click until the file is saved (the library's Toast, #293).
 	let canvas: HTMLDivElement | undefined = $state();
 
 	// Every picture is sent drawn again as a JPEG, at most three times the size it prints at (`toSlimWidth`), so the PDF
@@ -1605,7 +1605,7 @@
 	{#if line}
 		<!-- A link to the page it names (#301). Here a tap opens that page (`data-tap`: the pages still move from a drag
 		     that starts on it). Printed, it is a link to the report link of that page, which the PDF's join turns into
-		     a link to the page itself (download.ts). -->
+		     a link to the page itself (report.download.ts). -->
 		<li>
 			<a
 				href={line.to ? toPageLink(linkOf(line.to), line.to) : undefined}

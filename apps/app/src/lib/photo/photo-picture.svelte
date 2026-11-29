@@ -1,5 +1,5 @@
 <script lang="ts">
-	// #295: a picture in its box as its edit makes it (edit.ts): turned, mirrored, straightened about its frame's
+	// #295: a picture in its box as its edit makes it (photo.edit.ts): turned, mirrored, straightened about its frame's
 	// middle and cut to its frame, then covering the box (Fill) or shown whole in it (Fit). It draws a report spot, a
 	// tile in an edit panel and the editor's strip alike, so what prints is what was edited. With no edit it is the
 	// whole picture. The box's size is given, or measured, so it holds its place before the picture arrives, and the

@@ -3,9 +3,9 @@
 	// have in the project edit panels for the team member edit panels ... It should use the exact same UI, bit by
 	// bit"): their panels in the cards a project's panels are drawn in (panel-card.svelte), each with its icon in its
 	// progress ring, "N of M complete", its percent and state, and the lock of a panel that is always there; open, the
-	// sections a Project panel has (group.svelte), only each panel's first open to start with. Profile holds their
+	// sections a Project panel has (panel-group.svelte), only each panel's first open to start with. Profile holds their
 	// Details and how to reach them, the same fields the + sheet asks for (record-fields.svelte); the Email Signature,
-	// for them or an Admin, its Signature, Photos and Banners (signature-edit.svelte). What each counts is tally.ts's (`teamPanelsOf`), which
+	// for them or an Admin, its Signature, Photos and Banners (signature-edit.svelte). What each counts is panel.tally.ts's (`teamPanelsOf`), which
 	// the header's percent reads too. A tap on a percent lists what is still empty in the app's toast, as a project's
 	// does, and an entry opens its panel and section and puts the focus on it. One panel is open at a time, Profile to start with.
 	import { untrack } from 'svelte';
@@ -60,7 +60,7 @@
 		)
 	);
 
-	// The list shows in the app's toasts (look.svelte), read anew as each input is filled in; it goes once nothing
+	// The list shows in the app's toasts (shell-app.svelte), read anew as each input is filled in; it goes once nothing
 	// is left, or the page is left.
 	$effect(() => {
 		if (emptyFor && !empties.length) untrack(() => (emptyFor = ''));

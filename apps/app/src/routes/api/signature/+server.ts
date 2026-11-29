@@ -35,7 +35,7 @@ const ASK = v.object({
 // A part of a picture, in parts of it.
 const PART = v.pipe(v.number(), v.minValue(0), v.maxValue(1));
 
-// How the editor left a picture (edit.ts).
+// How the editor left a picture (photo.edit.ts).
 const EDIT = v.optional(
 	v.object({
 		turns: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(3))),

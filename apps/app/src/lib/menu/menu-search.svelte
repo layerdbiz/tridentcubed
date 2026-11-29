@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The menu's search (#345), opened from the search icon beside the logo in the menu, or Ctrl K (⌘ K on a Mac). Round
 	// 2 (Justin, 2026-11-26, with a picture): a plain search that fills in as you type, in one group per page, a page
-	// with nothing found left out. Before anything is typed, Recents, then each page's latest (search.ts). Each row is
+	// with nothing found left out. Before anything is typed, Recents, then each page's latest (menu.search.ts). Each row is
 	// the thing's own avatar (a logo, a face, initials), its name, a line under it, and on the right a project's status
 	// or how many projects a record is on. Round 3 (Justin, 2026-11-27): no yellow on the typed words. No filter chips, no key hints, no Esc or Enter
 	// labels: a close X at the top right, and the list fades at its top and bottom as every list does (the library Scroller).

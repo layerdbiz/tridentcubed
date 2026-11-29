@@ -1,7 +1,7 @@
 // The trip as a strip (#247, #256; the Stops look, settled by Justin on 2026-11-22, is #273). Facilities are
 // circles in a row, each with its name and location written inside its ring like a coin's legends and its point's
 // word on a filled band outside it; a line joins one to the next, and the Transport Mode sits on the line with
-// its name under it. This file is where everything goes; trip.svelte measures the text in the page and draws what
+// its name under it. This file is where everything goes; report-trip.svelte measures the text in the page and draws what
 // this says. Every number is in points, at full size, on the 595 wide page.
 //
 // The rules the layout keeps:

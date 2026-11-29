@@ -1,5 +1,5 @@
 // A Team record as the screens hold it (#161 look G; #185). The real Trident Cubed team is the database's now: the one
-// seed (`#lib/server/db/seed.ts`) loads it, with the photos as the app's own files, and the mapper (`mapper.ts`)
+// seed (`#lib/server/db/seed.ts`) loads it, with the photos as the app's own files, and the mapper (`look.mapper.ts`)
 // turns its rows into these. Records are named by name on screen; `id` is the row's.
 import type { DeviceKindType } from '#lib/presence/presence.utils.js';
 import { initialsOf, toInitialsPicture } from '@layerd/ui';

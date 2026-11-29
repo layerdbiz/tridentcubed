@@ -1,4 +1,4 @@
-// The trip strip's sizes and set lengths (trip.svelte, trip.utils.ts), as Justin settled them on the prototype's
+// The trip strip's sizes and set lengths (report-trip.svelte, report.trip.utils.ts), as Justin settled them on the prototype's
 // Stops look, 2026-11-22 (#273). Every number is in points, at full size, on the 595 wide page.
 import type { TripPointType } from './report.trip.types';
 

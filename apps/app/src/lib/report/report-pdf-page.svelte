@@ -2,7 +2,7 @@
 	// One page of a stored PDF in its spot on a report page (#327; Justin, 2026-11-24): the whole page shown, never
 	// cropped, on white, drawn as a picture on this device (pdf.utils.ts) sharp enough for the spot's width. Its box
 	// carries the PDF's address and the page's number, so the download can put the PDF's own page in its place
-	// (the Preview's download.ts); the picture itself is never sent. Until the page is drawn, the first page shows
+	// (the Preview's report.download.ts); the picture itself is never sent. Until the page is drawn, the first page shows
 	// the picture kept for the PDF, and any other a quiet placeholder.
 	//
 	// #295: a page edited in the photo pop-up (turned, mirrored, straightened, cropped) is drawn as its edit makes it,

@@ -36,7 +36,7 @@ Work from the monorepo root throughout.
 | Kind | Copy | What it shows |
 | --- | --- | --- |
 | Foundation | `packages/ui/src/lib/base/component.svelte` | The base component every library piece is built on; `CODING_STANDARDS.md` and `packages/ui/docs/adr/0001-*.md` say how |
-| Atom | `packages/ui/src/lib/components/atoms/chip/chip.svelte` | Props handed to the base component, which draws the one element; used in `apps/app/src/routes/(app)/look/chips.svelte` |
+| Atom | `packages/ui/src/lib/components/atoms/chip/chip.svelte` | Props handed to the base component, which draws the one element; used in `apps/app/src/lib/record/record-labels.svelte` |
 | Atom with several elements | `packages/ui/src/lib/components/atoms/button/button.svelte` | Its own markup, only because it is a button, a link or a checkbox with a label |
 | Molecule | `packages/ui/src/lib/components/molecules/accordion/accordion.svelte` | Inner pieces are library pieces the caller sets through a prop (`deleteButton`) |
 | Organism | none yet | The shared page shell becomes it once Justin approves it |
@@ -84,9 +84,9 @@ names and paths.
 
 ## Example
 
-Drawn with the repo's real paths. The routes part shows today's route
-file and is redrawn once the look folder work moves the screens out of
-`apps/app/src/routes/(app)/look/`.
+Drawn with the repo's real paths, as they stand since the look folder
+work moved every screen into its place folder (#461 to #475). The shell
+in `lib/shell/` draws each screen; the route file draws the shell.
 
 ````markdown
 # Shared page shell for Detail, Edit and Preview
@@ -117,24 +117,25 @@ packages/ui/src/lib/ ➜
 
 ### 🚀 App Files
 
-The three views live together by place in `lib/page/`, and the route file
-shows them.
+The three views live together by place in `lib/page/`, beside the Detail
+view already there, and the shell shows them.
 
-✏️ 1 file  ❓ 3 files
+✏️ 2 files  ❓ 2 files
 
 ```text
 apps/app/src/ ➜
 ├─ lib/
-│  ├─ ❓ page/
-│  │  ├─ ❓ page-detail.svelte
+│  ├─ ✏️ page/
+│  │  ├─ ✏️ page-detail.svelte
 │  │  ├─ ❓ page-edit.svelte
 │  │  └─ ❓ page-preview.svelte
-│  └─ rows/
-│     └─ rows.remote.ts
+│  ├─ rows/
+│  │  └─ rows.remote.ts
+│  └─ ✏️ shell/
+│     └─ ✏️ shell.svelte
 └─ routes/
    └─ (app)/
-      ├─ +page.svelte
-      └─ ✏️ app.svelte
+      └─ +page.svelte
 ```
 
 **Does this plan look good, or would you like to change anything?**

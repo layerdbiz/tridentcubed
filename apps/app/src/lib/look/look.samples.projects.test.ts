@@ -1,4 +1,4 @@
-// The sample projects through the save round trip (as mapper.projects.test.ts does it): made on one device, saved by
+// The sample projects through the save round trip (as look.mapper.projects.test.ts does it): made on one device, saved by
 // the one save command as an Admin, and read back by another member on another device.
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
 import { type RowType, toChanges, toMerged, toRead } from '#lib';

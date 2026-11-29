@@ -1,8 +1,8 @@
 <script lang="ts">
-	// #295: one report page of a stage's attachments, laid out in the room the page leaves for them (attachments.ts):
+	// #295: one report page of a stage's attachments, laid out in the room the page leaves for them (photo.attachments.ts):
 	// under Fill the spots fill it from margin to margin and down to the footer, under Fit they keep the stage's
-	// Ratio. Each photo or video is drawn as its edit makes it (lib/components/photo/picture.svelte), a PDF's page
-	// whole (pdf-page.svelte), a video as its Thumbnail with a play button and its length, linking to the video in the
+	// Ratio. Each photo or video is drawn as its edit makes it (lib/photo/photo-picture.svelte), a PDF's page
+	// whole (report-pdf-page.svelte), a video as its Thumbnail with a play button and its length, linking to the video in the
 	// app. Every spot wears what kind of attachment it holds on the Preview only (#327); a description prints over the
 	// foot of its photo's first spot. Spots are placed in the page's own pixels, so the download prints them the same.
 	import {

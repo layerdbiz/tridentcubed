@@ -1,6 +1,6 @@
 <script lang="ts">
 	// PROTOTYPE (#161) run 13: a project's Page tab, before Edit and Preview (Justin, 2026-11-07 22:21: "page, edit and
-	// preview … for the projects page only"). Built like the dashboard and every record's Page (page-view.svelte): the
+	// preview … for the projects page only"). Built like the dashboard and every record's Page (page-detail.svelte): the
 	// report's photos on top, swiping, or a map of the trip, its stops joined by a line; over them what the project's
 	// card shows (state, customer, title, percent, where the trip runs, the team); and in the sheet below, the rest to
 	// read: its numbers, its details, the team, the trip stop by stop and each panel's progress. A panel opens on Edit.
@@ -45,7 +45,7 @@
 		project: ProjectType;
 		isWide: boolean;
 		left?: number;
-		// Goes straight to page-view.svelte: who draws the back chevron and the ⋮.
+		// Goes straight to page-detail.svelte: who draws the back chevron and the ⋮.
 		buttons: 'ghost' | 'none';
 	} = $props();
 

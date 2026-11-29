@@ -4,9 +4,9 @@
 	// Unsend, back to its state before) and Delete; a customer, team member, transport or facility offers Edit and
 	// Delete. Every delete asks first. `isOpenable` adds Open first, for the lists; `tone` 'photo' is white dots in a
 	// dark glass circle, readable on any photo; 'bare' just the dots, in the colour around them (a Page's top bar).
-	// Run 18: a project also offers Mark Complete and Change Status, which opens every status (status-sheet.svelte).
-	// #346: anything saved offers Pin, which puts it in the menu's Pinned list (pins.ts), and Unpin once it is there.
-	// #360: a project still being worked on offers Translate to English (translate-sheet.svelte).
+	// Run 18: a project also offers Mark Complete and Change Status, which opens every status (project-status-sheet.svelte).
+	// #346: anything saved offers Pin, which puts it in the menu's Pinned list (menu.pins.ts), and Unpin once it is there.
+	// #360: a project still being worked on offers Translate to English (project-translate.svelte).
 	// #403 (Justin, 2026-11-28): anything saved offers View Activity, its own Activity Log in a window
 	// (activity-sheet.svelte).
 	import {
@@ -87,7 +87,7 @@
 							]),
 					{ id: 'status', label: 'Change Status', icon: 'icon-[mdi--swap-horizontal]' },
 					// #360: a Sent, Complete or Archived project takes no change, so it offers none; nor does a build
-					// that does not translate yet (translation.ts).
+					// that does not translate yet (project.translation.ts).
 					...(!IS_TRANSLATING || FROZEN.includes(project.status)
 						? []
 						: [{ id: 'translate', label: 'Translate to English', icon: 'icon-[mdi--translate]' }])

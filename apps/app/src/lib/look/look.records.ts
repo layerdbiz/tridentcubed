@@ -554,7 +554,7 @@ export function photosOf(record: RecordType) {
 }
 
 // The photos of a project's switched-on photo panels, every one, in order: what the sliders on its page and its
-// card show. How many of them are fetched at a time is the slider's business (slides.svelte.ts), not a limit here.
+// card show. How many of them are fetched at a time is the slider's business (photo.slides.svelte.ts), not a limit here.
 export function projectPhotosOf(look: LookState, project: ProjectType) {
 	return (look.workspaces[project.id] ?? [])
 		.filter((panel) => panel.kind === 'photos' && panel.isEnabled)

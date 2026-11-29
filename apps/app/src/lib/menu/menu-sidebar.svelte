@@ -5,14 +5,14 @@
 	// bar). The person at the bottom is whoever is signed in, with their role (#185; note 19 had it fixed to Cezary). `isCollapsed` fades the words, leaving the icons: the desktop sidebar keeps one layout at every
 	// width and clips it, so the words slide out as it is dragged wider (2026-10-26 16:34). `onnavigate` runs after any
 	// pick, so the phone drawer can close itself, even when the pick is the page already open. Run 12 (2026-11-07,
-	// notes 14 to 16): Recent is the same list as the bell's notifications (recent-list.svelte), with round icons, and
+	// notes 14 to 16): Recent is the same list as the bell's notifications (menu-recents.svelte), with round icons, and
 	// fades out at its bottom before the profile; the section names and TRIDENT CUBED are bold. Run 13: the pages not
 	// on show have black icons and lighter words. Run 15 (2026-11-10): the logo and name are the organization's own,
 	// and the cog and Admin both open Settings. Run 18 (Justin, 2026-11-10): Admin is out of the menu for now; the
 	// signed-in person's row and the cog both open Settings, where the organization is edited. #212 (Justin,
 	// 2026-11-18): Recent is "Recents", a panel that slides open and shut (menu-panel.svelte), with Online under it.
-	// #346 (Justin, 2026-11-25): Pinned sits above them, what this person pinned from a ⋮ menu (pins.ts). #345: the search icon at
-	// the far right of the logo opens the search pop-up (`onsearch`, search-popup.svelte; a section row until 2026-11-26).
+	// #346 (Justin, 2026-11-25): Pinned sits above them, what this person pinned from a ⋮ menu (menu.pins.ts). #345: the search icon at
+	// the far right of the logo opens the search pop-up (`onsearch`, menu-search.svelte; a section row until 2026-11-26).
 	import { Avatar, Button, Scroller } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
 	import AccountMenu from './menu-account.svelte';

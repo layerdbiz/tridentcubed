@@ -1,6 +1,6 @@
 // What a project holds, counted by kind (#350): the photos, videos and PDFs in its photo groups (#327), and the files
 // attached to its Items panel and the spreadsheet its item list was read from (#242), so the lists, the cards, the board, the project's page and each photo group can show
-// at a glance how many of each it has, each kind as its own coloured icon and a number (file-counts.svelte). What is
+// at a glance how many of each it has, each kind as its own coloured icon and a number (project-counts.svelte). What is
 // left out of the report is left out of the counts: a switched-off panel or group.
 // Justin, 2026-11-26 (on the File Count Icons prototype): "PDF should be red. Spreadsheet should be green. Video
 // should be purple. Picture should be blue." 2026-11-27: everywhere but the report's cover.

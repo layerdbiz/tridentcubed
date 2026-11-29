@@ -1,6 +1,6 @@
 // The Project panel on the library's inputs (#57): every input the notched field with its ? and, where the app makes
 // the value, the Generated value look, in the panel's order, each section drawing exactly the inputs its count reads
-// (tally.ts); what it saves and when unchanged; and the whole project number under Job Number (#300).
+// (panel.tally.ts); what it saves and when unchanged; and the whole project number under Job Number (#300).
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../../test-state.svelte';
@@ -260,7 +260,7 @@ describe('the Project panel', () => {
 	});
 });
 
-// #305: the inputs a panel marks for the empty-inputs list by their label (`data-input`), which tally.ts names the
+// #305: the inputs a panel marks for the empty-inputs list by their label (`data-input`), which panel.tally.ts names the
 // same: a rename on either side would leave an entry that opens nothing.
 describe('the inputs the empty-inputs list may name in the other panels', () => {
 	function showPanel(kind: PanelType['kind'], change: (panel: PanelType) => void = () => {}) {

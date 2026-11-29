@@ -4,7 +4,7 @@
 	// progress. The list row shows it on white and the card lays the same lines over its photo (`isLight`). The label
 	// line keeps its height when there is no type, so every row is as tall as the next.
 	// #350 (Justin, 2026-11-27): the type line ends with how many photos, videos, PDFs and spreadsheets the project
-	// holds, once its panels have loaded (look.svelte loads them while a list shows).
+	// holds, once its panels have loaded (shell-app.svelte loads them while a list shows).
 	import { Stack } from '@layerd/ui';
 	import { RecordLabels as Chips, type ProjectType, getLook, facesOf } from '#lib';
 	import { countsOf } from './project.counts';

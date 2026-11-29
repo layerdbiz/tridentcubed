@@ -11,7 +11,7 @@
 	// the window over the dimmed app from tablet width up, the same tools in both.
 	// #295 (Justin, 2026-11-25, round 5 of the prototype, and 2026-11-27): it opens on the crop, the whole picture with
 	// its frame over it, the frame's corners in view as white brackets a little way out, its grid only while it is
-	// dragged (2026-11-28). Dragging a corner or an edge grows or shrinks the frame from its middle (edit.ts
+	// dragged (2026-11-28). Dragging a corner or an edge grows or shrinks the frame from its middle (photo.edit.ts
 	// `draggedFrame`); dragging inside it moves it. At the top, in its true middle, Rotate and Flip, then All pages for
 	// a PDF of more than one page (on, a change goes to every page; off, to the page on screen); right under the
 	// picture, always in the same spot, where it is among the stage's ("2 of 6"), back and next on each side of it; a
@@ -27,7 +27,7 @@
 	// dial, undo and redo either side of it once there is something to step to; and the tools, Crop, Text and Reset
 	// in the middle, Reset always there and dimmed until something changes. The ⋮ holds Open the PDF or Play the
 	// video, Pop out (on pages of its own, 1, 2 or 4 to a page) and Delete, which asks first and moves on to the next
-	// one. Nothing is made of the picture: what is changed is kept as numbers (edit.ts), and the report draws the
+	// one. Nothing is made of the picture: what is changed is kept as numbers (photo.edit.ts), and the report draws the
 	// picture with them.
 	// #354 (Justin, 2026-11-27): the Email Signature's photo and banners open here too, "that same photo editor", with
 	// only what a picture alone needs (`isPictureOnly`): no Text, no Pop out and no Details, Delete still in the ⋮. A

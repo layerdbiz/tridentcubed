@@ -1,7 +1,7 @@
 // The mapper's photo panels (#189): a photo panel's groups and their photos as rows, and rows back into the panel.
 // A group is a `photo_group` row of its panel and a photo a `photo` row of its group, each with its place in the
 // list as `position`. A photo saves only once its file is in storage: while it uploads, or after its upload failed,
-// it shows on this device and keeps its place, but nothing of it is sent (photos.ts holds its upload). #312: a photo's
+// it shows on this device and keeps its place, but nothing of it is sent (photo.drop.ts holds its upload). #312: a photo's
 // crop is kept on its row, and so moves with it to another group. #327: a PDF or a video is a `photo` row too, its
 // picture in `file` and the PDF or video itself in `source`.
 import type { CropType } from '#lib/photo/photo.types.js';

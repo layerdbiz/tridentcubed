@@ -1,4 +1,4 @@
-// The photo sliders on a project's page (page-view.svelte) and on its card (project-card.svelte), #250. Both are
+// The photo sliders on a project's page (page-detail.svelte) and on its card (project-card.svelte), #250. Both are
 // a strip of photos slid sideways with a row of dots under it. A project can hold dozens of photos (MSC Susanna:
 // 36), so the row is never one dot each: at most five, sliding along with the photo in view, exactly one of them
 // lit. And a photo is given its picture only just before it comes into view: every photo is a full-size file

@@ -5,7 +5,7 @@
 	// Run 33 (Justin, 2026-11-12: "it doesn't really fit with our other designs. Like the page, edit, and
 	// preview"). It is the Organization now, opened from the menu on the profile picture, and built like every
 	// other page: a Page that reads it and an Edit that changes it, swiped between or picked on the bottom bar,
-	// under the same header (page-header.svelte). Edit is the Project panel's own sections (group.svelte) with its
+	// under the same header (page-header.svelte). Edit is the Project panel's own sections (panel-group.svelte) with its
 	// soft fields: Details, Disclaimer, Sign-off. The signed-in person's profile is their Team page, reached from
 	// the same menu. On a desktop Edit keeps its floating column and the report it changes shows beside it.
 	// #377: its text fields are the library's, the label on the border and the ? beside it, as the Project panel's are.
@@ -34,7 +34,7 @@
 	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
 
 	const organization = $derived(look.organization);
-	// What each section's line counts: the inputs tally.ts says it holds (#229).
+	// What each section's line counts: the inputs panel.tally.ts says it holds (#229).
 	const sections = $derived(organizationSectionsOf(organization));
 	// #184, #303: an Admin or a Manager changes the organization. Team sees the same Edit, read-only; the server
 	// refuses its changes too.

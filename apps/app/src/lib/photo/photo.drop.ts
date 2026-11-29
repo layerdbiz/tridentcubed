@@ -6,7 +6,7 @@
 // #189: each photo, picked, taken or dropped, goes to private storage on its own through the upload helper
 // (`startUpload`), which reads its time and place and shrinks it first. It shows in place at once (its `src` is its
 // own preview, a `blob:` address) with an uploading mark (`uploadOf`); once its file is stored its `src` becomes the
-// app's file address and the mapper saves it (mapper.photos.ts). One failed upload is marked on its photo and is
+// app's file address and the mapper saves it (look.mapper.photos.ts). One failed upload is marked on its photo and is
 // retried by itself; the others carry on. #293: photos picked or dropped together share one toast that counts them.
 //
 // #327: a PDF or a video goes where a photo does, and is one too in the group's list (glossary "Attachment"): its

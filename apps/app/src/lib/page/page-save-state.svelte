@@ -1,7 +1,7 @@
 <script lang="ts">
 	// The save state as one cloud (#161 look G, Justin's note 16; real since #183): a pulsing cloud while a change is on
 	// its way, a green tick cloud once the server has it, and a red cloud when it is not saved, which opens the reason
-	// and Retry (save-sheet.svelte).
+	// and Retry (shell-save.svelte).
 	import { getLook } from '#lib';
 
 	const look = getLook();
