@@ -318,6 +318,10 @@ _Avoid_: popup, bottom sheet (as a component of its own), drawer
 A box whose content scrolls and fades out at the edges it is told, top and bottom, left and right, instead of stopping at a hard line. Each edge fades only as far as there is more to see past it, so the very top and the very end show whole (Justin, 2026-11-27).
 _Avoid_: scroll area, fade (alone: a fade is the edge, the Scroller the box), mask
 
+**Loading screen**:
+The cover over the whole app while it starts. It stays until the first screen is all there, its list, the photos in view and the map, then fades out once and shows that screen complete; nothing on the screen fades in after it (Justin, 2026-11-29, #448).
+_Avoid_: splash, spinner, skeleton
+
 **Popover**:
 A box of anything that hangs from a button and leaves the page live, such as the bell's Notifications: a tap of its button opens it, and a second tap, Escape or a tap outside closes it. It opens under its button, or over it when there is more room there, lined up with the button's left or right edge, and moves back from the edge of the screen so it is never cut off (#405). A Menu is the same kind of box holding a list of choices.
 _Avoid_: dropdown (a Menu), flyout, Toggle (the site's older open-and-close piece)
