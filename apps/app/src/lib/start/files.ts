@@ -1,11 +1,11 @@
 // The starting files (spec #179 "Files"; #183, #185): the pictures the starting rows point at, shipped with the app in
 // `src/lib/start` and named by a stable address, `/start/...`, that rows keep. Each is the address the build gave the
-// file, or for a small one a data URL the build wrote into the code.
+// file, or for a small one a data URL the build wrote into the code. Brought in as plain files: a query on them
+// (`?url`) would have SvelteKit's image tool (#483) make copies of them, and the rows' pictures stay as they are.
 export const START_PATH = '/start/';
 
 const FILES = import.meta.glob<string>('/src/lib/start/**/*.{png,jpg,jpeg,ico,webp,svg}', {
 	eager: true,
-	query: '?url',
 	import: 'default'
 });
 
