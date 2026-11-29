@@ -70,8 +70,8 @@
 
 	// Process hybrid icon prop to extract name, theme, and additional classes
 	const processedIcon = $derived(() => {
-		// Pattern to match icon-[theme--name] anywhere in the string
-		const iconPattern = /icon-\[([^-]+)--([^\]]+)\]/;
+		// Pattern to match icon-[theme--name] anywhere in the string; a set's name may have a dash (svg-spinners, #486)
+		const iconPattern = /icon-\[([^\]]+?)--([^\]]+)\]/;
 		const classMatch = className && className.match(iconPattern);
 
 		if (classMatch) {

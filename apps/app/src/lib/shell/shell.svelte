@@ -17,7 +17,9 @@
 	// screen edge to edge, down behind the sheet; a swipe slides the pages without fading them; the bell's list sits
 	// over the list's menus. Run 15 (2026-11-10): Settings is a screen of its own (settings-organization.svelte), opened from
 	// the menu's cog or Admin, and slides in like a record.
-	import { Avatar, Badge, Button, mq, Popover } from '@layerd/ui';
+	// #486: the Loading screen waits for the first list to be drawn and for the bell's number. The map starts only once
+	// the list is drawn, so its code and its work never hold the list up; it then holds the Loading screen itself.
+	import { afterPaint, Avatar, Badge, Button, getLoadingScreen, mq, Popover } from '@layerd/ui';
 	import {
 		whatsNew,
 		PAGES,
@@ -49,6 +51,7 @@
 		MenuSearch as SearchPopup,
 		MenuSidebar as Sidebar
 	} from '#lib';
+	import { onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';
@@ -57,6 +60,16 @@
 	import BarC from './shell-bar.svelte';
 
 	const look = getLook();
+	const loading = getLoadingScreen();
+	const letGoOfList = loading.hold();
+	// The first list is on screen: the map may start.
+	let isListDrawn = $state(false);
+	onMount(() => {
+		void afterPaint().then(() => {
+			isListDrawn = true;
+			letGoOfList();
+		});
+	});
 
 	// Where the phone's sheet rests (page-split.svelte): the map stands closer, with bigger markers, the lower it is
 	// (Justin, 2026-11-16). A desktop has no rests, so its map stays at the middle one.
@@ -69,7 +82,7 @@
 	const notifications = new NotificationsState(() => look, whatsNew);
 	let isBellPage = $state(false);
 	$effect(() => {
-		void notifications.read();
+		loading.holdUntil(notifications.read());
 		const timer = setInterval(() => void notifications.read(), NOTIFICATIONS_EVERY_MS);
 		return () => clearInterval(timer);
 	});
@@ -389,6 +402,7 @@
 		isSpread
 		closeness={(isWide ? 1 : sheetRest) as ClosenessType}
 		refit={sheetMoves}
+		isWaiting={!isListDrawn}
 		size={isWide ? PIN_SIZES.desktop : PIN_SIZES.phone}
 		onpick={(item) => {
 			if (!item.id) return;

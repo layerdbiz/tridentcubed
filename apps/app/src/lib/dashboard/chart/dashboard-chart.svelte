@@ -15,6 +15,10 @@
 	// the screen (shell.svelte, map-world.svelte), so this draws only the number over it and lets taps through.
 	// Run 14 (note 7): the pie sits in the middle on a phone too, and the number moves into its hole, with the page's
 	// name (or the tapped slice's) written under it in place of the icon. Only the pie loses the top-left number.
+	// 2026-11-29 (#486): the chart first drawn under the Loading screen is whole when the screen lifts, so it skips its
+	// grow-in there; a chart picked later grows in as before.
+	import { getLoadingScreen } from '@layerd/ui';
+	import type { Attachment } from 'svelte/attachments';
 	import { fade } from 'svelte/transition';
 	import {
 		chartOf,
@@ -31,6 +35,12 @@
 	// The number and what changed sit in the row above this chart, in the centre between the menu and the bell, on
 	// every chart (Justin, 2026-11-11). The pie then shows the page's icon in its hole, not the number.
 	const look = getLook();
+	// Whether the next chart drawn is the first, under the Loading screen.
+	let isUnderCover = !getLoadingScreen().isLifted;
+	const skipGrowIn: Attachment<HTMLElement> = (node) => {
+		if (isUnderCover) node.classList.add('chart-still');
+		isUnderCover = false;
+	};
 
 	let width = $state(0);
 	let height = $state(0);
@@ -192,6 +202,7 @@
 			<div
 				class="absolute inset-0"
 				in:fade={{ duration: 260 }}
+				{@attach skipGrowIn}
 			>
 				{#if look.chart === 'pie'}
 					{@const size = Math.max(60, Math.min(sectionHeight - 12, 220))}
@@ -384,6 +395,9 @@
 </section>
 
 <style>
+	:global(.chart-still) :is(.chart-draw, .chart-fill, .pie-slice, .chart-bar) {
+		animation: none;
+	}
 	.chart-draw {
 		stroke-dasharray: 1;
 		animation: draw 900ms cubic-bezier(0.22, 1, 0.36, 1) both;
