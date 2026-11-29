@@ -22,6 +22,21 @@ read by hand; a colour is the theme's, not a palette colour typed in.
    group adds its icon, tally and switch to the Accordion. It lives in the
    app and is never moved into the library.
 
+A colour is first a component's `color` prop (`primary`, `danger`), then a
+theme class (`bg-surface`, `text-base-500`, or a pairing such as
+`border-base-300-700`, which is one step in light mode and another in dark),
+and never a palette name (`white`, `black`, `slate-500`), which skips the
+theme and stays the same in dark mode (Justin, 2026-11-29).
+
+## Changing a component that is used
+
+Justin's rule, 2026-11-29: before changing a component other screens or
+apps already use (the site relies on library pieces too), find its blast
+radius first, with pstack's `/blast-radius`: its exports, every caller, and
+what could change for each. Then check the change everywhere it is used, on
+a phone and a desktop, so every place stays the same, and show the before
+and after pictures. Nothing changes for a caller unless Justin asked for it.
+
 ## Library components (`packages/ui`)
 
 Justin's rule, 2026-11-26: every component in the UI library is reusable, and
