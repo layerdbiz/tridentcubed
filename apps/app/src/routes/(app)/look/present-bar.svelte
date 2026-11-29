@@ -21,7 +21,7 @@
 </script>
 
 <div
-	class="flex w-12 flex-col items-center gap-1 rounded-full bg-black pt-1.5 pb-1 text-white shadow-xl shadow-black/25 transition-opacity duration-500 {presentation.isIdle
+	class="flex w-12 flex-col items-center gap-1 rounded-full bg-shade pt-1.5 pb-1 text-on-shade shadow-xl shadow-shade/25 transition-opacity duration-500 {presentation.isIdle
 		? 'pointer-events-none opacity-0'
 		: ''}"
 	data-no-pan
@@ -58,7 +58,7 @@
 		>
 			{#key presentation.round}
 				<circle
-					class="fill-none stroke-white {presentation.isPlaying ? 'ring-fill' : 'opacity-0'}"
+					class="fill-none stroke-on-shade {presentation.isPlaying ? 'ring-fill' : 'opacity-0'}"
 					style:animation-duration="{EVERY}ms"
 					style:animation-play-state={presentation.isHeld ? 'paused' : 'running'}
 					cx="24"

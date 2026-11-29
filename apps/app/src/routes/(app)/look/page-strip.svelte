@@ -32,7 +32,7 @@
 		const copy = page.cloneNode(true) as HTMLElement;
 		copy.removeAttribute('data-page');
 		copy.className =
-			'pointer-events-none absolute top-0 left-0 overflow-hidden bg-white text-slate-800';
+			'pointer-events-none absolute top-0 left-0 overflow-hidden bg-surface text-slate-800';
 		copy.style.cssText = `width: ${W}px; height: ${H}px; transform: scale(${scale}); transform-origin: 0 0`;
 		return copy;
 	}
@@ -85,7 +85,7 @@
 			<button
 				{...props}
 				type="button"
-				class="relative shrink-0 overflow-hidden rounded-[3px] bg-white shadow-[0_1px_3px_rgb(15_23_42/0.15)] outline-2 outline-offset-2 transition-[outline-color] duration-150 first:ml-auto last:mr-auto {isOn
+				class="relative shrink-0 overflow-hidden rounded-[3px] bg-surface shadow-[0_1px_3px_rgb(15_23_42/0.15)] outline-2 outline-offset-2 transition-[outline-color] duration-150 first:ml-auto last:mr-auto {isOn
 					? 'outline-primary'
 					: 'outline-transparent'}"
 				style="height: {tall}px; width: {(tall * W) / H}px"

@@ -86,10 +86,10 @@
 	);
 	const shell = $derived(
 		style === 'soft'
-			? `rounded-[26px] bg-white ${isOpen ? 'shadow-[0_2px_4px_rgb(15_23_42/0.04),0_24px_48px_-20px_rgb(15_23_42/0.22)]' : 'shadow-[0_1px_2px_rgb(15_23_42/0.04),0_10px_28px_-18px_rgb(15_23_42/0.2)]'}`
+			? `rounded-[26px] bg-surface ${isOpen ? 'shadow-[0_2px_4px_rgb(15_23_42/0.04),0_24px_48px_-20px_rgb(15_23_42/0.22)]' : 'shadow-[0_1px_2px_rgb(15_23_42/0.04),0_10px_28px_-18px_rgb(15_23_42/0.2)]'}`
 			: style === 'flat'
-				? `rounded-3xl bg-white ${isOpen ? 'shadow-xl shadow-slate-900/[0.07]' : ''}`
-				: `rounded-[28px] bg-white/90 ${isOpen ? 'shadow-xl shadow-slate-900/[0.08]' : 'shadow-[0_1px_2px_rgb(15_23_42/0.05)]'}`
+				? `rounded-3xl bg-surface ${isOpen ? 'shadow-xl shadow-secondary/[0.07]' : ''}`
+				: `rounded-[28px] bg-surface/90 ${isOpen ? 'shadow-xl shadow-secondary/[0.08]' : 'shadow-[0_1px_2px_rgb(15_23_42/0.05)]'}`
 	);
 </script>
 
@@ -143,7 +143,7 @@
 								: isQuiet
 									? 'text-slate-400'
 									: 'text-primary'
-							: 'text-slate-300'}"
+							: 'text-neutral-500'}"
 					></span>
 				</ProgressRing>
 			{:else}
@@ -152,7 +152,7 @@
 					'Complete'
 						? 'bg-success/10 text-success'
 						: metrics.status === 'Not planned'
-							? 'bg-slate-100 text-slate-300'
+							? 'bg-slate-100 text-neutral-500'
 							: isQuiet
 								? 'bg-slate-100 text-slate-400'
 								: 'bg-primary/10 text-primary'}"><span class="{icon} size-6"></span></span
@@ -161,12 +161,12 @@
 			<span class="min-w-0 flex-1">
 				<span
 					class="block leading-tight font-semibold {isEnabled
-						? 'text-slate-900'
+						? 'text-secondary'
 						: 'text-slate-400'}">{name}</span
 				>
 				<!-- A panel switched off reads like the rest, with nothing done: "0 of 4 complete", 0%, Not planned
 				     (Justin, 2026-11-18, #225). -->
-				<span class="block text-xs text-slate-500">{metrics.done} of {metrics.total} complete</span>
+				<span class="block text-xs text-base-500">{metrics.done} of {metrics.total} complete</span>
 			</span>
 		</button>
 		<Percent
@@ -175,7 +175,7 @@
 			status={metrics.status}
 			whose={name}
 			tone={isQuiet ? 'text-slate-400' : tone.text}
-			percentTone={isEnabled ? 'text-slate-900' : 'text-slate-300'}
+			percentTone={isEnabled ? 'text-secondary' : 'text-neutral-500'}
 			disabled={!isEnabled}
 			title={percentTitle}
 			onclick={onpercent}
@@ -188,7 +188,7 @@
 		<ProgressBar
 			value={isEnabled ? metrics.percent : 0}
 			label="{name} progress"
-			track="bg-slate-900/[0.05]"
+			track="bg-secondary/[0.05]"
 			fill={tone.bar}
 			class="mx-4 mb-4"
 		/>

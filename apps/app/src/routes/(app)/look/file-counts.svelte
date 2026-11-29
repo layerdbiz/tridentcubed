@@ -18,7 +18,7 @@
 {#if shown.length}
 	<span
 		class="flex shrink-0 items-center tabular-nums {isBig ? 'gap-4' : 'gap-2.5'} {isLight
-			? 'text-white/90'
+			? 'text-on-shade/90'
 			: 'text-slate-600'}"
 	>
 		{#each shown as each (each.kind)}

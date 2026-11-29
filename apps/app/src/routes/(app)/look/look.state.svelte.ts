@@ -208,7 +208,7 @@ export function toneOf(status: PanelStatusType) {
 	if (status === 'Complete')
 		return { bar: 'bg-success', text: 'text-success', ring: 'stroke-success' };
 	if (status === 'Not planned')
-		return { bar: 'bg-slate-300', text: 'text-slate-400', ring: 'stroke-slate-300' };
+		return { bar: 'bg-neutral-500', text: 'text-slate-400', ring: 'stroke-neutral-500' };
 	return { bar: 'bg-primary', text: 'text-primary', ring: 'stroke-primary' };
 }
 

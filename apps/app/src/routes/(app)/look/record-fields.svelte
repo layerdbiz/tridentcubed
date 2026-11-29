@@ -57,8 +57,8 @@
 		url: { inputmode: 'url', autocapitalize: 'off', spellcheck: false }
 	} as const;
 	type InputKindType = 'text' | keyof typeof KEYBOARDS;
-	const CARD = 'space-y-4 rounded-3xl bg-white p-4 ring-1 ring-slate-900/[0.05]';
-	const HEADING = 'text-sm font-semibold text-slate-900';
+	const CARD = 'space-y-4 rounded-3xl bg-surface p-4 ring-1 ring-secondary/[0.05]';
+	const HEADING = 'text-sm font-semibold text-secondary';
 	const ROLES: TeamMemberType['role'][] = ['admin', 'manager', 'team'];
 
 	const customer = $derived(page === 'customers' ? (value as ClientType) : undefined);
@@ -380,7 +380,7 @@
 			{#each contacts as contact, index (contact.id)}
 				<div class="space-y-3 rounded-2xl bg-slate-50 p-3">
 					<div class="flex items-center justify-between">
-						<p class="text-xs font-semibold text-slate-500">
+						<p class="text-xs font-semibold text-base-500">
 							{contact.name || `Contact ${index + 1}`}
 						</p>
 						<button

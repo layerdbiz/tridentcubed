@@ -77,8 +77,8 @@
 		<div class="flex min-h-10 items-center gap-2">
 			{@render mark?.()}
 			<span class="min-w-0 flex-1">
-				<span class="block truncate font-semibold text-slate-900">{shown.title}</span>
-				{#if kind}<span class="block truncate text-xs text-slate-500">{kind}</span>{/if}
+				<span class="block truncate font-semibold text-secondary">{shown.title}</span>
+				{#if kind}<span class="block truncate text-xs text-base-500">{kind}</span>{/if}
 			</span>
 			<SaveCloud {look} />
 			<Percent
@@ -92,7 +92,7 @@
 		<ProgressBar
 			value={shown.percent}
 			label="{whose === 'this project' ? 'Project' : whose} progress"
-			track="bg-slate-900/[0.07]"
+			track="bg-secondary/[0.07]"
 			fill={tone.bar}
 			class="mt-1.5"
 		/>

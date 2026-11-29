@@ -27,7 +27,7 @@
 
 <span class="block min-w-0 flex-1 space-y-1">
 	<span class="flex items-center justify-between gap-2">
-		<span class="truncate font-medium {isLight ? 'text-white' : 'text-slate-900'}"
+		<span class="truncate font-medium {isLight ? 'text-on-shade' : 'text-secondary'}"
 			>{project.title}</span
 		>
 		<Stack

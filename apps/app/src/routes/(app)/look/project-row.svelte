@@ -43,6 +43,6 @@
 		/>
 	</div>
 	<span
-		class="pointer-events-none absolute right-3.5 bottom-3 icon-[mdi--chevron-right] size-5 text-slate-300"
+		class="pointer-events-none absolute right-3.5 bottom-3 icon-[mdi--chevron-right] size-5 text-neutral-500"
 	></span>
 </div>

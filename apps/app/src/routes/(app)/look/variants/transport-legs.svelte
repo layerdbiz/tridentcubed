@@ -271,7 +271,7 @@
 											<Chip
 												class="flex h-full gap-1.5 py-0 pr-3 pl-2 text-xs font-semibold {stop.point
 													? POINTS[stop.point].chip
-													: 'bg-slate-900/[0.06] text-slate-500'}"
+													: 'bg-secondary/[0.06] text-base-500'}"
 												><span class="{iconOf(stop)} size-4 shrink-0"></span>{stop.point ||
 													'Point'}</Chip
 											>

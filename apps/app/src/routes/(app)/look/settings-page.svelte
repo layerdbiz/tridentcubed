@@ -24,11 +24,11 @@
 	const isWide = $derived(!mq.sm);
 
 	const FLOAT =
-		'rounded-[28px] bg-white/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-white/70 backdrop-blur-xl';
+		'rounded-[28px] bg-surface/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-surface/70 backdrop-blur-xl';
 	// Words people type in sentences keep the phone's own help, as in the panels (panel-body.svelte): the library's
 	// inputs switch capitals, autocorrect and spelling off, which suits the phone, emails and the website only.
 	const TYPING = { autocapitalize: 'sentences', autocorrect: 'on', spellcheck: true } as const;
-	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-slate-900/[0.04]';
+	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-secondary/[0.04]';
 
 	const organization = $derived(look.organization);
 	// What each section's line counts: the inputs tally.ts says it holds (#229).
@@ -91,7 +91,7 @@
 	<div class="space-y-3">
 		{#if !isEditable}
 			<p
-				class="flex items-center gap-2 rounded-2xl bg-slate-900/[0.04] px-3 py-2.5 text-xs text-slate-500"
+				class="flex items-center gap-2 rounded-2xl bg-secondary/[0.04] px-3 py-2.5 text-xs text-base-500"
 				role="note"
 			>
 				<span class="icon-[mdi--lock-outline] size-4 shrink-0"></span>Only an Admin or a Manager can
@@ -206,7 +206,7 @@
 					<!-- A point: its Title and its Text, a line keeping one point from the next, as the panels keep one person
 					     from the next. -->
 					{#if organization.disclaimer.points.length}
-						<div class="mt-3 divide-y divide-slate-900/[0.06] border-y border-slate-900/[0.06]">
+						<div class="mt-3 divide-y divide-secondary/[0.06] border-y border-secondary/[0.06]">
 							{#each organization.disclaimer.points as point, index (point.id)}
 								<!-- Named as a group, so a screen reader tells one point's Title and Text from the next. -->
 								<div
@@ -300,12 +300,12 @@
 
 <!-- Page: the organization as it reads, on a dark top with a white sheet under it. -->
 {#snippet page()}
-	<div class="h-full overflow-y-auto overscroll-y-contain bg-white">
+	<div class="h-full overflow-y-auto overscroll-y-contain bg-surface">
 		<div
-			class="flex flex-col items-center bg-linear-to-br from-slate-700 to-slate-950 px-6 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-16 text-center text-white"
+			class="flex flex-col items-center bg-linear-to-br from-slate-700 to-slate-950 px-6 pt-[calc(env(safe-area-inset-top)+4.5rem)] pb-16 text-center text-on-shade"
 		>
 			{#if organization.logo}
-				<span class="flex size-24 items-center justify-center rounded-3xl bg-white"
+				<span class="flex size-24 items-center justify-center rounded-3xl bg-surface"
 					><img
 						src={organization.logo}
 						alt=""
@@ -316,7 +316,7 @@
 			{/if}
 			<h1 class="mt-4 text-2xl leading-tight font-semibold">{organization.name}</h1>
 			{#if organization.address}
-				<p class="mt-1.5 flex items-center gap-1 text-sm text-white/75">
+				<p class="mt-1.5 flex items-center gap-1 text-sm text-on-shade/75">
 					<span class="icon-[mdi--map-marker] size-4 shrink-0"></span>{cityStateOf(
 						organization.address
 					)}
@@ -324,15 +324,15 @@
 			{/if}
 		</div>
 		<div
-			class="-mt-8 space-y-5 rounded-t-[40px] bg-white px-4 pt-7 pb-[calc(env(safe-area-inset-bottom)+96px)]"
+			class="-mt-8 space-y-5 rounded-t-[40px] bg-surface px-4 pt-7 pb-[calc(env(safe-area-inset-bottom)+96px)]"
 		>
 			<section>
-				<h3 class="mb-2 px-1 text-sm font-semibold text-slate-900">Details</h3>
-				<dl class="divide-y divide-slate-900/[0.05] {CARD}">
+				<h3 class="mb-2 px-1 text-sm font-semibold text-secondary">Details</h3>
+				<dl class="divide-y divide-secondary/[0.05] {CARD}">
 					{#each [['Phone', organization.phone], ['Email', organization.email], ['Group Email', organization.groupEmail], ['Website', organization.website], ['Address', organization.address]] as [label, value] (label)}
 						<div class="flex justify-between gap-3 px-4 py-2.5 text-sm">
-							<dt class="shrink-0 text-slate-500">{label}</dt>
-							<dd class="min-w-0 text-right font-medium break-words text-slate-900">
+							<dt class="shrink-0 text-base-500">{label}</dt>
+							<dd class="min-w-0 text-right font-medium break-words text-secondary">
 								{value || '—'}
 							</dd>
 						</div>
@@ -340,20 +340,20 @@
 				</dl>
 			</section>
 			<section>
-				<h3 class="mb-2 px-1 text-sm font-semibold text-slate-900">Disclaimer</h3>
+				<h3 class="mb-2 px-1 text-sm font-semibold text-secondary">Disclaimer</h3>
 				<div class="space-y-2 p-4 text-sm leading-relaxed text-slate-600 {CARD}">
 					<p>{organization.disclaimer.opening || '—'}</p>
 					{#each organization.disclaimer.points as point (point.id)}
-						<p><b class="font-semibold text-slate-900">{point.title}:</b> {point.text}</p>
+						<p><b class="font-semibold text-secondary">{point.title}:</b> {point.text}</p>
 					{/each}
 					{#if organization.disclaimer.note}<p>{organization.disclaimer.note}</p>{/if}
 				</div>
 			</section>
 			<section>
-				<h3 class="mb-2 px-1 text-sm font-semibold text-slate-900">Sign-off</h3>
+				<h3 class="mb-2 px-1 text-sm font-semibold text-secondary">Sign-off</h3>
 				<div class="space-y-1 p-4 text-sm text-slate-600 {CARD}">
 					{#if organization.closing}<p class="italic">{organization.closing}</p>{/if}
-					<p class="font-medium text-slate-900">{organization.signoff || '—'}</p>
+					<p class="font-medium text-secondary">{organization.signoff || '—'}</p>
 				</div>
 			</section>
 		</div>

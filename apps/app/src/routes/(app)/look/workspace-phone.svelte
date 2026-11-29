@@ -140,7 +140,7 @@
 		/>
 	{:else}
 		<header
-			class="absolute inset-x-0 top-0 z-20 bg-white/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 {look.tabProgress <
+			class="absolute inset-x-0 top-0 z-20 bg-surface/75 pt-[env(safe-area-inset-top)] backdrop-blur-xl backdrop-saturate-150 {look.tabProgress <
 			0.5
 				? 'pointer-events-none'
 				: ''}"

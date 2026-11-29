@@ -46,8 +46,8 @@
 		onphoto?: (isPhoto: boolean) => void;
 	} = $props();
 
-	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-slate-900/[0.04]';
-	const HEADING = 'mb-2 px-1 text-sm font-semibold text-slate-900';
+	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-secondary/[0.04]';
+	const HEADING = 'mb-2 px-1 text-sm font-semibold text-secondary';
 
 	const status = $derived(STATUS[project.status]);
 	const progress = $derived(look.progressOf(project));
@@ -132,13 +132,13 @@
 				<p class="flex items-baseline gap-2">
 					<span
 						class="line-clamp-2 min-w-0 flex-1 text-2xl leading-tight font-semibold {isLight
-							? 'text-white'
-							: 'text-slate-900'}">{project.title}</span
+							? 'text-on-shade'
+							: 'text-secondary'}">{project.title}</span
 					>
 					<span
 						class="shrink-0 text-lg font-semibold tabular-nums {isLight
-							? 'text-white'
-							: 'text-slate-900'}">{progress}%</span
+							? 'text-on-shade'
+							: 'text-secondary'}">{progress}%</span
 					>
 				</p>
 				<span class="flex items-center justify-between gap-2">
@@ -164,7 +164,7 @@
 		<ProgressBar
 			value={progress}
 			label="Project progress"
-			track={isLight ? 'bg-white/20' : 'bg-slate-900/10'}
+			track={isLight ? 'bg-on-shade/20' : 'bg-secondary/10'}
 			fill={status.bar}
 			class="mt-3"
 			sm
@@ -175,18 +175,18 @@
 		<div class="grid grid-cols-3 gap-2">
 			{#each [['Done', `${progress}%`], ['Panels', String(panels.length)], ['Photos', String(photos.length)]] as [label, value] (label)}
 				<div class="p-3 text-center {CARD}">
-					<p class="text-2xl font-semibold text-slate-900 tabular-nums">{value}</p>
-					<p class="text-xs font-medium text-slate-500">{label}</p>
+					<p class="text-2xl font-semibold text-secondary tabular-nums">{value}</p>
+					<p class="text-xs font-medium text-base-500">{label}</p>
 				</div>
 			{/each}
 		</div>
 
 		<section>
 			<h3 class={HEADING}>Details</h3>
-			<dl class="divide-y divide-slate-900/[0.05] {CARD}">
+			<dl class="divide-y divide-secondary/[0.05] {CARD}">
 				<div class="flex items-center justify-between gap-3 px-4 py-2.5 text-sm">
-					<dt class="text-slate-500">Customer</dt>
-					<dd class="flex items-center gap-2 font-medium text-slate-900">
+					<dt class="text-base-500">Customer</dt>
+					<dd class="flex items-center gap-2 font-medium text-secondary">
 						<Avatar
 							{...logoOf(project.client, { shape: 'circle' })}
 							size={22}
@@ -195,8 +195,8 @@
 				</div>
 				{#each [['Project Number', numberOf(project, look.projects)], ['Type', project.type], ['Created', dayOf(createdDayOf(project))], ['Where', cityStateOf(project.location)], ['Updated', agoOf(project.updated)]] as [label, value] (label)}
 					<div class="flex justify-between gap-3 px-4 py-2.5 text-sm">
-						<dt class="text-slate-500">{label}</dt>
-						<dd class="text-right font-medium text-slate-900">{value || '—'}</dd>
+						<dt class="text-base-500">{label}</dt>
+						<dd class="text-right font-medium text-secondary">{value || '—'}</dd>
 					</div>
 				{/each}
 			</dl>
@@ -205,23 +205,23 @@
 		{#if project.team.length}
 			<section>
 				<h3 class={HEADING}>Team</h3>
-				<div class="divide-y divide-slate-900/[0.05] {CARD}">
+				<div class="divide-y divide-secondary/[0.05] {CARD}">
 					{#each project.team as name (name)}
 						<ListRow
 							tag="button"
 							class="gap-3 px-4 py-2.5"
 							onclick={() => look.openRecord('team', name)}
 							label={personOf(name).name}
-							labelClass="text-sm font-medium text-slate-900"
+							labelClass="text-sm font-medium text-secondary"
 							note={look.members.find((member) => member.name === name)?.title ?? ''}
-							noteClass="text-xs text-slate-500"
+							noteClass="text-xs text-base-500"
 						>
 							{#snippet start()}<Avatar
 									{...faceOf(name)}
 									size={36}
 									ring="ring-2 ring-slate-200"
 								/>{/snippet}
-							{#snippet end()}<span class="icon-[mdi--chevron-right] size-5 text-slate-300"
+							{#snippet end()}<span class="icon-[mdi--chevron-right] size-5 text-neutral-500"
 								></span>{/snippet}
 						</ListRow>
 					{/each}
@@ -232,23 +232,23 @@
 		{#if stops.length}
 			<section>
 				<h3 class={HEADING}>Trip</h3>
-				<ol class="divide-y divide-slate-900/[0.05] {CARD}">
+				<ol class="divide-y divide-secondary/[0.05] {CARD}">
 					{#each stops as stop, index (index)}
 						{@const transport = transportOf(stop.transport)}
 						<li class="flex items-center gap-3 px-4 py-2.5 text-sm">
 							<span
 								class="flex size-8 shrink-0 items-center justify-center rounded-full {stop.point
 									? POINTS[stop.point].solid
-									: 'bg-slate-200 text-slate-500'}"
+									: 'bg-slate-200 text-base-500'}"
 								><span
 									class="{transport ? MODE_ICONS[transport.mode] : 'icon-[mdi--map-marker]'} size-4"
 								></span></span
 							>
 							<span class="min-w-0 flex-1">
-								<span class="block truncate font-medium text-slate-900"
+								<span class="block truncate font-medium text-secondary"
 									>{stop.facility || 'No facility yet'}</span
 								>
-								<span class="block truncate text-xs text-slate-500"
+								<span class="block truncate text-xs text-base-500"
 									>{[stop.point, stop.transport, cityStateOf(cityOf(stop.facility))]
 										.filter(Boolean)
 										.join(' · ')}</span
@@ -263,7 +263,7 @@
 		<section>
 			<h3 class={HEADING}>Panels</h3>
 			<!-- In the state's colour once the project is Sent, Complete or Archived, as on Edit (#335). -->
-			<div class="divide-y divide-slate-900/[0.05] {CARD} {themeOf(project.status)}">
+			<div class="divide-y divide-secondary/[0.05] {CARD} {themeOf(project.status)}">
 				{#each panels as panel (panel.id)}
 					{@const metrics = metricsOf(panel, look)}
 					{@const tone = toneOf(metrics.status)}
@@ -272,16 +272,16 @@
 						onclick={() => openPanel(panel.id)}
 					>
 						<span class="{panel.icon} size-5 shrink-0 {tone.text}"></span>
-						<span class="min-w-0 flex-1 truncate font-medium text-slate-900">{panel.name}</span>
+						<span class="min-w-0 flex-1 truncate font-medium text-secondary">{panel.name}</span>
 						<ProgressBar
 							value={metrics.percent}
 							label="{panel.name} progress"
-							track="bg-slate-900/[0.07]"
+							track="bg-secondary/[0.07]"
 							fill={tone.bar}
 							class="w-16"
 							sm
 						/>
-						<span class="w-9 text-right text-xs font-semibold text-slate-500 tabular-nums"
+						<span class="w-9 text-right text-xs font-semibold text-base-500 tabular-nums"
 							>{metrics.percent}%</span
 						>
 					</button>

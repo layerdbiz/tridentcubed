@@ -18,7 +18,7 @@
 	// No gap between the face and its ring, so a face is exactly as big as every other mark in a list (run 18).
 	const RING = {
 		admin: 'ring-violet-600',
-		manager: 'ring-blue-600',
+		manager: 'ring-primary',
 		team: 'ring-slate-400'
 	};
 	const badge = $derived(Math.max(16, Math.round(size * 0.4)));
@@ -57,14 +57,14 @@
 			alt={record.key}
 			{size}
 			fallback={record.icon}
-			tint="{record.tone.bg} text-white"
+			tint="{record.tone.bg} text-on-shade"
 		/>
 	{/if}
 	{#if hasBadge && record.count}
 		<Badge
 			count={record.count}
 			max={9}
-			class="absolute -right-1 -bottom-1 px-1 text-white ring-2 ring-white {record.open
+			class="absolute -right-1 -bottom-1 px-1 text-on-shade ring-2 ring-surface {record.open
 				? 'bg-primary'
 				: 'bg-slate-400'}"
 			style="min-width: {badge}px; height: {badge}px; font-size: {Math.round(badge * 0.6)}px"

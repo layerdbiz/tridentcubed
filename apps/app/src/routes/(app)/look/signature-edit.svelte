@@ -162,9 +162,9 @@
 		<span class="sr-only">Loading the email signature</span>
 	</div>
 {:else if signature.found && !signature.found.isAllowed}
-	<p class="px-1 py-4 text-center text-sm text-slate-500">{signature.found.reason}</p>
+	<p class="px-1 py-4 text-center text-sm text-base-500">{signature.found.reason}</p>
 {:else if !signature.found}
-	<p class="px-1 py-4 text-center text-sm text-slate-500">
+	<p class="px-1 py-4 text-center text-sm text-base-500">
 		The email signature could not load. Check the connection and open it again.
 	</p>
 {:else if signature.draft && signature.parts}
@@ -279,8 +279,8 @@
 			}}
 		>
 			<p>
-				<b class="block text-lg text-slate-900">Add a Group Email</b>
-				<span class="text-sm text-slate-500">Everyone can show it under their signature.</span>
+				<b class="block text-lg text-secondary">Add a Group Email</b>
+				<span class="text-sm text-base-500">Everyone can show it under their signature.</span>
 			</p>
 			<div {@attach (node) => node.querySelector('input')?.focus()}>
 				<Input

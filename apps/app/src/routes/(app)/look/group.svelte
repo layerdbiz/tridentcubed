@@ -102,7 +102,7 @@
 				src={image}
 				alt=""
 				size={32}
-				ring="ring-1 ring-slate-900/10"
+				ring="ring-1 ring-secondary/10"
 			/>
 		{:else if number}
 			<span
@@ -113,7 +113,7 @@
 			<span
 				class="flex size-8 shrink-0 items-center justify-center rounded-xl {isEnabled
 					? tone
-					: 'bg-slate-100 text-slate-300'}"><span class="{icon} size-5"></span></span
+					: 'bg-slate-100 text-neutral-500'}"><span class="{icon} size-5"></span></span
 			>
 		{/if}
 		<span class="min-w-0 flex-1">
@@ -122,10 +122,10 @@
 					? 'text-slate-800'
 					: 'text-slate-400'}">{title}</span
 			>
-			{#if !isEnabled}<span class="block truncate text-xs text-slate-500"
+			{#if !isEnabled}<span class="block truncate text-xs text-base-500"
 					>Left out of the report</span
 				>
-			{:else if values}<span class="block truncate text-xs text-slate-500">{toTally(values)}</span
+			{:else if values}<span class="block truncate text-xs text-base-500">{toTally(values)}</span
 				>{/if}
 			{#if files && totalOf(files)}<span class="mt-0.5 flex"><FileCounts count={files} /></span
 				>{/if}

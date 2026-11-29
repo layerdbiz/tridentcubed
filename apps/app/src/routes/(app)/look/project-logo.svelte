@@ -10,7 +10,7 @@
 		project,
 		size = 42,
 		isMuted = false,
-		ring = 'ring-white'
+		ring = 'ring-surface'
 	}: { project: ProjectType; size?: number; isMuted?: boolean; ring?: string } = $props();
 
 	const dot = $derived(Math.max(9, Math.round(size * 0.28)));

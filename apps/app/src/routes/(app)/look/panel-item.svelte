@@ -51,7 +51,7 @@
 		'To do': 'bg-slate-400',
 		'In progress': 'bg-primary',
 		Complete: 'bg-success',
-		'Not planned': 'bg-slate-300'
+		'Not planned': 'bg-neutral-500'
 	};
 
 	// Photo files dragged in from the desktop and dropped on a photo panel, open or shut, join its last group
@@ -113,7 +113,7 @@
 		checked={panel.isEnabled}
 		label="{panel.isEnabled ? 'Turn off' : 'Turn on'} {panel.name}"
 		track={TRACKS[metrics.status]}
-		class={isBadge ? 'ring-4 ring-white' : ''}
+		class={isBadge ? 'ring-4 ring-surface' : ''}
 		onchange={toggleEnabled}
 	/>
 {/snippet}
@@ -155,7 +155,7 @@
 	{#if panel.control === 'remove' && !frozen}
 		<button
 			type="button"
-			class="absolute -top-1.5 -right-1.5 z-10 flex size-6 items-center justify-center rounded-full bg-slate-900 text-white shadow ring-2 ring-white transition hover:bg-danger"
+			class="absolute -top-1.5 -right-1.5 z-10 flex size-6 items-center justify-center rounded-full bg-secondary text-on-shade shadow ring-2 ring-surface transition hover:bg-danger"
 			aria-label="Delete {panel.name}"
 			title="Delete panel"
 			onclick={() =>

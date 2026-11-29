@@ -108,7 +108,7 @@
 	// wide screen stops them at 1600px.
 	const COLUMN = 'mx-auto w-full max-w-[1600px]';
 	const FLOAT =
-		'rounded-[28px] bg-white/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-white/70 backdrop-blur-xl';
+		'rounded-[28px] bg-surface/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-surface/70 backdrop-blur-xl';
 	// The menu and the bell at the top: the library Button in the types picked on #386, black icons on no shape
 	// (Header A, and the bell on the menu's white).
 	const ROUND = { secondary: true, ghost: true, md: true };
@@ -381,9 +381,9 @@
 					danger
 					xs
 					class="ring-2 {isPlain || topLook === 'C'
-						? 'ring-white'
+						? 'ring-surface'
 						: topLook === 'B'
-							? 'ring-black'
+							? 'ring-shade'
 							: 'ring-slate-100'}"
 				/></span
 			>
@@ -423,7 +423,7 @@
 	>
 		<aside
 			class="group/side fixed z-40 hidden overflow-hidden md:block {isDocked
-				? 'inset-y-0 left-0 bg-white'
+				? 'inset-y-0 left-0 bg-surface'
 				: `top-3 bottom-3 left-3 ${FLOAT}`} {isSizing
 				? ''
 				: 'transition-[width] duration-200 ease-out'}"
@@ -468,7 +468,7 @@
 		></button>
 		<aside
 			bind:this={drawerBox}
-			class="fixed inset-y-0 left-0 z-[61] w-[84%] max-w-xs touch-pan-y overflow-hidden bg-white md:hidden {drawer
+			class="fixed inset-y-0 left-0 z-[61] w-[84%] max-w-xs touch-pan-y overflow-hidden bg-surface md:hidden {drawer
 				? 'shadow-2xl'
 				: ''} {isPulling ? '' : 'transition-transform duration-[260ms] ease-out'}"
 			style="transform: translateX({(drawer - 1) * 100}%)"
@@ -550,7 +550,7 @@
 										><Avatar
 											{...faceOf(look.me?.name ?? '')}
 											size={40}
-											ring="ring-2 ring-white"
+											ring="ring-2 ring-surface"
 										/></span
 									>
 								{/snippet}
@@ -756,7 +756,7 @@
 		/>{/if}
 	{#if isBellPage && !isWide}
 		<div
-			class="fixed inset-0 z-[70] bg-white"
+			class="fixed inset-0 z-[70] bg-surface"
 			transition:fly={{ x: 40, duration: 180, easing: cubicOut }}
 		>
 			<Notifications

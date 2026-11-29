@@ -18,7 +18,7 @@
 			kind: 'feature',
 			label: 'Features',
 			icon: 'icon-[mdi--star-four-points-outline]',
-			tone: 'text-emerald-600 after:bg-emerald-500/60'
+			tone: 'text-emerald-600 after:bg-success/60'
 		},
 		{
 			kind: 'fix',
@@ -59,7 +59,7 @@
 		{#each section.changes as change (change.text)}
 			<li class="text-[15px] leading-snug text-slate-700">
 				{#if change.points}
-					<p class="font-bold text-slate-900">{change.text}</p>
+					<p class="font-bold text-secondary">{change.text}</p>
 					<ul class="mt-1.5 space-y-1.5">
 						{#each change.points as point (point)}
 							<li class="flex gap-3">

@@ -9,7 +9,7 @@
 		status,
 		whose,
 		tone,
-		percentTone = 'text-slate-900',
+		percentTone = 'text-secondary',
 		title,
 		disabled = false,
 		class: className = '',

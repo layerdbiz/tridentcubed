@@ -26,8 +26,8 @@
 			? look.facilities.find((item) => item.name === record.key)
 			: undefined
 	);
-	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-slate-900/[0.04]';
-	const HEADING = 'mb-2 px-1 text-sm font-semibold text-slate-900';
+	const CARD = 'rounded-3xl bg-slate-50 ring-1 ring-secondary/[0.04]';
+	const HEADING = 'mb-2 px-1 text-sm font-semibold text-secondary';
 
 	type LineType = { icon: string; text: string; href?: string };
 
@@ -113,8 +113,8 @@
 	<div class="grid grid-cols-3 gap-2">
 		{#each [['Projects', record.count], ['Open', record.open], [record.page === 'customers' ? 'Team' : 'Customers', record.page === 'customers' ? record.people.length : record.logos.length]] as [label, value] (label)}
 			<div class="p-3 text-center {CARD}">
-				<p class="text-2xl font-semibold text-slate-900 tabular-nums">{value}</p>
-				<p class="text-xs font-medium text-slate-500">{label}</p>
+				<p class="text-2xl font-semibold text-secondary tabular-nums">{value}</p>
+				<p class="text-xs font-medium text-base-500">{label}</p>
 			</div>
 		{/each}
 	</div>
@@ -165,10 +165,10 @@
 								size={40}
 							/>
 							<span class="min-w-0">
-								<span class="block truncate text-sm font-semibold text-slate-900"
+								<span class="block truncate text-sm font-semibold text-secondary"
 									>{person.name}</span
 								>
-								{#if person.title}<span class="block truncate text-xs text-slate-500"
+								{#if person.title}<span class="block truncate text-xs text-base-500"
 										>{person.title}</span
 									>{/if}
 							</span>
@@ -186,8 +186,8 @@
 			<dl class="divide-y divide-slate-100 {CARD}">
 				{#each PARTICULARS[transport.mode] as label (label)}
 					<div class="flex justify-between gap-3 px-4 py-2.5 text-sm">
-						<dt class="text-slate-500">{label}</dt>
-						<dd class="font-medium text-slate-900">{transport.details?.[label] || '—'}</dd>
+						<dt class="text-base-500">{label}</dt>
+						<dd class="font-medium text-secondary">{transport.details?.[label] || '—'}</dd>
 					</div>
 				{/each}
 			</dl>

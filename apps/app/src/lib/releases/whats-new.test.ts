@@ -207,7 +207,7 @@ describe("What's New telling a release in its highlights", () => {
 
 		const title = await findByText('Pins');
 		expect(title.className).toContain('font-bold');
-		expect(title.className).toContain('text-slate-900');
+		expect(title.className).toContain('text-secondary');
 		const point = await findByText('Pin anything to the menu.');
 		expect(point.closest('li')?.querySelector('.bg-success-300')).not.toBeNull();
 		expect(await findByText('Unpin it there too.')).toBeTruthy();

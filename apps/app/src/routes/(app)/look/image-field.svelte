@@ -36,7 +36,7 @@
 	} = $props();
 
 	const SHAPES = {
-		logo: { frame: 'size-16 rounded-2xl bg-white', fit: 'object-contain p-1' },
+		logo: { frame: 'size-16 rounded-2xl bg-surface', fit: 'object-contain p-1' },
 		face: { frame: 'size-16 rounded-full bg-slate-100', fit: 'object-cover' },
 		wide: { frame: 'h-16 w-28 rounded-2xl bg-slate-100', fit: 'object-cover' }
 	};
@@ -84,7 +84,7 @@
 	class={help ? 'has-help' : undefined}
 	data-empty={value ? undefined : ''}
 >
-	<p class="mb-1 flex items-center gap-1 text-xs font-medium text-slate-500">
+	<p class="mb-1 flex items-center gap-1 text-xs font-medium text-base-500">
 		{label}{#if help}<Help
 				{label}
 				text={help}
@@ -92,7 +92,7 @@
 	</p>
 	<div class="flex items-center gap-3">
 		<span
-			class="relative flex shrink-0 items-center justify-center overflow-hidden ring-1 ring-slate-900/10 {look.frame} {upload?.isFailed
+			class="relative flex shrink-0 items-center justify-center overflow-hidden ring-1 ring-secondary/10 {look.frame} {upload?.isFailed
 				? 'ring-2 ring-danger'
 				: ''}"
 		>
@@ -115,18 +115,18 @@
 					}}
 				/>
 			{:else}
-				<span class="icon-[mdi--image-outline] size-6 text-slate-300"></span>
+				<span class="icon-[mdi--image-outline] size-6 text-neutral-500"></span>
 			{/if}
 			{#if upload?.isUploading}
 				<span
-					class="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full bg-white shadow"
+					class="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full bg-surface shadow"
 					role="status"
 					aria-label="Uploading {label.toLowerCase()}"
 					><span class="icon-[svg-spinners--ring-resize] size-3.5 text-primary"></span></span
 				>
 			{:else if upload?.isFailed}
 				<span
-					class="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full bg-danger text-white shadow"
+					class="absolute right-1 bottom-1 flex size-5 items-center justify-center rounded-full bg-danger text-on-shade shadow"
 					aria-hidden="true"><span class="icon-[mdi--alert] size-3.5"></span></span
 				>
 			{/if}
@@ -174,7 +174,7 @@
 		</p>
 	{:else if upload?.isUploading && !upload.hasPreview}
 		<p
-			class="mt-1.5 truncate text-xs text-slate-500"
+			class="mt-1.5 truncate text-xs text-base-500"
 			role="status"
 		>
 			{upload.isConverting ? 'Converting' : 'Uploading'}

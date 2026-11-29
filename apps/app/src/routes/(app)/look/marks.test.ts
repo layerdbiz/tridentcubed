@@ -50,7 +50,7 @@ describe('facesOf', () => {
 				title: 'Ana Lopez (team lead)',
 				ring: expect.stringContaining('ring-primary')
 			},
-			{ id: 'Carl Diaz', title: 'Carl Diaz', ring: 'ring-2 ring-white' }
+			{ id: 'Carl Diaz', title: 'Carl Diaz', ring: 'ring-2 ring-surface' }
 		]);
 	});
 

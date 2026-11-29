@@ -249,8 +249,8 @@
 					size: 40,
 					fit: item.page === 'team' ? 'cover' : 'contain',
 					fallback: item.icon ?? PAGE_ICONS.projects,
-					tint: `${item.tone ?? 'bg-primary'} text-white`,
-					ring: 'ring-[2.5px] ring-white'
+					tint: `${item.tone ?? 'bg-primary'} text-on-shade`,
+					ring: 'ring-[2.5px] ring-surface'
 				}
 			})
 		);
@@ -619,13 +619,13 @@
 <div class="relative size-full">
 	<div
 		bind:this={node}
-		class="size-full {isDark ? 'bg-slate-900' : 'bg-slate-100'}"
+		class="size-full {isDark ? 'bg-secondary' : 'bg-slate-100'}"
 		style:--pin={size}
 		role="region"
 		aria-label="Map"
 	></div>
 	<a
-		class="absolute z-10 rounded-full bg-white/70 px-1.5 text-[10px] leading-4 text-slate-500 backdrop-blur"
+		class="absolute z-10 rounded-full bg-surface/70 px-1.5 text-[10px] leading-4 text-base-500 backdrop-blur"
 		style="bottom: {Math.max(4, padding.bottom - 20)}px; right: {Math.max(6, padding.right - 16)}px"
 		href="https://www.openstreetmap.org/copyright"
 		target="_blank"

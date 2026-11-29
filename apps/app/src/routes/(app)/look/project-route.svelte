@@ -15,7 +15,7 @@
 </script>
 
 <span
-	class="flex min-w-0 items-center gap-1 text-xs {isLight ? 'text-white/85' : 'text-slate-500'}"
+	class="flex min-w-0 items-center gap-1 text-xs {isLight ? 'text-on-shade/85' : 'text-base-500'}"
 	title={route.to ? `${route.from} to ${route.to}` : route.from}
 >
 	{#if route.from}

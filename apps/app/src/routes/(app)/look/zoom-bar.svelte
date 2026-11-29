@@ -85,7 +85,7 @@
 </script>
 
 <div
-	class="flex w-12 flex-col items-center gap-1 rounded-full bg-black py-2 text-white shadow-xl shadow-black/25"
+	class="flex w-12 flex-col items-center gap-1 rounded-full bg-shade py-2 text-on-shade shadow-xl shadow-shade/25"
 	data-no-pan
 >
 	<div
@@ -107,7 +107,7 @@
 		onpointerleave={() => (isHover = false)}
 		{onkeydown}
 	>
-		<span class="absolute inset-y-0 left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-white/20"
+		<span class="absolute inset-y-0 left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-on-shade/20"
 		></span>
 		<span
 			class="absolute bottom-0 left-1/2 w-1.5 -translate-x-1/2 rounded-full bg-primary"
@@ -118,7 +118,7 @@
 			style="bottom: {position * 100}%"
 		>
 			<span
-				class="block size-4 rounded-full bg-primary shadow-md ring-2 ring-white transition-transform duration-150 {isHeld
+				class="block size-4 rounded-full bg-primary shadow-md ring-2 ring-surface transition-transform duration-150 {isHeld
 					? 'scale-[1.7]'
 					: isHover
 						? 'scale-125'
@@ -126,7 +126,7 @@
 			></span>
 			{#if isHeld || isHover}
 				<span
-					class="pointer-events-none absolute top-1/2 right-full mr-4 -translate-y-1/2 rounded-full bg-slate-900 px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-white tabular-nums shadow-lg transition {isHeld
+					class="pointer-events-none absolute top-1/2 right-full mr-4 -translate-y-1/2 rounded-full bg-secondary px-2.5 py-1 text-xs font-semibold whitespace-nowrap text-on-shade tabular-nums shadow-lg transition {isHeld
 						? 'scale-110'
 						: ''}">{percent}%</span
 				>
@@ -154,7 +154,7 @@
 			options={MODES}
 			value={layout}
 			onpick={(id) => id !== layout && onmode(id as LayoutType)}
-			class="bg-black"
+			class="bg-shade"
 			button={(_, isOpen) => ({
 				appearance: isOpen ? 'heavy' : 'ghost',
 				invert: true,

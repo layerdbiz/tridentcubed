@@ -80,7 +80,7 @@
 						class="size-14 object-contain"
 					/>{/if}</span
 			>
-			<span class="text-[15px] font-extrabold tracking-wide text-slate-900 uppercase {WORDS}"
+			<span class="text-[15px] font-extrabold tracking-wide text-secondary uppercase {WORDS}"
 				>{look.organization.name}</span
 			>
 		</button>
@@ -94,7 +94,7 @@
 					aria-label="Search"
 					title="Search ({SHORTCUT})"
 					lg
-					class="text-slate-900"
+					class="text-secondary"
 					onclick={onsearch}
 				/></span
 			>
@@ -107,14 +107,14 @@
 				item.id}
 			<button
 				class="flex w-full items-center gap-1 overflow-hidden rounded-xl py-1.5 text-[15px] font-bold transition {isOn
-					? 'bg-slate-900/[0.06] text-slate-900'
-					: 'text-slate-500 hover:bg-slate-900/[0.04]'}"
+					? 'bg-secondary/[0.06] text-secondary'
+					: 'text-base-500 hover:bg-secondary/[0.04]'}"
 				title={item.label}
 				aria-current={isOn ? 'page' : undefined}
 				onclick={() => go(item.id)}
 			>
 				<span class={COLUMN}
-					><span class="{item.icon} size-[30px] {isOn ? 'text-primary' : 'text-slate-900'}"
+					><span class="{item.icon} size-[30px] {isOn ? 'text-primary' : 'text-secondary'}"
 					></span></span
 				>
 				<span class={WORDS}>{item.label}</span>
@@ -187,8 +187,8 @@
 				{#snippet picture(isOpen)}
 					<span
 						class="flex w-full min-w-0 items-center gap-1 rounded-2xl text-left transition {isOpen
-							? 'bg-slate-900/[0.05]'
-							: 'hover:bg-slate-900/[0.04]'}"
+							? 'bg-secondary/[0.05]'
+							: 'hover:bg-secondary/[0.04]'}"
 					>
 						<span class={COLUMN}
 							><Avatar
@@ -198,9 +198,9 @@
 							/></span
 						>
 						<span class="min-w-0 flex-1 text-sm {WORDS}"
-							><b class="block truncate font-medium text-slate-900"
+							><b class="block truncate font-medium text-secondary"
 								>{me.name.replace('Capt. ', '')}</b
-							><span class="text-xs text-slate-500"
+							><span class="text-xs text-base-500"
 								>{look.isSuperAdmin ? 'Super admin' : me.role ? ROLE_LABELS[me.role] : ''}</span
 							></span
 						>

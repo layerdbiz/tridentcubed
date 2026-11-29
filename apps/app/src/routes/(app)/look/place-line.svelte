@@ -18,8 +18,8 @@
 
 <span
 	class="flex max-w-full min-w-0 items-center gap-0.5 text-xs {isLight
-		? 'text-white/85'
-		: 'text-slate-500'}"
+		? 'text-on-shade/85'
+		: 'text-base-500'}"
 >
 	{#if shown}
 		<span class="icon-[mdi--map-marker] size-3.5 shrink-0 {tone}"></span><span class="truncate"

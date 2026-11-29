@@ -19,8 +19,8 @@
 		label="Change Status"
 		onclose={() => (look.statusFor = undefined)}
 	>
-		<p class="text-lg font-semibold text-slate-900">Change Status</p>
-		<p class="truncate text-sm text-slate-500">{project.title}</p>
+		<p class="text-lg font-semibold text-secondary">Change Status</p>
+		<p class="truncate text-sm text-base-500">{project.title}</p>
 		<div class="mt-4 space-y-1">
 			{#each STATES as status (status)}
 				{@const isOn = project.status === status}
@@ -28,8 +28,8 @@
 					tag="button"
 					type="button"
 					class="gap-3 rounded-2xl px-3 py-2.5 text-sm transition {isOn
-						? 'bg-primary/[0.08] font-semibold text-slate-900'
-						: 'text-slate-700 hover:bg-slate-900/[0.04]'}"
+						? 'bg-primary/[0.08] font-semibold text-secondary'
+						: 'text-slate-700 hover:bg-secondary/[0.04]'}"
 					aria-pressed={isOn}
 					onclick={() => {
 						look.setStatus(project, status);

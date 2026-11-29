@@ -11,13 +11,13 @@
 	let isFailed = $state(false);
 </script>
 
-<div class="fixed inset-0 flex flex-col bg-slate-950 font-sans text-white [color-scheme:dark]">
+<div class="fixed inset-0 flex flex-col bg-slate-950 font-sans text-on-shade [color-scheme:dark]">
 	<header
 		class="flex shrink-0 items-center justify-between gap-3 px-4 pt-[calc(env(safe-area-inset-top)+12px)] pb-3"
 	>
 		<a
 			href="/"
-			class="flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold text-slate-200 transition hover:bg-white/10"
+			class="flex items-center gap-2 rounded-full py-1.5 pr-3 pl-1.5 text-sm font-semibold text-slate-200 transition hover:bg-on-shade/10"
 			><img
 				src="/branding/logo-dark.svg"
 				alt=""
@@ -31,7 +31,7 @@
 		{#if isId && !isFailed}
 			<!-- svelte-ignore a11y_media_has_caption -->
 			<video
-				class="max-h-full w-full max-w-5xl rounded-xl bg-black"
+				class="max-h-full w-full max-w-5xl rounded-xl bg-shade"
 				src="{FILE_PREFIX}{id}"
 				controls
 				autoplay

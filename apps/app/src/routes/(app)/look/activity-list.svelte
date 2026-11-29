@@ -132,58 +132,58 @@
 	> = {
 		signIn: {
 			icon: 'icon-[mdi--login-variant]',
-			badge: 'bg-emerald-500 text-white',
-			ink: 'text-emerald-500',
-			tint: 'bg-emerald-500/15',
+			badge: 'bg-success text-on-shade',
+			ink: 'text-success',
+			tint: 'bg-success/15',
 			label: 'Signed in'
 		},
 		signOut: {
 			icon: 'icon-[mdi--logout-variant]',
-			badge: 'bg-slate-400 text-white',
+			badge: 'bg-slate-400 text-on-shade',
 			ink: 'text-slate-400',
 			tint: 'bg-slate-400/15',
 			label: 'Signed out'
 		},
 		code: {
 			icon: 'icon-[mdi--email-alert-outline]',
-			badge: 'bg-rose-500 text-white',
-			ink: 'text-rose-500',
-			tint: 'bg-rose-500/15',
+			badge: 'bg-danger text-on-shade',
+			ink: 'text-danger',
+			tint: 'bg-danger/15',
 			label: 'Sign-in code never used'
 		},
 		open: {
 			icon: 'icon-[mdi--eye-outline]',
-			badge: 'bg-sky-500 text-white',
+			badge: 'bg-sky-500 text-on-shade',
 			ink: 'text-sky-500',
 			tint: 'bg-sky-500/15',
 			label: 'Opened'
 		},
 		download: {
 			icon: 'icon-[mdi--download]',
-			badge: 'bg-violet-500 text-white',
+			badge: 'bg-violet-500 text-on-shade',
 			ink: 'text-violet-500',
 			tint: 'bg-violet-500/15',
 			label: 'Downloaded'
 		},
 		add: {
 			icon: 'icon-[mdi--plus]',
-			badge: 'bg-emerald-500 text-white',
-			ink: 'text-emerald-500',
-			tint: 'bg-emerald-500/15',
+			badge: 'bg-success text-on-shade',
+			ink: 'text-success',
+			tint: 'bg-success/15',
 			label: 'Added'
 		},
 		change: {
 			icon: 'icon-[mdi--pencil]',
-			badge: 'bg-amber-500 text-white',
-			ink: 'text-amber-500',
-			tint: 'bg-amber-500/15',
+			badge: 'bg-warning text-on-shade',
+			ink: 'text-warning',
+			tint: 'bg-warning/15',
 			label: 'Changed'
 		},
 		trash: {
 			icon: 'icon-[mdi--trash-can-outline]',
-			badge: 'bg-rose-500 text-white',
-			ink: 'text-rose-500',
-			tint: 'bg-rose-500/15',
+			badge: 'bg-danger text-on-shade',
+			ink: 'text-danger',
+			tint: 'bg-danger/15',
 			label: 'Deleted'
 		}
 	};
@@ -191,7 +191,7 @@
 	// A new version's mark, on the app's own picture.
 	const RELEASE_MARK = {
 		icon: 'icon-[mdi--rocket-launch]',
-		badge: 'bg-primary text-white',
+		badge: 'bg-primary text-on-shade',
 		label: 'New version'
 	};
 
@@ -199,12 +199,12 @@
 	const AGO_TONES: Record<AgoToneType, string> = {
 		fresh: 'text-emerald-700',
 		recent: 'text-amber-700',
-		old: 'text-slate-500'
+		old: 'text-base-500'
 	};
 	const PRESENCE_TONES = {
 		online: 'text-emerald-700',
 		idle: 'text-amber-700',
-		offline: 'text-slate-500'
+		offline: 'text-base-500'
 	};
 
 	const TAB_LABELS: Record<ActivityTabType, string> = {
@@ -350,7 +350,7 @@
 	// A project's picture: its folder in the colours of its state, as the dashboard's lists show it.
 	function projectTint(id: string) {
 		const status = look.projects.find((each) => each.id === id)?.status;
-		return status && STATUS[status] ? STATUS[status].pill : 'bg-slate-100 text-slate-500';
+		return status && STATUS[status] ? STATUS[status].pill : 'bg-slate-100 text-base-500';
 	}
 
 	// "Marco and Priya", "Leo, Sofia and 1 more".
@@ -442,7 +442,7 @@
 
 <!-- ---------- Words ---------- -->
 
-{#snippet bold(text: string)}<b class="font-semibold text-slate-900">{text}</b>{/snippet}
+{#snippet bold(text: string)}<b class="font-semibold text-secondary">{text}</b>{/snippet}
 
 <!-- Who did what: "Marco Ellison changed Cargo". Without `hasWho` (the face or a group's heading says who) it starts
      with the doing: "Changed Cargo"; without `hasProject` (a project's group says where) it leaves the project out. -->
@@ -527,7 +527,7 @@
 	{#if member?.deviceName}
 		{@const icons = toDeviceIcons(member.device, member.deviceName)}
 		<span
-			class="ml-1.5 inline-flex shrink-0 items-center gap-1 align-[-2px] text-slate-500"
+			class="ml-1.5 inline-flex shrink-0 items-center gap-1 align-[-2px] text-base-500"
 			role="img"
 			aria-label={member.deviceName}
 		>
@@ -570,7 +570,7 @@
 		class="gap-3 rounded-2xl px-2 py-2 transition {isNew
 			? 'bg-primary/[0.06]'
 			: onclick
-				? 'hover:bg-slate-900/[0.03]'
+				? 'hover:bg-secondary/[0.03]'
 				: ''}"
 		start={picture}
 	>
@@ -623,7 +623,7 @@
 {#snippet releaseLines(list: ReleaseLineType[])}
 	<div class="relative -mt-2 mb-1 pt-2">
 		<span
-			class="absolute top-0 bottom-6 left-[27px] w-0.5 rounded-full bg-slate-300"
+			class="absolute top-0 bottom-6 left-[27px] w-0.5 rounded-full bg-neutral-500"
 			aria-hidden="true"
 		></span>
 		<ul>
@@ -637,7 +637,7 @@
 					>
 						<span class="relative ml-2 flex w-10 shrink-0 justify-center">
 							<span
-								class="flex size-7 items-center justify-center rounded-full bg-white ring-2 ring-white"
+								class="flex size-7 items-center justify-center rounded-full bg-surface ring-2 ring-surface"
 								role="img"
 								aria-label={RELEASE_MARK.label}
 								><span class="flex size-7 items-center justify-center rounded-full bg-primary/15"
@@ -648,7 +648,7 @@
 						<span
 							class="ml-1 flex min-w-0 flex-1 items-center gap-2 rounded-xl px-2 py-1.5 transition {release.isNew
 								? 'bg-primary/[0.06]'
-								: 'hover:bg-slate-900/[0.03]'}"
+								: 'hover:bg-secondary/[0.03]'}"
 						>
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-[13px] leading-5 text-slate-600"
@@ -718,7 +718,7 @@
 			group={panels}
 			snap
 			icon="icon-[mdi--chevron-down] text-slate-400"
-			class="text-base [&_.accordion-body]:space-y-0 [&_.accordion-body]:p-0 [&_.accordion-foot]:hidden [&_.accordion-head]:gap-3 [&_.accordion-head]:rounded-2xl [&_.accordion-head]:p-2 [&_.accordion-head]:transition [&_.accordion-head:hover]:bg-slate-900/[0.03]"
+			class="text-base [&_.accordion-body]:space-y-0 [&_.accordion-body]:p-0 [&_.accordion-foot]:hidden [&_.accordion-head]:gap-3 [&_.accordion-head]:rounded-2xl [&_.accordion-head]:p-2 [&_.accordion-head]:transition [&_.accordion-head:hover]:bg-secondary/[0.03]"
 			style="scroll-margin-top: {top + HEADING_HEIGHT}px"
 		>
 			{#snippet head()}
@@ -760,7 +760,7 @@
 {#snippet children(list: ActivityEventType[], hasFace: boolean, hasProject: boolean)}
 	<div class="relative -mt-2 mb-1 pt-2">
 		<span
-			class="absolute top-0 bottom-6 left-[27px] w-0.5 rounded-full bg-slate-300"
+			class="absolute top-0 bottom-6 left-[27px] w-0.5 rounded-full bg-neutral-500"
 			aria-hidden="true"
 		></span>
 		<ul>
@@ -776,12 +776,12 @@
 					>
 						<span class="relative ml-2 flex w-10 shrink-0 justify-center">
 							{#if hasFace}
-								<span class="relative rounded-full ring-[3px] ring-white"
+								<span class="relative rounded-full ring-[3px] ring-surface"
 									>{@render face(event, 26)}</span
 								>
 							{:else}
 								<span
-									class="flex size-7 items-center justify-center rounded-full bg-white ring-2 ring-white"
+									class="flex size-7 items-center justify-center rounded-full bg-surface ring-2 ring-surface"
 									role="img"
 									aria-label={mark.label}
 									><span class="flex size-7 items-center justify-center rounded-full {mark.tint}"
@@ -795,7 +795,7 @@
 								event
 							)
 								? 'bg-primary/[0.06]'
-								: 'hover:bg-slate-900/[0.03]'}"
+								: 'hover:bg-secondary/[0.03]'}"
 						>
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-[13px] leading-5 text-slate-600"
@@ -823,7 +823,7 @@
 {#snippet heading(label: string)}
 	<li
 		data-sticky
-		class="sticky z-10 h-8 bg-white px-2 pt-3 pb-1 text-xs leading-4 font-semibold text-slate-400"
+		class="sticky z-10 h-8 bg-surface px-2 pt-3 pb-1 text-xs leading-4 font-semibold text-slate-400"
 		style="top: {top}px"
 	>
 		{label}
@@ -866,13 +866,13 @@
 		<!-- The sorts, Group and the filters stay at the top while the list scrolls under them (Justin, 2026-11-28). -->
 		<div
 			data-sticky
-			class="sticky top-0 z-20 space-y-2.5 bg-white pb-2"
+			class="sticky top-0 z-20 space-y-2.5 bg-surface pb-2"
 			bind:offsetHeight={top}
 		>
 			<div class="flex items-center gap-2">
 				<div class="min-w-0 flex-1">
 					<Tabs
-						class="flex w-full rounded-full bg-slate-900/[0.05] p-1"
+						class="flex w-full rounded-full bg-secondary/[0.05] p-1"
 						label="Sort by"
 						options={tabs}
 						bind:value={tab}
@@ -882,8 +882,8 @@
 								{...props}
 								type="button"
 								class="flex h-8 flex-1 items-center justify-center rounded-full px-2 text-[13px] font-semibold whitespace-nowrap transition {isOn
-									? 'bg-white text-slate-900 shadow-sm'
-									: 'text-slate-500'}">{TAB_LABELS[item]}</button
+									? 'bg-surface text-secondary shadow-sm'
+									: 'text-base-500'}">{TAB_LABELS[item]}</button
 							>
 						{/snippet}
 					</Tabs>
@@ -923,7 +923,7 @@
 
 	<div>
 		{#if !shown.length && !releases.length}
-			<p class="px-3 py-10 text-center text-sm text-slate-500">
+			<p class="px-3 py-10 text-center text-sm text-base-500">
 				{events.length ? 'Nothing here matches. Try another filter.' : 'Nothing has happened yet.'}
 			</p>
 		{:else if view === 'all' && !isGrouped}

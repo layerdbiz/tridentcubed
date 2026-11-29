@@ -138,16 +138,16 @@
 {#snippet rule(label: string, note: string, isOn: boolean)}
 	{#snippet mark()}<span
 			class="mr-3 size-5 shrink-0 {isOn
-				? 'icon-[mdi--check-circle] text-emerald-500'
+				? 'icon-[mdi--check-circle] text-success'
 				: 'icon-[mdi--close-circle-outline] text-slate-400'}"
 			aria-hidden="true"
 		></span>{/snippet}
 	<li>
 		<ListRow
 			class="min-h-14 px-4 py-2.5"
-			labelClass="text-sm font-medium text-slate-900"
+			labelClass="text-sm font-medium text-secondary"
 			start={mark}
-			{label}><p class="text-xs leading-5 text-slate-500">{note}</p></ListRow
+			{label}><p class="text-xs leading-5 text-base-500">{note}</p></ListRow
 		>
 	</li>
 {/snippet}
@@ -155,19 +155,19 @@
 {#snippet notifications()}
 	{@render heading('The bell shows')}
 	<ul
-		class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.06]"
+		class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-surface ring-1 ring-secondary/[0.06]"
 	>
 		{#each RINGS as [label, note] (label)}{@render rule(label, note, true)}{/each}
 	</ul>
 	{@render heading('Never')}
-	<ul class="overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.06]">
+	<ul class="overflow-hidden rounded-2xl bg-surface ring-1 ring-secondary/[0.06]">
 		{@render rule(
 			'Your own doing',
 			'Your changes, sign-ins and sign-outs, projects opened, PDFs downloaded',
 			false
 		)}
 	</ul>
-	<p class="px-1 pt-3 text-xs text-slate-500">
+	<p class="px-1 pt-3 text-xs text-base-500">
 		A line stays light blue, and counts on the bell, until you tap it, for up to {NEW_DAYS} days.
 	</p>
 {/snippet}
@@ -184,19 +184,19 @@
 	{#snippet icon()}<span
 			class="mr-3 flex shrink-0 items-center justify-center {isWide
 				? ''
-				: 'size-8 rounded-xl bg-slate-100'} {isOn ? 'text-primary' : 'text-slate-500'}"
+				: 'size-8 rounded-xl bg-slate-100'} {isOn ? 'text-primary' : 'text-base-500'}"
 			><span class="{each.icon} size-[18px]"></span></span
 		>{/snippet}
 	{#snippet end()}{#if each.note}<span class="ml-2 text-xs text-slate-400">{each.note}</span
-			>{/if}{#if !isWide}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-slate-300"
+			>{/if}{#if !isWide}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-neutral-500"
 			></span>{/if}{/snippet}
 	<li>
 		<ListRow
 			tag="button"
 			type="button"
 			class="w-full transition {isWide
-				? `rounded-xl px-2 py-1.5 text-sm ${isOn ? 'bg-white font-semibold text-slate-900 shadow-sm ring-1 ring-slate-900/[0.06]' : 'text-slate-600 hover:bg-slate-900/[0.04]'}`
-				: 'min-h-13 px-3 py-2.5 text-[15px] font-medium text-slate-900'}"
+				? `rounded-xl px-2 py-1.5 text-sm ${isOn ? 'bg-surface font-semibold text-secondary shadow-sm ring-1 ring-secondary/[0.06]' : 'text-slate-600 hover:bg-secondary/[0.04]'}`
+				: 'min-h-13 px-3 py-2.5 text-[15px] font-medium text-secondary'}"
 			aria-current={isOn ? 'page' : undefined}
 			start={icon}
 			label={each.label}
@@ -217,7 +217,7 @@
 				label={part ? 'Back to Settings' : 'Back'}
 				onclick={() => (part ? (look.accountSection = '') : look.home())}
 			/>
-			<h1 class="min-w-0 flex-1 truncate text-lg font-semibold text-slate-900">
+			<h1 class="min-w-0 flex-1 truncate text-lg font-semibold text-secondary">
 				{part ? titles[part][0] : 'Settings'}
 			</h1>
 		</header>
@@ -226,7 +226,7 @@
 				fade="y"
 				inset={{ top: HEADING_HEIGHT + logTop }}
 				keep={KEEP}
-				class="min-h-0 flex-1 overscroll-y-contain bg-white px-3 pb-10"
+				class="min-h-0 flex-1 overscroll-y-contain bg-surface px-3 pb-10"
 			>
 				<!-- The space above the controls sits inside the scrolling part, not on it: a stuck piece stops below a
 				scroller's own padding, which left a strip of the list showing above the controls (Justin, 2026-11-28). -->
@@ -243,7 +243,7 @@
 				class="min-h-0 flex-1 overscroll-y-contain px-4 pb-10"
 			>
 				{#if part}
-					<p class="px-1 pb-3 text-sm text-slate-500">{titles[part][1]}</p>
+					<p class="px-1 pb-3 text-sm text-base-500">{titles[part][1]}</p>
 					{@render section(part)}
 				{:else}
 					{#snippet face()}<Avatar
@@ -254,14 +254,14 @@
 					{#snippet faceEnd()}{#if role}<Chip
 								label={role}
 								class="bg-primary/10 text-primary"
-							/>{/if}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-slate-300"
+							/>{/if}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-neutral-500"
 						></span>{/snippet}
 					<ListRow
 						tag="button"
 						type="button"
-						class="mb-5 w-full rounded-2xl bg-white p-3 ring-1 ring-slate-900/[0.06]"
-						labelClass="text-base font-semibold text-slate-900"
-						noteClass="text-sm text-slate-500"
+						class="mb-5 w-full rounded-2xl bg-surface p-3 ring-1 ring-secondary/[0.06]"
+						labelClass="text-base font-semibold text-secondary"
+						noteClass="text-sm text-base-500"
 						start={face}
 						label={name}
 						note={me?.title || look.organization.name}
@@ -272,7 +272,7 @@
 						{#each groups as group (group.label)}
 							{@render heading(group.label)}
 							<ul
-								class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-white ring-1 ring-slate-900/[0.06]"
+								class="divide-y divide-slate-100 overflow-hidden rounded-2xl bg-surface ring-1 ring-secondary/[0.06]"
 							>
 								{#each group.items as each (each.id)}{@render item(each, false)}{/each}
 							</ul>
@@ -297,7 +297,7 @@
 
 	<!-- ---------- Desktop ---------- -->
 {:else}
-	<div class="flex h-dvh bg-white">
+	<div class="flex h-dvh bg-surface">
 		<nav
 			class="flex w-72 shrink-0 flex-col border-r border-slate-200 bg-slate-50 px-3 py-4"
 			aria-label="Settings"
@@ -307,7 +307,7 @@
 					label="Back to the app"
 					onclick={() => look.home()}
 				/>
-				<h1 class="text-lg font-semibold text-slate-900">Settings</h1>
+				<h1 class="text-lg font-semibold text-secondary">Settings</h1>
 			</div>
 			{#snippet face()}<Avatar
 					{...faceOf(name, { hasPresence: false })}
@@ -317,9 +317,9 @@
 			<ListRow
 				tag="button"
 				type="button"
-				class="mb-2 w-full rounded-xl px-2 py-1.5 hover:bg-slate-900/[0.04]"
-				labelClass="text-sm font-semibold text-slate-900"
-				noteClass="text-xs text-slate-500"
+				class="mb-2 w-full rounded-xl px-2 py-1.5 hover:bg-secondary/[0.04]"
+				labelClass="text-sm font-semibold text-secondary"
+				noteClass="text-xs text-base-500"
 				start={face}
 				label={name}
 				note={[role, look.organization.name].filter(Boolean).join(' · ')}
@@ -360,8 +360,8 @@
 				class="min-h-0 flex-1 overscroll-y-contain"
 			>
 				<div class="mx-auto w-full max-w-3xl px-10 pt-8 pb-16">
-					<h2 class="text-2xl font-semibold text-slate-900">{titles[shown][0]}</h2>
-					<p class="mt-1 mb-6 text-sm text-slate-500">{titles[shown][1]}</p>
+					<h2 class="text-2xl font-semibold text-secondary">{titles[shown][0]}</h2>
+					<p class="mt-1 mb-6 text-sm text-base-500">{titles[shown][1]}</p>
 					{@render section(shown)}
 				</div>
 			</Scroller>

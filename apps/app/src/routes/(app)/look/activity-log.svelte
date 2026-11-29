@@ -90,7 +90,7 @@
 	</div>
 {:then found}
 	{#if !found.isAllowed}
-		<p class="px-1 py-10 text-center text-sm text-slate-500">{found.reason}</p>
+		<p class="px-1 py-10 text-center text-sm text-base-500">{found.reason}</p>
 	{:else}
 		<ActivityList
 			{look}
@@ -115,7 +115,7 @@
 					onclick={showOlder}
 				/>
 				{#if hasOlderFailed}
-					<p class="text-xs text-slate-500">
+					<p class="text-xs text-base-500">
 						Older activity could not load. Check the connection and try again.
 					</p>
 				{/if}
@@ -123,7 +123,7 @@
 		{/if}
 	{/if}
 {:catch}
-	<p class="px-1 py-10 text-center text-sm text-slate-500">
+	<p class="px-1 py-10 text-center text-sm text-base-500">
 		The Activity Log could not load. Check the connection and open it again.
 	</p>
 {/await}

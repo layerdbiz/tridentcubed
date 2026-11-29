@@ -17,14 +17,14 @@
 	<ProgressBar
 		value={progress}
 		label="{project.title} progress"
-		track={isLight ? 'bg-white/25' : 'bg-slate-900/[0.06]'}
+		track={isLight ? 'bg-on-shade/25' : 'bg-secondary/[0.06]'}
 		fill={STATUS[project.status].bar}
 		class="flex-1"
 		sm
 	/>
 	<span
 		class="w-9 text-right text-xs font-semibold tabular-nums {isLight
-			? 'text-white'
+			? 'text-on-shade'
 			: 'text-slate-600'}">{progress}%</span
 	>
 </span>

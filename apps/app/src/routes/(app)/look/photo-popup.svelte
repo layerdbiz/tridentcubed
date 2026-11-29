@@ -803,20 +803,20 @@
 	const optionClass =
 		'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10.5px] leading-none font-semibold transition md:flex-none md:px-3';
 	const toolClass =
-		'flex w-[76px] flex-col items-center gap-[3px] rounded-[14px] pt-[7px] pb-1.5 text-[11px] font-semibold text-slate-300 transition md:h-11 md:w-auto md:flex-row md:gap-2 md:rounded-full md:px-[18px] md:py-0 md:text-sm md:hover:text-white';
+		'flex w-[76px] flex-col items-center gap-[3px] rounded-[14px] pt-[7px] pb-1.5 text-[11px] font-semibold text-neutral-500 transition md:h-11 md:w-auto md:flex-row md:gap-2 md:rounded-full md:px-[18px] md:py-0 md:text-sm md:hover:text-on-shade';
 </script>
 
 <svelte:window {onkeydown} />
 
 <div
 	popover="manual"
-	class="fixed z-[110] m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-white"
+	class="fixed z-[110] m-0 size-full max-h-none max-w-none overflow-visible border-0 bg-transparent p-0 text-on-shade"
 	style="inset: 0"
 	{@attach lift}
 >
 	<button
 		type="button"
-		class="fixed inset-0 hidden cursor-default bg-slate-900/60 md:block"
+		class="fixed inset-0 hidden cursor-default bg-secondary/60 md:block"
 		aria-label="Close"
 		tabindex="-1"
 		onclick={dim}
@@ -855,15 +855,15 @@
 				{#if mine}
 					<button
 						type="button"
-						class="{topClass} text-slate-300 hover:text-white"
+						class="{topClass} text-neutral-500 hover:text-on-shade"
 						data-edit="rotate"
 						onclick={rotate}><span class="icon-[mdi--rotate-left] size-5"></span>Rotate</button
 					>
 					<button
 						type="button"
 						class="{topClass} {current.isFlipped
-							? 'text-white'
-							: 'text-slate-300 hover:text-white'}"
+							? 'text-on-shade'
+							: 'text-neutral-500 hover:text-on-shade'}"
 						aria-pressed={Boolean(current.isFlipped)}
 						data-edit="flip"
 						onclick={flip}
@@ -874,7 +874,7 @@
 				{#if isPdf && pageCount > 1}
 					<button
 						type="button"
-						class="flex shrink-0 items-center gap-2 rounded-full bg-white/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-slate-200"
+						class="flex shrink-0 items-center gap-2 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-slate-200"
 						role="switch"
 						aria-checked={isAllPages}
 						title={isAllPages
@@ -885,9 +885,9 @@
 						>All pages<span
 							class="relative h-5 w-[34px] rounded-full transition {isAllPages
 								? 'bg-primary'
-								: 'bg-white/25'}"
+								: 'bg-on-shade/25'}"
 							><span
-								class="absolute top-0.5 size-4 rounded-full bg-white shadow transition-all {isAllPages
+								class="absolute top-0.5 size-4 rounded-full bg-surface shadow transition-all {isAllPages
 									? 'left-4'
 									: 'left-0.5'}"
 							></span></span
@@ -975,7 +975,7 @@
 						{@const own = editIn(photo, page + 1)}
 						<button
 							type="button"
-							class="absolute overflow-hidden rounded-[3px] bg-white shadow-[0_6px_20px_rgb(0_0_0/0.5)]"
+							class="absolute overflow-hidden rounded-[3px] bg-surface shadow-[0_6px_20px_rgb(0_0_0/0.5)]"
 							style="width: {box.width}px; height: {box.height}px; transform: translate({depth *
 								STACK_STEP}px, {-depth * STACK_STEP * 0.7}px) rotate({depth * 2.5}deg)"
 							aria-label="Bring page {page + 1} on top"
@@ -999,7 +999,7 @@
 				{#if photo && !pictureOf(photo, pageAt + 1)}
 					<!-- A PDF still on its way, or a page not drawn yet. -->
 					<span class="relative flex flex-col items-center gap-2 text-sm text-slate-400">
-						<span class="{ATTACHMENT_ICONS[photo.kind ?? 'photo']} size-10 text-slate-500"></span>
+						<span class="{ATTACHMENT_ICONS[photo.kind ?? 'photo']} size-10 text-base-500"></span>
 						{isPdf ? `Page ${pageAt + 1}` : 'Not ready yet'}
 					</span>
 				{:else if photo && tool === 'crop' && crop && mine}
@@ -1009,7 +1009,7 @@
 						data-crop
 					>
 						<div
-							class="absolute inset-0 overflow-hidden {isPdf ? 'bg-white' : ''} {isStacked
+							class="absolute inset-0 overflow-hidden {isPdf ? 'bg-surface' : ''} {isStacked
 								? 'outline-2 outline-offset-2 outline-sky-400'
 								: ''}"
 						>
@@ -1046,7 +1046,7 @@
 						     still take hold, unseen; its outline and grid show only while it is dragged or the picture turned. -->
 						<div
 							class="absolute cursor-move {isFraming || isTurning
-								? 'outline outline-white/70'
+								? 'outline outline-on-shade/70'
 								: ''}"
 							style="left: {crop.frame.x * crop.width}px; top: {crop.frame.y *
 								crop.height}px; width: {crop.frame.w * crop.width}px; height: {crop.frame.h *
@@ -1055,18 +1055,18 @@
 						>
 							{#if isRound}
 								<span
-									class="pointer-events-none absolute inset-0 rounded-full border-2 border-white/85"
+									class="pointer-events-none absolute inset-0 rounded-full border-2 border-on-shade/85"
 								></span>
 							{/if}
 							{#if isFraming || isTurning}
 								{#each [1, 2] as at (at)}
 									<span
-										class="pointer-events-none absolute inset-y-0 w-px bg-white/45"
+										class="pointer-events-none absolute inset-y-0 w-px bg-on-shade/45"
 										style="left: {at * 33.333}%"
 										data-grid-line
 									></span>
 									<span
-										class="pointer-events-none absolute inset-x-0 h-px bg-white/45"
+										class="pointer-events-none absolute inset-x-0 h-px bg-on-shade/45"
 										style="top: {at * 33.333}%"
 										data-grid-line
 									></span>
@@ -1075,11 +1075,11 @@
 							{#if isTurning}
 								{#each [1, 2, 3, 4, 5, 7, 8, 9, 10, 11] as at (at)}
 									<span
-										class="pointer-events-none absolute inset-y-0 w-px bg-white/20"
+										class="pointer-events-none absolute inset-y-0 w-px bg-on-shade/20"
 										style="left: {(at * 100) / 12}%"
 									></span>
 									<span
-										class="pointer-events-none absolute inset-x-0 h-px bg-white/20"
+										class="pointer-events-none absolute inset-x-0 h-px bg-on-shade/20"
 										style="top: {(at * 100) / 12}%"
 									></span>
 								{/each}
@@ -1106,7 +1106,7 @@
 									{#if handle.length === 2}
 										<!-- A corner: two short bars, 6px out from the picture's corner. -->
 										<span
-											class="pointer-events-none absolute size-[26px] border-white {handle.includes(
+											class="pointer-events-none absolute size-[26px] border-surface {handle.includes(
 												'n'
 											)
 												? 'top-[13px] border-t-[3px]'
@@ -1128,16 +1128,16 @@
 						{aspect}
 						width={printed.width}
 						height={printed.height}
-						class="shrink-0 rounded-sm {isPdf ? 'bg-white' : 'bg-slate-800'} {isStacked
+						class="shrink-0 rounded-sm {isPdf ? 'bg-surface' : 'bg-slate-800'} {isStacked
 							? 'outline-2 outline-offset-2 outline-sky-400'
 							: ''}"
 					>
 						<div
-							class="absolute inset-x-0 bottom-0 z-[4] bg-linear-to-t from-black/75 via-black/40 to-transparent px-3.5 pt-9 pb-3"
+							class="absolute inset-x-0 bottom-0 z-[4] bg-linear-to-t from-shade/75 via-shade/40 to-transparent px-3.5 pt-9 pb-3"
 						>
 							<textarea
 								rows="1"
-								class="-mx-[7px] -my-[5px] block min-h-7 w-[76%] resize-none overflow-hidden rounded-lg border-[1.5px] border-dashed border-white/75 bg-black/20 px-1.5 py-1 text-[15px] leading-snug font-medium text-white outline-none placeholder:text-white/65"
+								class="-mx-[7px] -my-[5px] block min-h-7 w-[76%] resize-none overflow-hidden rounded-lg border-[1.5px] border-dashed border-on-shade/75 bg-shade/20 px-1.5 py-1 text-[15px] leading-snug font-medium text-on-shade outline-none placeholder:text-on-shade/65"
 								placeholder="Describe this {ATTACHMENT_NOUNS[photo.kind ?? 'photo']}"
 								aria-label="Description"
 								value={mine.words}
@@ -1181,7 +1181,7 @@
 				onclick={() => back && goTo(back.at, back.page, true)}
 			/>
 			<p
-				class="w-28 text-center text-[13px] font-medium text-slate-300 tabular-nums"
+				class="w-28 text-center text-[13px] font-medium text-neutral-500 tabular-nums"
 				data-shown-at
 			>
 				{shownAt}
@@ -1236,9 +1236,9 @@
 								<!-- All pages off: one box round its pages, in white while it is open, the page on screen in blue; a
 							     swipe goes through them one by one too. -->
 								<div
-									class="flex h-12 shrink-0 items-center gap-1 rounded-lg bg-white/[0.07] px-1 transition {isOpen
-										? 'ring-2 ring-white ring-offset-2 ring-offset-[#05070b]'
-										: 'opacity-55 ring-1 ring-white/15 hover:opacity-90'}"
+									class="flex h-12 shrink-0 items-center gap-1 rounded-lg bg-on-shade/[0.07] px-1 transition {isOpen
+										? 'ring-2 ring-surface ring-offset-2 ring-offset-[#05070b]'
+										: 'opacity-55 ring-1 ring-on-shade/15 hover:opacity-90'}"
 									role="group"
 									aria-label="PDF, {count} pages"
 									data-strip-pdf={at}
@@ -1247,7 +1247,7 @@
 										{@const isHere = isOpen && page === pageAt}
 										<button
 											type="button"
-											class="relative h-10 w-[29px] shrink-0 overflow-hidden rounded-[3px] bg-white transition {isHere
+											class="relative h-10 w-[29px] shrink-0 overflow-hidden rounded-[3px] bg-surface transition {isHere
 												? 'ring-2 ring-sky-400'
 												: ''}"
 											aria-label="PDF page {page + 1}"
@@ -1262,8 +1262,8 @@
 								<!-- All pages on (or a page alone): the page on screen, with how many there are. -->
 								<button
 									type="button"
-									class="relative h-12 w-[34px] shrink-0 overflow-hidden rounded-[4px] bg-white transition {isOpen
-										? 'ring-2 ring-white ring-offset-2 ring-offset-[#05070b]'
+									class="relative h-12 w-[34px] shrink-0 overflow-hidden rounded-[4px] bg-surface transition {isOpen
+										? 'ring-2 ring-surface ring-offset-2 ring-offset-[#05070b]'
 										: 'opacity-55 hover:opacity-90'}"
 									aria-label="PDF page {top + 1} of {count}"
 									aria-current={isOpen}
@@ -1272,7 +1272,7 @@
 									data-strip-page={top + 1}
 									onclick={() => goTo(at, top)}
 									>{@render pageThumb(each, top)}{#if count > 1}<span
-											class="absolute right-0.5 bottom-0.5 rounded-[3px] bg-black/70 px-0.5 text-[8px] leading-tight font-semibold text-white tabular-nums"
+											class="absolute right-0.5 bottom-0.5 rounded-[3px] bg-shade/70 px-0.5 text-[8px] leading-tight font-semibold text-on-shade tabular-nums"
 											>{top + 1}/{count}</span
 										>{/if}</button
 								>
@@ -1281,7 +1281,7 @@
 							<button
 								type="button"
 								class="relative size-12 shrink-0 overflow-hidden rounded-lg bg-slate-700 transition {isOpen
-									? 'ring-2 ring-white ring-offset-2 ring-offset-[#05070b]'
+									? 'ring-2 ring-surface ring-offset-2 ring-offset-[#05070b]'
 									: 'opacity-55 hover:opacity-90'}"
 								aria-label="{ATTACHMENT_NOUNS[each.kind ?? 'photo']} {at + 1}"
 								aria-current={isOpen}
@@ -1298,7 +1298,7 @@
 								{/if}
 								{#if each.kind === 'video'}
 									<span
-										class="absolute top-1/2 left-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-white/90 text-slate-900"
+										class="absolute top-1/2 left-1/2 grid size-5 -translate-x-1/2 -translate-y-1/2 place-items-center rounded-full bg-on-shade/90 text-secondary"
 										><span class="icon-[mdi--play] size-3.5"></span></span
 									>
 								{/if}
@@ -1312,7 +1312,7 @@
 		{#if isDetailsOpen && photo}
 			<!-- #343: what the file was and became. -->
 			<section
-				class="mx-2.5 mt-1 max-h-[45dvh] shrink-0 overflow-y-auto overscroll-contain rounded-2xl bg-white/[0.07] p-3 text-[13px] text-slate-300 md:mx-auto md:max-h-[42vh] md:w-full md:max-w-2xl md:p-4"
+				class="mx-2.5 mt-1 max-h-[45dvh] shrink-0 overflow-y-auto overscroll-contain rounded-2xl bg-on-shade/[0.07] p-3 text-[13px] text-neutral-500 md:mx-auto md:max-h-[42vh] md:w-full md:max-w-2xl md:p-4"
 				aria-label="Details"
 				data-scroll
 				transition:fade={{ duration: 150 }}
@@ -1333,17 +1333,17 @@
 						details.original.type === details.saved.type &&
 						details.original.size === details.saved.size}
 					{@const place = toPlaceLabel(details.taken)}
-					<p class="mb-2 truncate font-semibold text-white">{details.name}</p>
+					<p class="mb-2 truncate font-semibold text-on-shade">{details.name}</p>
 					<dl class="mb-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
 						<dt class="text-slate-400">Taken</dt>
-						<dd class="font-semibold text-white tabular-nums">
+						<dd class="font-semibold text-on-shade tabular-nums">
 							{takenAtOf(details.taken.at) || 'Not recorded'}
 						</dd>
 						<dt class="text-slate-400">Place</dt>
-						<dd class="font-semibold text-white tabular-nums">
+						<dd class="font-semibold text-on-shade tabular-nums">
 							{#if place}
 								<a
-									class="underline decoration-white/40 underline-offset-2 hover:decoration-white"
+									class="underline decoration-on-shade/40 underline-offset-2 hover:decoration-on-shade"
 									href={toMapLink(details.taken)}
 									target="_blank"
 									rel="noopener noreferrer">{place}</a
@@ -1354,44 +1354,46 @@
 						</dd>
 						{#if toTakenFromLabel(details.taken.from)}
 							<dt class="text-slate-400">From</dt>
-							<dd class="text-white">{toTakenFromLabel(details.taken.from)}</dd>
+							<dd class="text-on-shade">{toTakenFromLabel(details.taken.from)}</dd>
 						{/if}
 					</dl>
 					<div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
-						<div class="min-w-0 rounded-xl bg-white/[0.06] px-3 py-2.5">
+						<div class="min-w-0 rounded-xl bg-on-shade/[0.06] px-3 py-2.5">
 							<p class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
 								As it arrived
 							</p>
-							<p class="mt-0.5 font-bold text-base text-white">
+							<p class="mt-0.5 font-bold text-base text-on-shade">
 								{toTypeLabel(details.original.type) || 'Unknown'}
 							</p>
 							<p class="tabular-nums">{factsOf(details.original)}</p>
 						</div>
-						<span class="icon-[mdi--arrow-right] size-5 self-center text-slate-500"></span>
-						<div class="min-w-0 rounded-xl bg-white/[0.06] px-3 py-2.5">
+						<span class="icon-[mdi--arrow-right] size-5 self-center text-base-500"></span>
+						<div class="min-w-0 rounded-xl bg-on-shade/[0.06] px-3 py-2.5">
 							<p class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
 								As it was saved
 							</p>
-							<p class="mt-0.5 font-bold text-base text-white">{toTypeLabel(details.saved.type)}</p>
+							<p class="mt-0.5 font-bold text-base text-on-shade">
+								{toTypeLabel(details.saved.type)}
+							</p>
 							<p class="tabular-nums">{factsOf(details.saved)}</p>
 						</div>
 					</div>
 					<dl class="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
 						<dt class="text-slate-400">Size</dt>
-						<dd class="font-semibold text-white">
+						<dd class="font-semibold text-on-shade">
 							{isKept ? 'Kept as it came' : smallerOf(smaller)}
 						</dd>
 						{#if photo.kind === 'pdf'}
 							<dt class="text-slate-400">Pages</dt>
-							<dd class="font-semibold text-white">{photo.pageCount ?? 1}</dd>
+							<dd class="font-semibold text-on-shade">{photo.pageCount ?? 1}</dd>
 						{:else if photo.kind === 'video'}
 							<dt class="text-slate-400">Length</dt>
-							<dd class="font-semibold text-white">
+							<dd class="font-semibold text-on-shade">
 								{toLengthLabel(photo.duration) || 'Not read'}
 							</dd>
 						{:else}
 							<dt class="text-slate-400">Metadata</dt>
-							<dd class="font-semibold text-white">
+							<dd class="font-semibold text-on-shade">
 								{toCarriedLabel(details.carried, details.hasFieldList)}{details.isOriginalKept
 									? ', and the original is kept too'
 									: ''}
@@ -1399,7 +1401,7 @@
 						{/if}
 					</dl>
 					{#if details.hasFieldList}
-						<div class="mt-3 border-t border-white/10 pt-3">
+						<div class="mt-3 border-t border-on-shade/10 pt-3">
 							<div class="flex min-h-8 items-center justify-between gap-2">
 								<p class="text-[11px] font-semibold tracking-wide text-slate-400 uppercase">
 									Every metadata field{fields ? ` · ${fieldCount}` : ''}
@@ -1424,7 +1426,7 @@
 								<p class="mt-1">The original had none.</p>
 							{:else}
 								{#each fieldGroups as fieldGroup (fieldGroup.name)}
-									<h3 class="mt-3 mb-1 font-semibold text-white">
+									<h3 class="mt-3 mb-1 font-semibold text-on-shade">
 										{fieldGroup.name}
 										<span class="font-normal text-slate-400 tabular-nums"
 											>{fieldGroup.fields.length}</span
@@ -1435,7 +1437,7 @@
 									>
 										{#each fieldGroup.fields as field (field.name)}
 											<dt class="wrap-anywhere text-slate-400">{field.name}</dt>
-											<dd class="wrap-anywhere text-white">{field.value}</dd>
+											<dd class="wrap-anywhere text-on-shade">{field.value}</dd>
 										{/each}
 									</dl>
 								{/each}
@@ -1456,7 +1458,7 @@
 					{@const isOn = !current.ratio}
 					<button
 						type="button"
-						class="{optionClass} {isOn ? 'text-white' : 'text-slate-300 hover:text-white'}"
+						class="{optionClass} {isOn ? 'text-on-shade' : 'text-neutral-500 hover:text-on-shade'}"
 						aria-pressed={isOn}
 						title={stageShapeLabel}
 						data-crop-ratio="stage"
@@ -1476,7 +1478,7 @@
 						: (current.ratio ?? 'free') === ratio.id}
 					<button
 						type="button"
-						class="{optionClass} {isOn ? 'text-white' : 'text-slate-300 hover:text-white'}"
+						class="{optionClass} {isOn ? 'text-on-shade' : 'text-neutral-500 hover:text-on-shade'}"
 						aria-pressed={isOn}
 						data-crop-ratio={ratio.id}
 						onclick={() => pickRatio(ratio.id)}
@@ -1527,7 +1529,7 @@
 				>
 					<span
 						class="pointer-events-none absolute top-0 left-1/2 -translate-x-1/2 text-[11px] font-semibold tabular-nums {tilt
-							? 'text-white'
+							? 'text-on-shade'
 							: 'text-slate-400'}">{Math.round(tilt)}°</span
 					>
 					<div
@@ -1540,10 +1542,10 @@
 							{#each Array.from({ length: 91 }, (_, at) => at - 45) as at (at)}
 								<span
 									class="absolute bottom-0 w-px {at % 15 === 0
-										? 'h-5 bg-white'
+										? 'h-5 bg-surface'
 										: at % 5 === 0
-											? 'h-3.5 bg-white/70'
-											: 'h-2 bg-white/40'}"
+											? 'h-3.5 bg-on-shade/70'
+											: 'h-2 bg-on-shade/40'}"
 									style="left: {(at + 45) * DEG}px"
 								></span>
 							{/each}
@@ -1581,7 +1583,7 @@
 		>
 			<button
 				type="button"
-				class="{toolClass} {tool === 'crop' ? 'text-white' : ''}"
+				class="{toolClass} {tool === 'crop' ? 'text-on-shade' : ''}"
 				aria-pressed={tool === 'crop'}
 				data-tool="crop"
 				onclick={() => (tool = 'crop')}
@@ -1591,7 +1593,7 @@
 			{#if !isPictureOnly}
 				<button
 					type="button"
-					class="{toolClass} {tool === 'text' ? 'text-white' : ''}"
+					class="{toolClass} {tool === 'text' ? 'text-on-shade' : ''}"
 					aria-pressed={tool === 'text'}
 					data-tool="text"
 					onclick={() => (tool = 'text')}

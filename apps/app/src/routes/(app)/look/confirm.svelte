@@ -25,8 +25,8 @@
 				><span class="icon-[mdi--trash-can-outline] size-6"></span></span
 			>
 			<p>
-				<b class="block text-lg leading-snug text-slate-900">{ask.title}</b>
-				<span class="text-sm text-slate-500">{ask.note ?? 'This cannot be undone.'}</span>
+				<b class="block text-lg leading-snug text-secondary">{ask.title}</b>
+				<span class="text-sm text-base-500">{ask.note ?? 'This cannot be undone.'}</span>
 			</p>
 		</div>
 		<div class="mt-6 grid grid-cols-2 gap-2">

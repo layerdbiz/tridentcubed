@@ -27,7 +27,7 @@
 	{#snippet trigger()}
 		<Chip
 			title="Change Status"
-			class="gap-1 py-1 pr-2 pl-3 text-xs font-semibold text-white {STATUS[project.status].bar}"
+			class="gap-1 py-1 pr-2 pl-3 text-xs font-semibold text-on-shade {STATUS[project.status].bar}"
 			>{project.status}<span class="icon-[mdi--chevron-down] size-4"></span></Chip
 		>
 	{/snippet}

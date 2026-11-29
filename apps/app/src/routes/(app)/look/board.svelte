@@ -69,14 +69,14 @@
 >
 	{#each columns as column (column.label)}
 		<div
-			class="flex h-full w-80 shrink-0 snap-start flex-col rounded-t-3xl bg-slate-900/[0.035] p-2 pb-0"
+			class="flex h-full w-80 shrink-0 snap-start flex-col rounded-t-3xl bg-secondary/[0.035] p-2 pb-0"
 		>
 			<p class="flex shrink-0 items-center gap-2 px-2 py-2 text-xs font-semibold text-slate-600">
 				<span class="size-2 rounded-full {column.tone.bg}"></span>{column.label}
 				<Badge
 					count={column.items.length}
 					max={Infinity}
-					class="ml-auto h-auto min-w-6 px-2 py-0.5 text-[11px] text-white {column.tone.bg}"
+					class="ml-auto h-auto min-w-6 px-2 py-0.5 text-[11px] text-on-shade {column.tone.bg}"
 				/>
 			</p>
 			<Scroller
@@ -85,7 +85,7 @@
 			>
 				{#each column.items as item (keyOf(item))}
 					<div
-						class="touch-pan-y rounded-2xl bg-white ring-1 ring-slate-900/[0.06] transition hover:shadow-md"
+						class="touch-pan-y rounded-2xl bg-surface ring-1 ring-secondary/[0.06] transition hover:shadow-md"
 						data-card
 					>
 						{@render card(item)}

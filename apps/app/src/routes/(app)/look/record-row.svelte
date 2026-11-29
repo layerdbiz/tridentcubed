@@ -30,7 +30,7 @@
 		/>
 		<span class="min-w-0 flex-1 space-y-1">
 			<span class="flex items-center justify-between gap-2">
-				<span class="truncate font-medium text-slate-900">{record.key}</span>
+				<span class="truncate font-medium text-secondary">{record.key}</span>
 				{#if record.people.length}
 					<Stack
 						items={facesOf(record.people)}
@@ -43,7 +43,7 @@
 						items={record.logos.slice(0, 3).map((name) => ({
 							...logoOf(name, { shape: 'circle' }),
 							id: name,
-							ring: 'ring-2 ring-white'
+							ring: 'ring-2 ring-surface'
 						}))}
 						size={22}
 					/>
@@ -71,6 +71,6 @@
 		/>
 	</div>
 	<span
-		class="pointer-events-none absolute right-3.5 bottom-3 icon-[mdi--chevron-right] size-5 text-slate-300"
+		class="pointer-events-none absolute right-3.5 bottom-3 icon-[mdi--chevron-right] size-5 text-neutral-500"
 	></span>
 </div>

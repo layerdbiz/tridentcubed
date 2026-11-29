@@ -30,8 +30,8 @@
 				><span class="icon-[mdi--cloud-alert-outline] size-6"></span></span
 			>
 			<p>
-				<b class="block text-lg leading-snug text-slate-900">Not saved</b>
-				<span class="text-sm text-slate-500">{look.sync.reason}</span>
+				<b class="block text-lg leading-snug text-secondary">Not saved</b>
+				<span class="text-sm text-base-500">{look.sync.reason}</span>
 			</p>
 		</div>
 		<div class="mt-6 grid grid-cols-2 gap-2">

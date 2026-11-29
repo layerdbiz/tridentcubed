@@ -20,7 +20,7 @@
 	// shows its words in the same round place.
 	const ROUND = { secondary: true, ghost: true, md: true };
 	const GHOST =
-		'relative flex size-10 items-center justify-center rounded-full text-slate-600 transition hover:bg-slate-900/[0.05] hover:text-slate-900';
+		'relative flex size-10 items-center justify-center rounded-full text-slate-600 transition hover:bg-secondary/[0.05] hover:text-secondary';
 
 	const kind = $derived(CHART_KINDS.find((item) => item.id === look.chart)!);
 	const range = $derived(RANGES.find((item) => item.id === look.range)!);
@@ -87,7 +87,7 @@
 		/>
 		{#if filter?.dot}
 			<span
-				class="pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2 ring-white {filter.dot}"
+				class="pointer-events-none absolute top-1.5 right-1.5 size-2.5 rounded-full ring-2 ring-surface {filter.dot}"
 			></span>
 		{/if}
 	</div>

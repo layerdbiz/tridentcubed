@@ -12,7 +12,7 @@
 	<span class="flex items-center justify-center gap-1.5">
 		{#each dots as dot (dot.index)}
 			<span
-				class="rounded-full bg-white transition-all {dot.isLit
+				class="rounded-full bg-surface transition-all {dot.isLit
 					? 'size-[7px]'
 					: dot.isSmall
 						? 'size-1 opacity-50'
