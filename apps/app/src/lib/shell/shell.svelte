@@ -52,9 +52,9 @@
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';
-	import AddSheet from './add-sheet.svelte';
-	import { freeText, holdText } from './hold';
-	import BarC from './variants/bar-c.svelte';
+	import AddSheet from './shell-add.svelte';
+	import { freeText, holdText } from './shell.hold';
+	import BarC from './shell-bar.svelte';
 
 	const look = getLook();
 

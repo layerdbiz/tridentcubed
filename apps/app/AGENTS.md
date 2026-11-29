@@ -82,6 +82,9 @@ src/lib/start/files.server.ts  the starting files' built addresses, for routes/s
 src/lib/look/                  the look state every signed-in screen reads (look.state.svelte.ts, made in
                                routes/(app)/+layout.svelte), what it holds (look.data.ts, look.records.ts,
                                look.team.ts, the samples) and the mapper between it and the rows (mapper/) (#462)
+src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+page.svelte
+                               draws and which keeps the look state and the sync loop going; the shell around
+                               every screen (shell.svelte), its bar, the add and save sheets and the confirm
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with
@@ -94,8 +97,8 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
   a second route imports it.
 - An app-only component starts by importing the library component it builds
   on, and is made only when no library component does the job as it is or
-  made more general (root `CODING_STANDARDS.md`, "Library first"). It never
-  lives in `routes/(app)/look/`; new ones go in `src/lib/<place>/`.
+  made more general (root `CODING_STANDARDS.md`, "Library first"). It lives
+  in `src/lib/<place>/`.
 - Every export in `src/lib` lands in the one app barrel, so an exported
   name carries its place too, right after its `to`, `fetch` or `create`
   (`fetchActivity`, `toPanelTally`): two places' bare names clash there and
@@ -111,8 +114,7 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
   library's `sideEffects` line, so the build leaves out what a page does not
   use, and a file outside `src/lib` imports the app's pieces from the one
   barrel, `import { PageDetail } from '#lib'`, and so does a component
-  inside it. A TypeScript module inside `src/lib`, or inside
-  `routes/(app)/look/` while that folder lasts, imports another by path
+  inside it. A TypeScript module inside `src/lib` imports another by path
   (`./x`, `#lib/<folder>/<file>.js`): the barrel imported from inside
   itself makes a loop, and a value a module builds as it loads came out
   empty when the file it reads had not run yet. Also by path: a lazy `import()`, what the barrel
@@ -140,17 +142,18 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 ## Known exceptions
 
 The signed-in app is the look prototype's screens (#161), carried across
-whole by #180: `src/routes/(app)/look/` holds about ninety parts with one
-state class (`look.state.svelte.ts`), several 1,000-line files, support
-modules named for what they hold (`look.data.ts`, `chart.data.ts`,
-`legs.ts`) rather than by role. How they go was decided on #449
+whole by #180, and it is still drawn as one screen:
+`routes/(app)/+page.svelte` draws `src/lib/shell/shell-app.svelte`, every
+piece reads one state class (`src/lib/look/look.state.svelte.ts`), and
+several files run to 1,000 lines. How that goes was decided on #449
 (2026-11-29): the dead looks the prototype selector used to switch were
 cleaned out on #459, so each part draws the one look it shows;
 `routes/(app)/+layout.svelte` makes the one look state and pieces read
 it with `getLook()` (#460: no piece takes a `look` prop, and a test draws
-one with `withLook`); every file moves to its place folder in `src/lib/`
-under the names in `docs/research/2026-11-29-look-folder-tree.md`, and the
-folder is deleted. Every screen then gets its own route at the addresses in root
+one with `withLook`); every file moved to its place folder in `src/lib/`
+under the names in `docs/research/2026-11-29-look-folder-tree.md` and the
+look folder is gone (#461 to #475). The big files the tree marks for
+splitting come next, each with its own plan (its step 2). Every screen then gets its own route at the addresses in root
 `CODING_STANDARDS.md`, "Every screen is its own route" (#476), and what
 the look state holds moves into the address, remote functions and small
 states of each place, until it is gone. The browser-only Report Generator they replaced is
