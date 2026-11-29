@@ -10,10 +10,10 @@ import type { LookState } from './look.state.svelte';
 
 const CUSTOMERS = ['Gulf Freight', 'Harbor Lines', 'Port Star'];
 
-const original = { matchMedia: window.matchMedia, innerWidth: window.innerWidth };
+const WIDTH = window.innerWidth;
 
 // The app's state as far as the Customers list reads it, in its list view.
-function lookOf() {
+function createLook() {
 	return toState({
 		dataset: 'customers',
 		filter: 'All',
@@ -32,38 +32,17 @@ function lookOf() {
 	}) as unknown as LookState;
 }
 
-// The browser's answer to MQ's queries (min-width and max-width in px) for a window this wide.
-function matchMediaAt(width: number) {
-	return (query: string) => {
-		const min = /min-width:\s*([\d.]+)px/.exec(query);
-		const max = /max-width:\s*([\d.]+)px/.exec(query);
-		const matches = (!min || width >= Number(min[1])) && (!max || width <= Number(max[1]));
-		return {
-			matches,
-			media: query,
-			onchange: null,
-			addEventListener() {},
-			removeEventListener() {},
-			addListener() {},
-			removeListener() {},
-			dispatchEvent: () => false
-		} as MediaQueryList;
-	};
-}
-
 // Resize the window as a person does, wait the one frame MQ waits before it reads the new width, then let the list
-// draw again.
+// draw again. The test setup's stand-in for matchMedia matches nothing, so MQ reads the window's width itself.
 async function resizeTo(width: number) {
 	Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
-	window.matchMedia = matchMediaAt(width);
 	window.dispatchEvent(new Event('resize'));
 	await new Promise((done) => requestAnimationFrame(done));
 	await tick();
 }
 
 afterAll(() => {
-	Object.defineProperty(window, 'innerWidth', { configurable: true, value: original.innerWidth });
-	window.matchMedia = original.matchMedia;
+	Object.defineProperty(window, 'innerWidth', { configurable: true, value: WIDTH });
 });
 
 function expectEachNameOnce() {
@@ -84,21 +63,21 @@ function expectDesktopTable() {
 describe('the dashboard list', () => {
 	it('builds only the phone rows on a phone', async () => {
 		await resizeTo(390);
-		render(DashboardList, { props: { look: lookOf() } });
+		render(DashboardList, { props: { look: createLook() } });
 
 		expectPhoneList();
 	});
 
 	it('builds only the table rows on a desktop', async () => {
 		await resizeTo(1440);
-		render(DashboardList, { props: { look: lookOf() } });
+		render(DashboardList, { props: { look: createLook() } });
 
 		expectDesktopTable();
 	});
 
 	it('switches layout when a desktop window turns narrow and back, with no reload', async () => {
 		await resizeTo(1440);
-		render(DashboardList, { props: { look: lookOf() } });
+		render(DashboardList, { props: { look: createLook() } });
 		expectDesktopTable();
 
 		await resizeTo(767);
