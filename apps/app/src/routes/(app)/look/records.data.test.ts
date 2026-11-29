@@ -85,19 +85,19 @@ describe('projectPhotosOf', () => {
 // The picture at the top of a record's Page (#483): a big one (2 to 3 MB) as the lighter copy SvelteKit's image tool
 // makes of it, a light one as the file the Website serves.
 describe('photosOf', () => {
-	function recordOf(page: RecordType['page'], kind: string, photo?: string) {
+	function createRecord(page: RecordType['page'], kind: string, photo?: string) {
 		const labels = page === 'transport' ? [] : [kind];
 		const sub = page === 'transport' ? kind : '';
 		return { page, key: kind, labels, sub, photo } as unknown as RecordType;
 	}
 
 	const BIG = [
-		recordOf('transport', 'Vessel'),
-		recordOf('transport', 'Barge'),
-		recordOf('transport', 'Trailer'),
-		recordOf('customers', 'Carrier'),
-		recordOf('customers', 'Freight Forwarder'),
-		recordOf('customers', 'Insurer')
+		createRecord('transport', 'Vessel'),
+		createRecord('transport', 'Barge'),
+		createRecord('transport', 'Trailer'),
+		createRecord('customers', 'Carrier'),
+		createRecord('customers', 'Freight Forwarder'),
+		createRecord('customers', 'Insurer')
 	];
 
 	it('shows each big picture as a lighter copy of its own, never the big file', () => {
@@ -112,14 +112,16 @@ describe('photosOf', () => {
 	});
 
 	it('shows a light picture as the file the Website serves', () => {
-		expect(photosOf(recordOf('transport', 'Truck'))).toEqual(['/services/road-transport.webp']);
-		expect(photosOf(recordOf('transport', 'Port'))).toEqual(['/services/terminal-surveys.webp']);
+		expect(photosOf(createRecord('transport', 'Truck'))).toEqual(['/services/road-transport.webp']);
+		expect(photosOf(createRecord('facilities', 'Port'))).toEqual([
+			'/services/terminal-surveys.webp'
+		]);
 	});
 
 	it("puts the record's own picture first, and has none for a kind without one", () => {
-		const own = photosOf(recordOf('transport', 'Truck', '/files/1'));
+		const own = photosOf(createRecord('transport', 'Truck', '/files/1'));
 
 		expect(own).toEqual(['/files/1', '/services/road-transport.webp']);
-		expect(photosOf(recordOf('transport', 'Train'))).toEqual([]);
+		expect(photosOf(createRecord('transport', 'Train'))).toEqual([]);
 	});
 });

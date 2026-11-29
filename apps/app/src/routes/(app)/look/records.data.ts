@@ -531,15 +531,19 @@ const PHOTOS: Record<string, string> = {
 // The big ones of those pictures (2 to 3 MB each) as lighter copies (#483): SvelteKit's image tool, enhanced-img, makes
 // a WebP of each at its own size when the app is built, a tenth of the bytes or less. The files themselves stay as
 // they are. The others are light already; a copy of them would weigh more, so they are shown as they are.
-const LIGHTER = import.meta.glob<string>(
-	'@layerd/ui/static/services/{port-captain-services.png,heavy-lift-support.png,engineering-planning.png,compliance-solutions.png,marine-warranty.png,project-cargo.webp}',
-	{ eager: true, import: 'default', query: { format: 'webp' } }
+// Each copy's address by the file name PHOTOS gives.
+const LIGHTER_COPIES = new Map(
+	Object.entries(
+		import.meta.glob<string>(
+			'@layerd/ui/static/services/{port-captain-services.png,heavy-lift-support.png,engineering-planning.png,compliance-solutions.png,marine-warranty.png,project-cargo.webp}',
+			{ eager: true, import: 'default', query: { format: 'webp' } }
+		)
+	).map(([path, address]) => [path.slice(path.lastIndexOf('/') + 1), address])
 );
 
 // A picture of PHOTOS as a Page shows it: its lighter copy when it has one, else the file the Website serves.
 function toPhoto(file: string) {
-	const copy = Object.entries(LIGHTER).find(([path]) => path.endsWith(`/${file}`));
-	return copy?.[1] ?? `/services/${file}`;
+	return LIGHTER_COPIES.get(file) ?? `/services/${file}`;
 }
 
 export function photosOf(record: RecordType) {
