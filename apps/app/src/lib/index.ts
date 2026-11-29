@@ -66,6 +66,8 @@ export * from "./rows/rows.remote.ts";
 export * from "./rows/rows.schema.ts";
 export * from "./rows/rows.state.svelte.ts";
 export * from "./rows/rows.utils.ts";
+export { default as Settings } from "./settings/settings.svelte";
+export { default as SettingsOrganization } from "./settings/settings-organization.svelte";
 export { default as SignatureCanvas } from "./signature/signature-canvas.svelte";
 export { default as SignatureEdit } from "./signature/signature-edit.svelte";
 export * from "./signature/signature.constants.ts";
