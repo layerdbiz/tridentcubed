@@ -162,6 +162,12 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Photo editor buttons',
 				points: ['Crop, Text and Reset stay in the same place.']
+			},
+			{
+				title: 'Faster page pictures',
+				points: [
+					'The pictures at the top of customer and transport pages load much faster. They look the same.'
+				]
 			}
 		]
 	}
