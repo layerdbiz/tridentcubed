@@ -41,10 +41,7 @@ import type { MapPlaceType } from './map.data';
 import { readMenuPanels, writeMenuPanels, type MenuPanelsType } from './menu-panels';
 import type { MenuPinType } from './pins';
 import type { SeenType } from './seen';
-import type { ActivityAboutType } from '#lib/activity/activity.types.js';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toStableId } from '#lib/rows/rows.utils.js';
-import type { SaveStatusType } from '#lib/rows/rows.state.svelte.js';
+import { type ActivityAboutType, type RowType, toStableId, type SaveStatusType } from '#lib';
 import { contactsOf, type PageType } from './records.data';
 import { Selection } from './selection.svelte';
 import {

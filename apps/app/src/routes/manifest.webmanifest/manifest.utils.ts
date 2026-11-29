@@ -1,13 +1,7 @@
 // The app's manifest (#200): what a phone reads to put the app on its home screen and open it full screen. It is
 // built from the address it was asked on, so the copy at any address but the real one names itself the test copy,
 // with no setting to change at go-live (spec #199, "The test copy").
-import {
-	BLACK,
-	ICON_192,
-	ICON_512,
-	ICON_MASKABLE_192,
-	ICON_MASKABLE_512
-} from '#lib/install/install.constants.js';
+import { BLACK, ICON_192, ICON_512, ICON_MASKABLE_192, ICON_MASKABLE_512 } from '#lib';
 
 /** The one address of the real app (ADR 0007). Every other address is a test copy. */
 const REAL_HOST = 'app.tridentcubed.com';

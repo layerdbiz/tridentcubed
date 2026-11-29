@@ -5,7 +5,7 @@
 // again itself, as a remote function would.
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
-import { CONVERT_REQUEST } from '#lib/files/files.schema.js';
+import { CONVERT_REQUEST } from '#lib';
 import { convertFile } from '#lib/server/convert.js';
 import { getServer } from '#lib/server/server.js';
 import type { RequestHandler } from './$types';

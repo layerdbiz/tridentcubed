@@ -4,14 +4,11 @@
 import { cityStateOf } from './location';
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges, HELP, FACILITIES, TRANSPORTS } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
-import { HELP } from '#lib/start/help.js';
-import { FACILITIES, TRANSPORTS } from '#lib/start/transport.js';
 import { draftOf, type FacilityType, type TransportType } from './look.data';
 import { LookState } from './look.state.svelte';
 import {

@@ -4,7 +4,7 @@
 // for, and the dashboard's page, range and chart ride in the
 // address's search, so a reload, the back button or a shared link lands on the same place. The app's layout reads it
 // at start (#460); look.svelte reads it on back or forward, and writes it.
-import { toPageNumber } from '#lib/report/report.utils.js';
+import { toPageNumber } from '#lib';
 import type { ChartKindType, RangeType } from './chart.data';
 import { PAGES, type DatasetType } from './look.data';
 import type { LookState, ScreenType, TabType, ViewType } from './look.state.svelte';

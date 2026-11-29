@@ -9,11 +9,7 @@
 	// release is new to this device, and the moment a newer version is out: its button is the one way to update
 	// (Justin, 2026-11-27: no "New version, tap to update" note).
 	import { page } from '$app/state';
-	import { fetchSelf } from '#lib/auth/auth.remote.js';
-	import { fetchLists, saveRows } from '#lib/rows/rows.remote.js';
-	import { setSyncLoop, SyncLoop } from '#lib/rows/rows.state.svelte.js';
-	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
-	import WhatsNew from '#lib/releases/whats-new.svelte';
+	import { fetchSelf, fetchLists, saveRows, setSyncLoop, SyncLoop, whatsNew, WhatsNew } from '#lib';
 	import { Button, mq } from '@layerd/ui';
 	import { FOLD_LOOK } from './look/fold';
 	import { LookState, setLook } from './look/look.state.svelte';

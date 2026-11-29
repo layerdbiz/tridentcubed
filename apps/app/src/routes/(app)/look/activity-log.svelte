@@ -8,8 +8,7 @@
 	// 2026-11-28): sorted All or by Users, and it leaves what is light blue in the whole Log as it was.
 	import { Button } from '@layerd/ui';
 	import { untrack } from 'svelte';
-	import { fetchActivity } from '#lib/activity/activity.remote.js';
-	import type { ActivityAboutType, ActivityEventType } from '#lib/activity/activity.types.js';
+	import { fetchActivity, type ActivityAboutType, type ActivityEventType } from '#lib';
 	import ActivityList, { type ActivityTabType } from './activity-list.svelte';
 	import { getLook } from './look.state.svelte';
 	import { logSeenAt, markLogSeen } from './seen';

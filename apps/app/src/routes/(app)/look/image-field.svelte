@@ -9,8 +9,7 @@
 	// picture is giving its field a `target`; every picture has one, so none is kept inline. #294: a picture the
 	// device cannot draw (a HEIC in Chrome) shows a picture mark and its name while the server converts it.
 	import { Button, Help } from '@layerd/ui';
-	import type { FileTargetType } from '#lib/files/files.schema.js';
-	import { startUpload, type Upload } from '#lib/files/files.state.svelte.js';
+	import { type FileTargetType, startUpload, type Upload } from '#lib';
 
 	let {
 		label,

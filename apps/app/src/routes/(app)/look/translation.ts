@@ -15,7 +15,7 @@
 // Not yet on dev.app or the live app (Justin, 2026-11-27: "I don't want you to include the translate to English
 // feature yet"): only next.app, for his testing, and a build on a computer offer the sheet and print the English
 // (`IS_TRANSLATING`). The English saved there stays in the database, which dev.app shares, unprinted.
-import { BUILD_BRANCH } from '#lib/releases/releases.constants.js';
+import { BUILD_BRANCH } from '#lib';
 import type { PanelType, TranslationType } from './look.data';
 
 /** The branches whose app offers Translate to English and prints its English; add `dev` to turn it on there. */

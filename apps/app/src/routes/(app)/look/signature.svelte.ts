@@ -8,15 +8,16 @@
 // project's own, holding the built-in pictures and the person's uploads: dragged to reorder, held to select several,
 // tapped to crop in the photo editor. Each panel is kept here as the editor's group, its pictures named by their
 // source, and saved whole with the one picked from it.
-import { toFittedSize } from '#lib/files/files.utils.js';
-import { SIGNATURE_API, UPLOAD_SIDE } from '#lib/signature/signature.constants.js';
-import type {
-	PanelShownType,
-	SignatureAnswerType,
-	SignaturePartsType,
-	SignatureSaveType
-} from '#lib/signature/signature.types.js';
-import { toSignatureLink } from '#lib/signature/signature.utils.js';
+import {
+	toFittedSize,
+	SIGNATURE_API,
+	UPLOAD_SIDE,
+	type PanelShownType,
+	type SignatureAnswerType,
+	type SignaturePartsType,
+	type SignatureSaveType,
+	toSignatureLink
+} from '#lib';
 import type { GroupType } from './look.data';
 import type { SelectionSourceType } from './selection.svelte';
 

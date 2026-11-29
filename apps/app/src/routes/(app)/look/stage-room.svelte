@@ -5,16 +5,17 @@
 	// whole (pdf-page.svelte), a video as its Thumbnail with a play button and its length, linking to the video in the
 	// app. Every spot wears what kind of attachment it holds on the Preview only (#327); a description prints over the
 	// foot of its photo's first spot. Spots are placed in the page's own pixels, so the download prints them the same.
-	import PdfPage from '#lib/components/attachment/pdf-page.svelte';
-	import Picture from '#lib/components/photo/picture.svelte';
 	import {
+		PdfPage,
+		Picture,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
 		toCrossOrigin,
-		toTypeLabel
-	} from '#lib/files/files.schema.js';
-	import { fileDetailsOf } from '#lib/files/files.state.svelte.js';
-	import { toLengthLabel, toVideoLink } from '#lib/video/video.utils.js';
+		toTypeLabel,
+		fileDetailsOf,
+		toLengthLabel,
+		toVideoLink
+	} from '#lib';
 	import { photoPlaceOf, type AttachmentPageType } from './attachments';
 	import type { GroupType, PhotoType } from './look.data';
 	import { drawnOf, spotAspectOf } from './shapes';

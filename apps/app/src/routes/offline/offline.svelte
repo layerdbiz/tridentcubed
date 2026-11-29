@@ -5,7 +5,7 @@
 	// it reads as the same app: tall on a phone, shorter on a desktop. Its script is plain, in the page's head,
 	// because the page runs none of SvelteKit's (+page.ts). Everything it loads is kept on the device: the app's
 	// styles and the logo.
-	import { LOGO } from '#lib/install/install.constants.js';
+	import { LOGO } from '#lib';
 	import { Button, Divider } from '@layerd/ui';
 </script>
 

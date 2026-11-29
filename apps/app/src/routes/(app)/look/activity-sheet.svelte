@@ -8,7 +8,7 @@
 	// Admin sees everyone's and anyone else their own. On a phone it fills the whole screen, with no gap at the top
 	// (Justin, 2026-11-28), and its name is one line; from tablet width it is the tall box.
 	import { Dialog } from '@layerd/ui';
-	import WindowHead from '#lib/releases/window-head.svelte';
+	import { WindowHead } from '#lib';
 	import { HEADING_HEIGHT, KEEP } from './activity-list.svelte';
 	import ActivityLog from './activity-log.svelte';
 	import { getLook } from './look.state.svelte';

@@ -3,8 +3,7 @@
 // again, back to state. What is checked is what another device or another member would see.
 import { eq, sql } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { readRows, saveBatch } from '#lib/server/rows.js';

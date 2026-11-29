@@ -2,19 +2,21 @@
 // starting data (the organization Trident Cubed here; its customers come from the database since #183, its team
 // since #185), and the helpers every screen reads. Carried over from the look prototype (#161); since V1 (#180) no
 // sample projects, transports or facilities ship (Justin's rule of 2026-11-10: every value on screen is real).
-import type { CropType } from '#lib/components/photo/photo.types.js';
-import { toAttachmentType } from '#lib/files/files.schema.js';
-import { IDLE_MINUTES, ONLINE_MINUTES } from '#lib/presence/presence.constants.js';
 import {
+	type CropType,
+	toAttachmentType,
+	IDLE_MINUTES,
+	ONLINE_MINUTES,
 	DEFAULT_LAYOUT,
 	type DirectionType,
 	type FitType,
 	type PageLayoutType,
-	type RatioType
-} from '#lib/report/report.constants.js';
+	type RatioType,
+	toDuration,
+	ORGANIZATION,
+	type OrganizationType
+} from '#lib';
 import type { EditType, PageGridType } from './attachments';
-import { toDuration } from '#lib/presence/presence.utils.js';
-import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js';
 import { cityStateOf } from './location';
 import { seen, touch } from './registry.svelte';
 import type { GridType } from './spreadsheet';

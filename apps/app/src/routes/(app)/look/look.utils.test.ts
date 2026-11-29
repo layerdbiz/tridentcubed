@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { toReportAddress } from '#lib/report/report.utils.js';
+import { toReportAddress } from '#lib';
 import { draftOf, draftPanel } from './look.data';
 import { LookState } from './look.state.svelte';
 import { openAddress, lookPlaceOf, toAddress } from './look.utils';

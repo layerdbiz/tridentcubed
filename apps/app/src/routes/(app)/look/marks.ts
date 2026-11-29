@@ -10,7 +10,7 @@ import {
 	type InitialsToneType,
 	type StackItemType
 } from '@layerd/ui';
-import { toCrossOrigin } from '#lib/files/files.schema.js';
+import { toCrossOrigin } from '#lib';
 import { clientOf, PAGE_ICONS, lookPersonOf, presenceOf } from './look.data';
 import type { PresenceType } from './team.data';
 

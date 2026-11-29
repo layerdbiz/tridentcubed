@@ -34,15 +34,21 @@
 	// at the foot of the last page. Their one-page A versions are gone (#372).
 	import { onMount, tick, untrack } from 'svelte';
 	import { Avatar } from '@layerd/ui';
-	import { noteActivity } from '#lib/activity/activity.note.js';
-	import PdfPage from '#lib/components/attachment/pdf-page.svelte';
-	import { bytesOf, drawPage, pdfOf } from '#lib/pdf/pdf.utils.js';
-	import { pageCountOf } from '#lib/pdf/pdf.state.svelte.js';
-	import Trip from '#lib/components/trip/trip.svelte';
-	import type { TripLegType } from '#lib/components/trip/trip.types.js';
-	import { ATTACHMENT_ICONS, ATTACHMENT_NAMES, toCrossOrigin } from '#lib/files/files.schema.js';
-	import { ICON_192 } from '#lib/install/install.constants.js';
-	import { toReportLink } from '#lib/report/report.utils.js';
+	import {
+		noteActivity,
+		PdfPage,
+		bytesOf,
+		drawPage,
+		pdfOf,
+		pageCountOf,
+		Trip,
+		type TripLegType,
+		ATTACHMENT_ICONS,
+		ATTACHMENT_NAMES,
+		toCrossOrigin,
+		ICON_192,
+		toReportLink
+	} from '#lib';
 	import { introductionOf, listOf } from './introduction';
 	import ItemTable, { type FitType, type PartType } from './item-table.svelte';
 	import { legsOf, type LegType } from './legs';

@@ -10,16 +10,16 @@
 	// 2026-11-28: "give these a light background color ... so we could see the actual size of it"), padded so its ⋮
 	// stays clear of the picture. The picture in use (`isChosen`) wears a green border, on the frame where there is one.
 	import { Menu, type MenuOptionType } from '@layerd/ui';
-	import Picture from '#lib/components/photo/picture.svelte';
 	import {
+		Picture,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
 		toPictureType,
-		toTypeLabel
-	} from '#lib/files/files.schema.js';
-	import { fileDetailsOf } from '#lib/files/files.state.svelte.js';
-	import { toLengthLabel } from '#lib/video/video.utils.js';
-	import { toEditWords } from '#lib/components/photo/edit.js';
+		toTypeLabel,
+		fileDetailsOf,
+		toLengthLabel,
+		toEditWords
+	} from '#lib';
 	import { editOf } from './attachments';
 	import type { PhotoType } from './look.data';
 	import type { uploadOf } from './photos';

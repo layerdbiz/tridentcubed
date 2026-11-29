@@ -4,7 +4,7 @@
 // left out of the report is left out of the counts: a switched-off panel or group.
 // Justin, 2026-11-26 (on the File Count Icons prototype): "PDF should be red. Spreadsheet should be green. Video
 // should be purple. Picture should be blue." 2026-11-27: everywhere but the report's cover.
-import { ATTACHMENT_ICONS } from '#lib/files/files.schema.js';
+import { ATTACHMENT_ICONS } from '#lib';
 import { isPdfAttachment, type AttachmentType, type PanelType, type PhotoType } from './look.data';
 
 export type FileKindType = 'photo' | 'video' | 'pdf' | 'sheet';

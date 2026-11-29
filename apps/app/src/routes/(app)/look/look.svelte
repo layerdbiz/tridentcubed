@@ -10,11 +10,7 @@
 	import { untrack } from 'svelte';
 	import { Toast } from '@layerd/ui';
 	import { goto } from '$app/navigation';
-	import { noteActivity } from '#lib/activity/activity.note.js';
-	import { fetchProject } from '#lib/rows/rows.remote.js';
-	import { type RowType, TABLES } from '#lib/rows/rows.schema.js';
-	import { getSyncLoop } from '#lib/rows/rows.state.svelte.js';
-	import { askInParts } from '#lib/rows/rows.utils.js';
+	import { noteActivity, fetchProject, type RowType, TABLES, getSyncLoop, askInParts } from '#lib';
 	import { getLook } from './look.state.svelte';
 	import Confirm from './confirm.svelte';
 	import SaveSheet from './save-sheet.svelte';

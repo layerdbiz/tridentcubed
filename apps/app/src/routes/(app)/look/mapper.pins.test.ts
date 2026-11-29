@@ -2,8 +2,7 @@
 // command's work as an acting User, the in-process Postgres with the real schema and policies, and back. Each person
 // has their own pins, newest on top.
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import { readRows, saveBatch } from '#lib/server/rows.js';
 import { readActivity } from '#lib/server/activity.js';

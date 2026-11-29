@@ -5,8 +5,7 @@
 //
 // Stops load with the lists (registry scope `organization`), so the lists can show a project's route and the
 // Transport Mode and Facility pages the projects that call on them before the project opens.
-import { toPageLayout } from '#lib/report/report.utils.js';
-import type { RowType } from '#lib/rows/rows.schema.js';
+import { toPageLayout, type RowType } from '#lib';
 import {
 	type AttachmentType,
 	type DayType,

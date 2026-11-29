@@ -5,8 +5,7 @@
 // rules on status, the freeze of a Sent project and deleting. Every email of a made-up person here is made up.
 import { eq } from 'drizzle-orm';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges, toMerged, toRead } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges, toMerged, toRead } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';

@@ -10,7 +10,7 @@
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
-import { REPORT_CROP_RATIOS } from '#lib/report/report.constants.js';
+import { REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
 import {
 	readSignature,
 	readUpload,
@@ -18,7 +18,6 @@ import {
 	uploadSignature,
 	UPLOAD_TYPES
 } from '#lib/server/signature.js';
-import { MAX_LINK, MAX_UPLOAD_BYTES } from '#lib/signature/signature.constants.js';
 import type { RequestHandler } from './$types';
 
 // Its own Vercel function: sharp loads only here, with time for a cold start and a few pictures made at once.

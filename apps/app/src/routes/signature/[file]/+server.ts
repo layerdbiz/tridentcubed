@@ -4,7 +4,7 @@
 // changes, so browsers and Vercel keep it for a year.
 import { error } from '@sveltejs/kit';
 import { getServer } from '#lib/server/server.js';
-import { SIGNATURE_FOLDER, SIGNATURE_PICTURE_FILE } from '#lib/signature/signature.constants.js';
+import { SIGNATURE_FOLDER, SIGNATURE_PICTURE_FILE } from '#lib';
 import type { RequestHandler } from './$types';
 
 const KEPT = 'public, max-age=31536000, s-maxage=31536000, immutable';

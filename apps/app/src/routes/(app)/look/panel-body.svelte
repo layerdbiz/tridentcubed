@@ -85,18 +85,18 @@
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NAMES,
 		ATTACHMENT_NOUNS,
-		toPictureType
-	} from '#lib/files/files.schema.js';
-	import { startUpload, type Upload } from '#lib/files/files.state.svelte.js';
-	import {
+		toPictureType,
+		startUpload,
+		type Upload,
 		DEFAULT_LAYOUT,
 		DIRECTIONS,
 		FITS,
 		LAYOUTS,
-		type PageLayoutType
-	} from '#lib/report/report.constants.js';
-	import { GRID_LIMIT, INTRODUCTION_LIMIT } from '#lib/rows/rows.schema.js';
-	import { pageCountOf } from '#lib/pdf/pdf.state.svelte.js';
+		type PageLayoutType,
+		GRID_LIMIT,
+		INTRODUCTION_LIMIT,
+		pageCountOf
+	} from '#lib';
 	import ImageField from './image-field.svelte';
 	import { generatedOf, INTRODUCTION_LABEL } from './introduction';
 	import ItemBox from './item-box.svelte';

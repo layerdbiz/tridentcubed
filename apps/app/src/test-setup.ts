@@ -1,5 +1,32 @@
 // The browser pieces jsdom lacks, for the app's tests that draw a component (the `client` project in vite.config.ts,
 // #298). The same stand-ins as the library's own (`packages/ui/src/test-setup.ts`).
+import { vi } from 'vite-plus/test';
+
+// A drawn component never reaches the server, and a remote function cannot load outside a SvelteKit page. The app's
+// barrel (`#lib`) brings every one in with the pieces a component imports from it (#461), so each is a stand-in
+// here that fails if a test calls it. A test that needs one mocks it itself, as before.
+const { remote } = vi.hoisted(() => ({
+	remote: (names: string[]) =>
+		Object.fromEntries(
+			names.map((name) => [
+				name,
+				() => {
+					throw new Error(
+						`${name} is a remote function: a component test does not call the server`
+					);
+				}
+			])
+		)
+}));
+vi.mock('#lib/activity/activity.remote.js', () =>
+	remote(['fetchActivity', 'recordActivity', 'fetchNotifications'])
+);
+vi.mock('#lib/auth/auth.remote.js', () => remote(['signOut', 'fetchSelf']));
+vi.mock('#lib/files/files.remote.js', () =>
+	remote(['askUpload', 'fetchFileDetails', 'fetchFieldList'])
+);
+vi.mock('#lib/rows/rows.remote.js', () => remote(['fetchLists', 'fetchProject', 'saveRows']));
+
 {
 	class NoopObserver {
 		observe() {}

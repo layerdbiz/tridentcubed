@@ -1,8 +1,7 @@
 // The sample projects through the save round trip (as mapper.projects.test.ts does it): made on one device, saved by
 // the one save command as an Admin, and read back by another member on another device.
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges, toMerged, toRead } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges, toMerged, toRead } from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';

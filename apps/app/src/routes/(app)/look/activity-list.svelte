@@ -64,8 +64,9 @@
 		Tabs,
 		type MenuOptionType
 	} from '@layerd/ui';
-	import type { ActivityEventType, ChangeEventType } from '#lib/activity/activity.types.js';
 	import {
+		type ActivityEventType,
+		type ChangeEventType,
 		ACTIVITY_TIMES,
 		byBucket,
 		isInTime,
@@ -80,10 +81,10 @@
 		toActivityTally,
 		type ActivityRunType,
 		type ActivityTimeType,
-		type AgoToneType
-	} from '#lib/activity/activity.utils.js';
-	import { ICON_192 } from '#lib/install/install.constants.js';
-	import { toDeviceIcons } from '#lib/presence/presence.utils.js';
+		type AgoToneType,
+		ICON_192,
+		toDeviceIcons
+	} from '#lib';
 	import { PAGE_ICONS, STATUS, presenceOf, toPresenceText } from './look.data';
 	import { getLook } from './look.state.svelte';
 	import { faceOf } from './marks';

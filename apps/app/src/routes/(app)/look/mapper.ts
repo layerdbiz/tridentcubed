@@ -4,8 +4,7 @@
 //
 // `toLookRows` must give back exactly what `takeRows` took in (order included), so the sync loop's difference after a
 // load is empty. A new table adds its part to both, and a round trip to `mapper.test.ts`.
-import { toDeviceKind } from '#lib/presence/presence.utils.js';
-import type { RowType, SavedRowType } from '#lib/rows/rows.schema.js';
+import { toDeviceKind, type RowType, type SavedRowType } from '#lib';
 import {
 	type ClientType,
 	type ContactType,

@@ -3,8 +3,7 @@
 // query and the mapper again. Who may change a role, and what a role change does to the membership, are checked
 // here through the same seam. Every email of a made-up person here is made up.
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges } from '#lib/rows/rows.utils.js';
+import { type RowType, toChanges } from '#lib';
 import { stampSeen } from '#lib/server/access.js';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';

@@ -9,10 +9,15 @@ import { join } from 'node:path';
 import { sql } from 'drizzle-orm';
 import { Progress } from '@layerd/ui';
 import { beforeEach, describe, expect, it } from 'vite-plus/test';
-import type { UploadAnswerType, UploadRequestType } from '#lib/files/files.schema.js';
-import type { UploadStepsType } from '#lib/files/files.state.svelte.js';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toChanges, toMerged, toRead } from '#lib/rows/rows.utils.js';
+import {
+	type UploadAnswerType,
+	type UploadRequestType,
+	type UploadStepsType,
+	type RowType,
+	toChanges,
+	toMerged,
+	toRead
+} from '#lib';
 import type { ActorType } from '#lib/server/db/claims.js';
 import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';

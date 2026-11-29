@@ -2,10 +2,7 @@
 // in, the changes others made in their projects and what was done to them (`fetchNotifications`), and What's New's
 // days. The bell counts the lines not seen yet (seen.ts), and a line stops counting only when it is tapped. It reads
 // them as the app opens, each time the bell opens, and every few minutes while the app is open.
-import { fetchNotifications } from '#lib/activity/activity.remote.js';
-import type { ChangeEventType } from '#lib/activity/activity.types.js';
-import type { WhatsNewState } from '#lib/releases/releases.state.svelte.js';
-import { toTag } from '#lib/releases/releases.utils.js';
+import { fetchNotifications, type ChangeEventType, type WhatsNewState, toTag } from '#lib';
 import type { ReleaseLineType } from './activity-list.svelte';
 import type { LookState } from './look.state.svelte';
 import { markSeen, unseenOf } from './seen';
