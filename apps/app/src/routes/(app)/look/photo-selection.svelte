@@ -5,7 +5,7 @@
 	// Move to…, and an X at its far right. Escape, or a tap anywhere but the selection's photos, the bar and its sheets,
 	// ends it and does nothing else; a Ctrl, Cmd or Shift click on another panel's photo starts a selection there. The
 	// selection itself is selection.svelte.ts; selecting is in the photo tiles (panel-body.svelte, sortable.ts).
-	import { Button, Dialog, Input, SelectionBar, Textarea } from '@layerd/ui';
+	import { Button, Dialog, Input, mq, SelectionBar, Textarea } from '@layerd/ui';
 	import { fade } from 'svelte/transition';
 	import { groupWordOf } from './look.data';
 	import type { LookState } from './look.state.svelte';
@@ -14,7 +14,9 @@
 	import { countsOfPhotos } from './counts';
 	import FileCounts from './file-counts.svelte';
 
-	let { look, isWide, left }: { look: LookState; isWide: boolean; left: string } = $props();
+	let { look, left }: { look: LookState; left: string } = $props();
+	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
+	const isWide = $derived(!mq.sm);
 
 	const selection = $derived(look.selection);
 	// 2026-11-28: a selection outside a project's panels (an Email Signature's photos or banners) is its source's.

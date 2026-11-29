@@ -39,7 +39,6 @@
 	// scroll on their own when they run long.
 	import { tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
-	import { MediaQuery } from 'svelte/reactivity';
 	import { fade } from 'svelte/transition';
 	import Picture from '#lib/components/photo/picture.svelte';
 	import {
@@ -86,7 +85,7 @@
 	import type { GroupType, PhotoType } from './look.data';
 	import type { LookState } from './look.state.svelte';
 	import { pictureAspectOf } from './shapes';
-	import { Button, Menu, type MenuOptionType } from '@layerd/ui';
+	import { Button, Menu, mq, type MenuOptionType } from '@layerd/ui';
 
 	let {
 		look,
@@ -791,7 +790,7 @@
 	}
 
 	// Its list opens from More's right edge on a phone and its left edge on a wider screen.
-	const wide = new MediaQuery('min-width: 48rem');
+	const isWide = $derived(!mq.sm);
 
 	// What is picked, a shape, a tool or Flip, shows by its icon in bright blue, its word white, on no grey (Justin,
 	// 2026-11-28: "make the icon blue, like a bright blue like that color, with the white text").
@@ -919,7 +918,7 @@
 						label="More"
 						value={mine?.ownLayout ? `own-${mine.ownLayout}` : ''}
 						options={MORE}
-						align={wide.current ? 'left' : 'right'}
+						align={isWide ? 'left' : 'right'}
 						button={(_, isOpen) => ({
 							ghost: true,
 							invert: true,

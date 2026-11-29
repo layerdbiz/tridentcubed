@@ -9,7 +9,7 @@
 	// the groups as rows, and those two open on a page of their own with a back arrow. Profile and the Organization open
 	// the pages they have always had, and Email Signature one's Team page at its Preview (#354), whose back comes back
 	// here; What's New opens its window.
-	import { Avatar, Button, Chip, ListRow, Scroller } from '@layerd/ui';
+	import { Avatar, Button, Chip, ListRow, mq, Scroller } from '@layerd/ui';
 	import { signOut } from '#lib/auth/auth.remote.js';
 	import HowTo from '#lib/install/how-to.svelte';
 	import { install } from '#lib/install/install.state.svelte.js';
@@ -23,7 +23,9 @@
 	import { NEW_DAYS } from './seen';
 	import { ROLE_LABELS } from './team.data';
 
-	let { look, isWide }: { look: LookState; isWide: boolean } = $props();
+	let { look }: { look: LookState } = $props();
+	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
+	const isWide = $derived(!mq.sm);
 
 	type ItemType = { id: string; label: string; icon: string; note?: string };
 	type GroupType = { label: string; items: ItemType[] };

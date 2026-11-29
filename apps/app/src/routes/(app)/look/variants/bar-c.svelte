@@ -17,17 +17,17 @@
 	import { fade } from 'svelte/transition';
 	import { DATASETS, PAGE_ICONS, PAGES, type DatasetType } from '../look.data';
 	import type { LookState, TabType } from '../look.state.svelte';
-	import { Button, Tabs } from '@layerd/ui';
+	import { Button, mq, Tabs } from '@layerd/ui';
 
 	let {
 		look,
-		isWide,
 		left
 	}: {
 		look: LookState;
-		isWide: boolean;
 		left: string;
 	} = $props();
+	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
+	const isWide = $derived(!mq.sm);
 
 	const TABS = { page: 'Page', edit: 'Edit', preview: 'Preview' };
 	const PROJECT: TabType[] = ['page', 'edit', 'preview'];

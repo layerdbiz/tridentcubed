@@ -17,7 +17,7 @@
 	// screen edge to edge, down behind the sheet; a swipe slides the pages without fading them; the bell's list sits
 	// over the list's menus. Run 15 (2026-11-10): Settings is a screen of its own (settings-page.svelte), opened from
 	// the menu's cog or Admin, and slides in like a record.
-	import { Avatar, Badge, Button, Popover } from '@layerd/ui';
+	import { Avatar, Badge, Button, mq, Popover } from '@layerd/ui';
 	import { whatsNew } from '#lib/releases/releases.state.svelte.js';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
@@ -54,8 +54,6 @@
 
 	let { look }: { look: LookState } = $props();
 
-	let innerWidth = $state(0);
-	let innerHeight = $state(0);
 	// Where the phone's sheet rests (split.svelte): the map stands closer, with bigger markers, the lower it is
 	// (Justin, 2026-11-16). A desktop has no rests, so its map stays at the middle one.
 	let sheetRest = $state(0);
@@ -75,7 +73,8 @@
 	let isSearchOpen = $state(false);
 	let headHeight = $state(0);
 	let cardsHeight = $state(0);
-	const isWide = $derived(innerWidth >= 768);
+	// A desktop is 768 px wide or more: the library's breakpoints (MQ) say so, the md bucket and up (#431).
+	const isWide = $derived(!mq.sm);
 	// A desktop's line (split.svelte) dragged up: the cards are put away once the top part cannot hold the header, the
 	// cards and this much of the chart, and the line stops while the chart still has that much (Justin, 2026-11-17:
 	// "after a certain point of dragging up, we need to automatically hide the stat cards", and the line is never
@@ -319,8 +318,6 @@
 </script>
 
 <svelte:window
-	bind:innerWidth
-	bind:innerHeight
 	ongotpointercapture={holdText}
 	onlostpointercapture={freeText}
 	onkeydown={(event) => {
@@ -634,7 +631,6 @@
 			<RecordPage
 				{look}
 				{record}
-				{isWide}
 			/>
 		</div>
 	{/if}
@@ -644,10 +640,7 @@
 			class="fixed inset-0 z-50"
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
-			<SettingsPage
-				{look}
-				{isWide}
-			/>
+			<SettingsPage {look} />
 		</div>
 	{/if}
 
@@ -658,10 +651,7 @@
 			class="fixed inset-0 z-50"
 			transition:fly={{ x: '100%', opacity: 1, duration: 320, easing: cubicOut }}
 		>
-			<AccountPage
-				{look}
-				{isWide}
-			/>
+			<AccountPage {look} />
 		</div>
 	{/if}
 
@@ -734,13 +724,11 @@
 	>
 		<BarC
 			{look}
-			{isWide}
 			left={barLeft()}
 		/>
 	</div>
 	<PhotoSelection
 		{look}
-		{isWide}
 		left={barLeft()}
 	/>
 	<!-- Run 14 (note 11): a desktop dashboard has no floating bar (the sidebar has the pages), so its + floats on its
