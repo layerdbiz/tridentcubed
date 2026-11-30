@@ -14,7 +14,7 @@
 		signOut,
 		HowTo,
 		install,
-		VERSION_LABEL,
+		Version,
 		whatsNew,
 		getLook,
 		getRows,
@@ -32,7 +32,8 @@
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
-	type ItemType = { id: string; label: string; icon: string; note?: string };
+	// `hasVersion`: the row shows the app's version at its end, the one Version piece (#566).
+	type ItemType = { id: string; label: string; icon: string; hasVersion?: boolean };
 	type GroupType = { label: string; items: ItemType[] };
 
 	const groups = $derived<GroupType[]>([
@@ -58,7 +59,7 @@
 					id: 'whats-new',
 					label: "What's New",
 					icon: 'icon-[mdi--gift-outline]',
-					note: VERSION_LABEL
+					hasVersion: true
 				},
 				...(install.isShown
 					? [{ id: 'install', label: 'Install App', icon: 'icon-[mdi--cellphone-arrow-down]' }]
@@ -181,7 +182,7 @@
 	{#if id === 'activity'}<ActivityLog bind:top={logTop} />{:else}{@render notifications()}{/if}
 {/snippet}
 
-<!-- A row of the menu: its icon on a soft square, its name, a note (the version), and a chevron on a phone. -->
+<!-- A row of the menu: its icon on a soft square, its name, the version where it has one, and a chevron on a phone. -->
 {#snippet item(each: ItemType, isOn: boolean)}
 	{#snippet icon()}<span
 			class="mr-3 flex shrink-0 items-center justify-center {isWide
@@ -189,8 +190,9 @@
 				: 'size-8 rounded-xl bg-neutral-200'} {isOn ? 'text-primary' : 'text-base-500'}"
 			><span class="{each.icon} size-[18px]"></span></span
 		>{/snippet}
-	{#snippet end()}{#if each.note}<span class="ml-2 text-xs text-base-400">{each.note}</span
-			>{/if}{#if !isWide}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-neutral-500"
+	{#snippet end()}{#if each.hasVersion}<Version
+				class="ml-2 text-xs text-base-400"
+			/>{/if}{#if !isWide}<span class="ml-1 icon-[mdi--chevron-right] size-5 text-neutral-500"
 			></span>{/if}{/snippet}
 	<li>
 		<ListRow
@@ -288,7 +290,7 @@
 						onclick={logOut}
 					/>
 					<p class="pt-6 text-center text-xs text-base-400">
-						{rows.organization.name} · {VERSION_LABEL}
+						{rows.organization.name} · <Version />
 					</p>
 				{/if}
 			</Scroller>

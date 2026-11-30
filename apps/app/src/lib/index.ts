@@ -201,6 +201,7 @@ export { default as WindowHead } from "./releases/window-head.svelte";
 // atoms
 export { default as List, type ListProps } from "./components/atoms/list/list.svelte";
 export { default as Spinner } from "./components/atoms/spinner/spinner.svelte";
+export { default as Version } from "./components/atoms/version/version.svelte";
 
 // molecules
 export * from "./components/molecules/loading-screen/loading-screen.svelte.ts";

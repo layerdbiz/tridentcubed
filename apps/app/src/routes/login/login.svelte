@@ -10,13 +10,10 @@
 	// and height", then "underneath it"); a phone keeps the tall top. Under everything is a small Install App link
 	// (#203), for a visitor who wants the app on their phone before signing in.
 	import { page } from '$app/state';
-	import { HowTo, install } from '#lib';
+	import { HowTo, install, Version } from '#lib';
 	import { fetchSignInWays, submitCode, submitEmail, submitProvider } from './login.remote';
 	import { readWaiting, toWaiting } from './waiting';
 	import { Button, Divider, Input } from '@layerd/ui';
-
-	// Written here until it comes from the release on GitHub (Justin, 2026-11-17: "for now, just do v1.0.0").
-	const VERSION = 'v1.0.0';
 
 	const OTHER_WAYS = [
 		{ id: 'google', name: 'Google', icon: 'icon-[logos--google-icon]' },
@@ -109,7 +106,10 @@
 					class="size-28 object-contain md:size-32"
 				/>
 				<p class="mt-5 text-2xl font-semibold tracking-wide uppercase md:text-4xl">Trident Cubed</p>
-				<p class="mt-2 font-mono text-sm text-base-400">{VERSION}</p>
+				<Version
+					tag="p"
+					class="mt-2 font-mono text-sm text-base-400"
+				/>
 			</div>
 			<!-- The website's wave, the library's Divider (#376): the white of what comes next rising into the dark. -->
 			<Divider
