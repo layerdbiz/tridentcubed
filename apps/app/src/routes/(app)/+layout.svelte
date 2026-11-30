@@ -4,8 +4,10 @@
 	// signed in and the sync loop) and its one look state (#460: where the User is) and sets them, so every piece
 	// inside reads them (`getRows()`, `getLook()`), and none is handed them. It then starts what the app starts: the
 	// organization's lists (#183) and who is signed in (#185) come from the server, the rows state takes them in, and
-	// the address says what is on screen (look.utils.ts). Only then is the page drawn, so no piece meets a state with
-	// nothing in it. It also names the browser tab after what is on screen. What's New (#363) is
+	// the address says what is on screen (look.utils.ts). Only then is the app drawn, so no piece meets a state with
+	// nothing in it. The app is drawn here, once, the menu and the Dashboard with every screen over them, and the
+	// page inside draws nothing (#498): changing lists, which are each their own route (`/customers`), changes only the
+	// address, never what is drawn. It also names the browser tab after what is on screen. What's New (#363) is
 	// here, in the signed-in app only, so it never shows on the login page. It opens once the app is on screen, when a
 	// release is new to this device, and the moment a newer version is out: its button is the one way to update
 	// (Justin, 2026-11-27: no "New version, tap to update" note).
@@ -25,7 +27,8 @@
 		FOLD_LOOK,
 		LookState,
 		setLook,
-		openAddress
+		openAddress,
+		ShellApp
 	} from '#lib';
 	import {
 		Button,
@@ -76,7 +79,7 @@
 	async function start() {
 		const [lists, self] = await Promise.all([fetchLists(), fetchSelf()]);
 		rows.start(lists, self);
-		openAddress(look, rows, page.url.searchParams);
+		openAddress(look, rows, page.url);
 		// The release history: the bell counts a new release among its Notifications.
 		loading.holdUntil(whatsNew.start());
 		isStarted = true;
@@ -111,6 +114,7 @@
 		</div>
 	{/if}
 {:then}
+	<ShellApp />
 	{@render children()}
 	{#if loading.isLifted}
 		<WhatsNew

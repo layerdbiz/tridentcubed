@@ -1,3 +1,4 @@
+import { resolve } from '$app/paths';
 import { describe, expect, it } from 'vite-plus/test';
 import { toReportAddress } from '#lib';
 import { draftOf, draftPanel } from './look.data';
@@ -8,6 +9,11 @@ import type { TeamMemberType } from './look.team';
 
 const HOME = 'https://dev.app.tridentcubed.com/';
 
+// An address of the app: a path and what follows its `?`.
+function at(path: string, search = '') {
+	return new URL(`${path}${search ? `?${search}` : ''}`, HOME);
+}
+
 // What a reload does: a new rows state (with what the server sends again) and a new LookState, which reads the
 // address the last one wrote.
 function reload(rows: RowsState, address: URL) {
@@ -17,7 +23,7 @@ function reload(rows: RowsState, address: URL) {
 	nextRows.workspaces = rows.workspaces;
 	nextRows.customers = rows.customers;
 	nextRows.added = rows.added;
-	openAddress(next, nextRows, address.searchParams);
+	openAddress(next, nextRows, address);
 	return next;
 }
 
@@ -92,7 +98,7 @@ describe('the address', () => {
 		nextRows.projects = rows.projects;
 		nextRows.workspaces = rows.workspaces;
 		// The address the report link's route sends the browser on to.
-		openAddress(next, nextRows, new URL(toReportAddress(look.projectId, '5'), HOME).searchParams);
+		openAddress(next, nextRows, new URL(toReportAddress(look.projectId, '5'), HOME));
 		expect(next.screen).toBe('workspace');
 		expect(next.tab).toBe('preview');
 		expect(next.pageAsked).toBe(5);
@@ -108,14 +114,10 @@ describe('the address', () => {
 	it('asks for no page outside a project', () => {
 		const rows = new RowsState();
 		const look = new LookState(rows);
-		openAddress(
-			look,
-			rows,
-			new URLSearchParams('screen=workspace&tab=preview&project=gone&page=5')
-		);
+		openAddress(look, rows, at('/', 'screen=workspace&tab=preview&project=gone&page=5'));
 		expect(look.screen).toBe('dashboard');
 		expect(look.pageAsked).toBe(0);
-		openAddress(look, rows, new URLSearchParams('screen=dashboard&page=5'));
+		openAddress(look, rows, at('/', 'screen=dashboard&page=5'));
 		expect(look.pageAsked).toBe(0);
 	});
 
@@ -150,7 +152,7 @@ describe('the address', () => {
 
 		const again = team('team');
 		const next = again.look;
-		openAddress(next, again.rows, toAddress(look, new URL(HOME)).searchParams);
+		openAddress(next, again.rows, toAddress(look, new URL(HOME)));
 		expect(next.record).toEqual({ page: 'team', key: 'Rosa M. Vega' });
 		expect(next.tab).toBe('preview');
 	});
@@ -186,7 +188,7 @@ describe('the address', () => {
 			const oldRows = new RowsState();
 			const old = new LookState(oldRows);
 			oldRows.role = role;
-			openAddress(old, oldRows, new URLSearchParams('screen=activity'));
+			openAddress(old, oldRows, at('/', 'screen=activity'));
 			expect([old.screen, old.accountSection]).toEqual(['account', 'activity']);
 		}
 	});
@@ -194,15 +196,81 @@ describe('the address', () => {
 	it('opens the dashboard for a project or record that is not there', () => {
 		const rows = new RowsState();
 		const look = new LookState(rows);
-		openAddress(look, rows, new URLSearchParams('screen=workspace&project=p1&tab=edit'));
+		openAddress(look, rows, at('/', 'screen=workspace&project=p1&tab=edit'));
 		expect(look.screen).toBe('dashboard');
 		expect(look.project).toBeUndefined();
-		openAddress(
-			look,
-			rows,
-			new URLSearchParams('screen=record&record=transport:MV%20Coral%20Dawn')
-		);
+		openAddress(look, rows, at('/transport', 'screen=record&record=transport:MV%20Coral%20Dawn'));
 		expect(look.screen).toBe('dashboard');
+	});
+
+	// Every list has its own address (#498, root CODING_STANDARDS.md "Every screen is its own route").
+	it('lands a reload on the list its address names', () => {
+		for (const list of ['projects', 'customers', 'team', 'transport', 'facilities'] as const) {
+			const rows = new RowsState();
+			const look = new LookState(rows);
+			openAddress(look, rows, at(`/${list}`));
+			expect([look.screen, look.dataset, look.navSection]).toEqual(['dashboard', list, list]);
+		}
+	});
+
+	it('shows Projects at `/`, the Dashboard’s own address, and keeps it there', () => {
+		const rows = new RowsState();
+		const look = new LookState(rows);
+		openAddress(look, rows, at('/'));
+		expect([look.screen, look.dataset]).toEqual(['dashboard', 'projects']);
+		expect(toAddress(look, at('/')).href).toBe(at('/').href);
+	});
+
+	it('gives each list picked its own address, Projects too once another list was shown', () => {
+		const rows = new RowsState();
+		const look = new LookState(rows);
+		openAddress(look, rows, at('/'));
+		look.pick('customers');
+		const customers = toAddress(look, at('/'));
+		expect(customers.href).toBe(at('/customers').href);
+		look.pick('projects');
+		expect(toAddress(look, customers).href).toBe(at('/projects').href);
+	});
+
+	it('keeps after the `?` only what was changed on a list: its view, range and chart', () => {
+		const rows = new RowsState();
+		const look = new LookState(rows);
+		openAddress(look, rows, at('/customers', 'screen=dashboard&tab=edit&project=p1&panel=items'));
+		expect(toAddress(look, at('/customers')).href).toBe(at('/customers').href);
+		look.view = 'board';
+		expect(toAddress(look, at('/customers')).href).toBe(at('/customers', 'view=board').href);
+		look.range = '1y';
+		look.chart = 'pie';
+		expect(toAddress(look, at('/customers')).href).toBe(
+			at('/customers', 'view=board&range=1y&chart=pie').href
+		);
+	});
+
+	it('opens a record over the list its address names, and keeps that list’s address', () => {
+		const rows = new RowsState();
+		const look = new LookState(rows);
+		rows.customers = ['KOGA'];
+		openAddress(look, rows, at('/customers', 'screen=record&record=customers:KOGA&tab=edit'));
+		expect([look.screen, look.dataset]).toEqual(['record', 'customers']);
+		expect(look.record).toEqual({ page: 'customers', key: 'KOGA' });
+		const address = toAddress(look, at('/customers'));
+		expect(address.pathname).toBe('/customers');
+		expect(reload(rows, address).record).toEqual({ page: 'customers', key: 'KOGA' });
+	});
+
+	it('leaves an old `?set=` link on Projects: old links are not kept', () => {
+		const rows = new RowsState();
+		const look = new LookState(rows);
+		openAddress(look, rows, at('/', 'screen=dashboard&set=team'));
+		expect(look.dataset).toBe('projects');
+		expect(toAddress(look, at('/', 'screen=dashboard&set=team')).href).toBe(at('/').href);
+	});
+
+	it('builds a list’s address from its route, so a mistyped list fails the type check', () => {
+		expect(resolve('/(app)/[[list=list]]', { list: 'team' })).toBe('/team');
+		expect(resolve('/(app)/[[list=list]]', {})).toBe('/');
+		// @ts-expect-error: no list is called that, so this link does not type-check.
+		resolve('/(app)/[[list=list]]', { list: 'custmers' });
 	});
 
 	it('names a new place for another screen, project or record, and the same place for a tab or view', () => {

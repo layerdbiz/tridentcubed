@@ -1,26 +1,42 @@
-// The address follows what is on screen (#161, kept in V1 by #180): the screen, its tab and view, the open project,
-// panel or record, the attachment open in the photo editor (Justin, 2026-11-28: "if I copy and paste a photo editor
-// panel URL into another window, I want that to open up the photo editor panel"), the report page a link asked
-// for, and the dashboard's page, range and chart ride in the
-// address's search, so a reload, the back button or a shared link lands on the same place. The app's layout reads it
-// at start (#460); shell-app.svelte reads it on back or forward, and writes it.
+// The address follows what is on screen (#161, kept in V1 by #180), so a reload, the back button or a shared link
+// lands on the same place. Its path names the Dashboard's list (#498): `/projects`, `/customers`, `/team`,
+// `/transport`, `/facilities`, and `/` while the Dashboard shows Projects where the app was opened (root
+// CODING_STANDARDS.md "Every screen is its own route"). After its `?` come how the list is set, its view, range and
+// chart, when they are not what a list starts on; and, until each gets a route of its own, the screen over the list:
+// its tab, the open project, panel or record, the attachment open in the photo editor (Justin, 2026-11-28: "if I copy
+// and paste a photo editor panel URL into another window, I want that to open up the photo editor panel") and the
+// report page a link asked for. The app's layout reads it at start (#460); shell-app.svelte reads it on back or
+// forward, and writes it.
+import { resolve } from '$app/paths';
 import { toPageNumber } from '#lib/report/report.utils.js';
-import type { ChartKindType, RangeType } from '#lib/dashboard/dashboard.chart.js';
+import {
+	DEFAULT_CHART,
+	type ChartKindType,
+	type RangeType
+} from '#lib/dashboard/dashboard.chart.js';
+import { toDashboardList } from '#lib/dashboard/dashboard.utils.js';
 import { PAGES, type DatasetType } from './look.data';
 import type { LookState, ScreenType, TabType, ViewType } from './look.state.svelte';
 import type { PageType } from './look.records';
 import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 
-// An address's search, as the browser or Kit's read-only page.url hands it over.
-type AddressType = Pick<URLSearchParams, 'get' | 'has'>;
+// An address's search, and the whole address, as the browser or Kit's read-only page.url hands them over.
+type SearchType = Pick<URLSearchParams, 'get'>;
+type AddressType = { pathname: string; searchParams: SearchType };
+
+// What a list starts on, so its address says only what was changed (`/customers?view=board`).
+const FIRST_VIEW: ViewType = 'table';
+const FIRST_RANGE: RangeType = '7d';
+const FIRST_CHART: ChartKindType = DEFAULT_CHART.projects;
 
 const SCREENS: ScreenType[] = ['dashboard', 'workspace', 'record', 'settings', 'account'];
 
 // Puts the address's place on screen. Anything it names that is not there (an old link, a deleted project or
 // record) opens the dashboard instead.
-export function openAddress(look: LookState, rows: RowsState, params: AddressType) {
+export function openAddress(look: LookState, rows: RowsState, address: AddressType) {
+	const params = address.searchParams;
 	look.tab = (params.get('tab') as TabType) ?? 'page';
-	look.view = (params.get('view') as ViewType) ?? 'table';
+	look.view = (params.get('view') as ViewType) ?? FIRST_VIEW;
 	const asked = params.get('project');
 	const hasProject = rows.projects.some((project) => project.id === asked);
 	if (asked && hasProject) look.open(asked, look.tab);
@@ -35,9 +51,9 @@ export function openAddress(look: LookState, rows: RowsState, params: AddressTyp
 	// A project's panels load after it opens (#186): the panel asked for is kept until they arrive.
 	const isWaiting = Boolean(asked && hasProject && !rows.isLoaded(asked));
 	if (panel && (isWaiting || look.panels.some((item) => item.id === panel))) look.panelId = panel;
-	// Old links said ?set=clients (Customers since run 11); anything unknown stays on Projects.
-	const set = params.get('set')?.replace('clients', 'customers') as DatasetType | undefined;
-	if (set && PAGES.includes(set)) look.pick(set);
+	// The list is the path's (#498); `/`, and anything else, is Projects. Old `?set=` links are not kept.
+	const list = toDashboardList(address.pathname.split('/')[1] ?? '') ?? 'projects';
+	if (list !== look.dataset) look.pick(list);
 	// ?screen=record&record=customers:KOGA opens a record's own page.
 	const [recordPage, ...recordKey] = (params.get('record') ?? '').split(':');
 	if (look.screen === 'record') {
@@ -48,13 +64,13 @@ export function openAddress(look: LookState, rows: RowsState, params: AddressTyp
 	}
 	// The attachment open in the photo editor: its group opens it again once it is drawn (photo-panel.svelte).
 	look.editingId = params.get('photo') ?? '';
-	if (params.has('range')) look.range = params.get('range') as RangeType;
-	if (params.has('chart')) look.chart = params.get('chart') as ChartKindType;
+	look.range = (params.get('range') as RangeType) ?? FIRST_RANGE;
+	look.chart = (params.get('chart') as ChartKindType) ?? FIRST_CHART;
 }
 
 // Which place an address is: its screen, and the project or record that screen shows. Two addresses of one place
 // differ only in a tab, view, panel or the dashboard's page, which replace the history entry instead of adding one.
-export function lookPlaceOf(params: AddressType) {
+export function lookPlaceOf(params: SearchType) {
 	const screen = params.get('screen') ?? 'dashboard';
 	if (screen === 'workspace') return `${screen}:${params.get('project') ?? ''}`;
 	if (screen === 'record') return `${screen}:${params.get('record') ?? ''}`;
@@ -64,26 +80,31 @@ export function lookPlaceOf(params: AddressType) {
 // The address for what is on screen now, from the address it replaces.
 export function toAddress(look: LookState, from: URL) {
 	const url = new URL(from.href);
-	// The prototype's look picks (?v=…, and ?variant= before them) do not ship.
-	url.searchParams.delete('variant');
-	url.searchParams.delete('v');
-	url.searchParams.set('screen', look.screen);
-	url.searchParams.set('tab', look.tab);
-	url.searchParams.set('view', look.view);
-	url.searchParams.set('project', look.projectId);
-	url.searchParams.set('set', look.dataset);
-	url.searchParams.set('range', look.range);
-	url.searchParams.set('chart', look.chart);
-	url.searchParams.set('panel', look.panelId);
-	if (look.screen === 'record' && look.record)
-		url.searchParams.set('record', `${look.record.page}:${look.record.key}`);
-	else url.searchParams.delete('record');
-	if (look.editingId) url.searchParams.set('photo', look.editingId);
-	else url.searchParams.delete('photo');
-	if (look.screen === 'workspace' && look.pageAsked)
-		url.searchParams.set('page', String(look.pageAsked));
-	else url.searchParams.delete('page');
+	url.pathname = toListPath(look.dataset, from.pathname);
+	url.search = '';
+	const search = url.searchParams;
+	if (look.screen !== 'dashboard') {
+		search.set('screen', look.screen);
+		search.set('tab', look.tab);
+		search.set('project', look.projectId);
+		search.set('panel', look.panelId);
+		if (look.screen === 'record' && look.record)
+			search.set('record', `${look.record.page}:${look.record.key}`);
+		if (look.editingId) search.set('photo', look.editingId);
+		if (look.screen === 'workspace' && look.pageAsked) search.set('page', String(look.pageAsked));
+	}
+	if (look.view !== FIRST_VIEW) search.set('view', look.view);
+	if (look.range !== FIRST_RANGE) search.set('range', look.range);
+	if (look.chart !== FIRST_CHART) search.set('chart', look.chart);
 	return url;
+}
+
+// A list's path, built from its route so a mistyped list fails the type check. The Dashboard keeps `/` while it shows
+// Projects where the app was opened; Projects picked from another list is `/projects`.
+function toListPath(list: DatasetType, from: string) {
+	const home = resolve('/(app)/[[list=list]]', {});
+	if (list === 'projects' && from === home) return home;
+	return resolve('/(app)/[[list=list]]', { list });
 }
 
 /** A count and the word for what is counted, one or many: "1 entry", "3 entries". */

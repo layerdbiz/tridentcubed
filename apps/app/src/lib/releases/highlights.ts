@@ -158,6 +158,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'A link for every list',
+				points: [
+					'Each list has its own web address, like /customers. Reload the page or share the link, and that list opens.',
+					'The Back button takes you to the screen before, not through every list you swiped past.'
+				]
+			},
+			{
 				title: 'Help on every box',
 				points: ['Every box you type in now has a ? that tells you what goes in it.']
 			},
