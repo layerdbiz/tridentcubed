@@ -188,6 +188,8 @@ export * from "./signature/signature.state.svelte.ts";
 export * from "./signature/signature.types.ts";
 export * from "./signature/signature.utils.ts";
 export * from "./start/transport.ts";
+export { default as TryMenu } from "./try/try-menu.svelte";
+export * from "./try/try.state.svelte.ts";
 export * from "./definitions/types.ts";
 export * from "./update/update.constants.ts";
 export * from "./update/update.state.svelte.ts";
@@ -198,6 +200,7 @@ export { default as WindowHead } from "./releases/window-head.svelte";
 
 /* COMPONENTS */
 // atoms
+export { default as List, type ListProps } from "./components/atoms/list/list.svelte";
 export { default as Spinner } from "./components/atoms/spinner/spinner.svelte";
 
 // molecules

@@ -24,6 +24,16 @@ export const KIND_COLORS = {
 	housekeeping: { dot: 'bg-label-purple', bullet: 'bg-label-purple-300' }
 } as const;
 
+/**
+ * The icon of each kind of change in What's New: a section's heading and the head's counts (Justin, 2026-11-30: "like
+ * the wrench icon for the fixes"), there in the words' own colour.
+ */
+export const KIND_ICONS = {
+	feature: 'icon-[mdi--star-four-points-outline]',
+	fix: 'icon-[mdi--wrench-outline]',
+	housekeeping: 'icon-[mdi--broom]'
+} as const;
+
 /** Where the branch's history is, written when the app is built (routes/api/history.json). */
 export const HISTORY_PATH = '/api/history.json';
 

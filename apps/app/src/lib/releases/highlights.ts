@@ -146,7 +146,7 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				title: 'A faster app',
 				points: [
 					'The app shows a loading screen the moment it opens, then the whole first screen at once, map and photos included.',
-					'Lists open and swipe faster, most of all on a phone. Long lists stay quick, and Projects fills in every count at once.',
+					'Lists and the Activity Log open, swipe and scroll faster, most of all on a phone. Projects fills in every count at once.',
 					'Pictures load faster and only as you scroll to them, and a photo you have seen stays on your phone.'
 				]
 			},
@@ -172,8 +172,8 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: "Smoother What's New",
 				points: [
-					"What's New shows each update as a short list of features, like this one.",
-					'Each section opens by itself as you scroll to it. Turn off Auto open at the top to open them with a tap.',
+					"What's New shows each update as a short list of features, like this one, counted with icons at the top.",
+					'Each section opens by itself as you scroll to it. Turn off Auto Open at the top to open them with a tap.',
 					'Opening a panel in Edit slides it smoothly to the top.'
 				]
 			}
@@ -196,7 +196,10 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			},
 			{
 				title: 'Smooth map on the dashboard',
-				points: ['The map no longer blinks and reloads while you drag the list panel up or down.']
+				points: [
+					'The map no longer blinks and reloads while you drag the list panel up or down.',
+					'Pull the list panel all the way down to see the whole map. The lists fade away until you pull it back up.'
+				]
 			},
 			{
 				title: 'Places in every country',

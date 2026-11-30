@@ -14,7 +14,7 @@
 	// chat the work came from, the whole line a link on the base component, on a light grey bullet.
 	import { Component } from '@layerd/ui';
 	import type { HistoryChangeType, HistorySourceType } from './history.utils';
-	import { KIND_COLORS } from './releases.constants';
+	import { KIND_COLORS, KIND_ICONS } from './releases.constants';
 	import type { ChangeKindType } from './releases.utils';
 
 	let {
@@ -26,23 +26,12 @@
 		sources?: HistorySourceType[];
 	} = $props();
 
-	const SECTIONS: { kind: ChangeKindType; label: string; icon: string; tone: string }[] = [
-		{
-			kind: 'feature',
-			label: 'Features',
-			icon: 'icon-[mdi--star-four-points-outline]',
-			tone: 'text-success-600 after:bg-success/60'
-		},
-		{
-			kind: 'fix',
-			label: 'Fixes',
-			icon: 'icon-[mdi--wrench-outline]',
-			tone: 'text-label-sky-600 after:bg-label-sky/60'
-		},
+	const SECTIONS: { kind: ChangeKindType; label: string; tone: string }[] = [
+		{ kind: 'feature', label: 'Features', tone: 'text-success-600 after:bg-success/60' },
+		{ kind: 'fix', label: 'Fixes', tone: 'text-label-sky-600 after:bg-label-sky/60' },
 		{
 			kind: 'housekeeping',
 			label: 'Cleanup',
-			icon: 'icon-[mdi--broom]',
 			tone: 'text-label-purple-600 after:bg-label-purple/60'
 		}
 	];
@@ -76,7 +65,7 @@
 {/snippet}
 
 {#each sections as section (section.kind)}
-	{@render heading(section.label, section.icon, section.tone)}
+	{@render heading(section.label, KIND_ICONS[section.kind], section.tone)}
 	<ul
 		class="mt-2.5 {section.changes.some((change) => change.points) ? 'space-y-4' : 'space-y-2.5'}"
 	>

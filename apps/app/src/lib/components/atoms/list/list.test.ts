@@ -13,6 +13,9 @@ const ROW = 50;
 
 const CUSTOMERS = Array.from({ length: 1000 }, (_, index) => `Customer ${index + 1}`);
 
+/** The same thousand rows, every 25th a heading over the 24 after it: Heading 1 at row 1, Heading 2 at row 26. */
+const HEADED = CUSTOMERS.map((name, index) => (index % 25 ? name : `Heading ${index / 25 + 1}`));
+
 const row = createRawSnippet<[string, number]>((item) => ({
 	render: () => `<span>${item()}</span>`
 }));
@@ -225,6 +228,52 @@ describe('List', () => {
 
 		await view.rerender({ label: 'Calm waters.' });
 		expect(screen.getByText('Calm waters.')).toBeTruthy();
+	});
+
+	it('keeps the heading over the rows at the top built and stuck there, under what sticks above', async () => {
+		// A heading every 25 rows: Heading 1 at row 1, Heading 5 at row 101. 5,600 down, rows 113 to 118 show, under
+		// Heading 5, which stands at 5,000, above the strip built over them.
+		await draw({ isHeading: (item) => item.startsWith('Heading'), items: HEADED, headingTop: 40 });
+		await scrollTo(5600);
+
+		const rows = screen.getAllByRole('listitem', { hidden: true });
+		const stuck = rows.filter((each) => each.style.position === 'sticky');
+		expect(stuck.map((each) => each.textContent)).toEqual(['Heading 5']);
+		expect(stuck[0].style.top).toBe('40px');
+		expect(screen.queryByText('Heading 4')).toBeNull();
+		expect(built()).not.toContain(101);
+	});
+
+	it('marks every heading built, and sticks the first while the list stands at its top', async () => {
+		await draw({ isHeading: (item) => item.startsWith('Heading'), items: HEADED });
+
+		const rows = screen.getAllByRole('listitem', { hidden: true });
+		expect(rows[0].textContent).toBe('Heading 1');
+		expect(rows[0].className).toContain('list-heading');
+		expect(rows[0].style.position).toBe('sticky');
+		expect(rows[0].style.top).toBe('0px');
+		expect(rows[1].className).not.toContain('list-heading');
+		expect(rows[1].style.position).not.toBe('sticky');
+	});
+
+	it('sticks the right heading when headings come in after a scroll without them', async () => {
+		// A list with no headings (a Log's Projects tab) scrolled 5,600 down, then given headings (its All tab).
+		const view = await draw();
+		await scrollTo(5600);
+		await view.rerender({ isHeading: (item: string) => item.startsWith('Heading'), items: HEADED });
+		await settle();
+
+		const rows = screen.getAllByRole('listitem', { hidden: true });
+		const stuck = rows.filter((each) => each.style.position === 'sticky');
+		expect(stuck.map((each) => each.textContent)).toEqual(['Heading 5']);
+	});
+
+	it('sticks nothing without headings', async () => {
+		await draw();
+		await scrollTo(5600);
+
+		const rows = screen.getAllByRole('listitem', { hidden: true });
+		expect(rows.some((each) => each.style.position === 'sticky')).toBe(false);
 	});
 
 	it('builds the new rows when its items change, each named by its key', async () => {
