@@ -17,6 +17,7 @@
 		normalizeDebugValue,
 		ObserveClass,
 		pickItemSources,
+		toObserveOptions,
 		Root,
 		ScrollClass
 	} from '@layerd/ui';
@@ -275,9 +276,7 @@
 	const observeInstances = $derived(
 		Array.from({ length: componentTotal }, (_, i) => {
 			// Handle both boolean and ObserveOptions
-			const observeOptions =
-				typeof observe === 'object' ? { enabled: true, ...observe } : { enabled: observe };
-			return new ObserveClass(() => elementRefs[i], observeOptions);
+			return new ObserveClass(() => elementRefs[i], toObserveOptions(observe));
 		})
 	);
 
