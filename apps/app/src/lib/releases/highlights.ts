@@ -225,5 +225,16 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			}
 		]
+	},
+	'1.2.1': {
+		features: [],
+		fixes: [
+			{
+				title: 'Right version on sign-in',
+				points: [
+					'The sign-in page shows the version of the app you are on, the same one as in Settings.'
+				]
+			}
+		]
 	}
 };

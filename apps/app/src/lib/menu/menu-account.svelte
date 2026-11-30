@@ -27,6 +27,8 @@
 	const look = getLook();
 	const rows = getRows();
 
+	// What's New's note is the version's words, the label the Version piece shows (#566): the library Menu takes a
+	// choice's note as words only, which it searches and sizes its rows by.
 	const ACCOUNT = [
 		{ id: 'account', label: 'Settings', icon: 'icon-[mdi--cog-outline]' },
 		{ id: 'profile', label: 'Profile', icon: 'icon-[mdi--account-circle-outline]' },
