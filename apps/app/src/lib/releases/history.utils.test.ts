@@ -4,7 +4,6 @@ import { describe, expect, it } from 'vite-plus/test';
 import {
 	isHidden,
 	isMissingHighlights,
-	toBatchCounts,
 	toBatchTallies,
 	toBatches,
 	toDay,
@@ -29,6 +28,11 @@ function feature(at: string, words: string, landed = 0): LandedType {
 		at,
 		landed
 	};
+}
+
+/** A section's counts, as its title and What's New's head show them: 2 features, 1 fix. */
+function toCounts(batch: Parameters<typeof toBatchTallies>[0]) {
+	return toBatchTallies(batch).map((tally) => tally.text);
 }
 
 describe('the plain words of a commit', () => {
@@ -372,7 +376,7 @@ describe("What's New's history", () => {
 		]);
 		// Everything the release brought counts as landing with its last change.
 		expect(history.batches[1].changes.map((change) => change.landed)).toEqual([2, 2, 2]);
-		expect(toBatchCounts(history.batches[1])).toEqual(['2 features', '1 fix']);
+		expect(toCounts(history.batches[1])).toEqual(['2 features', '1 fix']);
 	});
 
 	it("lists next's prereleases as they are, the highlights of the release they lead to aside", () => {
@@ -564,7 +568,7 @@ describe("What's New's history", () => {
 	it('counts the features and fixes a day holds, only the kinds it has', () => {
 		const change = { tickets: [], at: '', landed: 0 };
 		expect(
-			toBatchCounts({
+			toCounts({
 				changes: [
 					{ ...change, kind: 'feature', text: 'A' },
 					{ ...change, kind: 'feature', text: 'B' },
@@ -572,12 +576,12 @@ describe("What's New's history", () => {
 				]
 			})
 		).toEqual(['2 features', '1 fix']);
-		expect(toBatchCounts({ changes: [{ ...change, kind: 'fix', text: 'C' }] })).toEqual(['1 fix']);
+		expect(toCounts({ changes: [{ ...change, kind: 'fix', text: 'C' }] })).toEqual(['1 fix']);
 		expect(toBatchTallies({ changes: [{ ...change, kind: 'fix', text: 'C' }] })).toEqual([
 			{ kind: 'fix', text: '1 fix' }
 		]);
 		expect(
-			toBatchCounts({
+			toCounts({
 				changes: [
 					{ ...change, kind: 'housekeeping', text: 'D' },
 					{ ...change, kind: 'feature', text: 'A' },
@@ -693,9 +697,9 @@ describe("next.app's sources and times (Justin, 2026-11-30)", () => {
 	});
 
 	it('gives the time a moment falls at, on the clock given', () => {
-		expect(toTime('2026-11-30T04:30:00Z')).toBe('10:30 pm');
-		expect(toTime('2026-11-30T07:00:00Z')).toBe('1:00 am');
-		expect(toTime('2026-11-30T05:11:00Z', 'UTC')).toBe('5:11 am');
+		expect(toTime('2026-11-30T04:30:00Z')).toBe('10:30pm');
+		expect(toTime('2026-11-30T07:00:00Z')).toBe('1:00am');
+		expect(toTime('2026-11-30T05:11:00Z', 'UTC')).toBe('5:11am');
 	});
 
 	it("gives next.app's sections their time and sources, and the release notes and dev.app neither", () => {
@@ -715,7 +719,7 @@ describe("next.app's sources and times (Justin, 2026-11-30)", () => {
 		const dev = toHistory('a', ['a'], landed, { releases });
 
 		expect(next.batches.map((batch) => [batch.day, batch.time])).toEqual([
-			['2026-11-28', '10:31 pm']
+			['2026-11-28', '10:31pm']
 		]);
 		expect(next.batches[0].sources?.map((source) => source.label)).toEqual([
 			'Ticket #346',

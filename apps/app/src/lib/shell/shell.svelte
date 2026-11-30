@@ -37,6 +37,7 @@
 		SettingsOrganization as SettingsPage,
 		PhotoSelection,
 		ReportPreview,
+		TryMenu,
 		PanelList,
 		PageSplit as Split,
 		RecordPage,
@@ -698,6 +699,8 @@
 		<BarC left={barLeft()} />
 	</div>
 	<PhotoSelection left={barLeft()} />
+	<!-- The versions being tried on next (#554, lib/try): a black arrow at the top centre opens them. -->
+	<TryMenu />
 	<!-- Run 14 (note 11): a desktop dashboard has no floating bar (the sidebar has the pages), so its + floats on its
 	     own at the bottom right. -->
 	{#if isWide && look.screen === 'dashboard'}

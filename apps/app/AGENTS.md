@@ -335,7 +335,7 @@ the why is in ADR 0002, 0003 and 0005.
      each feature in its **final form**: edit, merge or remove what is
      there, and add a feature only for something new. A big feature (the
      photo editor, notifications) always keeps its place; how it was built,
-     round by round, stays in Every change. A fix is only for a problem
+     round by round, stays in Next, every change. A fix is only for a problem
      people on dev.app had; one made and mended on next never reached
      them. A change seen only on next.app leaves them alone. A released
      version's highlights change only on Justin's word.
@@ -349,9 +349,10 @@ the why is in ADR 0002, 0003 and 0005.
      is going away.`). `src/lib/releases/highlights.test.ts` holds the
      shape: titles of five words at most, one to three points of 25 words at
      most, and none of the words of the work behind the app.
-  2. **next.app shows them as they stand.** Its What's New has two tabs:
-     Release notes, with them on top as "Coming to dev", exactly as dev.app
-     will show them, then each release on dev; and Every change, every
+  2. **next.app shows them as they stand.** Its What's New has two tabs,
+     named for the app each tells (Justin, 2026-11-30): Dev, the release
+     notes, with them on top as "Coming to dev", exactly as dev.app will
+     show them, then each release on dev; and Next, every change, every
      line. Justin reads Coming to dev there.
   3. **Before next moves to dev, on his word,** check them against every
      `What's New:` line since the last release (`git log
@@ -373,36 +374,42 @@ the why is in ADR 0002, 0003 and 0005.
   head is the library `Glow` from edge to edge, ending on the library's wave
   `Divider`, which takes its own room under padded words and hangs a pixel
   past the glow's edge so no line shows; the X is at the top right. It
-  names the release in view: as the list scrolls down it moves from
+  names the release in view, with what it brought under it: its
+  features, fixes and cleanups, each count after its kind's icon in the
+  words' own colour, centred (Justin, 2026-11-30), and not its day or
+  time, which its section's title gives. As the list scrolls down it moves from
   v1.0.0-next.6 to next.5, next.4 and on, each in its own pair of theme
   colours (`toReleaseGlow`), the light easing from one to the next. The
   newest says "New release" when it holds something the person has not
   seen, else "Latest release"; older ones "Earlier release". next.app's
-  Release notes say "Coming to dev", then "On dev now" and "Earlier
+  Dev tab says "Coming to dev", then "On dev now" and "Earlier
   release". Every section
   is open, and every line looks alike: nothing is marked new line by line.
 - **The scroll opens the section it reaches (Justin, 2026-11-30).** The
   head names the section crossing a thin band a fifth of the way down the
-  list, and with Auto open on (the switch on the left of the row under
-  the glow, its name beside it, next.app's two tabs on its right) that
+  list, or the first one at the list's very top, which the band never
+  meets while it is shut. With Auto Open on (the switch on the left of the
+  row under the glow, plain on the white with its name beside it,
+  next.app's two tabs on its right) that
   section slides open where it stands, with no glide to the top, which
   jolts a list being scrolled; a tap opens one in place too. The open one
   below it shuts at once, which moves nothing above it; one above it
   shuts only once the scrolling stops, the list held still by what it
   took away. Shut while the list moves, it shifted the list under the
   finger, and a phone ignores any correction made mid-swipe, so the
-  section just reached jumped open instead of sliding. With Auto open
+  section just reached jumped open instead of sliding. With Auto Open
   off, a tap glides its section to the top, as before. Each section is watched by the
   base component's IntersectionObserver (`observe`, wrapped round the
-  Accordion, which keeps its own to itself), never by reading the scroll by
-  hand. It answers only the person's scrolling, never the sections it opens
+  Accordion, which keeps its own to itself), and the library's scroll
+  helper (`ScrollClass`) says when the list is at its top and when it
+  stops, never reading the scroll by hand. It answers only the person's scrolling, never the sections it opens
   and shuts. Both tabs, and dev.app when next moves there; each device
   keeps the switch's pick, on to start. It is the start of the feature
   videos: the section the scroll opens is the one whose video will play.
 - **next.app's every change says when, and where from (Justin,
   2026-11-30).** Each section's title gives the time it reached next beside
-  its day, right after an @ and smaller, so the day leads (`2026-11-29
-  @10:30 pm`), and its list ends with
+  its day, right after an @ and smaller, with no space before its am or
+  pm, so the day leads (`2026-11-29 @10:30pm`), and its list ends with
   Sources, in grey bullet points, each whole line a link: `Ticket #498` for
   each ticket a title or a `Closes`/`Refs` line names (by its number, not
   its title), `PR #545` for each pull request that brought the work (read

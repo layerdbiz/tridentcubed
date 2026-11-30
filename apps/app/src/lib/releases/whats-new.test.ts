@@ -2,7 +2,7 @@
 // starts the new version's download once, not again each time an answer lands. It did, about 15 times a second, until
 // the tab was closed. Opened, it names the version, titles each day by its date, and links each released day to its
 // notes on GitHub (#400).
-import { fireEvent, render } from '@testing-library/svelte';
+import { fireEvent, render, within } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import type { HistoryType } from './history.utils';
 import { HISTORY_PATH } from './releases.constants';
@@ -129,9 +129,14 @@ describe("What's New with releases", () => {
 		whatsNew.openAll();
 
 		const heading = await findByRole('heading', { name: 'v1.1.0' });
-		expect(heading.closest('.glow')).not.toBeNull();
+		const glow = heading.closest<HTMLElement>('.glow')!;
+		expect(glow).not.toBeNull();
 		expect(await findByText('Latest release')).toBeTruthy();
-		expect(await findByText('2026-11-26 · 1 feature')).toBeTruthy();
+		// Under it, what it brought, each count after its kind's icon, in place of its day (Justin, 2026-11-30).
+		expect(within(glow).getByText('1 feature').firstElementChild?.className).toContain(
+			'icon-[mdi--star-four-points-outline]'
+		);
+		expect(within(glow).queryByText(/2026-11-26/)).toBeNull();
 		expect(queryByText('New release')).toBeNull();
 	});
 
@@ -214,7 +219,12 @@ describe("What's New with a version of housekeeping", () => {
 		expect(
 			await findByText('Every screen tells a phone from a desktop the same way.')
 		).toBeTruthy();
-		expect(await findByText('2026-11-28 · 1 cleanup')).toBeTruthy();
+		const glow = (await findByRole('heading', { name: 'v1.2.0-next.31' })).closest<HTMLElement>(
+			'.glow'
+		)!;
+		expect(within(glow).getByText('1 cleanup').firstElementChild?.className).toContain(
+			'icon-[mdi--broom]'
+		);
 		expect(queryByText(/housekeeping/i)).toBeNull();
 		expect(queryByText(/Behind the scenes/)).toBeNull();
 	});
@@ -311,9 +321,7 @@ describe("What's New on next.app, as release notes or every change", () => {
 		});
 		whatsNew.openAll();
 
-		expect((await findByRole('tab', { name: 'Release notes' })).getAttribute('aria-selected')).toBe(
-			'true'
-		);
+		expect((await findByRole('tab', { name: 'Dev' })).getAttribute('aria-selected')).toBe('true');
 		expect((await findAllByText('Coming to dev')).length).toBeGreaterThan(0);
 		expect(await findByText('Search')).toBeTruthy();
 		expect(queryByRole('link', { name: /v1\.2\.0 release notes/ })).toBeNull();
@@ -334,7 +342,7 @@ describe("What's New on next.app, as release notes or every change", () => {
 
 		const first = render(WhatsNew, { props: { save: { state: 'saved' } } });
 		whatsNew.openAll();
-		await fireEvent.click(await first.findByRole('tab', { name: 'Every change' }));
+		await fireEvent.click(await first.findByRole('tab', { name: 'Next' }));
 
 		expect(await first.findByText('Pin anything')).toBeTruthy();
 		expect(first.queryByText('Search')).toBeNull();
@@ -343,9 +351,9 @@ describe("What's New on next.app, as release notes or every change", () => {
 		whatsNew.close();
 		const again = render(WhatsNew, { props: { save: { state: 'saved' } } });
 		whatsNew.openAll();
-		expect(
-			(await again.findByRole('tab', { name: 'Every change' })).getAttribute('aria-selected')
-		).toBe('true');
+		expect((await again.findByRole('tab', { name: 'Next' })).getAttribute('aria-selected')).toBe(
+			'true'
+		);
 		expect(await again.findByText('Pin anything')).toBeTruthy();
 	});
 
@@ -360,9 +368,7 @@ describe("What's New on next.app, as release notes or every change", () => {
 		const { findByRole, findByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
 		whatsNew.openAt(RELEASED.batches[0].from);
 
-		expect((await findByRole('tab', { name: 'Every change' })).getAttribute('aria-selected')).toBe(
-			'true'
-		);
+		expect((await findByRole('tab', { name: 'Next' })).getAttribute('aria-selected')).toBe('true');
 		expect(await findByText('Pin anything')).toBeTruthy();
 	});
 
@@ -373,7 +379,7 @@ describe("What's New on next.app, as release notes or every change", () => {
 			batches: [
 				{
 					...RELEASED.batches[0],
-					time: '10:00 am',
+					time: '10:00am',
 					sources: [
 						{
 							kind: 'ticket',
@@ -404,11 +410,11 @@ describe("What's New on next.app, as release notes or every change", () => {
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
-		await fireEvent.click(await findByRole('tab', { name: 'Every change' }));
+		await fireEvent.click(await findByRole('tab', { name: 'Next' }));
 
 		// The time right after its @, smaller than the day (Justin, 2026-11-30).
-		const at = await findByText('@10:00 am');
-		expect(at.parentElement?.textContent).toBe('2026-11-26 @10:00 am');
+		const at = await findByText('@10:00am');
+		expect(at.parentElement?.textContent).toBe('2026-11-26 @10:00am');
 		expect(at.className).toContain('text-[0.75em]');
 		expect(await findByText('Sources')).toBeTruthy();
 		const ticket = await findByRole('link', { name: 'Ticket #346' });
@@ -424,9 +430,9 @@ describe("What's New on next.app, as release notes or every change", () => {
 		expect(chat.getAttribute('href')).toBe('https://claude.ai/code/session_01Abc');
 		expect(chat.closest('li')?.textContent?.trim()).toBe('Claude chat #346');
 
-		await fireEvent.click(await findByRole('tab', { name: 'Release notes' }));
+		await fireEvent.click(await findByRole('tab', { name: 'Dev' }));
 		await vi.waitFor(() => expect(queryByText('Sources')).toBeNull());
-		expect(queryByText(/10:00 am/)).toBeNull();
+		expect(queryByText(/10:00am/)).toBeNull();
 	});
 
 	it('shows no tabs on dev.app, whose list is its release notes', async () => {
@@ -487,6 +493,13 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 	// Past the moment after a section opens, when the band is not listened to.
 	const settleGlide = () => new Promise((done) => setTimeout(done, 500));
 
+	/** The Scroller scrolled this far down, as the browser would say. */
+	function scrolledTo(top: number) {
+		const area = document.querySelector<HTMLElement>('.scroller')!;
+		Object.defineProperty(area, 'scrollTop', { value: top, writable: true, configurable: true });
+		return area;
+	}
+
 	/** The list scrolls in the library Scroller, as in a browser, where its styles make it scroll up and down. */
 	function scrolls() {
 		const style = window.getComputedStyle;
@@ -539,7 +552,7 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		// Still open while the list moves: shut now, it would shift the list under the finger.
 		expect(queryByText('Pin anything')).toBeTruthy();
 
-		const area = document.querySelector('.scroller')!;
+		const area = scrolledTo(400);
 		await fireEvent.scroll(area);
 		await new Promise((done) => setTimeout(done, 300));
 
@@ -547,7 +560,37 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		expect(await findByText('A pin shows once')).toBeTruthy();
 	});
 
-	it('only names the section in the head with Auto open off, and keeps the pick on this device', async () => {
+	it('opens the first section at the very top of the list, which the band never meets while it is shut', async () => {
+		whatsNew.close();
+		vi.stubGlobal('IntersectionObserver', Watch);
+		scrolls();
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ ...RELEASED, batches: [...RELEASED.batches, older] }))
+		);
+		whatsNew.seen = 'c'.repeat(40);
+
+		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
+		whatsNew.openAll();
+		expect(await findByText('Pin anything')).toBeTruthy();
+		await settleGlide();
+		await reach('2026-11-25', findByText);
+		await fireEvent.scroll(scrolledTo(400));
+		await new Promise((done) => setTimeout(done, 300));
+		await vi.waitFor(() => expect(queryByText('Pin anything')).toBeNull());
+		await settleGlide();
+
+		// Scrolled back up all the way: the first opens, the one below it shuts, and the head names it.
+		await fireEvent.scroll(scrolledTo(0));
+
+		expect(await findByText('Pin anything')).toBeTruthy();
+		await vi.waitFor(() => expect(queryByText('A pin shows once')).toBeNull());
+		expect(await findByRole('heading', { name: 'v1.1.0' })).toBeTruthy();
+	});
+
+	it('only names the section in the head with Auto Open off, and keeps the pick on this device', async () => {
 		whatsNew.close();
 		vi.stubGlobal('IntersectionObserver', Watch);
 		vi.stubGlobal(
@@ -560,9 +603,9 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
-		const toggle = await findByRole('switch', { name: 'Auto open' });
+		const toggle = await findByRole('switch', { name: 'Auto Open' });
 		// Its name beside it switches it too.
-		await fireEvent.click(await findByText('Auto open'));
+		await fireEvent.click(await findByText('Auto Open'));
 		expect(toggle.getAttribute('aria-checked')).toBe('false');
 		expect(localStorage.getItem('trident.whats-new.auto')).toBe('off');
 		await settleGlide();

@@ -67,7 +67,7 @@ export type HistoryBatchType = {
 	/** The highlights of the release to come, in next.app's release notes before it reaches dev: Coming to dev. */
 	isUpcoming?: boolean;
 	changes: HistoryChangeType[];
-	/** On next.app's every change, the time it reached next beside its day: 10:30 pm (Justin, 2026-11-30). */
+	/** On next.app's every change, the time it reached next beside its day: 10:30pm (Justin, 2026-11-30). */
 	time?: string;
 	/** On next.app's every change, the links it ends with: its tickets, pull requests and chats (Justin, 2026-11-30). */
 	sources?: HistorySourceType[];
@@ -208,10 +208,14 @@ export function toDay(at: string, timeZone = TEAM_TIME_ZONE) {
 	}).format(new Date(at));
 }
 
-/** The time a moment falls at, 10:30 pm, on the clock given (the team's unless told). */
+/**
+ * The time a moment falls at, 10:30pm, on the clock given (the team's unless told): no space before the am or pm
+ * (Justin, 2026-11-30).
+ */
 export function toTime(at: string, timeZone = TEAM_TIME_ZONE) {
 	return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone })
 		.format(new Date(at))
+		.replace(/\s+(?=[AP]M$)/i, '')
 		.toLowerCase();
 }
 
@@ -595,11 +599,6 @@ export function toBatchTallies(batch: Pick<HistoryBatchType, 'changes'>) {
 	return parts
 		.filter(([, number]) => number > 0)
 		.map(([kind, number, words]) => ({ kind, text: `${number} ${words}` }));
-}
-
-/** How many features, fixes and cleanups a section holds, the ones it has: 2 features, 1 fix. */
-export function toBatchCounts(batch: Pick<HistoryBatchType, 'changes'>) {
-	return toBatchTallies(batch).map((tally) => tally.text);
 }
 
 const SECTIONS: { kind: ChangeKindType; heading: string }[] = [

@@ -135,7 +135,7 @@ describe("a build's history", () => {
 
 		const history = readHistoryOf('HEAD', HIGHLIGHTS, new Map([[head, 4]]));
 
-		expect(history.batches[0].time).toMatch(/^\d{1,2}:\d{2} [ap]m$/);
+		expect(history.batches[0].time).toMatch(/^\d{1,2}:\d{2}[ap]m$/);
 		expect(history.batches[0].sources?.map((source) => source.label)).toEqual([
 			'Ticket #2',
 			'Ticket #3',
