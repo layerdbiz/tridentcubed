@@ -383,28 +383,34 @@ the why is in ADR 0002, 0003 and 0005.
   is open, and every line looks alike: nothing is marked new line by line.
 - **The scroll opens the section it reaches (Justin, 2026-11-30).** The
   head names the section crossing a thin band a fifth of the way down the
-  list, and with the switch at the top right on, that section opens as a
-  tap opens it: the open one shuts, it opens and glides to the top. Each
-  section is watched by the base component's IntersectionObserver
-  (`observe`, wrapped round the Accordion, which keeps its own to itself),
-  never by reading the scroll by hand. It answers only the person's
-  scrolling, never the glide it starts. Both tabs, and dev.app when next
-  moves there; each device keeps the switch's pick, on to start. It is the
-  start of the feature videos: the section the scroll opens is the one
-  whose video will play.
+  list, and with Auto open on (the switch at the top left, glass white on
+  the glow, its name beside it) that section opens: the open one shuts and
+  it opens where it stands, with no glide to the top, which jolts a list
+  being scrolled; a tap opens one in place too. While the one above it
+  slides shut, the list moves up by what that took away and nothing more,
+  so the person's own scrolling carries on. With Auto open off, a tap
+  glides its section to the top, as before. Each section is watched by the
+  base component's IntersectionObserver (`observe`, wrapped round the
+  Accordion, which keeps its own to itself), never by reading the scroll by
+  hand. It answers only the person's scrolling, never the sections it opens
+  and shuts. Both tabs, and dev.app when next moves there; each device
+  keeps the switch's pick, on to start. It is the start of the feature
+  videos: the section the scroll opens is the one whose video will play.
 - **next.app's every change says when, and where from (Justin,
   2026-11-30).** Each section's title gives the time it reached next beside
-  its day (`2026-11-29 10:30 pm`), and its list ends with Sources, in
-  bullet points: each ticket a title or a `Closes`/`Refs` line names, each
-  pull request that brought the work (read at build time from the public
-  repository's list of pull requests, `git ls-remote`), and each Claude
-  Code chat its commits name in their `Claude-Session:` line, so keep that
-  line on every commit. The release notes, Coming to dev and dev.app show
+  its day after an @ (`2026-11-29 @ 10:30 pm`), and its list ends with
+  Sources, in grey bullet points, each whole line a link: `Ticket #498` for
+  each ticket a title or a `Closes`/`Refs` line names (by its number, not
+  its title), `PR #545` for each pull request that brought the work (read
+  at build time from the public repository's list of pull requests, `git
+  ls-remote`), and `Claude chat #498` for each Claude Code chat its commits
+  name in their `Claude-Session:` line, so keep that line on every commit. The release notes, Coming to dev and dev.app show
   neither.
 - **What's New is plain (Justin, 2026-11-27).** It lists each day under
   its date in bold (`2026-11-27`, the team's clock), and in it the
   Features and Fixes people notice, in everyday words, then on next.app
-  Housekeeping, on a grey dot (Justin, 2026-11-29). Every release also
+  the housekeeping, under Cleanup on a purple dot, apart from the grey
+  Sources (Justin, 2026-11-29; named and coloured 2026-11-30). Every release also
   ends a section, so each section is one release's day, naming its version
   and linking its GitHub notes.
   The days and the notes written from them live in
@@ -416,7 +422,7 @@ the why is in ADR 0002, 0003 and 0005.
   those). A `feat`, `fix` or `perf` is only for what people will notice; its
   lines show as Features or Fixes. Every other kind (`refactor`, `docs`,
   `test`, `ci`, `chore`) is housekeeping, the work nobody sees, and its
-  lines show on next.app and in next's GitHub notes under Housekeeping, so
+  lines show on next.app and in next's GitHub notes under Cleanup, so
   no version says nothing of its work: say what was done and why it
   matters (`Every screen tells a phone from a desktop the same way. Nothing
   looks different.`). Housekeeping never changes a release's version and

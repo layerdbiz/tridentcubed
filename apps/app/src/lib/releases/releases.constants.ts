@@ -15,13 +15,13 @@ export const BUILD_BRANCH = __BUILD_BRANCH__;
  * The colour of each kind of change in What's New (Justin, 2026-11-27: "a little green dot and blue dot"), a feature
  * the theme's success green and a fix its info blue: full in a section's title, before its counts (`dot`), and light
  * on the bullets of its lines (`bullet`, "a light version of the green and a light version of the blue").
- * Housekeeping is the theme's neutral grey (Justin, 2026-11-29: "I would give it like a gray circle"), a shade darker
- * than the others, since a light grey all but vanishes on the page.
+ * Housekeeping, which people read as Cleanup, is the theme's purple label colour (Justin, 2026-11-30: "let's make that
+ * bullet point for the cleanup be purple"), so it never reads as the grey of the Sources a section ends with.
  */
 export const KIND_COLORS = {
 	feature: { dot: 'bg-success', bullet: 'bg-success-300' },
 	fix: { dot: 'bg-info', bullet: 'bg-info-300' },
-	housekeeping: { dot: 'bg-neutral-600', bullet: 'bg-neutral' }
+	housekeeping: { dot: 'bg-label-purple', bullet: 'bg-label-purple-300' }
 } as const;
 
 /** Where the branch's history is, written when the app is built (routes/api/history.json). */

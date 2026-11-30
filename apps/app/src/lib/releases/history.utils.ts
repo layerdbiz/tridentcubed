@@ -6,8 +6,8 @@
 // at build time, and hands them here. A commit titled `✨ feat(...)` is a feature, a `🐛 fix` or `⚡ perf` a fix, and
 // every other kind housekeeping (releases.utils.ts reads the title), but it shows only with its plain words: a line
 // `What's New: <words>` in its message, one per thing it did, or, for the commits made before that rule, the words in
-// notes.ts. Housekeeping is the work nobody sees, told under its own grey label so no version of next says nothing of
-// its work (Justin, 2026-11-29); a version whose commits carry no words lists their titles. A change lands when the
+// notes.ts. Housekeeping is the work nobody sees, told under its own label, Cleanup (Justin, 2026-11-30), so no version
+// of next says nothing of its work (Justin, 2026-11-29); a version whose commits carry no words lists their titles. A change lands when the
 // branch takes it: its own commit on the branch, or the merge that brought it. The same days, written out, are a GitHub release's notes (#157). A release on dev is told in
 // its own words instead (highlights.ts, Justin, 2026-11-28): each feature under a short title with its highlights,
 // then the fixes, in place of every line of its work; next.app keeps its lines, and beside them its release notes: the
@@ -75,12 +75,12 @@ export type HistoryBatchType = {
 
 /**
  * A link a section of next.app's every change ends with (Justin, 2026-11-30): a ticket, the pull request that brought
- * the work, or the Claude Code chat it was made in. `label` is the link's words, `text` what follows them.
+ * the work, or the Claude Code chat it was made in. `label` is the link's words, the whole of them a link: Ticket #498,
+ * PR #545, Claude chat #498.
  */
 export type HistorySourceType = {
 	kind: 'ticket' | 'pull' | 'chat';
 	label: string;
-	text: string;
 	url: string;
 };
 
@@ -144,7 +144,7 @@ export function toCommitProblem(message: string) {
 			'',
 			"  What's New: Every screen tells a phone from a desktop the same way.",
 			'',
-			'Work nobody sees says what was done too: next.app shows it under Housekeeping (apps/app/AGENTS.md, "Releases and What\'s New").'
+			'Work nobody sees says what was done too: next.app shows it under Cleanup (apps/app/AGENTS.md, "Releases and What\'s New").'
 		].join('\n');
 	}
 	for (const line of told) {
@@ -229,15 +229,15 @@ export type SourcesOptionsType = {
 
 /**
  * The links a section ends with (Justin, 2026-11-30), from the commits it holds: each ticket a title or a `Closes` or
- * `Refs` line names, lowest first, with the words of the first commit that names it; each pull request that brought
- * them; then each chat they were made in, oldest first, with the tickets of its commits. Nothing of a hidden ticket's
- * work.
+ * `Refs` line names, lowest first, by its number alone (his words: not its title); each pull request that brought
+ * them; then each chat they were made in, oldest first, named by the tickets of its commits. Nothing of a hidden
+ * ticket's work.
  */
 export function toBatchSources(
 	own: LandedType[],
 	{ pulls = [], hidden = [] }: SourcesOptionsType = {}
 ) {
-	const tickets = new Map<number, string>();
+	const tickets = new Set<number>();
 	const brought = new Set<number>();
 	const chats = new Map<string, Set<number>>();
 	for (const commit of own) {
@@ -254,7 +254,7 @@ export function toBatchSources(
 			if (pulls.includes(number)) brought.add(number);
 			else {
 				its.add(number);
-				if (!tickets.has(number)) tickets.set(number, change?.text ?? '');
+				tickets.add(number);
 			}
 		}
 		if (commit.pull) brought.add(commit.pull);
@@ -266,26 +266,20 @@ export function toBatchSources(
 	}
 	const sources: HistorySourceType[] = [];
 	const lowest = (a: number, b: number) => a - b;
-	for (const [number, text] of [...tickets].toSorted(([a], [b]) => a - b))
+	for (const number of [...tickets].toSorted(lowest))
 		sources.push({
 			kind: 'ticket',
 			label: `Ticket #${number}`,
-			text,
 			url: `${REPOSITORY_URL}/issues/${number}`
 		});
 	for (const number of [...brought].toSorted(lowest))
-		sources.push({
-			kind: 'pull',
-			label: `Pull request #${number}`,
-			text: '',
-			url: `${REPOSITORY_URL}/pull/${number}`
-		});
+		sources.push({ kind: 'pull', label: `PR #${number}`, url: `${REPOSITORY_URL}/pull/${number}` });
 	for (const [url, numbers] of chats) {
 		const list = [...numbers]
 			.toSorted(lowest)
 			.map((number) => `#${number}`)
 			.join(', ');
-		sources.push({ kind: 'chat', label: 'Chat', text: list ? `for ${list}` : '', url });
+		sources.push({ kind: 'chat', label: list ? `Claude chat ${list}` : 'Claude chat', url });
 	}
 	return sources;
 }
@@ -423,7 +417,7 @@ function toNotes(
 }
 
 /**
- * One of next's versions whose commits carry no plain words, told by their titles under Housekeeping (Justin,
+ * One of next's versions whose commits carry no plain words, told by their titles under Cleanup (Justin,
  * 2026-11-29: no version says nothing of its work), newest first, dated the day its last commit landed; none when all
  * it holds is a hidden ticket's features and fixes.
  */
@@ -586,7 +580,8 @@ function countKind(batch: Pick<HistoryBatchType, 'changes'>, kind: ChangeKindTyp
 
 /**
  * How many features, fixes and housekeeping tasks a section holds, the kinds it has, each with its kind: 2 features,
- * 1 fix, 3 housekeeping tasks.
+ * 1 fix, 3 cleanups. Housekeeping is called Cleanup where people read it (Justin, 2026-11-30: short enough to sit on
+ * one line with the others).
  */
 export function toBatchTallies(batch: Pick<HistoryBatchType, 'changes'>) {
 	const features = countKind(batch, 'feature');
@@ -595,14 +590,14 @@ export function toBatchTallies(batch: Pick<HistoryBatchType, 'changes'>) {
 	const parts = [
 		['feature', features, features === 1 ? 'feature' : 'features'],
 		['fix', fixes, fixes === 1 ? 'fix' : 'fixes'],
-		['housekeeping', tasks, tasks === 1 ? 'housekeeping task' : 'housekeeping tasks']
+		['housekeeping', tasks, tasks === 1 ? 'cleanup' : 'cleanups']
 	] as const;
 	return parts
 		.filter(([, number]) => number > 0)
 		.map(([kind, number, words]) => ({ kind, text: `${number} ${words}` }));
 }
 
-/** How many features, fixes and housekeeping tasks a section holds, the ones it has: 2 features, 1 fix. */
+/** How many features, fixes and cleanups a section holds, the ones it has: 2 features, 1 fix. */
 export function toBatchCounts(batch: Pick<HistoryBatchType, 'changes'>) {
 	return toBatchTallies(batch).map((tally) => tally.text);
 }
@@ -610,7 +605,7 @@ export function toBatchCounts(batch: Pick<HistoryBatchType, 'changes'>) {
 const SECTIONS: { kind: ChangeKindType; heading: string }[] = [
 	{ kind: 'feature', heading: '### ✨ Features' },
 	{ kind: 'fix', heading: '### 🐛 Fixes' },
-	{ kind: 'housekeeping', heading: '### 🧹 Housekeeping' }
+	{ kind: 'housekeeping', heading: '### 🧹 Cleanup' }
 ];
 
 function toLine(

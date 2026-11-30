@@ -175,7 +175,7 @@ describe("What's New with releases", () => {
 });
 
 describe("What's New with a version of housekeeping", () => {
-	it('names it on top, and tells what was done under Housekeeping, on a grey dot', async () => {
+	it('names it on top, and tells what was done under Cleanup, on a purple dot (Justin, 2026-11-30)', async () => {
 		whatsNew.close();
 		const tidy = {
 			day: '2026-11-28',
@@ -210,11 +210,12 @@ describe("What's New with a version of housekeeping", () => {
 		whatsNew.openAll();
 
 		expect(await findByRole('heading', { name: 'v1.2.0-next.31' })).toBeTruthy();
-		expect(await findByText('Housekeeping')).toBeTruthy();
+		expect(await findByText('Cleanup')).toBeTruthy();
 		expect(
 			await findByText('Every screen tells a phone from a desktop the same way.')
 		).toBeTruthy();
-		expect(await findByText('2026-11-28 · 1 housekeeping task')).toBeTruthy();
+		expect(await findByText('2026-11-28 · 1 cleanup')).toBeTruthy();
+		expect(queryByText(/housekeeping/i)).toBeNull();
 		expect(queryByText(/Behind the scenes/)).toBeNull();
 	});
 });
@@ -377,13 +378,16 @@ describe("What's New on next.app, as release notes or every change", () => {
 						{
 							kind: 'ticket',
 							label: 'Ticket #346',
-							text: 'Pin anything',
 							url: 'https://github.com/layerdbiz/tridentcubed/issues/346'
 						},
 						{
+							kind: 'pull',
+							label: 'PR #347',
+							url: 'https://github.com/layerdbiz/tridentcubed/pull/347'
+						},
+						{
 							kind: 'chat',
-							label: 'Chat',
-							text: 'for #346',
+							label: 'Claude chat #346',
 							url: 'https://claude.ai/code/session_01Abc'
 						}
 					]
@@ -402,16 +406,20 @@ describe("What's New on next.app, as release notes or every change", () => {
 		whatsNew.openAll();
 		await fireEvent.click(await findByRole('tab', { name: 'Every change' }));
 
-		expect(await findByText('2026-11-26 10:00 am')).toBeTruthy();
+		expect(await findByText('2026-11-26 @ 10:00 am')).toBeTruthy();
 		expect(await findByText('Sources')).toBeTruthy();
 		const ticket = await findByRole('link', { name: 'Ticket #346' });
 		expect(ticket.getAttribute('href')).toBe(
 			'https://github.com/layerdbiz/tridentcubed/issues/346'
 		);
 		expect(ticket.getAttribute('target')).toBe('_blank');
-		expect((await findByRole('link', { name: 'Chat' })).getAttribute('href')).toBe(
-			'https://claude.ai/code/session_01Abc'
+		expect((await findByRole('link', { name: 'PR #347' })).getAttribute('href')).toBe(
+			'https://github.com/layerdbiz/tridentcubed/pull/347'
 		);
+		// The whole line is the link (Justin, 2026-11-30).
+		const chat = await findByRole('link', { name: 'Claude chat #346' });
+		expect(chat.getAttribute('href')).toBe('https://claude.ai/code/session_01Abc');
+		expect(chat.closest('li')?.textContent?.trim()).toBe('Claude chat #346');
 
 		await fireEvent.click(await findByRole('tab', { name: 'Release notes' }));
 		await vi.waitFor(() => expect(queryByText('Sources')).toBeNull());
@@ -515,7 +523,7 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		expect(await findByRole('heading', { name: 'v1.0.0' })).toBeTruthy();
 	});
 
-	it('only names the section in the head with the switch off, and keeps the pick on this device', async () => {
+	it('only names the section in the head with Auto open off, and keeps the pick on this device', async () => {
 		whatsNew.close();
 		vi.stubGlobal('IntersectionObserver', Watch);
 		vi.stubGlobal(
@@ -528,8 +536,9 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
-		const toggle = await findByRole('switch', { name: 'Open each section as you scroll to it' });
-		await fireEvent.click(toggle);
+		const toggle = await findByRole('switch', { name: 'Auto open' });
+		// Its name beside it switches it too.
+		await fireEvent.click(await findByText('Auto open'));
 		expect(toggle.getAttribute('aria-checked')).toBe('false');
 		expect(localStorage.getItem('trident.whats-new.auto')).toBe('off');
 		await settleGlide();
