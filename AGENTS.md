@@ -224,8 +224,8 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   terms for the user"). A `feat`, `fix` or `perf` is only for what people
   will notice in the app; every other kind is housekeeping, the work nobody
   sees, and still says what was done, which next.app shows under
-  Housekeeping (Justin, 2026-11-29: "I don't want to just not explain what
-  it is that we're doing"). The commit-msg hook stops a commit without one
+  Cleanup (Justin, 2026-11-29: "I don't want to just not explain what
+  it is that we're doing"; named Cleanup 2026-11-30). The commit-msg hook stops a commit without one
   (merges excepted). The same pull request updates the coming release's
   highlights, next.app's "Coming to dev", when people will notice it
   (Justin, 2026-11-28). The rules are in `apps/app/AGENTS.md`, "Releases

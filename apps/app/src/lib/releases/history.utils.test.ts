@@ -584,9 +584,9 @@ describe("What's New's history", () => {
 					{ ...change, kind: 'housekeeping', text: 'E' }
 				]
 			})
-		).toEqual(['1 feature', '2 housekeeping tasks']);
+		).toEqual(['1 feature', '2 cleanups']);
 		expect(toBatchTallies({ changes: [{ ...change, kind: 'housekeeping', text: 'D' }] })).toEqual([
-			{ kind: 'housekeeping', text: '1 housekeeping task' }
+			{ kind: 'housekeeping', text: '1 cleanup' }
 		]);
 	});
 });
@@ -623,41 +623,35 @@ describe("next.app's sources and times (Justin, 2026-11-30)", () => {
 			{
 				kind: 'ticket',
 				label: 'Ticket #346',
-				text: 'Pin anything to the menu',
 				url: 'https://github.com/layerdbiz/tridentcubed/issues/346'
 			},
 			{
 				kind: 'ticket',
 				label: 'Ticket #347',
-				text: 'Keep the pins in order',
 				url: 'https://github.com/layerdbiz/tridentcubed/issues/347'
 			},
 			{
 				kind: 'ticket',
 				label: 'Ticket #348',
-				text: 'Keep the pins in order',
 				url: 'https://github.com/layerdbiz/tridentcubed/issues/348'
 			},
 			{
 				kind: 'ticket',
 				label: 'Ticket #349',
-				text: 'Keep the pins in order',
 				url: 'https://github.com/layerdbiz/tridentcubed/issues/349'
 			},
 			{
 				kind: 'ticket',
 				label: 'Ticket #351',
-				text: 'Name the menu pieces',
 				url: 'https://github.com/layerdbiz/tridentcubed/issues/351'
 			},
 			{
 				kind: 'pull',
-				label: 'Pull request #350',
-				text: '',
+				label: 'PR #350',
 				url: 'https://github.com/layerdbiz/tridentcubed/pull/350'
 			},
-			{ kind: 'chat', label: 'Chat', text: 'for #346, #351', url: SESSION },
-			{ kind: 'chat', label: 'Chat', text: 'for #346, #347, #348, #349', url: OTHER }
+			{ kind: 'chat', label: 'Claude chat #346, #351', url: SESSION },
+			{ kind: 'chat', label: 'Claude chat #346, #347, #348, #349', url: OTHER }
 		]);
 	});
 
@@ -672,7 +666,7 @@ describe("next.app's sources and times (Justin, 2026-11-30)", () => {
 		];
 
 		expect(toBatchSources(own, { pulls: [207] }).map((source) => source.label)).toEqual([
-			'Pull request #207'
+			'PR #207'
 		]);
 	});
 
@@ -725,8 +719,8 @@ describe("next.app's sources and times (Justin, 2026-11-30)", () => {
 		]);
 		expect(next.batches[0].sources?.map((source) => source.label)).toEqual([
 			'Ticket #346',
-			'Pull request #350',
-			'Chat'
+			'PR #350',
+			'Claude chat #346'
 		]);
 		expect(dev.batches[0].time).toBeUndefined();
 		expect(dev.batches[0].sources).toBeUndefined();
@@ -837,7 +831,7 @@ describe('the release notes on GitHub', () => {
 			'## 2026-11-26',
 			'### 🐛 Fixes',
 			'- A pin shows once. (#346, #345)',
-			'### 🧹 Housekeeping',
+			'### 🧹 Cleanup',
 			'- Wrote down how new pieces are built. (#430)\n'
 		]);
 	});
