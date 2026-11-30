@@ -106,6 +106,7 @@ export { default as PhotoTile } from "./photo/photo-tile.svelte";
 export * from "./photo/photo.attachments.ts";
 export * from "./photo/photo.drop.ts";
 export * from "./photo/photo.edit.ts";
+export * from "./photo/photo.pinch.svelte.ts";
 export * from "./photo/photo.selection.svelte.ts";
 export * from "./photo/photo.shape.svelte.ts";
 export * from "./photo/photo.shapes.ts";
