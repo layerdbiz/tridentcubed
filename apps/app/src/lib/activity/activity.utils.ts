@@ -1,8 +1,11 @@
 // The Activity's Grouped view (#306; Justin, 2026-11-26): one person's back-to-back entries fold into one run, which
 // shows as one snapshot line and opens like an accordion, so the page is not one huge list. The By Time view lists the
 // same entries one by one. Since 2026-11-28 a run lasts until someone else's entry comes in between, however long it
-// takes and across days, and with Group on every entry is in a run, even a run of one.
-import type { ActivityEventType } from './activity.types';
+// takes and across days, and with Group on every entry is in a run, even a run of one. Since #551 (2026-11-30) it
+// also ends when the person changes things in another project, or at ACTIVITY_GROUP_MOST entries, so a busy day reads
+// as several groups and the Log's page fills (`toActivityGroups`).
+import { ACTIVITY_GROUP_MOST } from './activity.constants';
+import type { ActivityEventType, ChangeEventType } from './activity.types';
 
 /** One person's back-to-back entries: newest first, and when the run began and ended. */
 export type ActivityRunType = {
@@ -17,34 +20,55 @@ export type ActivityRunType = {
 	to: string;
 };
 
-/**
- * Back-to-back items with the same `keyOf`, each streak in the order given: anyone else's item in between starts a
- * new one.
- */
-export function toStreaks<T>(items: T[], keyOf: (item: T) => string): T[][] {
-	const streaks: T[][] = [];
-	let key = '';
-	for (const item of items) {
-		const own = keyOf(item);
-		const last = streaks.at(-1);
-		if (last && own === key) last.push(item);
-		else streaks.push([item]);
-		key = own;
-	}
-	return streaks;
-}
+// What a group is: whose it is, and the project its first change was in ('' for none, or no change yet).
+type ActivityGroupKeyType = { person: string; project?: string };
 
 /** Who did an entry: their User, or their name when they have none. */
-export function activityPersonOf(event: ActivityEventType): string {
+function toPerson(event: ActivityEventType) {
 	return event.userId ?? event.who;
 }
 
+/** Whether an entry is a change to a row: added, changed or moved to the Trash. */
+function isChange(event: ActivityEventType): event is ChangeEventType {
+	return event.kind === 'add' || event.kind === 'change' || event.kind === 'trash';
+}
+
 /**
- * The Activity's entries (newest first) as runs, newest run first: one person's back-to-back entries each, however
- * far apart and across days, until someone else's comes in between (Justin, 2026-11-28).
+ * The Group view's groups of `items` (newest first), in order: one person's back-to-back entries, until someone else
+ * comes in, they change things in another project than the group's first change, or the group holds
+ * ACTIVITY_GROUP_MOST. Opening a project, downloading its PDF or signing in starts no group of its own. Items that
+ * are no one's entry (`eventOf` gives none: the bell's new versions) group back to back on their own. While older
+ * entries are still to come (`hasOlder`), the oldest group waits unless it is full, since they may join it: a group
+ * on screen never grows when Show Older brings more.
  */
-export function toRuns(events: ActivityEventType[]): ActivityRunType[] {
-	return toStreaks(events, activityPersonOf).map((streak) => toRun(streak));
+export function toActivityGroups<T>(
+	items: T[],
+	eventOf: (item: T) => ActivityEventType | undefined,
+	{ hasOlder = false }: { hasOlder?: boolean } = {}
+): T[][] {
+	const groups: T[][] = [];
+	let key: ActivityGroupKeyType | undefined;
+	for (const item of items) {
+		const event = eventOf(item);
+		const person = event ? toPerson(event) : '';
+		const project = event && isChange(event) ? (event.projectId ?? '') : undefined;
+		const last = groups.at(-1);
+		const isSame =
+			last &&
+			key?.person === person &&
+			last.length < ACTIVITY_GROUP_MOST &&
+			(project === undefined || key.project === undefined || key.project === project);
+		if (last && key && isSame) {
+			last.push(item);
+			key.project ??= project;
+		} else {
+			groups.push([item]);
+			key = { person, project };
+		}
+	}
+	if (hasOlder && (groups.at(-1)?.length ?? ACTIVITY_GROUP_MOST) < ACTIVITY_GROUP_MOST)
+		groups.pop();
+	return groups;
 }
 
 /** A run of `events` (newest first, at least one), by the person who did the first. */

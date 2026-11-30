@@ -5,16 +5,20 @@
 	// research's to decide (#282). It opens on All, grouped (#306: grouped first). What others did since the person
 	// last opened it is light blue for this visit; on the first visit, nothing is. The lines they tapped in the bell
 	// are seen already. With `about` it is one project's or record's own, from its ⋮ menu's View Activity (Justin,
-	// 2026-11-28): sorted All or by Users, and it leaves what is light blue in the whole Log as it was.
+	// 2026-11-28): sorted All or by Users, and it leaves what is light blue in the whole Log as it was. Each load reads
+	// on, a page at a time, until the entries make ACTIVITY_GROUPS_EACH_LOAD more groups, the first and every Show Older
+	// (#551, Justin 2026-11-30: "You're expecting to see a page filled up of groups").
 	import { Button } from '@layerd/ui';
 	import { untrack } from 'svelte';
 	import {
+		ACTIVITY_GROUPS_EACH_LOAD,
 		fetchActivity,
 		type ActivityAboutType,
 		type ActivityEventType,
 		getRows,
 		logSeenAt,
-		markLogSeen
+		markLogSeen,
+		toActivityGroups
 	} from '#lib';
 	import ActivityList, { type ActivityTabType } from './activity-list.svelte';
 
@@ -49,38 +53,62 @@
 	let tab = $state<ActivityTabType>('all');
 	let isGrouped = $state(true);
 
-	// The entries Show Older added below the newest, oldest last, and the time the next ones are read before (none
-	// when nothing older is left).
+	// The newest entries, read as it opens; those read after them, oldest last; and the time the next ones are read
+	// before (none when nothing older is left).
+	let newest: ActivityEventType[] = [];
 	let older = $state<ActivityEventType[]>([]);
 	let olderBefore = $state<string>();
 	let isLoadingOlder = $state(false);
 	let hasOlderFailed = $state(false);
 
-	// Read once as it opens. A query already asked for on an earlier visit is asked again, so it is never stale.
-	async function load() {
-		const query = fetchActivity(untrack(() => (about ? { about } : undefined)));
-		await query.refresh();
-		const found = await query;
-		if (found.isAllowed) olderBefore = found.olderBefore;
-		return found;
+	// How many groups the entries read so far make, as the Group view shows them: the oldest waits while older ones
+	// are left, since they may join it.
+	function countGroups() {
+		return toActivityGroups([...newest, ...older], (event) => event, {
+			hasOlder: Boolean(olderBefore)
+		}).length;
 	}
-	const activity = load();
 
-	async function showOlder() {
+	// Reads the next pages, at least one, until the entries make `groups` groups or nothing older is left.
+	async function readOn(groups: number) {
 		if (!olderBefore || isLoadingOlder) return;
 		isLoadingOlder = true;
 		hasOlderFailed = false;
 		try {
-			const page = await fetchActivity({ before: olderBefore, ...(about ? { about } : {}) });
-			if (page.isAllowed) {
+			while (olderBefore) {
+				const page = await fetchActivity({ before: olderBefore, ...(about ? { about } : {}) });
+				if (!page.isAllowed || page.events.length === 0) {
+					olderBefore = undefined;
+					break;
+				}
 				older.push(...page.events);
 				olderBefore = page.olderBefore;
+				if (countGroups() >= groups) break;
 			}
 		} catch {
 			hasOlderFailed = true;
 		} finally {
 			isLoadingOlder = false;
 		}
+	}
+
+	// Read once as it opens, then on until the page is full of groups. A query already asked for on an earlier visit
+	// is asked again, so it is never stale.
+	async function load() {
+		const query = fetchActivity(untrack(() => (about ? { about } : undefined)));
+		await query.refresh();
+		const found = await query;
+		if (found.isAllowed) {
+			newest = found.events;
+			olderBefore = found.olderBefore;
+			if (countGroups() < ACTIVITY_GROUPS_EACH_LOAD) void readOn(ACTIVITY_GROUPS_EACH_LOAD);
+		}
+		return found;
+	}
+	const activity = load();
+
+	function showOlder() {
+		return readOn(countGroups() + ACTIVITY_GROUPS_EACH_LOAD);
 	}
 </script>
 
@@ -104,6 +132,7 @@
 			{ontap}
 			bind:tab
 			bind:isGrouped
+			hasOlder={Boolean(olderBefore)}
 			bind:top
 		/>
 		{#if olderBefore}
