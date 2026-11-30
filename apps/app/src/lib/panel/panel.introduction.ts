@@ -7,7 +7,7 @@
 // the transport that calls there, not every facility and transport of the trip; the cargo typed into the Items
 // panel, else the item list read from a spreadsheet; and the days of the Time Log, else the project's date.
 import { legsOf } from './panel.legs';
-import { cityStateOf } from '#lib/look/look.location.js';
+import { whereOf } from '#lib/look/look.location.js';
 import { createdDayOf, dayOf, type PanelType, type ProjectType } from '#lib/look/look.data.js';
 import type { OrganizationType } from '#lib/start/organization.js';
 import { toTable } from './panel.spreadsheet';
@@ -58,7 +58,7 @@ function surveyOf(type: string) {
 
 /** The sentence its parts make. */
 export function toIntroduction(parts: IntroductionType) {
-	const place = `${parts.facility || 'the facility'}${parts.location ? ` – ${cityStateOf(parts.location)}` : ''}`;
+	const place = `${parts.facility || 'the facility'}${parts.location ? ` – ${whereOf(parts.location)}` : ''}`;
 	const cargo = parts.cargo ? ` of ${parts.cargo}` : '';
 	const transport = parts.transport ? ` in connection with the ${parts.transport}` : '';
 	return `This is to report that ${parts.organization} was present at ${place} on ${parts.dates} for the purpose of conducting ${surveyOf(parts.type)}${cargo}${transport}.`;

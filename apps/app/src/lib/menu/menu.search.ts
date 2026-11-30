@@ -6,7 +6,7 @@
 // Names come first in a group: a name that starts with what was typed, then a name with a word that does, then a name
 // with it anywhere, then what else a thing is known by (a project's subtitle, customer, type and location, a record's
 // labels, kind and place). Every typed word must be found; capitals and accents never matter.
-import { cityStateOf } from '#lib/look/look.location.js';
+import { whereOf } from '#lib/look/look.location.js';
 import {
 	DATASETS,
 	PAGES,
@@ -70,7 +70,7 @@ function rowsOf(state: RowsState): SearchRowType[] {
 		recordsOf(state, page).map((record) => ({
 			page,
 			name: record.key,
-			line: joined([...record.labels, record.sub, cityStateOf(record.location)]),
+			line: joined([...record.labels, record.sub, whereOf(record.location)]),
 			side: countOf(record),
 			record,
 			also: [...record.labels, record.sub, record.location],

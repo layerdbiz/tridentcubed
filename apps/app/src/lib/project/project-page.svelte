@@ -8,7 +8,7 @@
 	import { countsOf } from './project.counts';
 	import FileCounts from './project-counts.svelte';
 	import {
-		cityStateOf,
+		whereOf,
 		agoOf,
 		dayOf,
 		MODE_ICONS,
@@ -186,7 +186,7 @@
 						/>{project.client}
 					</dd>
 				</div>
-				{#each [['Project Number', numberOf(project, rows.projects)], ['Type', project.type], ['Created', dayOf(createdDayOf(project))], ['Where', cityStateOf(project.location)], ['Updated', agoOf(project.updated)]] as [label, value] (label)}
+				{#each [['Project Number', numberOf(project, rows.projects)], ['Type', project.type], ['Created', dayOf(createdDayOf(project))], ['Where', whereOf(project.location)], ['Updated', agoOf(project.updated)]] as [label, value] (label)}
 					<div class="flex justify-between gap-3 px-4 py-2.5 text-sm">
 						<dt class="text-base-500">{label}</dt>
 						<dd class="text-right font-medium text-secondary">{value || '—'}</dd>
@@ -242,7 +242,7 @@
 									>{stop.facility || 'No facility yet'}</span
 								>
 								<span class="block truncate text-xs text-base-500"
-									>{[stop.point, stop.transport, cityStateOf(cityOf(stop.facility))]
+									>{[stop.point, stop.transport, whereOf(cityOf(stop.facility))]
 										.filter(Boolean)
 										.join(' · ')}</span
 								>

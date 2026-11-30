@@ -196,6 +196,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Smooth map on the dashboard',
 				points: ['The map no longer blinks and reloads while you drag the list panel up or down.']
+			},
+			{
+				title: 'Places in every country',
+				points: [
+					'Every place shows its city, state and country, like "Houston, TX, USA" or "Altamira, TAM, Mexico".',
+					'Projects at ports outside the US no longer say "No location yet".'
+				]
 			}
 		]
 	}

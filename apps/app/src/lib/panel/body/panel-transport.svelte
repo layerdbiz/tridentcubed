@@ -36,7 +36,7 @@
 		type PanelType,
 		type PointType,
 		type StopType,
-		cityStateOf,
+		whereOf,
 		getLook,
 		getRows,
 		sortable,
@@ -121,7 +121,7 @@
 			.map((facility) => ({
 				value: facility.name,
 				label: facility.name,
-				note: cityStateOf(facility.city),
+				note: whereOf(facility.city),
 				image: facility.photo,
 				icon: FACILITY_ICONS[facility.kind]
 			}));

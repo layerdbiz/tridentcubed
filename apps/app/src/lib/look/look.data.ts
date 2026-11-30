@@ -17,7 +17,7 @@ import { ORGANIZATION } from '#lib/start/organization.js';
 import { type PageGridType } from '#lib/photo/photo.attachments.js';
 import { type EditType } from '#lib/photo/photo.edit.js';
 import { DASHBOARD_LISTS, type DashboardListType } from '#lib/dashboard/dashboard.utils.js';
-import { cityStateOf } from './look.location';
+import { whereOf } from './look.location';
 import { seen, touch } from './look.registry.svelte';
 import type { GridType } from '#lib/panel/panel.spreadsheet.js';
 // Run 16 (Justin, 2026-11-10: "no dummy data left ... the next step is connecting a real database"): nothing shown
@@ -388,9 +388,9 @@ export function routeOf(project: ProjectType, facilities: { name: string; city: 
 	const start = project.stops.find((stop) => stop.point === 'Start') ?? project.stops[0];
 	const end = project.stops.findLast((stop) => stop.point === 'End') ?? project.stops.at(-1);
 	if (!start?.facility || !end?.facility || start === end)
-		return { from: cityStateOf(project.location), to: '' };
+		return { from: whereOf(project.location), to: '' };
 	const cityOf = (name: string) =>
-		cityStateOf(facilities.find((item) => item.name === name)?.city ?? '') || name;
+		whereOf(facilities.find((item) => item.name === name)?.city ?? '') || name;
 	const [from, to] = [cityOf(start.facility), cityOf(end.facility)];
 	return from === to ? { from: start.facility, to: end.facility } : { from, to };
 }
