@@ -17,6 +17,7 @@
 		"preview": "pnpm run workspace -- preview",
 		"preview:all": "vp run --parallel --recursive workspace:preview",
 		"test": "vp run --filter app --filter site --filter @layerd/ui test",
+		"test:e2e": "pnpm --filter app test:e2e",
 		"check": "pnpm run check:static && pnpm test",
 		"check:static": "vp check && pnpm run check:look && pnpm run check:help && pnpm run check:types && pnpm run check:barrels",
 		"check:look": "node ./packages/tools/bin/look.js",
