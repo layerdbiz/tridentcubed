@@ -52,7 +52,16 @@ src/routes/(app)/              the signed-in app, drawn on the device (ssr off i
                                state, and starts them (#460, #497), and every piece inside reads them
                                (`getRows()`, `getLook()`; the loop is `getRows().sync`); it also
                                makes the library's Loading screen (#486), which a piece on the first screen holds
-                               until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows)
+                               until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows),
+                               and draws the app, lib/shell/shell-app.svelte, once for every screen (#498)
+src/routes/(app)/[[list=list]]/ the Dashboard at `/` and each list at its own address (`/customers`, #498); its
+                               page draws nothing, since the layout draws every list
+src/params.ts                  the names a route's parameter may take (Kit 3 `defineParams`): `list` is one of the
+                               Dashboard's lists (lib/dashboard/dashboard.utils.ts)
+e2e/                           the browser test (#498, Playwright, `playwright.config.ts`): a build served by
+                               `vp preview` with the in-process database, signed in with the code the server
+                               logs; `pnpm --filter app exec vp build`, then `pnpm test:e2e` from the root (a
+                               Chromium that is not Playwright's own is named in CHROMIUM_PATH); CI runs it on dev
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
 src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture itself, kept
                                on the device for good, or anything else on to a signed link (#481)
@@ -89,9 +98,10 @@ src/lib/look/                  the look state every signed-in screen reads (look
                                the rows state (lib/rows/); the shapes and helpers of what the screens show
                                (look.data.ts, look.records.ts, look.team.ts, the samples) and the mapper
                                between the rows state and the rows (mapper/) (#462)
-src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+page.svelte
-                               draws and which keeps the look state and the rows state's sync loop going; the shell around
-                               every screen (shell.svelte), its bar, the add and save sheets and the confirm
+src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+layout.svelte
+                               draws and which keeps the look state, the address and the rows state's sync loop going;
+                               the shell around every screen (shell.svelte), its bar, the add and save sheets and the
+                               confirm
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with
@@ -150,7 +160,9 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 
 The signed-in app is the look prototype's screens (#161), carried across
 whole by #180, and it is still drawn as one screen:
-`routes/(app)/+page.svelte` draws `src/lib/shell/shell-app.svelte`, every
+`routes/(app)/+layout.svelte` draws `src/lib/shell/shell-app.svelte` once
+for the Dashboard and every list, each at its own address since #498, and
+the other screens open over them from `?screen=`; every
 piece reads the look state (`src/lib/look/look.state.svelte.ts`) for where
 the User is and the rows state (`src/lib/rows/rows.state.svelte.ts`, #497)
 for the rows, and several files run to 1,000 lines. How that goes was decided on #449

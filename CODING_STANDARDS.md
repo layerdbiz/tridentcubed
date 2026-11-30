@@ -125,9 +125,13 @@ as the menu names it, then one project or record under it, then the tab.
   screens move; the report link in a QR code, `/report/<project>/<page>`,
   stays and opens the Preview.
 
-The signed-in app is one route today: the look prototype's one screen was
-carried into the app whole (#180), a known exception in `apps/app/AGENTS.md`;
-the tickets that follow #476 give each screen its route.
+The lists have their route (#498): `routes/(app)/[[list=list]]`, which
+answers `/` and each list, its name checked by `src/params.ts`, so a link
+built with `resolve('/(app)/[[list=list]]', { list })` fails the type check
+when the list is mistyped. The other screens still open over the lists from
+`?screen=`, as the look prototype's one screen was carried into the app
+whole (#180), a known exception in `apps/app/AGENTS.md`; the tickets that
+follow #498 give each of them its route.
 
 ## Library components (`packages/ui`)
 
