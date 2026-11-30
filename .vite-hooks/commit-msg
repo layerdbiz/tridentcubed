@@ -1,1 +1,2 @@
 node apps/app/scripts/commit-message.ts "$1"
+node packages/tools/bin/library.js "$1"
