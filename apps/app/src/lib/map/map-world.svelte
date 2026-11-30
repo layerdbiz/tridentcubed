@@ -205,14 +205,20 @@
 		}
 	}
 
-	// A background class as the colour the map paints with.
+	// A background class as the colour the map paints with. Each class is looked up once (#561): the look-up makes
+	// the browser work out the page's styles there and then, and a swipe to another list did that for every colour
+	// while the list waited to slide.
+	const colors = new Map<string, string>();
 	function colorOf(tone: string) {
 		if (!node) return blue;
+		const known = colors.get(tone);
+		if (known) return known;
 		const probe = document.createElement('span');
 		probe.className = tone;
 		node.append(probe);
 		const color = rgbOf(getComputedStyle(probe).backgroundColor);
 		probe.remove();
+		colors.set(tone, color);
 		return color;
 	}
 

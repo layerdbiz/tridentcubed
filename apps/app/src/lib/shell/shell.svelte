@@ -46,6 +46,7 @@
 		DashboardViews as DashboardList,
 		DashboardChart as HeroChart,
 		pinsOf,
+		type DashboardPinType,
 		DashboardMenus as ListMenus,
 		DashboardStats as StatCards,
 		MenuAccount as AccountMenu,
@@ -80,6 +81,33 @@
 	// Counts each time the sheet is let go, wherever it comes to rest: the map fits its markers again each time.
 	let sheetMoves = $state(0);
 	let isBellOpen = $state(false);
+
+	// The map takes a list's pins once that list has slid in (#561). Making them, and moving the map to fit them, the
+	// moment a swipe let go held the list still where the finger left it, so the map keeps the pins it has until the
+	// slide is over: SLIDE_MS, the longer of the two slides (slideIn), counted from the first frame after the change,
+	// when the slide has begun. Counted from the change itself, a slow phone still drew the new list and began the
+	// slide when the map started on its pins.
+	const SLIDE_MS = 320;
+	let mapSet = $state(look.dataset);
+	$effect(() => {
+		const dataset = look.dataset;
+		if (dataset === mapSet) return;
+		let waiting: ReturnType<typeof setTimeout> | undefined;
+		let isGone = false;
+		void afterPaint().then(() => {
+			if (!isGone) waiting = setTimeout(() => (mapSet = dataset), SLIDE_MS);
+		});
+		return () => {
+			isGone = true;
+			clearTimeout(waiting);
+		};
+	});
+	// The same pins, not new ones, while the list slides, so the map does nothing until then.
+	let mapPinsKept: DashboardPinType[] = [];
+	const mapPins = $derived.by(() => {
+		if (mapSet === look.dataset) mapPinsKept = pinsOf(rows, look.dataset, look.filter);
+		return mapPinsKept;
+	});
 	// The bell's Notifications (#403): read as the app opens, each time the bell opens, and every few minutes; the
 	// bell counts the lines not seen yet. A phone shows them on a page of their own over the menu.
 	const notifications = new NotificationsState(() => rows, whatsNew);
@@ -213,7 +241,7 @@
 		const width = node.clientWidth || pagerWidth;
 		const x = look.slide * (flight || width);
 		return {
-			duration: flight ? 240 : 320,
+			duration: flight ? 240 : SLIDE_MS,
 			css: (t: number) => `transform: translateX(${(1 - cubicOut(t)) * x}px)`
 		};
 	}
@@ -224,7 +252,7 @@
 		const width = node.clientWidth || pagerWidth;
 		const [from, to] = [leftAt, -look.slide * width];
 		return {
-			duration: flight ? 240 : 320,
+			duration: flight ? 240 : SLIDE_MS,
 			css: (t: number) => `transform: translateX(${from + cubicOut(1 - t) * (to - from)}px)`
 		};
 	}
@@ -401,7 +429,7 @@
      part between the header and the cards. -->
 {#snippet mapBackdrop()}
 	<WorldMap
-		pins={pinsOf(rows, look.dataset, look.filter)}
+		pins={mapPins}
 		isSpread
 		closeness={(isWide ? 1 : sheetRest) as ClosenessType}
 		refit={sheetMoves}

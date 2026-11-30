@@ -335,11 +335,32 @@ function counts(theirs: ProjectType[]) {
 	};
 }
 
+// Each record's projects, found in one pass over the projects rather than one pass a record (#561): a swipe to
+// Customers or Team worked every record out again for each label the filter counts, and each of those looked through
+// every project, while the list stood still under the finger. A project counts once for a record however often it
+// names it.
+function projectsBy(projects: ProjectType[], keysOf: (project: ProjectType) => string[]) {
+	const by = new Map<string, ProjectType[]>();
+	for (const project of projects)
+		for (const key of new Set(keysOf(project))) {
+			const theirs = by.get(key);
+			if (theirs) theirs.push(project);
+			else by.set(key, [project]);
+		}
+	return (key: string) => by.get(key) ?? [];
+}
+
 function baseRecordsOf(rows: RowsState, page: PageType): Omit<RecordType, 'tone'>[] {
-	if (page === 'customers')
+	if (page === 'customers') {
+		// `customerOf` for every name at once: the first one added under a name, else the customer pack's.
+		const added = new Map<string, ClientType>();
+		if (rows.customers.length)
+			for (const customer of rows.added)
+				if (!added.has(customer.name)) added.set(customer.name, customer);
+		const theirsOf = projectsBy(rows.projects, (project) => [project.client]);
 		return rows.customers.map((name) => {
-			const info = customerOf(rows, name);
-			const theirs = rows.projects.filter((project) => project.client === name);
+			const info = added.get(name) ?? clientOf(name);
+			const theirs = theirsOf(name);
 			return {
 				page,
 				key: name,
@@ -354,7 +375,9 @@ function baseRecordsOf(rows: RowsState, page: PageType): Omit<RecordType, 'tone'
 				people: [...new Set(theirs.flatMap((project) => project.team))]
 			};
 		});
-	if (page === 'team')
+	}
+	if (page === 'team') {
+		const theirsOf = projectsBy(rows.projects, (project) => project.team);
 		return rows.members.map((member) => ({
 			page,
 			key: member.name,
@@ -363,11 +386,13 @@ function baseRecordsOf(rows: RowsState, page: PageType): Omit<RecordType, 'tone'
 			location: member.location,
 			icon: '',
 			...stamps(member),
-			...counts(rows.projects.filter((project) => project.team.includes(member.name))),
+			...counts(theirsOf(member.name)),
 			people: [],
 			member
 		}));
-	if (page === 'transport')
+	}
+	if (page === 'transport') {
+		const theirsOf = projectsBy(rows.projects, transportsOf);
 		return rows.transports.map((transport) => ({
 			page,
 			key: transport.name,
@@ -377,9 +402,11 @@ function baseRecordsOf(rows: RowsState, page: PageType): Omit<RecordType, 'tone'
 			icon: MODE_ICONS[transport.mode] ?? PAGE_ICONS.transport,
 			photo: transport.photo,
 			...stamps(transport),
-			...counts(rows.projects.filter((project) => transportsOf(project).includes(transport.name))),
+			...counts(theirsOf(transport.name)),
 			people: []
 		}));
+	}
+	const theirsOf = projectsBy(rows.projects, facilitiesOf);
 	return rows.facilities.map((facility) => ({
 		page,
 		key: facility.name,
@@ -389,14 +416,15 @@ function baseRecordsOf(rows: RowsState, page: PageType): Omit<RecordType, 'tone'
 		icon: FACILITY_ICONS[facility.kind],
 		photo: facility.photo,
 		...stamps(facility),
-		...counts(rows.projects.filter((project) => facilitiesOf(project).includes(facility.name))),
+		...counts(theirsOf(facility.name)),
 		people: []
 	}));
 }
 
 export function recordsOf(rows: RowsState, page: PageType): RecordType[] {
-	const columns = lookColumnsOf(rows, page);
-	return baseRecordsOf(rows, page).map((record) => ({
+	const records = baseRecordsOf(rows, page);
+	const columns = toColumns(page, labelsIn(page, records));
+	return records.map((record) => ({
 		...record,
 		tone: (columns.find((column) => column.label === (record.labels[0] ?? OTHER)) ?? columns[0])
 			.tone
@@ -409,8 +437,10 @@ export function recordOf(rows: RowsState, page: PageType, key: string) {
 
 // A page's labels in order: the fixed ones, then any typed in here, then Other when something has none.
 export function labelsFor(rows: RowsState, page: DatasetType): string[] {
-	if (page === 'projects') return STATES;
-	const records = baseRecordsOf(rows, page);
+	return page === 'projects' ? STATES : labelsIn(page, baseRecordsOf(rows, page));
+}
+
+function labelsIn(page: PageType, records: Pick<RecordType, 'labels'>[]): string[] {
 	const extra = [...new Set(records.flatMap((record) => record.labels))]
 		.filter((label) => !LABELS[page].includes(label))
 		.sort();
@@ -425,7 +455,11 @@ export type LookColumnType = { label: string; tone: ToneType };
 
 // One colour per label, the same on the board, the filter and the pie.
 export function lookColumnsOf(rows: RowsState, page: DatasetType): LookColumnType[] {
-	return labelsFor(rows, page).map((label, index) => ({
+	return toColumns(page, labelsFor(rows, page));
+}
+
+function toColumns(page: DatasetType, labels: string[]): LookColumnType[] {
+	return labels.map((label, index) => ({
 		label,
 		tone: TONES[
 			page === 'projects'
@@ -437,7 +471,33 @@ export function lookColumnsOf(rows: RowsState, page: DatasetType): LookColumnTyp
 	}));
 }
 
-export function hasLabel(record: RecordType, label: string) {
+export type LookCountType = LookColumnType & { count: number };
+
+// The filter's options, each with how many it holds, and how many there are in all: what `countOf` gives one label
+// at a time, from one list (#561), so a swipe works the records out once, not once for each label.
+export function lookCountsOf(
+	rows: RowsState,
+	page: DatasetType
+): { total: number; columns: LookCountType[] } {
+	if (page === 'projects')
+		return {
+			total: rows.projects.length,
+			columns: toColumns(page, STATES).map((column) => ({
+				...column,
+				count: rows.projects.filter((project) => project.status === column.label).length
+			}))
+		};
+	const records = baseRecordsOf(rows, page);
+	return {
+		total: records.length,
+		columns: toColumns(page, labelsIn(page, records)).map((column) => ({
+			...column,
+			count: records.filter((record) => hasLabel(record, column.label)).length
+		}))
+	};
+}
+
+export function hasLabel(record: Pick<RecordType, 'labels'>, label: string) {
 	return label === OTHER ? !record.labels.length : record.labels.includes(label);
 }
 
@@ -454,9 +514,12 @@ export function shownRecords(rows: RowsState, page: PageType, filter: string) {
 
 // How many a page has, or how many carry one label: the card, the chart and the list all use this.
 export function countOf(rows: RowsState, page: DatasetType, filter = 'All') {
-	return page === 'projects'
-		? shownProjects(rows, filter).length
-		: shownRecords(rows, page, filter).length;
+	if (page === 'projects') return shownProjects(rows, filter).length;
+	// The count needs no colours, so the labels are not worked out for it.
+	const records = baseRecordsOf(rows, page);
+	return filter === 'All'
+		? records.length
+		: records.filter((record) => hasLabel(record, filter)).length;
 }
 
 // When each thing a page shows was made: what its chart counts back through time (run 16). No made-up history.
