@@ -19,12 +19,15 @@
 	//
 	// As the list scrolls, the section that reaches a spot a fifth of the way down it is the one in view (Justin,
 	// 2026-11-30): the base component's IntersectionObserver (`observe`) watches each section against that thin band,
-	// and the head names the section in it. With the switch at the top right on, that section also opens as a tap opens
-	// it: the open one shuts, it opens and it glides to the top. It answers only the person's own scrolling, never the
-	// glide it starts itself, so one section never opens the next. Each device keeps the switch's pick; it starts on. It
-	// is the start of the feature videos to come: the section the scroll opens is the one whose video plays.
+	// and the head names the section in it. With Auto open on, the switch at the top left in glass white on the glow
+	// (Justin, 2026-11-30), that section also opens: the open one shuts and it opens, and it stays where it stands on the
+	// screen, with no glide to the top, which jolts a list being scrolled (Justin: the scrolling is enough); a tap
+	// opens one in place too. With Auto open off, a tap glides its section to the top, as before. It answers only the
+	// person's own scrolling, never the sections it opens and shuts itself, so one section never opens the next. Each
+	// device keeps the switch's pick; it starts on. It is the start of the feature videos to come: the section the
+	// scroll opens is the one whose video plays.
 	//
-	// On next.app's every change, each section's title gives the time it reached next beside its day, 2026-11-29
+	// On next.app's every change, each section's title gives the time it reached next beside its day, 2026-11-29 @
 	// 10:30 pm, and its list ends with its Sources (change-list.svelte, Justin, 2026-11-30); the release notes and
 	// dev.app have neither.
 	//
@@ -57,7 +60,6 @@
 		Glow,
 		Switch,
 		Tabs,
-		glide,
 		type AccordionProps,
 		type ComponentRenderArgs
 	} from '@layerd/ui';
@@ -154,10 +156,10 @@
 	// The open section, newest first: the one it opens at each time What's New opens, then the one a tap or the scroll
 	// opened; -1 with none.
 	let openAt = $state(0);
-	// Whether the section the scroll reaches opens (the switch at the top right).
+	// Whether the section the scroll reaches opens (Auto open, the switch at the top left).
 	let isAuto = $state(readAuto());
-	// Until when the band is not listened to: while a section glides and slides, and as What's New settles on opening,
-	// the sections moving through it are not the person's scrolling.
+	// Until when the band is not listened to: while sections glide and slide, and as What's New settles on opening, the
+	// sections moving through it are not the person's scrolling.
 	let quietUntil = 0;
 	$effect(() => {
 		if (!whatsNew.isOpen) return;
@@ -205,14 +207,23 @@
 							: 'Latest release'
 	);
 	const glow = $derived(toReleaseGlow(shownVersion || version));
+	// Under the version, its title and counts, each kept whole (no-break spaces), the dot after each staying with it: it
+	// wraps only after a dot, so no line starts with one.
 	const note = $derived(
-		shown ? [toTitle(shown), ...toBatchCounts(shown)].join(' · ') : 'Every update, newest first'
+		shown
+			? [toTitle(shown), ...toBatchCounts(shown)]
+					.map((part) => part.replaceAll(' ', '\u00a0'))
+					.join('\u00a0· ')
+			: 'Every update, newest first'
 	);
 
-	/** A section's title: its day, with its time on next.app's every change, or Coming to dev for the release to come. */
+	/**
+	 * A section's title: its day, with its time after an @ on next.app's every change (Justin, 2026-11-30), or Coming
+	 * to dev for the release to come.
+	 */
 	function toTitle(batch: HistoryBatchType) {
 		if (batch.isUpcoming) return 'Coming to dev';
-		return batch.time && !isNotes ? `${batch.day} ${batch.time}` : batch.day;
+		return batch.time && !isNotes ? `${batch.day} @ ${batch.time}` : batch.day;
 	}
 
 	// The spot a section reaches to be the one in view: a thin band a fifth of the way down the list.
@@ -239,14 +250,38 @@
 		};
 	}
 
-	/** Leaves the band unheard while a section glides into place and the one before it slides shut. */
+	/** Leaves the band unheard while a section glides or stays in place and the one before it slides shut. */
 	function hush() {
 		quietUntil = performance.now() + GLIDE + 100;
 	}
 
+	// Each section's box, by its place in the list, for the one a tap opens to stay in place.
+	const sections: HTMLElement[] = [];
+
 	/**
-	 * A section reached the band as the list scrolled: the head names it, and with the switch on it opens as a tap
-	 * opens it, the open one shutting as it glides to the top.
+	 * With Auto open on, a section opened stays where it stands on the screen (Justin, 2026-11-30): as the open one
+	 * above it slides shut, the list moves up by what that took away, frame by frame, and by nothing else, so the
+	 * person's own scrolling carries on as it was.
+	 */
+	function keep(section: HTMLElement) {
+		if (!scroller) return;
+		const area: HTMLElement = scroller;
+		// Where it stands in the list, the same however far the list is scrolled.
+		const place = () => section.getBoundingClientRect().top + area.scrollTop;
+		let last = place();
+		const until = performance.now() + GLIDE;
+		function step() {
+			const now = place();
+			if (now !== last) area.scrollTop += now - last;
+			last = now;
+			if (performance.now() < until) requestAnimationFrame(step);
+		}
+		requestAnimationFrame(step);
+	}
+
+	/**
+	 * A section reached the band as the list scrolled: the head names it, and with Auto open on it opens, the open one
+	 * shutting, and stays in place.
 	 */
 	function reach(at: number, section: HTMLElement) {
 		if (performance.now() < quietUntil) return;
@@ -254,22 +289,27 @@
 		if (!isAuto || openAt === at) return;
 		openAt = at;
 		hush();
-		glide((section.firstElementChild as HTMLElement | null) ?? section);
+		keep(section);
 	}
 
 	/** Tells `reach` each time the section comes into the band. */
 	function watch(at: number, observe: ComponentRenderArgs['observe']): Attachment<HTMLElement> {
 		return (section) => {
+			sections[at] = section;
 			if (observe?.isIntersecting) untrack(() => reach(at, section));
 		};
 	}
 
-	/** A tap opened or shut a section: the one it opened is the one in view once it has glided to the top. */
+	/**
+	 * A tap opened or shut a section: the one it opened is the one in view, in place with Auto open on, else once it
+	 * has glided to the top.
+	 */
 	function follow(at: number, isOpen: boolean) {
 		if (isOpen) {
 			openAt = at;
 			shownAt = at;
 			hush();
+			if (isAuto && sections[at]) keep(sections[at]);
 		} else if (openAt === at) openAt = -1;
 	}
 
@@ -345,8 +385,9 @@
 					blend={glow.blend}
 					class="text-center max-md:shadow-none md:rounded-t-[28px]"
 				>
-					<!-- Room under the words, so they never sit on the wave. The words change with the release in view. -->
-					<div class="px-12 pt-[calc(env(safe-area-inset-top)+1.75rem)] pb-10 md:pt-8 md:pb-14">
+					<!-- The words start under the row of Auto open and the X, with room under them, so they never sit on the
+					     wave. The words change with the release in view. -->
+					<div class="px-12 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-7 md:pt-16 md:pb-10">
 						{#key shownVersion}
 							<div in:fly={{ y: 10, duration: prefersReducedMotion.current ? 0 : 280 }}>
 								{#if badge}
@@ -361,7 +402,7 @@
 								>
 									{shownVersion || "What's New"}
 								</h2>
-								<p class="mt-1 text-sm text-on-shade/75">{note}</p>
+								<p class="mt-1 text-sm text-balance text-on-shade/75">{note}</p>
 							</div>
 						{/key}
 					</div>
@@ -404,15 +445,26 @@
 					class="absolute! top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 text-on-shade! hover:bg-on-shade/10! md:top-4"
 					onclick={dismiss}
 				/>
-				<!-- The test switch (Justin, 2026-11-30): sections open as the scroll reaches them, or only on a tap. -->
-				<Switch
-					sm
-					bind:checked={isAuto}
-					label="Open each section as you scroll to it"
-					title="Open each section as you scroll to it"
-					onchange={writeAuto}
-					class="absolute! top-[calc(env(safe-area-inset-top)+3.75rem)] right-4 md:top-16"
-				/>
+				<!-- Auto open (Justin, 2026-11-30): at the top left, across from the X, its name on its left and the two in
+				     glass white on the glow; sections open as the scroll reaches them, or only on a tap. -->
+				<div
+					class="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 flex h-10 items-center gap-2 rounded-full bg-on-shade/10 pr-2 pl-3.5 ring-1 ring-on-shade/20 backdrop-blur-md md:top-4"
+				>
+					<label
+						for="whats-new-auto"
+						class="cursor-pointer text-xs font-semibold text-on-shade select-none">Auto open</label
+					>
+					<Switch
+						id="whats-new-auto"
+						sm
+						bind:checked={isAuto}
+						label="Auto open"
+						title="Open each section as you scroll to it"
+						track={isAuto ? 'bg-on-shade/50' : 'bg-on-shade/15'}
+						onchange={writeAuto}
+						class="ring-1 ring-on-shade/25"
+					/>
+				</div>
 			</header>
 		{/snippet}
 
@@ -440,7 +492,7 @@
 												class="{fold.class ?? ''} scroll-mt-4"
 												open={at === openAt}
 												group="whats-new"
-												snap
+												snap={!isAuto}
 												ontoggle={(isOpen) => follow(at, isOpen)}
 											>
 												{#snippet head()}

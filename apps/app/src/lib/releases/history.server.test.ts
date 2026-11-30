@@ -139,8 +139,8 @@ describe("a build's history", () => {
 		expect(history.batches[0].sources?.map((source) => source.label)).toEqual([
 			'Ticket #2',
 			'Ticket #3',
-			'Pull request #4',
-			'Chat'
+			'PR #4',
+			'Claude chat #3'
 		]);
 	});
 
