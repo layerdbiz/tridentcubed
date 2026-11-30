@@ -16,14 +16,12 @@
 	import { fade } from 'svelte/transition';
 	import {
 		Component,
-		getLoadingScreen,
 		Icon,
-		LOADING_SCREEN_LIMIT_MS,
 		type ComponentProps,
 		type ComponentReturn,
-		type IconProps,
-		type LoadingScreenState
+		type IconProps
 	} from '@layerd/ui';
+	import { getLoadingScreen, LOADING_SCREEN_LIMIT_MS, type LoadingScreenState } from '#lib';
 
 	export interface LoadingScreenProps extends Omit<ComponentProps, 'label'> {
 		/** What it waits for; the one the place that draws it set with `setLoadingScreen` unless given. */

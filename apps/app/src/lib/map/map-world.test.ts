@@ -2,10 +2,13 @@
 // so moving the panel over it never changes its size, which would wipe its drawing and jump it to a new zoom; only
 // the part above the panel shows. Its pins are fitted into that part, and fitted again once the panel stops.
 // The map library itself needs WebGL, which jsdom lacks: a stand-in records what the map is asked to do.
-import { LoadingScreenState, setLoadingScreen } from '@layerd/ui';
 import { render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+	LoadingScreenState,
+	setLoadingScreen
+} from '#lib/components/molecules/loading-screen/loading-screen.svelte.js';
 import type { DashboardPinType } from '#lib/dashboard/dashboard.chart.js';
 import WorldMap from './map-world.svelte';
 

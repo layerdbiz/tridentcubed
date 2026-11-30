@@ -8,7 +8,7 @@
 	// here waits to be sent.
 	import '#lib/look/look.css';
 	import { untrack } from 'svelte';
-	import { afterPaint, getLoadingScreen, Toast } from '@layerd/ui';
+	import { afterPaint, Toast } from '@layerd/ui';
 	import { goto } from '$app/navigation';
 	import {
 		noteActivity,
@@ -30,7 +30,8 @@
 		toEmptyNote,
 		ProjectStatusSheet as StatusSheet,
 		ProjectTranslate as TranslateSheet,
-		IS_TRANSLATING
+		IS_TRANSLATING,
+		getLoadingScreen
 	} from '#lib';
 	import Confirm from './shell-confirm.svelte';
 	import SaveSheet from './shell-save.svelte';
