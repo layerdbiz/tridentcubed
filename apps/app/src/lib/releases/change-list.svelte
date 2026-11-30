@@ -8,12 +8,22 @@
 	// light (Justin, 2026-11-27): green for a feature, blue for a fix, the theme's success and info, and grey for
 	// housekeeping, its neutral (KIND_COLORS).
 	// A release on dev tells each feature or fix under a short bold title in the dark text, with its highlights on those
-	// bullets under it (Justin, 2026-11-28; highlights.ts); the title starts where the heading's icon does.
-	import type { HistoryChangeType } from './history.utils';
+	// bullets under it (Justin, 2026-11-28; highlights.ts); the title starts where the heading's icon does. On next.app's
+	// every change, Sources ends the list (Justin, 2026-11-30: bullet points, not pills): each ticket, pull request and
+	// chat the work came from, a link on the base component, on a light bullet in the dark text's colour.
+	import { Component } from '@layerd/ui';
+	import type { HistoryChangeType, HistorySourceType } from './history.utils';
 	import { KIND_COLORS } from './releases.constants';
 	import type { ChangeKindType } from './releases.utils';
 
-	let { changes }: { changes: HistoryChangeType[] } = $props();
+	let {
+		changes,
+		sources = []
+	}: {
+		changes: HistoryChangeType[];
+		/** The links the list ends with, under Sources; none leaves the heading out. */
+		sources?: HistorySourceType[];
+	} = $props();
 
 	const SECTIONS: { kind: ChangeKindType; label: string; icon: string; tone: string }[] = [
 		{
@@ -44,23 +54,28 @@
 	);
 </script>
 
-<!-- A bullet in a column as wide as the heading's icon, centred on the first line, in its kind's light colour. -->
-{#snippet bullet(kind: ChangeKindType)}
+<!-- A bullet in a column as wide as the heading's icon, centred on the first line, in a light colour: its kind's. -->
+{#snippet bullet(tone: string)}
 	<span
 		class="flex h-[1lh] w-4 shrink-0 items-center justify-center"
-		aria-hidden="true"><span class="size-1.5 rounded-full {KIND_COLORS[kind].bullet}"></span></span
+		aria-hidden="true"><span class="size-1.5 rounded-full {tone}"></span></span
 	>
 {/snippet}
 
-{#each sections as section (section.kind)}
+<!-- A heading with its icon and a rule to the right, in its tone. -->
+{#snippet heading(label: string, icon: string, tone: string)}
 	<h3
-		class="mt-4 flex items-center gap-3 text-xs font-bold tracking-wide uppercase after:h-0.5 after:flex-1 after:rounded-full first:mt-1 {section.tone}"
+		class="mt-4 flex items-center gap-3 text-xs font-bold tracking-wide uppercase after:h-0.5 after:flex-1 after:rounded-full first:mt-1 {tone}"
 	>
 		<span
-			class="{section.icon} size-4 shrink-0"
+			class="{icon} size-4 shrink-0"
 			aria-hidden="true"
-		></span>{section.label}
+		></span>{label}
 	</h3>
+{/snippet}
+
+{#each sections as section (section.kind)}
+	{@render heading(section.label, section.icon, section.tone)}
 	<ul
 		class="mt-2.5 {section.changes.some((change) => change.points) ? 'space-y-4' : 'space-y-2.5'}"
 	>
@@ -71,14 +86,14 @@
 					<ul class="mt-1.5 space-y-1.5">
 						{#each change.points as point (point)}
 							<li class="flex gap-3">
-								{@render bullet(section.kind)}
+								{@render bullet(KIND_COLORS[section.kind].bullet)}
 								<span class="min-w-0 flex-1">{point}</span>
 							</li>
 						{/each}
 					</ul>
 				{:else}
 					<p class="flex gap-3">
-						{@render bullet(section.kind)}
+						{@render bullet(KIND_COLORS[section.kind].bullet)}
 						<span class="min-w-0 flex-1">{change.text}</span>
 					</p>
 				{/if}
@@ -98,3 +113,29 @@
 		{/each}
 	</ul>
 {/each}
+
+{#if sources.length > 0}
+	{@render heading(
+		'Sources',
+		'icon-[mdi--link-variant]',
+		'text-secondary-400 after:bg-secondary/20'
+	)}
+	<ul class="mt-2.5 space-y-2.5">
+		{#each sources as source (source.url)}
+			<li class="flex gap-3 text-[15px] leading-snug text-base-600">
+				{@render bullet('bg-secondary-300')}
+				<span class="min-w-0 flex-1">
+					<Component
+						tag="a"
+						href={source.url}
+						target="_blank"
+						rel="noopener noreferrer"
+						label={source.label}
+						class="font-semibold text-secondary underline decoration-secondary/30 underline-offset-2 hover:decoration-secondary"
+					/>
+					{#if source.text}{source.text}{/if}
+				</span>
+			</li>
+		{/each}
+	</ul>
+{/if}

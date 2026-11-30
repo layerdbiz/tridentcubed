@@ -172,7 +172,8 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				title: "Smoother What's New",
 				points: [
 					"What's New shows each update as a short list of features, like this one.",
-					"Opening a section in What's New, or a panel in Edit, slides it smoothly to the top."
+					"Opening a section in What's New, or a panel in Edit, slides it smoothly to the top.",
+					'Each section opens by itself as you scroll to it. A switch at the top turns this off.'
 				]
 			}
 		],

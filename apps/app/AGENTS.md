@@ -381,6 +381,26 @@ the why is in ADR 0002, 0003 and 0005.
   Release notes say "Coming to dev", then "On dev now" and "Earlier
   release". Every section
   is open, and every line looks alike: nothing is marked new line by line.
+- **The scroll opens the section it reaches (Justin, 2026-11-30).** The
+  head names the section crossing a thin band a fifth of the way down the
+  list, and with the switch at the top right on, that section opens as a
+  tap opens it: the open one shuts, it opens and glides to the top. Each
+  section is watched by the base component's IntersectionObserver
+  (`observe`, wrapped round the Accordion, which keeps its own to itself),
+  never by reading the scroll by hand. It answers only the person's
+  scrolling, never the glide it starts. Both tabs, and dev.app when next
+  moves there; each device keeps the switch's pick, on to start. It is the
+  start of the feature videos: the section the scroll opens is the one
+  whose video will play.
+- **next.app's every change says when, and where from (Justin,
+  2026-11-30).** Each section's title gives the time it reached next beside
+  its day (`2026-11-29 10:30 pm`), and its list ends with Sources, in
+  bullet points: each ticket a title or a `Closes`/`Refs` line names, each
+  pull request that brought the work (read at build time from the public
+  repository's list of pull requests, `git ls-remote`), and each Claude
+  Code chat its commits name in their `Claude-Session:` line, so keep that
+  line on every commit. The release notes, Coming to dev and dev.app show
+  neither.
 - **What's New is plain (Justin, 2026-11-27).** It lists each day under
   its date in bold (`2026-11-27`, the team's clock), and in it the
   Features and Fixes people notice, in everyday words, then on next.app
