@@ -4,7 +4,7 @@
 	// while a page swipe slides the title and the list under them (note 3; shell.svelte). The filter offers the page's
 	// labels, the same as its board's columns and its pie's slices.
 	import { CHART_KINDS, RANGE_NAMES, RANGES, type ChartKindType } from './dashboard.chart';
-	import { DATASETS, getLook, getRows, type ViewType, lookColumnsOf, countOf } from '#lib';
+	import { DATASETS, getLook, getRows, type ViewType, lookCountsOf } from '#lib';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 
 	const look = getLook();
@@ -24,17 +24,20 @@
 	const kind = $derived(CHART_KINDS.find((item) => item.id === look.chart)!);
 	const range = $derived(RANGES.find((item) => item.id === look.range)!);
 	const view = $derived(VIEWS.find((item) => item.id === look.view) ?? VIEWS[0]);
+	// Every label's count from one list (#561): counting a label at a time worked the whole list out again for each,
+	// the moment a swipe let go.
+	const counts = $derived(lookCountsOf(rows, look.dataset));
 	const filters = $derived<MenuOptionType[]>([
 		{
 			id: 'All',
 			label: `All ${DATASETS[look.dataset].label.toLowerCase()}`,
-			count: countOf(rows, look.dataset)
+			count: counts.total
 		},
-		...lookColumnsOf(rows, look.dataset).map((column) => ({
+		...counts.columns.map((column) => ({
 			id: column.label,
 			label: column.label,
 			dot: column.tone.bg,
-			count: countOf(rows, look.dataset, column.label)
+			count: column.count
 		}))
 	]);
 	const filter = $derived(filters.find((item) => item.id === look.filter));

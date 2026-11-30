@@ -1,7 +1,18 @@
 import { describe, expect, it } from 'vite-plus/test';
 import { createPanels, groupOf, type ProjectType } from './look.data';
 import { RowsState } from '#lib/rows/rows.state.svelte.js';
-import { customerOf, locationOf, photosOf, projectPhotosOf, type RecordType } from './look.records';
+import type { TeamMemberType } from './look.team';
+import {
+	countOf,
+	customerOf,
+	locationOf,
+	lookColumnsOf,
+	lookCountsOf,
+	photosOf,
+	projectPhotosOf,
+	recordsOf,
+	type RecordType
+} from './look.records';
 
 // Each test names a customer of its own: an edited customer is also kept in the pack every LookState reads.
 describe('locationOf', () => {
@@ -123,5 +134,107 @@ describe('photosOf', () => {
 
 		expect(own).toEqual(['/files/1', '/services/road-transport.webp']);
 		expect(photosOf(createRecord('transport', 'Train'))).toEqual([]);
+	});
+});
+
+// A swipe to another list works its records out once (#561): the filter's counts, a customer's projects and a team
+// member's come from one pass, and give what the list, the cards and the chart count.
+describe('a list worked out once', () => {
+	function projectOf(id: string, client: string, status: string, team: string[] = []) {
+		return { id, title: id, client, status, team, stops: [] } as unknown as ProjectType;
+	}
+
+	function memberOf(name: string, label: string) {
+		return {
+			name,
+			label,
+			rank: 0,
+			title: '',
+			role: 'team',
+			phone: '',
+			email: '',
+			location: '',
+			href: ''
+		};
+	}
+
+	// Each customer named only here: an edited customer is also kept in the pack every test reads.
+	function customers() {
+		const rows = new RowsState();
+		rows.customers = ['Swipe Stevedores', 'Swipe Terminal Co', 'Swipe Unknown'];
+		rows.setCustomer('Swipe Stevedores', { kind: 'Stevedore, Terminal' });
+		rows.setCustomer('Swipe Terminal Co', { kind: 'Terminal' });
+		rows.setCustomer('Swipe Unknown', { kind: '' });
+		rows.projects = [
+			projectOf('p1', 'Swipe Stevedores', 'Draft', ['Ana']),
+			projectOf('p2', 'Swipe Terminal Co', 'Complete', ['Ben']),
+			projectOf('p3', 'Swipe Stevedores', 'Complete', ['Ana', 'Cy'])
+		];
+		rows.members = [
+			memberOf('Ana', 'Partner, Finance'),
+			memberOf('Ben', 'Finance'),
+			memberOf('Cy', '')
+		] as TeamMemberType[];
+		return rows;
+	}
+
+	function countIn(counts: ReturnType<typeof lookCountsOf>, label: string) {
+		return counts.columns.find((column) => column.label === label)?.count;
+	}
+
+	it('counts each customer under every type it has, and one with none under Other', () => {
+		const counts = lookCountsOf(customers(), 'customers');
+
+		expect(counts.total).toBe(3);
+		expect(countIn(counts, 'Terminal')).toBe(2);
+		expect(countIn(counts, 'Stevedore')).toBe(1);
+		expect(countIn(counts, 'Carrier')).toBe(0);
+		expect(countIn(counts, 'Other')).toBe(1);
+	});
+
+	it('counts the projects by their state', () => {
+		const counts = lookCountsOf(customers(), 'projects');
+
+		expect(counts.total).toBe(3);
+		expect(countIn(counts, 'Draft')).toBe(1);
+		expect(countIn(counts, 'Complete')).toBe(2);
+		expect(countIn(counts, 'Sent')).toBe(0);
+	});
+
+	it("gives the filter's options in the board's order and colours, with the count the cards give", () => {
+		const rows = customers();
+		for (const page of ['projects', 'customers', 'team', 'transport', 'facilities'] as const) {
+			const counts = lookCountsOf(rows, page);
+
+			expect(counts.columns.map(({ label, tone }) => ({ label, tone }))).toEqual(
+				lookColumnsOf(rows, page)
+			);
+			expect(counts.total).toBe(countOf(rows, page));
+			for (const column of counts.columns)
+				expect(column.count).toBe(countOf(rows, page, column.label));
+		}
+	});
+
+	it('gives a customer its projects, how many are still open, and the team on them', () => {
+		const record = recordsOf(customers(), 'customers').find(
+			(each) => each.key === 'Swipe Stevedores'
+		);
+
+		expect(record?.projects.map((project) => project.id)).toEqual(['p1', 'p3']);
+		expect(record?.count).toBe(2);
+		expect(record?.open).toBe(1);
+		expect(record?.people).toEqual(['Ana', 'Cy']);
+		expect(record?.labels).toEqual(['Stevedore', 'Terminal']);
+	});
+
+	it('gives a team member the projects they are on, once each, and the customers of those', () => {
+		const rows = customers();
+		rows.projects.push(projectOf('p4', 'Swipe Terminal Co', 'Draft', ['Ana', 'Ana']));
+		const record = recordsOf(rows, 'team').find((each) => each.key === 'Ana');
+
+		expect(record?.projects.map((project) => project.id)).toEqual(['p1', 'p3', 'p4']);
+		expect(record?.count).toBe(3);
+		expect(record?.open).toBe(2);
+		expect(record?.logos).toEqual(['Swipe Stevedores', 'Swipe Terminal Co']);
 	});
 });

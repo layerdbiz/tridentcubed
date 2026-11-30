@@ -202,6 +202,12 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'Smooth swipe between lists',
+				points: [
+					'Swiping to the next list no longer stops for a moment. The list glides as soon as you let go, and the map follows.'
+				]
+			},
+			{
 				title: 'Places in every country',
 				points: [
 					'Every place shows its city, state and country, like "Houston, TX, USA" or "Altamira, TAM, Mexico".',
