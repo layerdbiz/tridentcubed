@@ -5,31 +5,34 @@
 	// (Justin, 2026-11-27: the Accordion's `group`); one opened by a tap glides to the top as the one before slides shut,
 	// all one move (the Accordion's `snap`), so the head names it, with nothing of the section above it showing; the open
 	// section's header never fades (the Scroller's `keep`). A section shows its release and how many features, fixes and
-	// housekeeping tasks it holds, each count after a dot of its kind's colour (KIND_COLORS), those changes in everyday
-	// words, all alike,
-	// and the link to the release's notes on GitHub. The head is the release in view on a glow of its own colours from edge to edge, ending on the library's
-	// wave: v1.0.0-next.6 at the top, and as the list scrolls down, next.5, next.4 and on, the colours moving with it. On
-	// the newest release, when it holds something this person has not seen, it says New release. With no release yet the
-	// sections are the same, with no version. A release on dev shows its highlights (highlights.ts), each feature under a
-	// short bold title (change-list.svelte). next.app shows two lists on two tabs (Justin, 2026-11-28): Release notes, as
-	// dev.app will tell them, the release to come on top as Coming to dev once its highlights are written, so they are
-	// read there before next moves to dev, with no link to notes not yet made, then each release on dev; and Every change,
-	// every line of the work. It opens on the one last picked on this device, Release notes the first time, and on Every
-	// change for a version tapped in the bell. dev.app has one list, its release notes, and no tabs.
+	// cleanups it holds, each count after a dot of its kind's colour (KIND_COLORS), those changes in everyday words, all
+	// alike, and the link to the release's notes on GitHub. The head is the release in view on a glow of its own colours
+	// from edge to edge, ending on the library's wave: v1.0.0-next.6 at the top, and as the list scrolls down, next.5,
+	// next.4 and on, the colours moving with it. On the newest release, when it holds something this person has not seen,
+	// it says New release. With no release yet the sections are the same, with no version. A release on dev shows its
+	// highlights (highlights.ts), each feature under a short bold title (change-list.svelte). next.app shows two lists on
+	// two tabs (Justin, 2026-11-28): Release notes, as dev.app will tell them, the release to come on top as Coming to dev
+	// once its highlights are written, so they are read there before next moves to dev, with no link to notes not yet
+	// made, then each release on dev; and Every change, every line of the work. It opens on the one last picked on this
+	// device, Release notes the first time, and on Every change for a version tapped in the bell. dev.app has one list,
+	// its release notes, and no tabs.
 	//
 	// As the list scrolls, the section that reaches a spot a fifth of the way down it is the one in view (Justin,
 	// 2026-11-30): the base component's IntersectionObserver (`observe`) watches each section against that thin band,
-	// and the head names the section in it. With Auto open on, the switch at the top left in glass white on the glow
-	// (Justin, 2026-11-30), that section also opens: the open one shuts and it opens, and it stays where it stands on the
-	// screen, with no glide to the top, which jolts a list being scrolled (Justin: the scrolling is enough); a tap
-	// opens one in place too. With Auto open off, a tap glides its section to the top, as before. It answers only the
-	// person's own scrolling, never the sections it opens and shuts itself, so one section never opens the next. Each
-	// device keeps the switch's pick; it starts on. It is the start of the feature videos to come: the section the
-	// scroll opens is the one whose video plays.
+	// and the head names the section in it. With Auto open on, the switch on the left of the tabs' row (Justin,
+	// 2026-11-30), that section also opens, sliding down as a tap opens it, where it stands, with no glide to the top,
+	// which jolts a list being scrolled (Justin: the scrolling is enough). The sections below it shut at once, which
+	// moves nothing above them; the ones above it shut once the scrolling stops, the list held still as they do: shut
+	// while the list moves, they shift it under the finger, and a phone ignores any correction made mid-swipe, so the
+	// section that just opened jumped instead of sliding open. A tap opens one in place too, the rest shutting. With
+	// Auto open off, a tap glides its section to the top, as before. It answers only the person's own scrolling, never
+	// the sections it opens and shuts itself, so one section never opens the next. Each device keeps the switch's
+	// pick; it starts on. It is the start of the feature videos to come: the section the scroll opens is the one whose
+	// video plays.
 	//
-	// On next.app's every change, each section's title gives the time it reached next beside its day, 2026-11-29 @
-	// 10:30 pm, and its list ends with its Sources (change-list.svelte, Justin, 2026-11-30); the release notes and
-	// dev.app have neither.
+	// On next.app's every change, each section's title gives the time it reached next beside its day, right after an
+	// @ and smaller, so the day leads (2026-11-29 @10:30 pm), and its list ends with its Sources (change-list.svelte,
+	// Justin, 2026-11-30); the release notes and dev.app have neither.
 	//
 	// It opens by itself (releases.state.svelte.ts): on opening the app on something new, and the moment a new version
 	// is out, the one way the app offers it (Justin, 2026-11-27: no "New version, tap to update" note anywhere). With a
@@ -58,6 +61,7 @@
 		Divider,
 		GLIDE,
 		Glow,
+		ScrollClass,
 		Switch,
 		Tabs,
 		type AccordionProps,
@@ -156,8 +160,10 @@
 	// The open section, newest first: the one it opens at each time What's New opens, then the one a tap or the scroll
 	// opened; -1 with none.
 	let openAt = $state(0);
-	// Whether the section the scroll reaches opens (Auto open, the switch at the top left).
+	// Whether the section the scroll reaches opens (Auto open, the switch on the tabs' row).
 	let isAuto = $state(readAuto());
+	// With Auto open on, the open sections above the one the scroll opened, left open until the scrolling stops.
+	let waiting = $state<number[]>([]);
 	// Until when the band is not listened to: while sections glide and slide, and as What's New settles on opening, the
 	// sections moving through it are not the person's scrolling.
 	let quietUntil = 0;
@@ -170,7 +176,13 @@
 		});
 		openAt = at;
 		shownAt = at;
+		waiting = [];
 	});
+
+	/** Whether a section is open: the open one, or one above it waiting for the scrolling to stop to shut. */
+	function isOpenAt(at: number) {
+		return at === openAt || waiting.includes(at);
+	}
 
 	/** A tab picked: its list, from its top, its newest open; the pick kept for the next time on this device. */
 	function pick(next: ViewType) {
@@ -179,6 +191,7 @@
 		whatsNew.openOn = '';
 		openAt = 0;
 		shownAt = 0;
+		waiting = [];
 		scroller?.scrollTo({ top: 0 });
 	}
 
@@ -207,23 +220,27 @@
 							: 'Latest release'
 	);
 	const glow = $derived(toReleaseGlow(shownVersion || version));
-	// Under the version, its title and counts, each kept whole (no-break spaces), the dot after each staying with it: it
-	// wraps only after a dot, so no line starts with one.
+	// Under the version, its title and time and its counts, each kept whole (no-break spaces), the dot after each
+	// staying with it: it wraps only after a dot, so no line starts with one.
 	const note = $derived(
 		shown
-			? [toTitle(shown), ...toBatchCounts(shown)]
+			? [[toTitle(shown), toAt(shown)].filter(Boolean).join(' '), ...toBatchCounts(shown)]
 					.map((part) => part.replaceAll(' ', '\u00a0'))
 					.join('\u00a0· ')
 			: 'Every update, newest first'
 	);
 
-	/**
-	 * A section's title: its day, with its time after an @ on next.app's every change (Justin, 2026-11-30), or Coming
-	 * to dev for the release to come.
-	 */
+	/** A section's title: its day, or Coming to dev for the release to come. */
 	function toTitle(batch: HistoryBatchType) {
-		if (batch.isUpcoming) return 'Coming to dev';
-		return batch.time && !isNotes ? `${batch.day} @ ${batch.time}` : batch.day;
+		return batch.isUpcoming ? 'Coming to dev' : batch.day;
+	}
+
+	/**
+	 * When a section reached next, on next.app's every change, right after an @ (Justin, 2026-11-30): @10:30 pm, drawn
+	 * smaller than the day beside it; none elsewhere.
+	 */
+	function toAt(batch: HistoryBatchType) {
+		return batch.time && !batch.isUpcoming && !isNotes ? `@${batch.time}` : '';
 	}
 
 	// The spot a section reaches to be the one in view: a thin band a fifth of the way down the list.
@@ -255,13 +272,13 @@
 		quietUntil = performance.now() + GLIDE + 100;
 	}
 
-	// Each section's box, by its place in the list, for the one a tap opens to stay in place.
+	// Each section's box, by its place in the list, for the open one to stay in place as the ones above it shut.
 	const sections: HTMLElement[] = [];
 
 	/**
-	 * With Auto open on, a section opened stays where it stands on the screen (Justin, 2026-11-30): as the open one
-	 * above it slides shut, the list moves up by what that took away, frame by frame, and by nothing else, so the
-	 * person's own scrolling carries on as it was.
+	 * With Auto open on, the open section stays where it stands on the screen (Justin, 2026-11-30): as the ones above
+	 * it slide shut, the list moves up by what they took away, frame by frame, and by nothing else. Only while the list
+	 * is still: after a tap, or once the scrolling stops.
 	 */
 	function keep(section: HTMLElement) {
 		if (!scroller) return;
@@ -280,23 +297,33 @@
 	}
 
 	/**
-	 * A section reached the band as the list scrolled: the head names it, and with Auto open on it opens, the open one
-	 * shutting, and stays in place.
+	 * A section reached the band as the list scrolled: the head names it, and with Auto open on it slides open. The open
+	 * ones below it shut now, which moves nothing above them; the ones above it wait for the scrolling to stop.
 	 */
-	function reach(at: number, section: HTMLElement) {
+	function reach(at: number) {
 		if (performance.now() < quietUntil) return;
 		shownAt = at;
 		if (!isAuto || openAt === at) return;
+		waiting = [...waiting, openAt].filter((each) => each >= 0 && each < at);
 		openAt = at;
-		hush();
-		keep(section);
 	}
+
+	/** The scrolling stopped: the sections above the open one shut, and it stays where it stands. */
+	function settle() {
+		if (waiting.length === 0) return;
+		waiting = [];
+		hush();
+		if (sections[openAt]) keep(sections[openAt]);
+	}
+
+	// Tells `settle` each time the list stops scrolling (the library's scroll helper).
+	new ScrollClass(() => scroller, { onStop: settle });
 
 	/** Tells `reach` each time the section comes into the band. */
 	function watch(at: number, observe: ComponentRenderArgs['observe']): Attachment<HTMLElement> {
 		return (section) => {
 			sections[at] = section;
-			if (observe?.isIntersecting) untrack(() => reach(at, section));
+			if (observe?.isIntersecting) untrack(() => reach(at));
 		};
 	}
 
@@ -308,9 +335,13 @@
 		if (isOpen) {
 			openAt = at;
 			shownAt = at;
+			waiting = [];
 			hush();
 			if (isAuto && sections[at]) keep(sections[at]);
-		} else if (openAt === at) openAt = -1;
+		} else {
+			waiting = waiting.filter((each) => each !== at);
+			if (openAt === at) openAt = -1;
+		}
 	}
 
 	const BUTTON = {
@@ -385,9 +416,8 @@
 					blend={glow.blend}
 					class="text-center max-md:shadow-none md:rounded-t-[28px]"
 				>
-					<!-- The words start under the row of Auto open and the X, with room under them, so they never sit on the
-					     wave. The words change with the release in view. -->
-					<div class="px-12 pt-[calc(env(safe-area-inset-top)+3.5rem)] pb-7 md:pt-16 md:pb-10">
+					<!-- Room under the words, so they never sit on the wave. The words change with the release in view. -->
+					<div class="px-12 pt-[calc(env(safe-area-inset-top)+1.75rem)] pb-10 md:pt-8 md:pb-14">
 						{#key shownVersion}
 							<div in:fly={{ y: 10, duration: prefersReducedMotion.current ? 0 : 280 }}>
 								{#if badge}
@@ -416,10 +446,30 @@
 						class="-mb-px"
 					/>
 				</Glow>
-				{#if hasViews}
-					<div class="px-5 pt-1">
+				<!-- Auto open on the left and, on next.app, the two tabs on its right, one row under the glow (Justin,
+				     2026-11-30), both on the tabs' light track; its name switches it too. -->
+				<div class="flex items-center gap-2 px-5 pt-1">
+					<div
+						class="flex h-11 shrink-0 items-center gap-2 rounded-full bg-secondary/[0.05] pr-2 pl-3.5"
+					>
+						<label
+							for="whats-new-auto"
+							class="cursor-pointer text-[13px] font-semibold whitespace-nowrap text-base-500 select-none"
+							>Auto open</label
+						>
+						<Switch
+							id="whats-new-auto"
+							secondary
+							sm
+							bind:checked={isAuto}
+							label="Auto open"
+							title="Open each section as you scroll to it"
+							onchange={writeAuto}
+						/>
+					</div>
+					{#if hasViews}
 						<Tabs
-							class="grid grid-cols-2 rounded-full bg-secondary/[0.05] p-1"
+							class="grid min-w-0 flex-1 grid-cols-2 rounded-full bg-secondary/[0.05] p-1"
 							label="Show"
 							options={VIEWS}
 							value={isNotes ? 'notes' : 'changes'}
@@ -429,14 +479,14 @@
 								<button
 									{...props}
 									type="button"
-									class="flex h-9 items-center justify-center rounded-full text-sm font-semibold transition {isOn
+									class="flex h-9 items-center justify-center rounded-full text-[13px] font-semibold whitespace-nowrap transition {isOn
 										? 'bg-surface text-secondary shadow-sm'
 										: 'text-base-500'}">{VIEW_LABELS[item]}</button
 								>
 							{/snippet}
 						</Tabs>
-					</div>
-				{/if}
+					{/if}
+				</div>
 				<Button
 					ghost
 					md
@@ -445,26 +495,6 @@
 					class="absolute! top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 text-on-shade! hover:bg-on-shade/10! md:top-4"
 					onclick={dismiss}
 				/>
-				<!-- Auto open (Justin, 2026-11-30): at the top left, across from the X, its name on its left and the two in
-				     glass white on the glow; sections open as the scroll reaches them, or only on a tap. -->
-				<div
-					class="absolute top-[calc(env(safe-area-inset-top)+0.75rem)] left-3 flex h-10 items-center gap-2 rounded-full bg-on-shade/10 pr-2 pl-3.5 ring-1 ring-on-shade/20 backdrop-blur-md md:top-4"
-				>
-					<label
-						for="whats-new-auto"
-						class="cursor-pointer text-xs font-semibold text-on-shade select-none">Auto open</label
-					>
-					<Switch
-						id="whats-new-auto"
-						sm
-						bind:checked={isAuto}
-						label="Auto open"
-						title="Open each section as you scroll to it"
-						track={isAuto ? 'bg-on-shade/50' : 'bg-on-shade/15'}
-						onchange={writeAuto}
-						class="ring-1 ring-on-shade/25"
-					/>
-				</div>
 			</header>
 		{/snippet}
 
@@ -472,8 +502,9 @@
 			{#if batches.length}
 				<!-- A new list for each tab, its sections drawn afresh. -->
 				{#key isNotes}
+					<!-- The browser's own scroll anchoring is off here, so it never moves the list as well as `keep`. -->
 					<ul
-						class="space-y-2"
+						class="space-y-2 [overflow-anchor:none]"
 						{@attach findScroller}
 					>
 						{#if band}
@@ -490,8 +521,8 @@
 											<Accordion
 												{...fold}
 												class="{fold.class ?? ''} scroll-mt-4"
-												open={at === openAt}
-												group="whats-new"
+												open={isOpenAt(at)}
+												group={isAuto ? undefined : 'whats-new'}
 												snap={!isAuto}
 												ontoggle={(isOpen) => follow(at, isOpen)}
 											>
@@ -499,7 +530,10 @@
 													<span class="min-w-0 flex-1">
 														<span
 															class="block text-[15px] leading-snug font-bold text-secondary tabular-nums"
-															>{toTitle(batch)}</span
+															>{toTitle(batch)}
+															{#if toAt(batch)}<span class="text-[0.75em] font-semibold"
+																	>{toAt(batch)}</span
+																>{/if}</span
 														>
 														<span
 															class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-snug text-base-500"

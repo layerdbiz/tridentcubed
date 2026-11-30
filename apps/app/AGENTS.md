@@ -383,13 +383,16 @@ the why is in ADR 0002, 0003 and 0005.
   is open, and every line looks alike: nothing is marked new line by line.
 - **The scroll opens the section it reaches (Justin, 2026-11-30).** The
   head names the section crossing a thin band a fifth of the way down the
-  list, and with Auto open on (the switch at the top left, glass white on
-  the glow, its name beside it) that section opens: the open one shuts and
-  it opens where it stands, with no glide to the top, which jolts a list
-  being scrolled; a tap opens one in place too. While the one above it
-  slides shut, the list moves up by what that took away and nothing more,
-  so the person's own scrolling carries on. With Auto open off, a tap
-  glides its section to the top, as before. Each section is watched by the
+  list, and with Auto open on (the switch on the left of the row under
+  the glow, its name beside it, next.app's two tabs on its right) that
+  section slides open where it stands, with no glide to the top, which
+  jolts a list being scrolled; a tap opens one in place too. The open one
+  below it shuts at once, which moves nothing above it; one above it
+  shuts only once the scrolling stops, the list held still by what it
+  took away. Shut while the list moves, it shifted the list under the
+  finger, and a phone ignores any correction made mid-swipe, so the
+  section just reached jumped open instead of sliding. With Auto open
+  off, a tap glides its section to the top, as before. Each section is watched by the
   base component's IntersectionObserver (`observe`, wrapped round the
   Accordion, which keeps its own to itself), never by reading the scroll by
   hand. It answers only the person's scrolling, never the sections it opens
@@ -398,7 +401,8 @@ the why is in ADR 0002, 0003 and 0005.
   videos: the section the scroll opens is the one whose video will play.
 - **next.app's every change says when, and where from (Justin,
   2026-11-30).** Each section's title gives the time it reached next beside
-  its day after an @ (`2026-11-29 @ 10:30 pm`), and its list ends with
+  its day, right after an @ and smaller, so the day leads (`2026-11-29
+  @10:30 pm`), and its list ends with
   Sources, in grey bullet points, each whole line a link: `Ticket #498` for
   each ticket a title or a `Closes`/`Refs` line names (by its number, not
   its title), `PR #545` for each pull request that brought the work (read

@@ -406,7 +406,10 @@ describe("What's New on next.app, as release notes or every change", () => {
 		whatsNew.openAll();
 		await fireEvent.click(await findByRole('tab', { name: 'Every change' }));
 
-		expect(await findByText('2026-11-26 @ 10:00 am')).toBeTruthy();
+		// The time right after its @, smaller than the day (Justin, 2026-11-30).
+		const at = await findByText('@10:00 am');
+		expect(at.parentElement?.textContent).toBe('2026-11-26 @10:00 am');
+		expect(at.className).toContain('text-[0.75em]');
 		expect(await findByText('Sources')).toBeTruthy();
 		const ticket = await findByRole('link', { name: 'Ticket #346' });
 		expect(ticket.getAttribute('href')).toBe(
@@ -484,6 +487,18 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 	// Past the moment after a section opens, when the band is not listened to.
 	const settleGlide = () => new Promise((done) => setTimeout(done, 500));
 
+	/** The list scrolls in the library Scroller, as in a browser, where its styles make it scroll up and down. */
+	function scrolls() {
+		const style = window.getComputedStyle;
+		vi.stubGlobal('getComputedStyle', (element: Element) =>
+			element.classList.contains('scroller')
+				? new Proxy(style(element), {
+						get: (shown, key) => (key === 'overflowY' ? 'auto' : Reflect.get(shown, key))
+					})
+				: style(element)
+		);
+	}
+
 	const older = {
 		day: '2026-11-25',
 		from: '2026-11-25T15:00:00Z',
@@ -499,9 +514,10 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		watched.length = 0;
 	});
 
-	it('opens the section the scroll reaches as a tap does, the open one shutting, and the head names it', async () => {
+	it('opens the section the scroll reaches as a tap does, the one above shutting once the scrolling stops', async () => {
 		whatsNew.close();
 		vi.stubGlobal('IntersectionObserver', Watch);
+		scrolls();
 		vi.stubGlobal(
 			'fetch',
 			vi.fn(async () => Response.json({ ...RELEASED, batches: [...RELEASED.batches, older] }))
@@ -519,8 +535,16 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		await reach('2026-11-25', findByText);
 
 		expect(await findByText('A pin shows once')).toBeTruthy();
-		await vi.waitFor(() => expect(queryByText('Pin anything')).toBeNull());
 		expect(await findByRole('heading', { name: 'v1.0.0' })).toBeTruthy();
+		// Still open while the list moves: shut now, it would shift the list under the finger.
+		expect(queryByText('Pin anything')).toBeTruthy();
+
+		const area = document.querySelector('.scroller')!;
+		await fireEvent.scroll(area);
+		await new Promise((done) => setTimeout(done, 300));
+
+		await vi.waitFor(() => expect(queryByText('Pin anything')).toBeNull());
+		expect(await findByText('A pin shows once')).toBeTruthy();
 	});
 
 	it('only names the section in the head with Auto open off, and keeps the pick on this device', async () => {
