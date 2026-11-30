@@ -1,6 +1,6 @@
 // The map behind the dashboard's list panel and a Page view's sheet (#456). It is drawn the height of the screen,
-// so moving the panel over it never changes its size, which would wipe its drawing and jump it to a new zoom; only
-// the part above the panel shows. Its pins are fitted into that part, and fitted again once the panel stops.
+// so moving the panel over it never changes its size, which would wipe its drawing; only the part above the panel
+// shows. Its pins are fitted into that part as the panel moves (#554), and eased to the rest it stops at.
 // The map library itself needs WebGL, which jsdom lacks: a stand-in records what the map is asked to do.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
@@ -10,7 +10,6 @@ import {
 	setLoadingScreen
 } from '#lib/components/molecules/loading-screen/loading-screen.svelte.js';
 import type { DashboardPinType } from '#lib/dashboard/dashboard.chart.js';
-import { pickTryChoice } from '#lib/try/try.state.svelte.js';
 import WorldMap from './map-world.svelte';
 
 type CallType = { name: string; args: unknown[] };
@@ -21,8 +20,6 @@ const { maps } = vi.hoisted(() => ({ maps: [] as FakeMap[] }));
 class FakeMap {
 	calls: CallType[] = [];
 	padding = { top: 0, bottom: 0, left: 0, right: 0 };
-	// How far down the screen the bottom edge of the world is drawn: far below, as when zoomed in on a region.
-	edge = 10_000;
 	handlers = new Map<string, HandlerType[]>();
 	touchZoomRotate = { disableRotation() {} };
 	constructor() {
@@ -83,9 +80,6 @@ class FakeMap {
 	}
 	querySourceFeatures() {
 		return [];
-	}
-	project([, lat]: [number, number]) {
-		return { x: 0, y: lat < -85 ? this.edge : 0 };
 	}
 	getCenter() {
 		return { lng: 0, lat: 0 };
@@ -149,7 +143,6 @@ beforeEach(() => {
 	maps.length = 0;
 	watches.length = 0;
 	vi.stubGlobal('ResizeObserver', FakeObserver);
-	pickTryChoice('uncover', 'follow');
 });
 
 afterEach(() => {
@@ -209,100 +202,65 @@ describe('the map behind the panel', () => {
 		expect(options.padding).toEqual(PADDING);
 	});
 
-	it('stays still while the panel is dragged, and fits its pins once it is let go', async () => {
+	it('follows the panel as it is dragged, and plays the same back in reverse as it is dragged back', async () => {
 		const { map, slide } = await show();
 		window.dispatchEvent(new Event('pointerdown'));
-		slide(380, 340, 320, 300);
-		vi.advanceTimersByTime(1000);
-		expect(map.calls).toEqual([]);
-		window.dispatchEvent(new Event('pointerup'));
-		vi.advanceTimersByTime(1000);
+		const way: unknown[][] = [];
+		for (const height of [450, 520, 600]) {
+			slide(height);
+			// The part under the panel is the map's own padding, so no grey shows past the bottom edge of the world.
+			expect(map.getPadding().bottom).toBe(SCREEN - height);
+			way.push(fitsOf(map).at(-1)!.args);
+		}
 		const fits = fitsOf(map);
-		expect(fits).toHaveLength(1);
-		const [, options] = fits[0].args as [unknown, { padding: unknown; duration: number }];
-		expect(options.duration).toBe(700);
-		expect(options.padding).toEqual(PADDING);
-		expect(map.getPadding().bottom).toBe(SCREEN - 300);
+		expect(fits).toHaveLength(3);
+		for (const fit of fits) expect((fit.args[1] as { duration: number }).duration).toBe(0);
 		expect(map.calls.some((call) => call.name === 'resize')).toBe(false);
+		const back: unknown[][] = [];
+		for (const height of [520, 450]) {
+			slide(height);
+			back.push(fitsOf(map).at(-1)!.args);
+		}
+		expect(back).toEqual([way[1], way[0]]);
 	});
 
-	it('fits once when the panel slides to a rest by itself, as after a flick', async () => {
-		const { map, slide, rerender } = await show({ refit: 0 });
+	it('eases to how close the rest it stops at stands, once it has slid there by itself', async () => {
+		const { map, slide, rerender } = await show({ refit: 0, closeness: 1 });
 		// The dashboard counts each let-go (`refit`); the panel then slides on for 300 ms.
 		// Drawing the change waits on a timer of its own, which the stand-in clock has to run. The stand-in sets every
 		// prop again, which fits the map at once; only what the let-go and the slide do is counted.
-		const drawn = rerender({ refit: 1 });
-		await vi.advanceTimersByTimeAsync(1);
-		await drawn;
+		const changed = rerender({ refit: 1, closeness: 2 });
+		await drawn();
+		await changed;
 		map.calls = [];
 		for (const height of [380, 340, 300, 260, 250]) {
 			slide(height);
 			vi.advanceTimersByTime(60);
 		}
 		vi.advanceTimersByTime(1000);
-		expect(fitsOf(map)).toHaveLength(1);
+		const eased = fitsOf(map).filter((fit) => (fit.args[1] as { duration: number }).duration);
+		expect(eased).toHaveLength(1);
+		expect((eased[0].args[1] as { duration: number }).duration).toBe(700);
 	});
 
-	it('stays where a person moved it when the panel moves on a Page view', async () => {
+	it('goes back to where a person moved it as the panel moves, whichever way', async () => {
 		const { map, slide } = await show();
-		map.fire('movestart', { originalEvent: new Event('pointermove') });
-		slide(300, 200);
-		vi.advanceTimersByTime(1000);
-		expect(fitsOf(map)).toEqual([]);
-	});
-});
-
-// #554: in a whole-world view the part under the panel can run past the bottom edge of the world, where there is
-// nothing to draw; dragging the panel down uncovered it as a grey area. Justin tries three versions (lib/try).
-describe('the map past the edge of the world', () => {
-	it('A: keeps the part that shows full as the panel uncovers the edge, even while it is held', async () => {
-		const { map, slide } = await show();
-		map.edge = 500;
+		const event = { originalEvent: new Event('pointermove') };
+		map.fire('movestart', event);
+		map.fire('moveend', event);
 		window.dispatchEvent(new Event('pointerdown'));
-		slide(450, 600);
-		// At 450 the edge is still under the panel; at 600 the part that shows is the map's own again, and its edge
-		// rule moves it down or in just enough. Nothing on screen moves to get there.
-		const jumps = map.calls.filter((call) => call.name === 'jumpTo');
-		expect(jumps).toHaveLength(1);
+		slide(450);
+		const down = map.calls;
+		map.calls = [];
+		slide(600);
 		expect(map.getPadding().bottom).toBe(SCREEN - 600);
+		map.calls = [];
+		slide(450);
+		expect(map.calls).toEqual(down);
 		expect(fitsOf(map)).toEqual([]);
-	});
-
-	it('A: leaves a zoomed-in map alone while the panel is held', async () => {
-		const { map, slide } = await show();
-		window.dispatchEvent(new Event('pointerdown'));
-		slide(450, 600, 700);
-		expect(map.calls).toEqual([]);
-	});
-
-	it('B: keeps the whole screen as the map, and leaves the part under the panel free of pins', async () => {
-		pickTryChoice('uncover', 'fill');
-		const { map, slide } = await show();
-		expect(map.getPadding().bottom).toBe(0);
-		window.dispatchEvent(new Event('pointerdown'));
-		map.edge = 500;
-		slide(600);
-		expect(map.calls).toEqual([]);
 		window.dispatchEvent(new Event('pointerup'));
 		vi.advanceTimersByTime(1000);
-		const [, options] = fitsOf(map).at(-1)!.args as [unknown, { padding: typeof PADDING }];
-		expect(options.padding).toEqual({ ...PADDING, bottom: PADDING.bottom + SCREEN - 600 });
-	});
-
-	it('C: stretches the drawing down to the panel while it moves, and lets go once the map fits again', async () => {
-		pickTryChoice('uncover', 'stretch');
-		const { map, node, slide } = await show();
-		map.edge = 400;
-		window.dispatchEvent(new Event('pointerdown'));
-		slide(600);
-		await drawn();
-		expect(node.style.scale).toBe('1.5');
-		expect(map.calls).toEqual([]);
-		window.dispatchEvent(new Event('pointerup'));
-		vi.advanceTimersByTime(1000);
-		await drawn();
-		expect(node.style.scale).toBe('');
-		expect(fitsOf(map)).toHaveLength(1);
+		expect(fitsOf(map)).toEqual([]);
 	});
 });
 

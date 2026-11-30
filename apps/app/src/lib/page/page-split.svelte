@@ -12,11 +12,11 @@
 	// 2026-11-17 (Justin): the line never rises over what the top part holds. `least` is the lowest height the top
 	// part can take, and `at` tells whoever binds it how tall the top part is now, so it can put away what no
 	// longer fits (the dashboard's cards). Before, the cards came to lie over the line and it could not be grabbed.
-	// 2026-11-30 (#554, Justin): over its last 120 px down, what the sheet holds fades out, and comes back as it is
-	// pulled up; the handle stays, and once it has faded the whole strip is a handle. Two fades are in for him to pick
-	// with the Try menu (lib/try): all of it at once, or a soft edge that sweeps down through it. A phone's lowest rest
-	// stands as far over the bar as the bar stands over the bottom of the screen ("make those the same space").
-	import { getTryChoices } from '#lib';
+	// 2026-11-30 (#554, Justin): from its middle rest down to its lowest, what the sheet holds fades out behind a soft
+	// edge that rises from the bottom up ("the very next drag ... would begin the mask gradient"; "I see the white
+	// start at the top instead of the bottom. So that gradient should flip"), and comes back the same way as it is
+	// pulled up; the handle stays, and once it has faded the whole strip is a handle. A phone's lowest rest stands as
+	// far over the bar as the bar stands over the bottom of the screen ("make those the same space").
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 
@@ -65,10 +65,11 @@
 	// bottom edge (an iPhone's home bar), which `inset` measures.
 	const BAR = 56;
 	const BAR_GAP = 14;
-	// How far over its lowest the sheet fades what it holds, and how soft the edge of the sweeping fade is.
+	// The least way the fade takes, how soft its edge is, and how much of the way its edge takes to rise from under
+	// the bottom of the screen to over a phone's bar, where what the sheet holds is first seen.
 	const FADE = 120;
-	const FADE_EDGE = 48;
-	const tries = getTryChoices();
+	const EDGE = 48;
+	const RISE = 0.2;
 
 	let innerHeight = $state(0);
 	let inset = $state(0);
@@ -96,11 +97,20 @@
 	$effect(() => {
 		at = top;
 	});
-	// How far it has faded, from 0 over its last 120 px down to 1 at its lowest. The sweeping fade's edge runs from
-	// over the top of what the sheet holds to the bottom of the screen.
-	const faded = $derived(clamp((top - ((isLined ? span[1] : rests[2]) - FADE)) / FADE, 0, 1));
+	// How far it has faded: 0 at its middle rest and over it, 1 at its lowest. A desktop's line fades from halfway
+	// between its first height and the lowest it goes.
+	const lowest = $derived(isLined ? span[1] : rests[2]);
+	const fadeTop = $derived(Math.min(rests[1], lowest - FADE));
+	const faded = $derived(clamp((top - fadeTop) / Math.max(1, lowest - fadeTop), 0, 1));
 	const isFaded = $derived(faded === 1);
-	const sweep = $derived(faded * (Math.max(0, innerHeight - top) + FADE_EDGE) - FADE_EDGE);
+	// Where the fade's edge is, down from the top of what the sheet holds: over it shows, under it is clear. It starts
+	// under the bottom of the screen, rises over a phone's bar, then on through what shows of the sheet, and reaches
+	// its top as the sheet reaches its lowest.
+	const handle = $derived(isLined || isFlat ? 0 : isTight ? 16 : 24);
+	const floor = $derived(
+		isLined ? innerHeight : innerHeight - (innerHeight - rests[2]) * Math.min(1, faded / RISE)
+	);
+	const edge = $derived((1 - faded) * (floor - top - handle + EDGE));
 
 	function clamp(value: number, min: number, max: number) {
 		return Math.min(max, Math.max(min, value));
@@ -223,14 +233,13 @@
 				<span class="h-1.5 w-10 rounded-full bg-neutral-500"></span>
 			</div>
 		{/if}
-		<!-- What it holds, faded over its last 120 px down; faded out, it takes no taps, and the strip drags. -->
+		<!-- What it holds, faded from the bottom up below its middle rest; faded out, it takes no taps, and the strip
+		     drags. -->
 		<div
-			class="flex min-h-0 flex-1 flex-col transition-[opacity,--sheet-sweep] {motion}"
-			style:opacity={tries.fade === 'plain' ? 1 - faded : undefined}
-			style:--sheet-sweep={tries.fade === 'mask' ? `${sweep}px` : undefined}
-			style:mask-image={tries.fade === 'mask'
-				? `linear-gradient(to bottom, transparent var(--sheet-sweep), black calc(var(--sheet-sweep) + ${FADE_EDGE}px))`
-				: undefined}
+			class="flex min-h-0 flex-1 flex-col transition-[--sheet-edge] {motion}"
+			style:--sheet-edge="{edge}px"
+			style:mask-image="linear-gradient(to bottom, black calc(var(--sheet-edge) - {EDGE}px),
+			transparent var(--sheet-edge))"
 			inert={isFaded}
 			data-sheet-content
 		>
@@ -240,10 +249,10 @@
 </div>
 
 <style>
-	/* The sweeping fade's edge eases with the sheet as it slides to a rest by itself. */
-	@property --sheet-sweep {
+	/* The fade's edge eases with the sheet as it slides to a rest by itself. */
+	@property --sheet-edge {
 		syntax: '<length>';
 		inherits: false;
-		initial-value: -48px;
+		initial-value: 10000px;
 	}
 </style>
