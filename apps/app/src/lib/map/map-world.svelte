@@ -23,10 +23,18 @@
 	// 2026-11-29 (#486, the Loading screen): on the first screen the map holds the Loading screen until its first full
 	// view is drawn (its style, its markers and the pieces of the world in view), unless it is under another screen.
 	// The dashboard has it wait (`isWaiting`) until its list is drawn, so its code and its work never hold up the list.
+	// 2026-11-30 (#554, Justin: with the panel held all the way down, "this big gray area where the map does not show"):
+	// the grey was past the bottom edge of the world. The part under the panel is the map's padding, and the map keeps
+	// only the part that shows inside the world, so in a whole-world view the part under the panel ran past the South
+	// Pole, and dragging the panel down uncovered it. Three versions are in, for him to pick with the Try menu
+	// (`uncover`, lib/try): A keeps the map full as the panel uncovers the edge, B makes the whole screen the map's
+	// own, C stretches the drawing while the panel moves. OpenStreetMap's credit folds into a small (i) after five
+	// seconds or once the map is moved, and the (i) brings it back, as OpenStreetMap's guidelines allow.
 	import {
 		partsOf,
 		PAGE_ICONS,
 		getLoadingScreen,
+		getTryChoices,
 		type PinItemType,
 		type DashboardPinType
 	} from '#lib';
@@ -37,7 +45,7 @@
 		Map as MapType,
 		Marker as MarkerType
 	} from 'maplibre-gl';
-	import { Avatar } from '@layerd/ui';
+	import { Avatar, Button } from '@layerd/ui';
 	import { mount, onMount, unmount, untrack } from 'svelte';
 	import { on } from 'svelte/events';
 	import {
@@ -122,6 +130,19 @@
 	// A gap of the scatter on the ground, in degrees: about a kilometre, so the gap in pixels (mapGapOf) is the bigger
 	// one until the map is zoomed in past where it fits a city, and from there the things move apart.
 	const GROUND = 0.012;
+	// The bottom edge of the world on the map, as far south as it draws: past it there is nothing.
+	const SOUTH_EDGE = -85.051129;
+	// The version being tried (lib/try), and how far version C stretches the drawing down to the panel.
+	const tries = getTryChoices();
+	let stretch = $state(1);
+	let isStretchEasing = $state(false);
+	const stretched = $derived(tries.uncover === 'stretch' ? stretch : 1);
+	// OpenStreetMap's credit (Justin, 2026-11-30: "I'd rather not see it"). Its guidelines let it fold away five
+	// seconds after the map shows or once someone moves the map, as long as a small (i) in the corner brings it back;
+	// covering it or leaving it out is not allowed (osmfoundation.org/wiki/Licence/Attribution_Guidelines).
+	const CREDIT_MS = 5000;
+	let isCreditOpen = $state(true);
+	let crediting: ReturnType<typeof setTimeout> | undefined;
 	// The rest the map is showing; it follows `closeness` once the sheet has settled.
 	let shown = $state<ClosenessType>(untrack(() => closeness));
 	const rest = $derived(RESTS[shown]);
@@ -506,14 +527,38 @@
 	// The map runs on under the panel. That part is the map's own padding, so its middle, its fits and how far it
 	// may be moved all go by the part that shows, as they did when the map was only that tall. The padding is set
 	// with the middle moved to the place on screen now there, so nothing on screen moves; a fit eases on from there.
+	// Version B (lib/try) keeps the whole screen as the map's own, so the world's edges stay off all of it; the fit
+	// then leaves the part under the panel free of pins itself. Gives back how much of the map the panel hides.
 	function hide(target: MapType) {
 		const height = node?.clientHeight ?? 0;
 		const hidden = Math.max(0, height - (view?.clientHeight ?? height));
-		if (target.getPadding().bottom === hidden) return;
+		const bottom = tries.uncover === 'fill' ? 0 : hidden;
+		if (target.getPadding().bottom === bottom) return hidden;
 		target.jumpTo({
-			center: target.unproject([(node?.clientWidth ?? 0) / 2, (height - hidden) / 2]),
-			padding: { top: 0, bottom: hidden, left: 0, right: 0 }
+			center: target.unproject([(node?.clientWidth ?? 0) / 2, (height - bottom) / 2]),
+			padding: { top: 0, bottom, left: 0, right: 0 }
 		});
+		return hidden;
+	}
+
+	// The panel moved, and shows more or less of the map. Once the bottom edge of the world comes into view, version A
+	// gives the part that shows back to the map (`hide`), whose edge rule moves it down or in just enough; version C
+	// stretches the drawing down to the panel until the map fits again. Zoomed in, the edge is far below: nothing moves.
+	function uncover(target: MapType) {
+		const shown = view?.clientHeight ?? 0;
+		const edge = target.project([target.getCenter().lng, SOUTH_EDGE]).y;
+		if (tries.uncover === 'follow' && edge < shown) hide(target);
+		if (tries.uncover === 'stretch') {
+			isStretchEasing = false;
+			stretch = edge > 0 && edge < shown ? shown / edge : 1;
+		}
+	}
+
+	// The credit shows, and folds into its (i) after a while.
+	function showCredit() {
+		isCreditOpen = true;
+		clearTimeout(crediting);
+		crediting = setTimeout(() => (isCreditOpen = false), CREDIT_MS);
 	}
 
 	function fit(duration = 600) {
@@ -523,8 +568,9 @@
 			...route
 		];
 		const closest = maxZoom + rest.zoom;
-		hide(map);
+		const hidden = hide(map);
 		const space = room();
+		if (tries.uncover === 'fill') space.bottom += hidden;
 		// No place, or one: the map is moved to it with an offset that puts it in the middle of the part that shows.
 		// It used to be given the padding, which the map then keeps as its own; every fit after that had the padding
 		// counted twice, found no room, and left the map where it was (Justin's phone, 2026-11-16: after Projects,
@@ -571,6 +617,12 @@
 			isFree = false;
 			isLetGo = false;
 		}
+		// Version C lets go of its stretch, and the map keeps the part that shows full itself again.
+		if (stretch !== 1) {
+			isStretchEasing = true;
+			stretch = 1;
+			if (map) hide(map);
+		}
 		if (isFree) return;
 		if (map) fan(map);
 		fit(700);
@@ -606,6 +658,7 @@
 			letGo();
 			for (const off of offs) off();
 			clearTimeout(settling);
+			clearTimeout(crediting);
 			observer?.disconnect();
 			viewer?.disconnect();
 			clearMarkers();
@@ -650,13 +703,18 @@
 					if (isSpread) spread(target);
 					fit(0);
 					// Its first full view: drawn, with every piece of the world in view loaded.
-					target.once('idle', () => letGo());
+					target.once('idle', () => {
+						letGo();
+						showCredit();
+					});
 				});
 				target.on('render', () => sync(target));
 				target.on('zoom', () => fan(target));
 				// Once someone moves or zooms it, the map stays where they left it.
 				target.on('movestart', (event) => {
-					if ((event as { originalEvent?: Event }).originalEvent) isFree = true;
+					if (!(event as { originalEvent?: Event }).originalEvent) return;
+					isFree = true;
+					isCreditOpen = false;
 				});
 				target.on('click', 'pin', (event) => {
 					const feature = event.features?.[0];
@@ -677,6 +735,7 @@
 					if (height === viewHeight) return;
 					viewHeight = height;
 					hasMoved = true;
+					uncover(target);
 					if (!isHeld) settleIn(STILL_MS);
 				});
 				if (view) viewer.observe(view);
@@ -728,6 +787,12 @@
 		untrack(() => settleIn(LET_GO_MS, true));
 	});
 
+	// Another version picked in the Try menu: the map shows it from where it is.
+	$effect(() => {
+		void tries.uncover;
+		untrack(() => !isFree && fit(0));
+	});
+
 	export function zoomBy(by: number) {
 		map?.easeTo({ zoom: (map.getZoom() ?? 3) + by });
 	}
@@ -738,18 +803,37 @@
 	bind:this={view}
 	class="relative size-full overflow-clip"
 >
+	<!-- Version C stretches it from the top while the panel moves, and eases it back once the map fits again. -->
 	<div
 		bind:this={node}
-		class="h-dvh min-h-full w-full {isDark ? 'bg-secondary' : 'bg-neutral-200'}"
+		class="h-dvh min-h-full w-full origin-top {isDark
+			? 'bg-secondary'
+			: 'bg-neutral-200'} {isStretchEasing ? 'transition-[scale] duration-700 ease-out' : ''}"
 		style:--pin={size}
+		style:scale={stretched === 1 ? undefined : stretched}
 		role="region"
 		aria-label="Map"
 	></div>
-	<a
-		class="absolute z-10 rounded-full bg-surface/70 px-1.5 text-[10px] leading-4 text-base-500 backdrop-blur"
+	<div
+		class="absolute z-10"
 		style="bottom: {Math.max(4, padding.bottom - 20)}px; right: {Math.max(6, padding.right - 16)}px"
-		href="https://www.openstreetmap.org/copyright"
-		target="_blank"
-		rel="noreferrer">© OpenStreetMap</a
 	>
+		{#if isCreditOpen}
+			<a
+				class="block rounded-full bg-surface/70 px-1.5 text-[10px] leading-4 text-base-500 backdrop-blur"
+				href="https://www.openstreetmap.org/copyright"
+				target="_blank"
+				rel="noreferrer">© OpenStreetMap</a
+			>
+		{:else}
+			<Button
+				glass
+				xs
+				icon="icon-[mdi--information-variant]"
+				aria-label="Map credits"
+				title="Map credits"
+				onclick={showCredit}
+			/>
+		{/if}
+	</div>
 </div>
