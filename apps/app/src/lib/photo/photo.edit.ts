@@ -176,6 +176,33 @@ export function draggedFrame(
 	return { x: clamp(cx - nw / 2, 0, 1 - nw), y: clamp(cy - nh / 2, 0, 1 - nh), w: nw, h: nh };
 }
 
+/** A point on the picture, in parts of its width and height once it is turned. */
+export type PinchPointType = { x: number; y: number };
+
+/**
+ * Two fingers on the picture (#537): their middle when they came down (`from`) and now (`to`), and how far apart
+ * they are now over how far apart they were (`scale`). The mouse wheel is one with `from` and `to` at the pointer.
+ */
+export type PinchType = { from: PinchPointType; to: PinchPointType; scale: number };
+
+/**
+ * The crop frame as a pinch leaves it (#537; Justin, 2026-11-29: "pinch to zoom in, to zoom out ... if you were to
+ * move both of your fingers around at the same time, that would move the photo around also"). The photo grows by
+ * the pinch around the fingers and slides with them under a frame that holds still, so the frame shrinks as much,
+ * in its own shape, and moves the other way. It zooms out no further than the whole picture, in no further than the
+ * smallest frame the corners allow, and never leaves the picture.
+ */
+export function pinchedFrame(start: FrameType, pinch: PinchType): FrameType {
+	const { x, y, w, h } = start;
+	const least = Math.max(w, h);
+	const scale = clamp(pinch.scale, least, Math.max(least, Math.min(w, h) / LEAST));
+	const nw = w / scale;
+	const nh = h / scale;
+	const nx = pinch.from.x + (x - pinch.to.x) / scale;
+	const ny = pinch.from.y + (y - pinch.to.y) / scale;
+	return { x: clamp(nx, 0, 1 - nw), y: clamp(ny, 0, 1 - nh), w: nw, h: nh };
+}
+
 // ---- A picture drawn in its box with its edit. ----
 
 /**
