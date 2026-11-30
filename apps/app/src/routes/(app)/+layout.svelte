@@ -90,10 +90,13 @@
 		if (!isStarted) return '';
 		if (look.adding) return 'Add';
 		if (look.screen === 'settings') return 'Organization';
+		// Each User's own Settings; before #498 it read the open project's name, and with no project yet the app
+		// stopped on the Whoops page.
+		if (look.screen === 'account') return 'Settings';
 		if (look.screen === 'record' && look.record) return look.record.key;
 		if (look.screen === 'dashboard') return SECTIONS[look.navSection] ?? 'Projects';
 		if (look.tab === 'preview' && mq.sm) return 'Preview';
-		return look.project.title;
+		return look.project?.title ?? '';
 	});
 </script>
 

@@ -18,9 +18,10 @@ const LISTS = [
 async function expectList(page: Page, label: string) {
 	await expect(page.getByRole('heading', { level: 2, name: label, exact: true })).toBeVisible();
 	await expect(page.getByRole('status', { name: 'Loading' })).toHaveCount(0);
-	const marks = page.locator('[aria-current="page"]');
+	// The menus' buttons carry a title, which a menu not shown still has while its name cannot be read; a screen
+	// closing over the list (Settings' own parts) marks rows of its own, with none.
+	const marks = page.locator('[aria-current="page"][title]');
 	await expect(marks.first()).toBeAttached();
-	// A menu not shown has no name to read, so each is told by its title.
 	for (const mark of await marks.all()) await expect(mark).toHaveAttribute('title', label);
 }
 
@@ -91,8 +92,22 @@ test('another list from the menu changes the address in place, and Back goes to 
 	await pick(page, 'Facilities', isMobile);
 	await expect(page).toHaveURL('/facilities');
 	await expectList(page, 'Facilities');
-
 	expect(await page.evaluate(() => history.length)).toBe(entries);
+
+	// Settings is a new screen, a step of its own, over the list. The account menu shown is the last: on a phone the
+	// sidebar's is off screen, before the Dashboard's own.
+	await page
+		.getByRole('button', { name: 'Account', exact: true })
+		.locator('visible=true')
+		.last()
+		.click();
+	await page.getByRole('option', { name: 'Settings', exact: true }).locator('visible=true').click();
+	await expect(page).toHaveURL(/^[^?]*\/facilities\?screen=account/);
+	expect(await page.evaluate(() => history.length)).toBe(entries + 1);
+
+	await page.goBack();
+	await expect(page).toHaveURL('/facilities');
+	await expectList(page, 'Facilities');
 	expect(await isSameApp(page)).toBe(true);
 	expect(asked).toEqual([]);
 
