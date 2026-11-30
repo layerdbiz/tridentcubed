@@ -107,10 +107,12 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 
 - A feature starts beside its route and moves to `src/lib/<feature>/` when
   a second route imports it.
-- An app-only component starts by importing the library component it builds
-  on, and is made only when no library component does the job as it is or
-  made more general (root `CODING_STANDARDS.md`, "Library first"). It lives
-  in `src/lib/<place>/`.
+- An app component is made only when no library component does the job as
+  it is (root `CODING_STANDARDS.md`, "Library first"; the library itself
+  changes only on Justin's yes). A reusable one lives in
+  `src/lib/components/<atoms|molecules|organisms>/<name>/`, built on the
+  base `Component`; one place's own lives in `src/lib/<place>/`, built on
+  the piece it extends.
 - Every export in `src/lib` lands in the one app barrel, so an exported
   name carries its place too, right after its `to`, `fetch` or `create`
   (`fetchActivity`, `toPanelTally`): two places' bare names clash there and

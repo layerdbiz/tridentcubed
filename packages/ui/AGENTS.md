@@ -1,5 +1,10 @@
 # @layerd/ui
 
+Nothing here changes without Justin's yes, asked first (2026-11-30,
+`docs/adr/0003-the-library-changes-only-on-justins-yes.md`): a commit that
+changes this package carries a `Library Yes:` line, or the commit-msg check
+stops it. A piece the library lacks goes in `apps/app/src/lib/components/`.
+
 Vocabulary: `GLOSSARY.md` here. Decisions: `docs/adr/`. How the barrels
 and symlinks work: `../tools/README.md`. Shared conventions: the
 root `AGENTS.md`. Decided on "Confirm shared UI conventions" (#4) and

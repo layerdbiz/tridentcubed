@@ -4,11 +4,13 @@
  * supplying the colours. A component that draws itself in fixed palette colours (slate, gray, white...) cannot be
  * reused, and one that skips the base component loses what the base gives every component.
  *
- * It reads each component file under packages/ui/src/lib/components and finds two things: whether it renders
- * `<Component`, and how many palette colours it names (`bg-slate-200`, `ring-white`, `--color-gray-500`). The ones
- * that broke the rule before the check existed are listed in packages/ui/look.json with what they had then; such a
- * file may get better, never worse. A file not listed must be on the base component and name no palette colour.
- * Adding a file to that list needs Justin's yes, written in its `yes` with his name and the date.
+ * It reads each component file under packages/ui/src/lib/components, and under apps/app/src/lib/components, where
+ * the app's own pieces go now that the library is not changed without Justin's yes (2026-11-30, packages/ui ADR
+ * 0003), and finds two things: whether it renders `<Component`, and how many palette colours it names
+ * (`bg-slate-200`, `ring-white`, `--color-gray-500`). The library files that broke the rule before the check existed
+ * are listed in packages/ui/look.json with what they had then; such a file may get better, never worse. A file not
+ * listed must be on the base component and name no palette colour; no app file is listed. Adding a file to that list
+ * needs Justin's yes, written in its `yes` with his name and the date.
  *
  * Modes: with file paths (the pre-commit hook passes the staged ones), it checks those; with none, every component
  * file (`pnpm check`); `--lower` writes the list again with what each listed file has now, where that is better,
@@ -21,6 +23,8 @@ import { fileURLToPath } from "node:url";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
 const LIB = resolve(ROOT, "packages/ui/src/lib");
+// The app's own pieces (packages/ui ADR 0003): built the way the library's are, with no exceptions listed.
+const APP = resolve(ROOT, "apps/app/src/lib");
 const LIST = resolve(ROOT, "packages/ui/look.json");
 
 const HUES =
@@ -72,8 +76,8 @@ export function toProblems(look: LookType, listed?: LookType): string[] {
 }
 
 function isComponentFile(path: string): boolean {
-	const name = relative(LIB, path);
-	return name.startsWith("components/") && name.endsWith(".svelte");
+	if (!path.endsWith(".svelte")) return false;
+	return [LIB, APP].some((lib) => relative(lib, path).startsWith("components/"));
 }
 
 function readList(): ListType {
@@ -83,7 +87,9 @@ function readList(): ListType {
 }
 
 function allFiles(): string[] {
-	return globSync("components/**/*.svelte", { cwd: LIB }).map((name) => resolve(LIB, name));
+	return [LIB, APP].flatMap((lib) =>
+		globSync("components/**/*.svelte", { cwd: lib }).map((name) => resolve(lib, name)),
+	);
 }
 
 function lower(list: ListType): void {
@@ -108,14 +114,15 @@ export function run(args = process.argv.slice(2)): void {
 	let failures = 0;
 	for (const path of paths) {
 		if (!existsSync(path)) continue;
-		const name = relative(LIB, path);
-		const problems = toProblems(toLook(readFileSync(path, "utf8")), list.files[name]);
-		for (const problem of problems) console.error(`look: packages/ui/src/lib/${name} ${problem}`);
+		const isLibrary = !relative(LIB, path).startsWith("..");
+		const listed = isLibrary ? list.files[relative(LIB, path)] : undefined;
+		const problems = toProblems(toLook(readFileSync(path, "utf8")), listed);
+		for (const problem of problems) console.error(`look: ${relative(ROOT, path)} ${problem}`);
 		failures += problems.length;
 	}
 	if (failures) {
 		console.error(
-			"look: every @layerd/ui component is built on the base component and takes its look from outside (CODING_STANDARDS.md).",
+			"look: every component, the library's and the app's own, is built on the base component and takes its look from outside (CODING_STANDARDS.md).",
 		);
 		process.exitCode = 1;
 	}
