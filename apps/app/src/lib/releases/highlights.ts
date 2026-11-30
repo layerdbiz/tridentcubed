@@ -179,6 +179,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				points: ['Crop, Text and Reset stay in the same place.']
 			},
 			{
+				title: 'Cropped photos fill their spots',
+				points: [
+					'With Fill picked, a photo cropped with Free or kept at Original now fills its spot, so the page looks even.',
+					'The middle of your crop stays in view.'
+				]
+			},
+			{
 				title: 'Smooth map on the dashboard',
 				points: ['The map no longer blinks and reloads while you drag the list panel up or down.']
 			}

@@ -3,7 +3,8 @@
 //
 // A stage (or a photo group) holds photos, PDFs and videos. Its pages take a set number of them (Per page: 1, 2, 4,
 // 6 or 8, a grid of columns by rows picked on its own, or All, every one on one page, up to 100). Fill makes the
-// spots fill the page from margin to margin and down to the footer, each picture covering its spot; Fit keeps every
+// spots fill the page from margin to margin and down to the footer, each picture covering its spot, whatever shape it
+// was cropped to, centred on its crop (Justin, 2026-11-29, #539); Fit keeps every
 // spot in the stage's Ratio (Free: each attachment's own shape), as big as the page allows, the picture whole in it.
 // Its Direction (Justin, 2026-11-28) runs the spots across then down (Horizontal: 2 per page side by side, 6 three
 // across) or down then across (Vertical: 2 one over the other, 6 three down); a picked grid keeps its columns and rows
@@ -302,6 +303,11 @@ function hasOwnShape<T>(spot: SpotType<T>) {
 	return Boolean(photo && editOf(photo, spot.page).ratio);
 }
 
+/** Whether a spot holds a PDF's page. */
+function isPdfSpot<T>(spot: SpotType<T>) {
+	return (spot.photo as EditedType | undefined)?.kind === 'pdf';
+}
+
 /** The stage's own frame shape, when it sets one: the editor names it in place of the ratio buttons. */
 export function stageAspectOf(
 	stage: StageLayoutType,
@@ -405,9 +411,10 @@ function laidAcross<T>(
 						height
 					)
 				: grid;
-		// One given a shape of its own prints whole in that shape, in the middle of the spot it would fill.
+		// Every photo and video covers its spot, a shape of its own included (#539); a PDF's page given a shape of its
+		// own prints whole in that shape, in the middle of the spot, as a PDF prints whole.
 		return fillGrid(spots, filled, width, height).map((each, at) =>
-			hasOwnShape(each.spot) ? inside(each, own[at]) : each
+			isPdfSpot(each.spot) && hasOwnShape(each.spot) ? inside(each, own[at]) : each
 		);
 	}
 	if (page.mode === 'auto') {
