@@ -56,8 +56,13 @@ src/routes/(app)/              the signed-in app, drawn on the device (ssr off i
                                and draws the app, lib/shell/shell-app.svelte, once for every screen (#498)
 src/routes/(app)/[[list=list]]/ the Dashboard at `/` and each list at its own address (`/customers`, #498); its
                                page draws nothing, since the layout draws every list
+src/routes/(app)/projects/[project]/[[tab=tab]]/
+                               a project at its own address, its Page, `/edit` and `/preview` (#499): its page
+                               hands the id to the project query (lib/project/project.open.ts) and holds the
+                               Loading screen for its rows; the layout draws the project over the Dashboard
 src/params.ts                  the names a route's parameter may take (Kit 3 `defineParams`): `list` is one of the
-                               Dashboard's lists (lib/dashboard/dashboard.utils.ts)
+                               Dashboard's lists (lib/dashboard/dashboard.utils.ts), `tab` a project's Edit or
+                               Preview (lib/project/project.utils.ts)
 e2e/                           the browser test (#498, Playwright, `playwright.config.ts`): a build served by
                                `vp preview` with the in-process database, signed in with the code the server
                                logs; `pnpm --filter app exec vp build`, then `pnpm test:e2e` from the root (a
@@ -169,7 +174,9 @@ The signed-in app is the look prototype's screens (#161), carried across
 whole by #180, and it is still drawn as one screen:
 `routes/(app)/+layout.svelte` draws `src/lib/shell/shell-app.svelte` once
 for the Dashboard and every list, each at its own address since #498, and
-the other screens open over them from `?screen=`; every
+for every project tab, each at its own since #499 (its page opens the
+project, the layout draws it), and the other screens open over them from
+`?screen=`; every
 piece reads the look state (`src/lib/look/look.state.svelte.ts`) for where
 the User is and the rows state (`src/lib/rows/rows.state.svelte.ts`, #497)
 for the rows, and several files run to 1,000 lines. How that goes was decided on #449

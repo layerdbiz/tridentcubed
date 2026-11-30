@@ -131,8 +131,8 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				title: 'Better photo editor',
 				points: [
 					'Turn, flip and crop are easier to find, and arrows take you to the next photo.',
-					'Flip through the pages of a PDF right in the editor.',
-					'Photos you have changed show a small mark.'
+					'Pinch a photo with two fingers to zoom in, and slide it to pick what shows. On a computer, use the mouse wheel.',
+					'Flip through the pages of a PDF right in the editor, and photos you have changed show a small mark.'
 				]
 			},
 			{
@@ -158,9 +158,10 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
-				title: 'A link for every list',
+				title: 'Links for lists and projects',
 				points: [
 					'Each list has its own web address, like /customers. Reload the page or share the link, and that list opens.',
+					"Each project's Page, Edit and Preview have their own address too, so a reload stays on the same tab.",
 					'The Back button takes you to the screen before, not through every list you swiped past.'
 				]
 			},

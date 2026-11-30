@@ -10,20 +10,18 @@
 	import '#lib/look/look.css';
 	import { untrack } from 'svelte';
 	import { afterPaint, Toast } from '@layerd/ui';
-	import { goto } from '$app/navigation';
+	import { goto, preloadCode } from '$app/navigation';
+	import { page } from '$app/state';
 	import {
-		noteActivity,
 		fetchProject,
-		type RowType,
-		TABLES,
 		askInParts,
 		getLook,
 		getRows,
 		openAddress,
 		lookPlaceOf,
+		lookRouteOf,
 		toAddress,
-		isOfProject,
-		takeProject,
+		toProjectTake,
 		toLookRows,
 		downloadToast,
 		photoToasts,
@@ -38,8 +36,6 @@
 	import SaveSheet from './shell-save.svelte';
 	import Shell from './shell.svelte';
 
-	type ProjectRowsType = Awaited<ReturnType<typeof fetchProject>>;
-
 	// How many projects one request asks for at most (#480): a project holds about 30 KB of rows today, and Vercel
 	// turns away an answer over 4.5 MB, so 25 stay well under it even for projects full of photos.
 	const PROJECTS_PER_REQUEST = 25;
@@ -48,7 +44,7 @@
 	const rows = getRows();
 	const sync = rows.sync;
 	// The Loading screen (#486) waits for the projects' rows the first screen shows: the list's counts and the cards'
-	// photos, or the project opened from the address.
+	// photos. A project opened from the address is its page's to wait for (#499).
 	const loading = getLoadingScreen();
 
 	// What keeps a percent under 100% (#305): the empty inputs the toast lists, read anew as each is filled in. Once
@@ -71,17 +67,6 @@
 	$effect(() => {
 		if (look.screen !== 'record' || !look.record) return;
 		untrack(() => void sync.refresh());
-	});
-
-	// Opening a project loads its panels and what is in them (#186), and takes in what others saved to it. It shows
-	// in an Admin's Activity too (#306): an opening again soon after counts once.
-	$effect(() => {
-		if (look.screen !== 'workspace' || !look.projectId) return;
-		const id = look.projectId;
-		untrack(() => {
-			loading.holdUntil(openProject(id));
-			noteActivity({ kind: 'open', projectId: id });
-		});
 	});
 
 	// The Cards view shows each project's photos, and those are among the rows a project loads as it opens. So
@@ -112,7 +97,12 @@
 			PROJECTS_PER_REQUEST,
 			(asked, answers) => {
 				const takes = answers.flatMap((found, index) =>
-					found ? (toTake(asked[index], found, false, true) ?? []) : []
+					found
+						? (toProjectTake(look, rows, asked[index], found, {
+								wasLoaded: false,
+								isQuiet: true
+							}) ?? [])
+						: []
 				);
 				if (!takes.length) return;
 				sync.merge(
@@ -127,56 +117,6 @@
 		isFilling = false;
 	}
 
-	async function openProject(id: string) {
-		const isLoaded = rows.isLoaded(id);
-		if (isLoaded && sync.isPending) return;
-		let found: ProjectRowsType;
-		try {
-			const query = fetchProject(id);
-			if (isLoaded) await query.refresh();
-			found = await query;
-		} catch {
-			if (!rows.isLoaded(id))
-				look.say('This project could not load. Check the connection and open it again.');
-			return;
-		}
-		const opened = toTake(id, found, isLoaded, false);
-		if (opened) sync.merge(opened.rows, opened.isPart, opened.take);
-	}
-
-	// What a project's rows bring to the screens as they come (#186): the rows, which of the confirmed rows they stand
-	// for, and how the screens take them; or nothing to take. Quiet: for a project nobody opened (the Cards view), which
-	// says nothing and takes nothing away.
-	function toTake(id: string, found: ProjectRowsType, wasLoaded: boolean, isQuiet: boolean) {
-		if (!found.isFound && isQuiet) return;
-		// Not there at all yet is a project made here whose first save has not arrived.
-		if (!found.isFound) {
-			if (found.isTrashed || !wasLoaded) loseProject(id, found.reason);
-			return;
-		}
-		// While a change waits to be sent, the project's row and Team Assigned stay as they are on screen; what is
-		// inside it has nothing waiting, since it had not loaded.
-		const isIdle = !sync.isPending;
-		if (rows.isLoaded(id) && !isIdle) return;
-		const isProject = isOfProject(id);
-		const isInside = (row: RowType) => isProject(row) && TABLES[row.table].scope === 'project';
-		const taken = [found.project, ...found.rows].filter((row) => isIdle || isInside(row));
-		return {
-			rows: taken,
-			isPart: isIdle ? isProject : isInside,
-			take: () => takeProject(rows, id, taken)
-		};
-	}
-
-	// A project someone else moved to the Trash: the User is told, and it leaves the screens.
-	function loseProject(id: string, reason: string) {
-		look.say(reason);
-		if (look.screen === 'workspace' && look.projectId === id) look.home();
-		rows.projects = rows.projects.filter((project) => project.id !== id);
-		delete rows.workspaces[id];
-		void sync.refresh();
-	}
-
 	// A change that did not save says so wherever the User is, not only beside a cloud.
 	$effect(() => {
 		if (sync.state !== 'failed') return;
@@ -186,15 +126,27 @@
 
 	// What is on screen goes into the address. Opening another screen, project or record is a new history entry, so
 	// the back button returns to the one before; a tab, view or panel change replaces the entry it is on, and so does
-	// another list (#498), a swipe or a menu pick. Every change is a shallow one, another list's path too: the app's
-	// layout already draws every list, so Kit's router has nothing to do, and running it made the swipe from Projects
-	// to Customers slower on a phone (#498's speed check). A reload or a link opens the list's own route.
+	// another list (#498), a swipe or a menu pick. The place is the look state's, as it was last written: a place the
+	// address named that is not there (a deleted project) is put right in the same entry, so Back does not return to
+	// it. A project has its own route (#499), whose page opens it, so opening, changing or leaving a project goes
+	// through Kit's router, keeping the scroll and the focus where they are; every other change is a shallow one,
+	// another list's path too: the app's layout already draws every list, so the router has nothing to do, and running
+	// it made the swipe from Projects to Customers slower on a phone (#498's speed check).
+	let place = lookPlaceOf(look);
 	$effect(() => {
 		const url = toAddress(look, new URL(location.href));
+		const now = lookPlaceOf(look);
+		const isNewPlace = now !== place;
+		place = now;
 		if (url.href === location.href) return;
-		const isNewPlace =
-			lookPlaceOf(url.searchParams) !== lookPlaceOf(new URLSearchParams(location.search));
-		goto(url, { shallow: true, replace: !isNewPlace });
+		const isNewRoute = lookRouteOf(url.pathname) !== lookRouteOf(untrack(() => page.url.pathname));
+		if (isNewRoute) goto(url, { replace: !isNewPlace, reset: false });
+		else goto(url, { shallow: true, replace: !isNewPlace });
+	});
+
+	// A project's page (#499) comes with the app, so opening one waits on nothing more from the server.
+	$effect(() => {
+		void preloadCode('/(app)/projects/[project]/[[tab=tab]]');
 	});
 
 	// The back and forward buttons: the browser has already moved to the address, so its place goes back on screen.

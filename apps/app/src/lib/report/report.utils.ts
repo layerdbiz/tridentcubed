@@ -3,6 +3,7 @@
 // own, so codes already printed keep working when the app's own address for a screen changes. The route
 // (routes/report) sends it on to the project's Preview, which stays behind sign-in like every app address. And how
 // many share a report page, as a row keeps it (`toPageLayout`).
+import { resolve } from '$app/paths';
 import { DEFAULT_LAYOUT, LAYOUTS, type PageLayoutType } from './report.constants';
 
 const REPORT_PATH = '/report';
@@ -22,10 +23,9 @@ export function toReportLink(origin: string, project: string, page: number) {
 	return `${origin}${REPORT_PATH}/${encodeURIComponent(project)}/${page}`;
 }
 
-/** The app address a report link opens: the project's Preview, at the page asked for when it names one. */
+/** The app address a report link opens: the project's Preview (#499), at the page asked for when it names one. */
 export function toReportAddress(project: string, page?: string) {
-	const search = new URLSearchParams({ screen: 'workspace', tab: 'preview', project });
+	const preview = resolve('/(app)/projects/[project]/[[tab=tab]]', { project, tab: 'preview' });
 	const pageNumber = toPageNumber(page);
-	if (pageNumber) search.set('page', String(pageNumber));
-	return `/?${search}`;
+	return pageNumber ? `${preview}?page=${pageNumber}` : preview;
 }

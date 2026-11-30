@@ -12,10 +12,13 @@
 	// #295 (Justin, 2026-11-25, round 5 of the prototype, and 2026-11-27): it opens on the crop, the whole picture with
 	// its frame over it, the frame's corners in view as white brackets a little way out, its grid only while it is
 	// dragged (2026-11-28). Dragging a corner or an edge grows or shrinks the frame from its middle (photo.edit.ts
-	// `draggedFrame`); dragging inside it moves it. At the top, in its true middle, Rotate and Flip, then All pages for
-	// a PDF of more than one page (on, a change goes to every page; off, to the page on screen); right under the
-	// picture, always in the same spot, where it is among the stage's ("2 of 6"), back and next on each side of it; a
-	// back arrow on the left until something changes, then the X (leave without saving);
+	// `draggedFrame`); dragging inside it moves it. Two fingers zoom the photo in and out and slide it under the frame,
+	// which holds still while they are down, and the mouse wheel zooms around the pointer (#537,
+	// photo.pinch.svelte.ts); let go, the view eases back out to the whole photo. At the top, in its true middle,
+	// Rotate and Flip, then All pages for a PDF of more than one page (on, a change goes to every page; off, to the
+	// page on screen); right under the picture, always in the same spot, where it is among the stage's ("2 of 6"),
+	// back and next on each side of it; a back arrow on the left until something changes, then the X (leave without
+	// saving);
 	// on the right the i, the ⋮ and, once something changes, the ✓ (keep every change and close). With All pages on,
 	// the picture is the PDF's pages stacked as selected photos are (#402), the page on screen on top in blue and the
 	// next ones peeking out under it, a tap on one bringing it up (Justin, 2026-11-28: "make the display of it do the
@@ -89,6 +92,7 @@
 		type FrameType,
 		type HandleType
 	} from './photo.edit';
+	import { PhotoPinch } from './photo.pinch.svelte';
 	import { pictureAspectOf } from './photo.shapes';
 	import { Button, Menu, mq, type MenuOptionType } from '@layerd/ui';
 
@@ -462,23 +466,55 @@
 		way: '' | 'side' | 'down';
 		time: number;
 	} | null = null;
-	// The frame's grid lines show only while the frame is dragged (Justin, 2026-11-28: "That's the only time we
-	// should show the grid lines"), as Google Photos does.
+	// The frame's grid lines show only while the frame is dragged or pinched (Justin, 2026-11-28: "That's the only
+	// time we should show the grid lines"), as Google Photos does.
 	let isFraming = $state(false);
+	// The crop's box, the whole picture as drawn, where two fingers or the wheel are measured from.
+	let cropBox: HTMLElement | undefined;
+	const keepCropBox: Attachment<HTMLElement> = (node) => {
+		cropBox = node;
+		return () => {
+			if (cropBox === node) cropBox = undefined;
+		};
+	};
+
+	// Two fingers or the mouse wheel on the crop (#537). A pinch is one step to undo, as a drag of the frame is; the
+	// first finger's hold gives way to it: a drag of the frame it began is taken back, its step kept for the pinch, and
+	// a swipe slides back.
+	const pinch = new PhotoPinch({
+		box: () => cropBox?.getBoundingClientRect(),
+		frame: () => crop?.frame ?? { x: 0, y: 0, w: 1, h: 1 },
+		onstart: () => {
+			const before = hold?.kind === 'frame' ? history.at(-1) : undefined;
+			if (before) work = JSON.parse(before);
+			else {
+				if (hold?.isMoved) slideBack();
+				remember();
+			}
+			hold = null;
+			isFraming = false;
+		},
+		onframe: (frame) => apply((edit) => (edit.frame = frame)),
+		onend: (isChanged) => {
+			if (!isChanged) history.pop();
+		}
+	});
 
 	function onstagedown(event: PointerEvent) {
-		if (hold || isGliding || isMoreOpen()) return;
+		if (isGliding || isMoreOpen()) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		const target = event.target as HTMLElement;
 		if (target.closest('textarea, button, a')) return;
-		const handle = target.closest<HTMLElement>('[data-handle]')?.dataset.handle as
-			| HandleType
-			| undefined;
 		try {
 			(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		} catch {
 			// A pointer already gone cannot be held.
 		}
+		if (tool === 'crop' && crop && event.pointerType === 'touch' && pinch.down(event)) return;
+		if (hold) return;
+		const handle = target.closest<HTMLElement>('[data-handle]')?.dataset.handle as
+			| HandleType
+			| undefined;
 		const base = {
 			pointerId: event.pointerId,
 			x: event.clientX,
@@ -502,6 +538,7 @@
 	}
 
 	function onstagemove(event: PointerEvent) {
+		if (pinch.move(event)) return;
 		if (!hold || event.pointerId !== hold.pointerId) return;
 		const dx = event.clientX - hold.x;
 		const dy = event.clientY - hold.y;
@@ -529,6 +566,7 @@
 	}
 
 	function onstageup(event: PointerEvent) {
+		if (pinch.up(event)) return;
 		if (!hold || event.pointerId !== hold.pointerId) return;
 		const done = hold;
 		hold = null;
@@ -543,6 +581,13 @@
 		const step = by ? stepOf(by) : undefined;
 		if (step) goTo(step.at, step.page, true);
 		else slideBack();
+	}
+
+	// The mouse wheel, or a trackpad's pinch, zooms the crop around the pointer (#537).
+	function onstagewheel(event: WheelEvent) {
+		if (tool !== 'crop' || !crop || hold || isGliding || isMoreOpen()) return;
+		event.preventDefault();
+		pinch.wheel(event);
 	}
 
 	// ---- The straighten dial: its lines slide under the finger, the mark in the middle stays put. ----
@@ -963,6 +1008,7 @@
 			onpointermove={onstagemove}
 			onpointerup={onstageup}
 			onpointercancel={onstageup}
+			onwheel={onstagewheel}
 			data-stage
 		>
 			<div
@@ -1008,54 +1054,65 @@
 						{isPdf ? `Page ${pageAt + 1}` : 'Not ready yet'}
 					</span>
 				{:else if photo && tool === 'crop' && crop && mine}
+					{@const view = pinch.view}
+					{@const shown = pinch.framed(crop.frame)}
 					<div
 						class="relative shrink-0"
 						style="width: {crop.width}px; height: {crop.height}px"
+						{@attach keepCropBox}
 						data-crop
 					>
+						<!-- While two fingers or the wheel zoom the photo, it is drawn zoomed and moved so the frame holds still
+						     (#537); let go, it eases back to the whole photo. -->
 						<div
-							class="absolute inset-0 overflow-hidden {isPdf ? 'bg-surface' : ''} {isStacked
-								? 'outline-2 outline-offset-2 outline-label-sky-400'
-								: ''}"
+							class="absolute inset-0 origin-top-left"
+							style:transform="translate({view.x * crop.width}px, {view.y * crop.height}px) scale({view.zoom})"
+							data-crop-view
 						>
 							<div
-								class="absolute top-0 left-0"
-								style="width: {crop.width}px; height: {crop.height}px; transform-origin: {(crop
-									.frame.x +
-									crop.frame.w / 2) *
-									crop.width}px {(crop.frame.y + crop.frame.h / 2) *
-									crop.height}px; transform: rotate({crop.tilt}deg) scale({crop.grow})"
+								class="absolute inset-0 overflow-hidden {isPdf ? 'bg-surface' : ''} {isStacked
+									? 'outline-2 outline-offset-2 outline-label-sky-400'
+									: ''}"
 							>
-								<img
-									src={pictureOf(photo, pageAt + 1)}
-									alt=""
-									draggable="false"
-									class="pointer-events-none absolute block max-w-none select-none"
-									style="left: {(crop.width - crop.imageWidth) / 2}px; top: {(crop.height -
-										crop.imageHeight) /
-										2}px; width: {crop.imageWidth}px; height: {crop.imageHeight}px; transform: scaleX({current.isFlipped
-										? -1
-										: 1}) rotate({-crop.turns * 90}deg)"
-								/>
+								<div
+									class="absolute top-0 left-0"
+									style="width: {crop.width}px; height: {crop.height}px; transform-origin: {(crop
+										.frame.x +
+										crop.frame.w / 2) *
+										crop.width}px {(crop.frame.y + crop.frame.h / 2) *
+										crop.height}px; transform: rotate({crop.tilt}deg) scale({crop.grow})"
+								>
+									<img
+										src={pictureOf(photo, pageAt + 1)}
+										alt=""
+										draggable="false"
+										class="pointer-events-none absolute block max-w-none select-none"
+										style="left: {(crop.width - crop.imageWidth) / 2}px; top: {(crop.height -
+											crop.imageHeight) /
+											2}px; width: {crop.imageWidth}px; height: {crop.imageHeight}px; transform: scaleX({current.isFlipped
+											? -1
+											: 1}) rotate({-crop.turns * 90}deg)"
+									/>
+								</div>
+								<!-- What the crop leaves out, dimmed. -->
+								<div
+									class="pointer-events-none absolute shadow-[0_0_0_9999px_rgb(5_7_11/0.62)]"
+									style="left: {crop.frame.x * crop.width}px; top: {crop.frame.y *
+										crop.height}px; width: {crop.frame.w * crop.width}px; height: {crop.frame.h *
+										crop.height}px"
+								></div>
 							</div>
-							<!-- What the crop leaves out, dimmed. -->
-							<div
-								class="pointer-events-none absolute shadow-[0_0_0_9999px_rgb(5_7_11/0.62)]"
-								style="left: {crop.frame.x * crop.width}px; top: {crop.frame.y *
-									crop.height}px; width: {crop.frame.w * crop.width}px; height: {crop.frame.h *
-									crop.height}px"
-							></div>
 						</div>
 						<!-- The frame stands over the picture's edge, never cut off: its corners stay in view, white brackets a little
 						     way out from the picture with black between (Justin, 2026-11-28, as Google Photos draws them). Its edges
-						     still take hold, unseen; its outline and grid show only while it is dragged or the picture turned. -->
+						     still take hold, unseen; its outline and grid show only while it is dragged or pinched, or the picture
+						     turned. It is drawn where the zoomed photo puts it, so it keeps its size while the photo zooms. -->
 						<div
-							class="absolute cursor-move {isFraming || isTurning
+							class="absolute cursor-move {isFraming || isTurning || pinch.isPinching
 								? 'outline outline-on-shade/70'
 								: ''}"
-							style="left: {crop.frame.x * crop.width}px; top: {crop.frame.y *
-								crop.height}px; width: {crop.frame.w * crop.width}px; height: {crop.frame.h *
-								crop.height}px"
+							style="left: {shown.x * crop.width}px; top: {shown.y *
+								crop.height}px; width: {shown.w * crop.width}px; height: {shown.h * crop.height}px"
 							data-handle="move"
 						>
 							{#if isRound}
@@ -1063,7 +1120,7 @@
 									class="pointer-events-none absolute inset-0 rounded-full border-2 border-on-shade/85"
 								></span>
 							{/if}
-							{#if isFraming || isTurning}
+							{#if isFraming || isTurning || pinch.isPinching}
 								{#each [1, 2] as at (at)}
 									<span
 										class="pointer-events-none absolute inset-y-0 w-px bg-on-shade/45"

@@ -17,13 +17,8 @@ describe('a report link', () => {
 
 	it('opens the project’s Preview at the page asked for', () => {
 		const address = new URL(toReportAddress(PROJECT, '5'), APP);
-		expect(address.pathname).toBe('/');
-		expect(Object.fromEntries(address.searchParams)).toEqual({
-			screen: 'workspace',
-			tab: 'preview',
-			project: PROJECT,
-			page: '5'
-		});
+		expect(address.pathname).toBe(`/projects/${PROJECT}/preview`);
+		expect(Object.fromEntries(address.searchParams)).toEqual({ page: '5' });
 	});
 
 	it('opens the Preview from its first page when no page, or no real page, is asked for', () => {
