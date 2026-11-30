@@ -4,6 +4,7 @@ export { default as ActivityList } from "./activity/activity-list.svelte";
 export { default as ActivityLog } from "./activity/activity-log.svelte";
 export { default as ActivitySheet } from "./activity/activity-sheet.svelte";
 export * from "./activity/activity.bell.svelte.ts";
+export * from "./activity/activity.constants.ts";
 export * from "./activity/activity.note.ts";
 export * from "./activity/activity.remote.ts";
 export * from "./activity/activity.types.ts";

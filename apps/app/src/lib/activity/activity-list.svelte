@@ -74,10 +74,9 @@
 		toAgo,
 		toPeopleGroups,
 		toProjectGroups,
-		activityPersonOf,
+		toActivityGroups,
 		toRun,
 		toRunSummary,
-		toStreaks,
 		toActivityTally,
 		type ActivityRunType,
 		type ActivityTimeType,
@@ -100,6 +99,7 @@
 		tabs = TABS,
 		tab = $bindable('all'),
 		isGrouped = $bindable(true),
+		hasOlder = false,
 		top = $bindable(0),
 		unread = undefined,
 		releases = [],
@@ -113,6 +113,8 @@
 		tabs?: ActivityTabType[];
 		tab?: ActivityTabType;
 		isGrouped?: boolean;
+		// True while older entries are still to load (Show Older): the oldest group waits, since they may join it.
+		hasOlder?: boolean;
 		// How tall the Log's sorts, Group and filters are, stuck to the top of what scrolls the list, in pixels: the
 		// day headings stick under them, and its owner starts the Scroller's top fade under both.
 		top?: number;
@@ -276,7 +278,8 @@
 		)
 	);
 	// Grouped (Justin, 2026-11-28): everything in a group, each one person's back-to-back work, however long it took
-	// and across days, until someone else's comes in between; the bell's new versions back to back are a group too.
+	// and across days, until someone else's comes in between, they move to another project, or it holds 50 (#551);
+	// the bell's new versions back to back are a group too.
 	type GroupedType = {
 		id: string;
 		at: string;
@@ -284,12 +287,13 @@
 		releases?: ReleaseLineType[];
 	};
 	const grouped = $derived<GroupedType[]>(
-		toStreaks(
+		toActivityGroups(
 			[
 				...shown.map((event) => ({ at: event.at, event })),
 				...releases.map((release) => ({ at: release.at, release }))
 			].toSorted((a, b) => Date.parse(b.at) - Date.parse(a.at)),
-			(item) => ('event' in item ? activityPersonOf(item.event) : '')
+			(item) => ('event' in item ? item.event : undefined),
+			{ hasOlder }
 		).map((streak) => {
 			const [newest] = streak;
 			if ('event' in newest) {
