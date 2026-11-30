@@ -25,8 +25,7 @@
 		FOLD_LOOK,
 		LookState,
 		setLook,
-		openAddress,
-		type ProjectType
+		openAddress
 	} from '#lib';
 	import {
 		Button,
@@ -55,8 +54,8 @@
 		new RowsState({
 			send: (batch) => saveRows(batch),
 			fetch: fetchListsAgain,
-			say,
-			onlose: lose
+			say: (message) => look.say(message),
+			onlose: (projects) => look.lose(projects)
 		})
 	);
 	const look = setLook(new LookState(rows));
@@ -66,14 +65,6 @@
 		const lists = fetchLists();
 		await lists.refresh();
 		return await lists;
-	}
-
-	function say(message: string) {
-		look.say(message);
-	}
-
-	function lose(projects: ProjectType[]) {
-		look.lose(projects);
 	}
 
 	// Whether the app has started: its lists are in and its page is drawn.

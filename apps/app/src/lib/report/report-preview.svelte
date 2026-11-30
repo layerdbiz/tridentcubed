@@ -878,11 +878,11 @@
 	// laid out to fill the screen again. A change of layout is left to its own eased refit.
 	let shape = '';
 	$effect(() => {
-		const rows = Math.ceil(pages.length / columns);
+		const rowCount = Math.ceil(pages.length / columns);
 		viewport.content = isPresenting
 			? { width: Math.max(0, pages.length - 1) * slideStep + W, height: H }
-			: { width: columns * (W + GAP) - GAP, height: rows * (H + GAP) - GAP };
-		const next = `${layout}:${columns}x${rows}`;
+			: { width: columns * (W + GAP) - GAP, height: rowCount * (H + GAP) - GAP };
+		const next = `${layout}:${columns}x${rowCount}`;
 		untrack(() => {
 			const isRefit =
 				shape.startsWith(`${layout}:`) && next !== shape && layout === 'spread' && viewport.isWide;

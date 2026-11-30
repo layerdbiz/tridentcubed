@@ -266,8 +266,8 @@
 
 	// Rows of cells become the panel's item list, in place of the one before. A row to type into that was never
 	// typed in goes, so the panel does not count an empty input beside a full list.
-	function takeRows(name: string, rows: unknown[][]) {
-		const kept = toGrid(name, rows);
+	function takeRows(name: string, cells: unknown[][]) {
+		const kept = toGrid(name, cells);
 		if (!kept) {
 			look.say(name ? `No rows found in ${name}` : 'No rows found in what was pasted');
 			return true;
@@ -285,9 +285,9 @@
 	// Rows pasted from a spreadsheet, into the box or into any field of the panel.
 	function takeText(text: string) {
 		if (!text.trim()) return look.say('Nothing to paste. Copy the rows in the spreadsheet first.');
-		const rows = readText(text);
-		if (!rows) return look.say('That is a single cell. Copy the whole table, then paste.');
-		if (!takeRows('', rows)) look.say('That list is too long to paste. Choose its file instead.');
+		const cells = readText(text);
+		if (!cells) return look.say('That is a single cell. Copy the whole table, then paste.');
+		if (!takeRows('', cells)) look.say('That list is too long to paste. Choose its file instead.');
 	}
 
 	// A single pasted word goes into the field as usual; rows become the table.
@@ -308,14 +308,14 @@
 				send(file, 'photo');
 				continue;
 			}
-			let rows: string[][] | undefined;
+			let cells: string[][] | undefined;
 			try {
-				rows = await readFile(file);
+				cells = await readFile(file);
 			} catch {
 				look.say(`${file.name} could not be read as a table, so it is attached as a file`);
 			}
-			if (!rows) send(file, 'file');
-			else if (!takeRows(file.name, rows)) {
+			if (!cells) send(file, 'file');
+			else if (!takeRows(file.name, cells)) {
 				send(file, 'file');
 				look.say(`${file.name} is too long for a table, so it is attached as a file`);
 			}
@@ -345,9 +345,9 @@
 		Number(panel.days.findLast((day) => day.date)?.date.slice(0, 4)) || new Date().getFullYear()
 	);
 
-	function addImported(rows: ImportRowType[]) {
-		const count = addToLog(panel.days, rows, () => crypto.randomUUID());
-		const dates = new Set(rows.map((row) => row.date));
+	function addImported(entries: ImportRowType[]) {
+		const count = addToLog(panel.days, entries, () => crypto.randomUUID());
+		const dates = new Set(entries.map((entry) => entry.date));
 		const touched = panel.days.filter((day) => dates.has(day.date)).map((day) => day.id);
 		openDays = [...new Set([...openDays, ...touched])];
 		isImporting = false;

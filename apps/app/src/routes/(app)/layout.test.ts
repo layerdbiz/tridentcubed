@@ -42,6 +42,13 @@ describe('the app’s layout', () => {
 		expect(toCode(layout)).toContain('new LookState(rows)');
 	});
 
+	it('hands the rows state the screen’s two answers: what to tell the User, and a project that left', () => {
+		const layout = toCode(readFileSync(join(SOURCE, LAYOUT), 'utf8'));
+
+		expect(layout).toContain('say: (message) => look.say(message)');
+		expect(layout).toContain('onlose: (projects) => look.lose(projects)');
+	});
+
 	it('is the only place that makes one: every other piece reads them', () => {
 		const others = listSourceFiles(SOURCE)
 			.map((path) => ({

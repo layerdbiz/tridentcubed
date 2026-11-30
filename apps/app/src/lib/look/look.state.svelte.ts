@@ -1,23 +1,23 @@
 // PROTOTYPE (#161): in-memory state for the look. A project opens with every panel closed (Justin's run 8 note 4).
 // Every input counts toward its panel, and the panels toward the project, so the percents move as you type. The
-// Transport and Facility lists live here, so one added from a project shows on its dashboard page. Every delete asks
+// Transport and Facility lists are kept once, so one added from a project shows on its dashboard page. Every delete asks
 // first (`confirm`, Justin 2026-10-25). Run 9: everything is kept in this browser, so a reload keeps your edits.
 // Run 11 (2026-10-26 19:22): a project marked Sent remembers its state before, so Unsend puts it back; a Sent or
 // Complete project is frozen (`isFrozen`); the floating bar's + adds a project, customer, team member, transport or
 // facility (`adding`), and the dashboard's pages slide in from the side they sit on (`slide`). Run 12 (2026-11-07): a
 // customer, team member, transport or facility opens its own screen (`record`, tabs Page and Edit), where it is edited
 // or deleted; a rename follows it into every project that uses it. Run 15 (2026-11-10): the organization's own details
-// and report wording live here too (`organization`), edited on the Settings screen. Run 16 (2026-11-10, "no dummy
+// and report wording are kept too (`organization`), edited on the Settings screen. Run 16 (2026-11-10, "no dummy
 // data"): the Project panel is the project (an effect copies its title, subtitle, type, customer, location and team
 // onto the project's row as they change, so its Page, rows and cards follow Edit); every project and record keeps
 // when it was made and last changed; one `add` and one `patch` serve the + sheet and every Edit tab. Run 17: the
 // places picked in location fields are kept with their coordinates (`places`), and the map pins read them.
 //
-// #497: the rows themselves (the projects and their panels, the lists, the organization, the places), who is signed in
-// and the sync loop left for the rows state (lib/rows/rows.state.svelte.ts), which this is handed as it is made. What
-// stays is where the User is: the screen, the open project, record, tab and panel, the sheets and the toasts. The
-// four actions that change a row and the screen together (`create`, `remove`, `rename`, `removeRecord`) keep a step
-// here that moves the screen and call the rows state for the row.
+// #497: of all that, the rows themselves (the projects and their panels, the lists, the organization, the places), who
+// is signed in and the sync loop left for the rows state (lib/rows/rows.state.svelte.ts), which this is handed as it
+// is made. What stays is where the User is: the screen, the open project, record, tab and panel, the sheets and the
+// toasts. The four actions that change a row and the screen together (`create`, `remove`, `rename`, `removeRecord`)
+// keep a step here that moves the screen and call the rows state for the row.
 import { createContext, untrack, type Component } from 'svelte';
 import {
 	DEFAULT_CHART,
