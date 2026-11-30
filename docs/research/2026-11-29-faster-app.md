@@ -294,7 +294,7 @@ setting, not a skill, so `.mcp.json` fits.
 ## Choices for Justin
 
 Ordered by how much people would feel it. "Plan first" means a plan in the
-format of `docs/agents/component-plans.md` before building.
+format of `/oneezy-component` before building.
 
 1. **Draw each list once**: one layout per screen size through `mq`, and keep
    the swiped-in list instead of building it again. Why: up to three of every
