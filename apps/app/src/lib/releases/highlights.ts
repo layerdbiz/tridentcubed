@@ -146,7 +146,7 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				title: 'A faster app',
 				points: [
 					'The app shows a loading screen the moment it opens, then the whole first screen at once, map and photos included.',
-					'Lists open and swipe faster, most of all on a phone. Long lists stay quick, and Projects fills in every count at once.',
+					'Lists and the Activity Log open, swipe and scroll faster, most of all on a phone. Projects fills in every count at once.',
 					'Pictures load faster and only as you scroll to them, and a photo you have seen stays on your phone.'
 				]
 			},
