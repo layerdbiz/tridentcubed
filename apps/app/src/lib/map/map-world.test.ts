@@ -2,7 +2,7 @@
 // so moving the panel over it never changes its size, which would wipe its drawing and jump it to a new zoom; only
 // the part above the panel shows. Its pins are fitted into that part, and fitted again once the panel stops.
 // The map library itself needs WebGL, which jsdom lacks: a stand-in records what the map is asked to do.
-import { render, screen } from '@testing-library/svelte';
+import { fireEvent, render, screen } from '@testing-library/svelte';
 import { tick } from 'svelte';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
 import {
@@ -10,6 +10,7 @@ import {
 	setLoadingScreen
 } from '#lib/components/molecules/loading-screen/loading-screen.svelte.js';
 import type { DashboardPinType } from '#lib/dashboard/dashboard.chart.js';
+import { pickTryChoice } from '#lib/try/try.state.svelte.js';
 import WorldMap from './map-world.svelte';
 
 type CallType = { name: string; args: unknown[] };
@@ -20,6 +21,8 @@ const { maps } = vi.hoisted(() => ({ maps: [] as FakeMap[] }));
 class FakeMap {
 	calls: CallType[] = [];
 	padding = { top: 0, bottom: 0, left: 0, right: 0 };
+	// How far down the screen the bottom edge of the world is drawn: far below, as when zoomed in on a region.
+	edge = 10_000;
 	handlers = new Map<string, HandlerType[]>();
 	touchZoomRotate = { disableRotation() {} };
 	constructor() {
@@ -81,8 +84,11 @@ class FakeMap {
 	querySourceFeatures() {
 		return [];
 	}
-	project() {
-		return { x: 0, y: 0 };
+	project([, lat]: [number, number]) {
+		return { x: 0, y: lat < -85 ? this.edge : 0 };
+	}
+	getCenter() {
+		return { lng: 0, lat: 0 };
 	}
 	getZoom() {
 		return 3;
@@ -143,6 +149,7 @@ beforeEach(() => {
 	maps.length = 0;
 	watches.length = 0;
 	vi.stubGlobal('ResizeObserver', FakeObserver);
+	pickTryChoice('uncover', 'follow');
 });
 
 afterEach(() => {
@@ -173,7 +180,12 @@ async function show(props: Record<string, unknown> = {}) {
 			resized(view);
 		}
 	}
-	return { map, slide, rerender };
+	return { map, node, slide, rerender };
+}
+
+// Drawing a change waits on a timer of its own, which the stand-in clock has to run.
+async function drawn() {
+	await vi.advanceTimersByTimeAsync(1);
 }
 
 function fitsOf(map: FakeMap) {
@@ -237,6 +249,86 @@ describe('the map behind the panel', () => {
 		slide(300, 200);
 		vi.advanceTimersByTime(1000);
 		expect(fitsOf(map)).toEqual([]);
+	});
+});
+
+// #554: in a whole-world view the part under the panel can run past the bottom edge of the world, where there is
+// nothing to draw; dragging the panel down uncovered it as a grey area. Justin tries three versions (lib/try).
+describe('the map past the edge of the world', () => {
+	it('A: keeps the part that shows full as the panel uncovers the edge, even while it is held', async () => {
+		const { map, slide } = await show();
+		map.edge = 500;
+		window.dispatchEvent(new Event('pointerdown'));
+		slide(450, 600);
+		// At 450 the edge is still under the panel; at 600 the part that shows is the map's own again, and its edge
+		// rule moves it down or in just enough. Nothing on screen moves to get there.
+		const jumps = map.calls.filter((call) => call.name === 'jumpTo');
+		expect(jumps).toHaveLength(1);
+		expect(map.getPadding().bottom).toBe(SCREEN - 600);
+		expect(fitsOf(map)).toEqual([]);
+	});
+
+	it('A: leaves a zoomed-in map alone while the panel is held', async () => {
+		const { map, slide } = await show();
+		window.dispatchEvent(new Event('pointerdown'));
+		slide(450, 600, 700);
+		expect(map.calls).toEqual([]);
+	});
+
+	it('B: keeps the whole screen as the map, and leaves the part under the panel free of pins', async () => {
+		pickTryChoice('uncover', 'fill');
+		const { map, slide } = await show();
+		expect(map.getPadding().bottom).toBe(0);
+		window.dispatchEvent(new Event('pointerdown'));
+		map.edge = 500;
+		slide(600);
+		expect(map.calls).toEqual([]);
+		window.dispatchEvent(new Event('pointerup'));
+		vi.advanceTimersByTime(1000);
+		const [, options] = fitsOf(map).at(-1)!.args as [unknown, { padding: typeof PADDING }];
+		expect(options.padding).toEqual({ ...PADDING, bottom: PADDING.bottom + SCREEN - 600 });
+	});
+
+	it('C: stretches the drawing down to the panel while it moves, and lets go once the map fits again', async () => {
+		pickTryChoice('uncover', 'stretch');
+		const { map, node, slide } = await show();
+		map.edge = 400;
+		window.dispatchEvent(new Event('pointerdown'));
+		slide(600);
+		await drawn();
+		expect(node.style.scale).toBe('1.5');
+		expect(map.calls).toEqual([]);
+		window.dispatchEvent(new Event('pointerup'));
+		vi.advanceTimersByTime(1000);
+		await drawn();
+		expect(node.style.scale).toBe('');
+		expect(fitsOf(map)).toHaveLength(1);
+	});
+});
+
+// #554: OpenStreetMap's credit may fold away five seconds after the map shows, or once the map is moved, as long as
+// a small (i) in the corner brings it back.
+describe("the map's credit", () => {
+	it('folds into an (i) after five seconds, and the (i) brings it back', async () => {
+		const { map } = await show();
+		map.fire('idle');
+		await drawn();
+		expect(screen.getByRole('link', { name: '© OpenStreetMap' })).toBeTruthy();
+		vi.advanceTimersByTime(5000);
+		await drawn();
+		expect(screen.queryByRole('link', { name: '© OpenStreetMap' })).toBeNull();
+		const clicked = fireEvent.click(screen.getByRole('button', { name: 'Map credits' }));
+		await drawn();
+		await clicked;
+		expect(screen.getByRole('link', { name: '© OpenStreetMap' })).toBeTruthy();
+	});
+
+	it('folds as soon as someone moves the map', async () => {
+		const { map } = await show();
+		map.fire('idle');
+		map.fire('movestart', { originalEvent: new Event('pointermove') });
+		await drawn();
+		expect(screen.getByRole('button', { name: 'Map credits' })).toBeTruthy();
 	});
 });
 

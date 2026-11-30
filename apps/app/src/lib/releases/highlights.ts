@@ -195,7 +195,10 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			},
 			{
 				title: 'Smooth map on the dashboard',
-				points: ['The map no longer blinks and reloads while you drag the list panel up or down.']
+				points: [
+					'The map no longer blinks and reloads while you drag the list panel up or down.',
+					'Pull the list panel all the way down to see the whole map. The lists fade away until you pull it back up.'
+				]
 			},
 			{
 				title: 'Places in every country',

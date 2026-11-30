@@ -186,6 +186,8 @@ export * from "./signature/signature.state.svelte.ts";
 export * from "./signature/signature.types.ts";
 export * from "./signature/signature.utils.ts";
 export * from "./start/transport.ts";
+export { default as TryMenu } from "./try/try-menu.svelte";
+export * from "./try/try.state.svelte.ts";
 export * from "./definitions/types.ts";
 export * from "./update/update.constants.ts";
 export * from "./update/update.state.svelte.ts";

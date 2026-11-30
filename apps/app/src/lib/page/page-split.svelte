@@ -12,6 +12,11 @@
 	// 2026-11-17 (Justin): the line never rises over what the top part holds. `least` is the lowest height the top
 	// part can take, and `at` tells whoever binds it how tall the top part is now, so it can put away what no
 	// longer fits (the dashboard's cards). Before, the cards came to lie over the line and it could not be grabbed.
+	// 2026-11-30 (#554, Justin): over its last 120 px down, what the sheet holds fades out, and comes back as it is
+	// pulled up; the handle stays, and once it has faded the whole strip is a handle. Two fades are in for him to pick
+	// with the Try menu (lib/try): all of it at once, or a soft edge that sweeps down through it. A phone's lowest rest
+	// stands as far over the bar as the bar stands over the bottom of the screen ("make those the same space").
+	import { getTryChoices } from '#lib';
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 
@@ -56,8 +61,17 @@
 
 	// How far the backdrop runs on under the sheet, past its round corners.
 	const UNDER = 56;
+	// The phone's bar (lib/shell/shell-bar.svelte): 56 px tall, 14 px over the bottom of the screen and the phone's own
+	// bottom edge (an iPhone's home bar), which `inset` measures.
+	const BAR = 56;
+	const BAR_GAP = 14;
+	// How far over its lowest the sheet fades what it holds, and how soft the edge of the sweeping fade is.
+	const FADE = 120;
+	const FADE_EDGE = 48;
+	const tries = getTryChoices();
 
 	let innerHeight = $state(0);
+	let inset = $state(0);
 	let sheetTop = $state<number>();
 	let from = { y: 0, t: 0, top: 0 };
 	const rests = $derived.by(() => {
@@ -66,7 +80,10 @@
 			isWide ? 368 : 256,
 			Math.min(room, innerHeight - 160)
 		);
-		const high = Math.max(low, innerHeight - (isWide ? 116 : 108));
+		const high = Math.max(
+			low,
+			isWide ? innerHeight - 116 : innerHeight - BAR - 2 * (BAR_GAP + inset)
+		);
 		return [low, (low + high) / 2, high];
 	});
 	// Where a desktop's line was let go; it stays there, with no rests to settle at.
@@ -79,6 +96,11 @@
 	$effect(() => {
 		at = top;
 	});
+	// How far it has faded, from 0 over its last 120 px down to 1 at its lowest. The sweeping fade's edge runs from
+	// over the top of what the sheet holds to the bottom of the screen.
+	const faded = $derived(clamp((top - ((isLined ? span[1] : rests[2]) - FADE)) / FADE, 0, 1));
+	const isFaded = $derived(faded === 1);
+	const sweep = $derived(faded * (Math.max(0, innerHeight - top) + FADE_EDGE) - FADE_EDGE);
 
 	function clamp(value: number, min: number, max: number) {
 		return Math.min(max, Math.max(min, value));
@@ -86,8 +108,9 @@
 
 	function down(event: PointerEvent) {
 		const target = event.target as HTMLElement;
-		if ((isFlat && !isLined) || !target.closest('[data-sheet-handle], [data-sheet-grip]')) return;
-		if (target.closest('button, a, input, select, textarea, [role="listbox"]')) return;
+		if (isFlat && !isLined) return;
+		if (!isFaded && !target.closest('[data-sheet-handle], [data-sheet-grip]')) return;
+		if (!isFaded && target.closest('button, a, input, select, textarea, [role="listbox"]')) return;
 		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
 		from = { y: event.clientY, t: event.timeStamp, top };
 		sheetTop = top;
@@ -147,6 +170,11 @@
 </script>
 
 <svelte:window bind:innerHeight />
+<span
+	class="pointer-events-none invisible fixed bottom-0 left-0 h-[env(safe-area-inset-bottom)] w-px"
+	bind:clientHeight={inset}
+	aria-hidden="true"
+></span>
 
 <div class="relative flex h-full min-h-0 flex-col">
 	{#if backdrop}
@@ -166,7 +194,7 @@
 	<section
 		class="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden bg-surface shadow-[0_-24px_70px_-8px_rgb(15_23_42/0.28)] {isFlat
 			? ''
-			: 'rounded-t-[40px]'} {sheetClass}"
+			: 'rounded-t-[40px]'} {isFaded ? 'touch-none' : ''} {sheetClass}"
 		{@attach drag}
 	>
 		{#if isLined}
@@ -195,6 +223,27 @@
 				<span class="h-1.5 w-10 rounded-full bg-neutral-500"></span>
 			</div>
 		{/if}
-		{@render children()}
+		<!-- What it holds, faded over its last 120 px down; faded out, it takes no taps, and the strip drags. -->
+		<div
+			class="flex min-h-0 flex-1 flex-col transition-[opacity,--sheet-sweep] {motion}"
+			style:opacity={tries.fade === 'plain' ? 1 - faded : undefined}
+			style:--sheet-sweep={tries.fade === 'mask' ? `${sweep}px` : undefined}
+			style:mask-image={tries.fade === 'mask'
+				? `linear-gradient(to bottom, transparent var(--sheet-sweep), black calc(var(--sheet-sweep) + ${FADE_EDGE}px))`
+				: undefined}
+			inert={isFaded}
+			data-sheet-content
+		>
+			{@render children()}
+		</div>
 	</section>
 </div>
+
+<style>
+	/* The sweeping fade's edge eases with the sheet as it slides to a rest by itself. */
+	@property --sheet-sweep {
+		syntax: '<length>';
+		inherits: false;
+		initial-value: -48px;
+	}
+</style>
