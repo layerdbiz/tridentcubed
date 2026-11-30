@@ -8,13 +8,14 @@ import {
 	toBatchTallies,
 	toBatches,
 	toDay,
+	toBatchSources,
 	toHistory,
 	toHistoryChanges,
 	toNewSince,
 	toPlainLines,
 	toCommitProblem,
 	toReleaseNotes,
-	toSectionInView,
+	toTime,
 	type HistoryBatchType,
 	type LandedType
 } from './history.utils';
@@ -560,43 +561,6 @@ describe("What's New's history", () => {
 		expect(toNewSince(history, 'dddddddddddd')).toEqual([]);
 	});
 
-	it('names the section whose top has passed the top of the scroll, and the last one at the end', () => {
-		const tops = [0, 300, 900, 1400];
-
-		expect(toSectionInView(tops, 24)).toBe(0);
-		expect(
-			toSectionInView(
-				tops.map((top) => top - 320),
-				24
-			)
-		).toBe(1);
-		expect(
-			toSectionInView(
-				tops.map((top) => top - 1390),
-				24
-			)
-		).toBe(3);
-		expect(
-			toSectionInView(
-				tops.map((top) => top - 800),
-				24,
-				true
-			)
-		).toBe(3);
-		expect(toSectionInView([], 24)).toBe(0);
-	});
-
-	it('names the open section at the end of the scroll while it is on screen, else the last', () => {
-		// Scrolled to the end: section 1's top is past the line, 2 and 3 are on screen below it.
-		const tops = [-700, -20, 200, 500];
-
-		expect(toSectionInView(tops, 64, true, 2)).toBe(2);
-		expect(toSectionInView(tops, 64, true, 1)).toBe(1);
-		expect(toSectionInView(tops, 64, true, 0)).toBe(3);
-		expect(toSectionInView(tops, 64, true)).toBe(3);
-		expect(toSectionInView(tops, 64, false, 2)).toBe(1);
-	});
-
 	it('counts the features and fixes a day holds, only the kinds it has', () => {
 		const change = { tickets: [], at: '', landed: 0 };
 		expect(
@@ -624,6 +588,148 @@ describe("What's New's history", () => {
 		expect(toBatchTallies({ changes: [{ ...change, kind: 'housekeeping', text: 'D' }] })).toEqual([
 			{ kind: 'housekeeping', text: '1 housekeeping task' }
 		]);
+	});
+});
+
+describe("next.app's sources and times (Justin, 2026-11-30)", () => {
+	const SESSION = 'https://claude.ai/code/session_01AbcDEF';
+	const OTHER = 'https://claude.ai/code/session_02XyzUVW';
+
+	it('ends a section with its tickets, its pull requests and the chats it was made in, each a link', () => {
+		const own: LandedType[] = [
+			{
+				subject: '✨ feat(app): pin anything to the menu (#346)',
+				body: `What's New: Pin anything to the menu.\n\nClaude-Session: ${SESSION}`,
+				at: '2026-11-29T04:30:00Z',
+				landed: 3,
+				pull: 350
+			},
+			{
+				subject: '🐛 fix(app): keep the pins in order (#346, #347)',
+				body: `Closes #348\nRefs #349\nWhat's New: The pins keep their order.\n\nClaude-Session: ${OTHER}`,
+				at: '2026-11-29T04:30:00Z',
+				landed: 3,
+				pull: 350
+			},
+			{
+				subject: '♻️ refactor(app): name the menu pieces (#351)',
+				body: `What's New: The menu's pieces have clearer names.\n\nClaude-Session: ${SESSION}`,
+				at: '2026-11-29T05:00:00Z',
+				landed: 4
+			}
+		];
+
+		expect(toBatchSources(own)).toEqual([
+			{
+				kind: 'ticket',
+				label: 'Ticket #346',
+				text: 'Pin anything to the menu',
+				url: 'https://github.com/layerdbiz/tridentcubed/issues/346'
+			},
+			{
+				kind: 'ticket',
+				label: 'Ticket #347',
+				text: 'Keep the pins in order',
+				url: 'https://github.com/layerdbiz/tridentcubed/issues/347'
+			},
+			{
+				kind: 'ticket',
+				label: 'Ticket #348',
+				text: 'Keep the pins in order',
+				url: 'https://github.com/layerdbiz/tridentcubed/issues/348'
+			},
+			{
+				kind: 'ticket',
+				label: 'Ticket #349',
+				text: 'Keep the pins in order',
+				url: 'https://github.com/layerdbiz/tridentcubed/issues/349'
+			},
+			{
+				kind: 'ticket',
+				label: 'Ticket #351',
+				text: 'Name the menu pieces',
+				url: 'https://github.com/layerdbiz/tridentcubed/issues/351'
+			},
+			{
+				kind: 'pull',
+				label: 'Pull request #350',
+				text: '',
+				url: 'https://github.com/layerdbiz/tridentcubed/pull/350'
+			},
+			{ kind: 'chat', label: 'Chat', text: 'for #346, #351', url: SESSION },
+			{ kind: 'chat', label: 'Chat', text: 'for #346, #347, #348, #349', url: OTHER }
+		]);
+	});
+
+	it("tells a pull request named in a title from a ticket, as a squash merge's title names it", () => {
+		const own: LandedType[] = [
+			{
+				subject: '✨ feat(app): install the app (#207)',
+				body: "What's New: Install the app.",
+				at: '2026-11-17T04:30:00Z',
+				landed: 0
+			}
+		];
+
+		expect(toBatchSources(own, { pulls: [207] }).map((source) => source.label)).toEqual([
+			'Pull request #207'
+		]);
+	});
+
+	it("leaves out a hidden ticket's work, and any link that is not a chat's", () => {
+		const own: LandedType[] = [
+			{
+				subject: '✨ feat(app): map of the team (#290)',
+				body: `What's New: See the team on a map.\n\nClaude-Session: ${SESSION}`,
+				at: '2026-11-29T04:30:00Z',
+				landed: 0,
+				pull: 291
+			},
+			{
+				subject: '📝 docs(app): say how the map works (#292)',
+				body: "Refs #290\nWhat's New: The map's rules are written down.\n\nClaude-Session: https://example.com/x",
+				at: '2026-11-29T04:30:00Z',
+				landed: 0
+			}
+		];
+
+		expect(toBatchSources(own, { hidden: [290] }).map((source) => source.label)).toEqual([
+			'Ticket #292'
+		]);
+	});
+
+	it('gives the time a moment falls at, on the clock given', () => {
+		expect(toTime('2026-11-30T04:30:00Z')).toBe('10:30 pm');
+		expect(toTime('2026-11-30T07:00:00Z')).toBe('1:00 am');
+		expect(toTime('2026-11-30T05:11:00Z', 'UTC')).toBe('5:11 am');
+	});
+
+	it("gives next.app's sections their time and sources, and the release notes and dev.app neither", () => {
+		const landed: LandedType[] = [
+			{
+				subject: '✨ feat(app): pin anything to the menu (#346)',
+				body: `What's New: Pin anything to the menu.\n\nClaude-Session: ${SESSION}`,
+				at: '2026-11-29T04:30:00Z',
+				landed: 0,
+				release: '1.2.0-next.1',
+				pull: 350
+			}
+		];
+		const releases = [{ version: '1.2.0-next.1', url: '', date: '2026-11-29T04:31:00Z' }];
+
+		const next = toHistory('a', ['a'], landed, { releases, isDeveloperView: true });
+		const dev = toHistory('a', ['a'], landed, { releases });
+
+		expect(next.batches.map((batch) => [batch.day, batch.time])).toEqual([
+			['2026-11-28', '10:31 pm']
+		]);
+		expect(next.batches[0].sources?.map((source) => source.label)).toEqual([
+			'Ticket #346',
+			'Pull request #350',
+			'Chat'
+		]);
+		expect(dev.batches[0].time).toBeUndefined();
+		expect(dev.batches[0].sources).toBeUndefined();
 	});
 });
 

@@ -17,6 +17,17 @@
 	// every line of the work. It opens on the one last picked on this device, Release notes the first time, and on Every
 	// change for a version tapped in the bell. dev.app has one list, its release notes, and no tabs.
 	//
+	// As the list scrolls, the section that reaches a spot a fifth of the way down it is the one in view (Justin,
+	// 2026-11-30): the base component's IntersectionObserver (`observe`) watches each section against that thin band,
+	// and the head names the section in it. With the switch at the top right on, that section also opens as a tap opens
+	// it: the open one shuts, it opens and it glides to the top. It answers only the person's own scrolling, never the
+	// glide it starts itself, so one section never opens the next. Each device keeps the switch's pick; it starts on. It
+	// is the start of the feature videos to come: the section the scroll opens is the one whose video plays.
+	//
+	// On next.app's every change, each section's title gives the time it reached next beside its day, 2026-11-29
+	// 10:30 pm, and its list ends with its Sources (change-list.svelte, Justin, 2026-11-30); the release notes and
+	// dev.app have neither.
+	//
 	// It opens by itself (releases.state.svelte.ts): on opening the app on something new, and the moment a new version
 	// is out, the one way the app offers it (Justin, 2026-11-27: no "New version, tap to update" note anywhere). With a
 	// newer version out, the button reloads onto it (update.state.svelte.ts): never while a change is Saving or Not
@@ -36,17 +47,26 @@
 		takeOver,
 		UpdateState
 	} from '#lib';
-	import { Accordion, Button, Dialog, Divider, Glow, Tabs, type AccordionProps } from '@layerd/ui';
+	import {
+		Accordion,
+		Button,
+		Component,
+		Dialog,
+		Divider,
+		GLIDE,
+		Glow,
+		Switch,
+		Tabs,
+		glide,
+		type AccordionProps,
+		type ComponentRenderArgs
+	} from '@layerd/ui';
+	import type { Attachment } from 'svelte/attachments';
 	import ChangeList from './change-list.svelte';
 	import { CHECK_EVERY, KIND_COLORS } from './releases.constants';
 	import { whatsNew } from './releases.state.svelte';
 	import { toReleaseGlow, toTag } from './releases.utils';
-	import {
-		toBatchCounts,
-		toBatchTallies,
-		toSectionInView,
-		type HistoryBatchType
-	} from './history.utils';
+	import { toBatchCounts, toBatchTallies, type HistoryBatchType } from './history.utils';
 
 	let {
 		save,
@@ -84,6 +104,25 @@
 		}
 	}
 
+	// Whether a section opens as the scroll reaches it, in the browser's storage, so per device; on until switched off.
+	const AUTO = 'trident.whats-new.auto';
+
+	function readAuto() {
+		try {
+			return localStorage.getItem(AUTO) !== 'off';
+		} catch {
+			return true;
+		}
+	}
+
+	function writeAuto(isOn: boolean) {
+		try {
+			localStorage.setItem(AUTO, isOn ? 'on' : 'off');
+		} catch {
+			// Not kept.
+		}
+	}
+
 	const update = new UpdateState({
 		isNew: () => whatsNew.isNewer,
 		save: () => save.state,
@@ -112,9 +151,14 @@
 		)
 	);
 	let shownAt = $state(0);
-	// The open section, newest first: the one it opens at each time What's New opens, then the one a tap opened; -1
-	// with none.
+	// The open section, newest first: the one it opens at each time What's New opens, then the one a tap or the scroll
+	// opened; -1 with none.
 	let openAt = $state(0);
+	// Whether the section the scroll reaches opens (the switch at the top right).
+	let isAuto = $state(readAuto());
+	// Until when the band is not listened to: while a section glides and slides, and as What's New settles on opening,
+	// the sections moving through it are not the person's scrolling.
+	let quietUntil = 0;
 	$effect(() => {
 		if (!whatsNew.isOpen) return;
 		const at = untrack(() => {
@@ -133,7 +177,7 @@
 		whatsNew.openOn = '';
 		openAt = 0;
 		shownAt = 0;
-		toTop();
+		scroller?.scrollTo({ top: 0 });
 	}
 
 	/** The section it opened at, when it is not the first: brought to the top of the list once drawn. */
@@ -165,59 +209,68 @@
 		shown ? [toTitle(shown), ...toBatchCounts(shown)].join(' · ') : 'Every update, newest first'
 	);
 
-	/** A section's title: its day, or Coming to dev for the release to come. */
+	/** A section's title: its day, with its time on next.app's every change, or Coming to dev for the release to come. */
 	function toTitle(batch: HistoryBatchType) {
-		return batch.isUpcoming ? 'Coming to dev' : batch.day;
+		if (batch.isUpcoming) return 'Coming to dev';
+		return batch.time && !isNotes ? `${batch.day} ${batch.time}` : batch.day;
 	}
-	// A section names the head once its top is this far down the scroll; at the scroll's end the open one names it while
-	// on screen, else the last.
-	const LINE = 64;
-	// What the scroll is read again with, after a tap opens a section, and brought back to its top with, after a tab is
-	// picked: the ones following the scroll there is.
-	let reread = () => {};
-	let toTop = () => {};
 
-	/** Follows the scroll the list sits in, so the head names the section in view. */
-	function followScroll(list: HTMLElement) {
+	// The spot a section reaches to be the one in view: a thin band a fifth of the way down the list.
+	const BAND = '-20% 0px -79% 0px';
+	// The area the list scrolls in, the band's frame (the window where none scrolls), looked for once the list is drawn.
+	let scroller = $state<HTMLElement | null>();
+	// Each section's watch on the band (the base component's `observe`), once the area is looked for.
+	const band = $derived(
+		scroller === undefined ? undefined : { threshold: 0, rootMargin: BAND, root: scroller }
+	);
+
+	/**
+	 * Finds the area the list scrolls in, the nearest box around it that scrolls up and down, else none, as the list is
+	 * drawn: each time What's New opens and a tab is picked, while it settles on its section.
+	 */
+	function findScroller(list: HTMLElement) {
+		hush();
 		let area = list.parentElement;
 		while (area && !/auto|scroll/.test(getComputedStyle(area).overflowY)) area = area.parentElement;
-		if (!area) return;
-		const scroller = area;
-		let frame = 0;
-		function read() {
-			frame = 0;
-			const top = scroller.getBoundingClientRect().top;
-			const tops = [...list.children].map((item) => item.getBoundingClientRect().top - top);
-			const isAtBottom = scroller.scrollTop + scroller.clientHeight >= scroller.scrollHeight - 2;
-			// A list too short to scroll is at its end only once a tap has opened a section in it.
-			const isAtEnd = isAtBottom && (scroller.scrollTop > 0 || openAt > 0);
-			shownAt = toSectionInView(tops, LINE, isAtEnd, openAt);
-		}
-		function wait() {
-			if (!frame) frame = requestAnimationFrame(read);
-		}
-		scroller.addEventListener('scroll', wait, { passive: true });
-		reread = wait;
-		toTop = () => scroller.scrollTo({ top: 0 });
+		scroller = area;
+		// Shut, or the other tab picked: the next list looks again.
 		return () => {
-			scroller.removeEventListener('scroll', wait);
-			cancelAnimationFrame(frame);
-			reread = () => {};
-			toTop = () => {};
+			scroller = undefined;
 		};
 	}
 
-	// A tap opened or shut a section: once it has slid (and scrolled, where it could), the head names what is in view,
-	// even where nothing scrolled.
-	$effect(() => {
-		void openAt;
-		const timer = setTimeout(() => reread(), 400);
-		return () => clearTimeout(timer);
-	});
+	/** Leaves the band unheard while a section glides into place and the one before it slides shut. */
+	function hush() {
+		quietUntil = performance.now() + GLIDE + 100;
+	}
 
+	/**
+	 * A section reached the band as the list scrolled: the head names it, and with the switch on it opens as a tap
+	 * opens it, the open one shutting as it glides to the top.
+	 */
+	function reach(at: number, section: HTMLElement) {
+		if (performance.now() < quietUntil) return;
+		shownAt = at;
+		if (!isAuto || openAt === at) return;
+		openAt = at;
+		hush();
+		glide((section.firstElementChild as HTMLElement | null) ?? section);
+	}
+
+	/** Tells `reach` each time the section comes into the band. */
+	function watch(at: number, observe: ComponentRenderArgs['observe']): Attachment<HTMLElement> {
+		return (section) => {
+			if (observe?.isIntersecting) untrack(() => reach(at, section));
+		};
+	}
+
+	/** A tap opened or shut a section: the one it opened is the one in view once it has glided to the top. */
 	function follow(at: number, isOpen: boolean) {
-		if (isOpen) openAt = at;
-		else if (openAt === at) openAt = -1;
+		if (isOpen) {
+			openAt = at;
+			shownAt = at;
+			hush();
+		} else if (openAt === at) openAt = -1;
 	}
 
 	const BUTTON = {
@@ -351,6 +404,15 @@
 					class="absolute! top-[calc(env(safe-area-inset-top)+0.75rem)] right-3 text-on-shade! hover:bg-on-shade/10! md:top-4"
 					onclick={dismiss}
 				/>
+				<!-- The test switch (Justin, 2026-11-30): sections open as the scroll reaches them, or only on a tap. -->
+				<Switch
+					sm
+					bind:checked={isAuto}
+					label="Open each section as you scroll to it"
+					title="Open each section as you scroll to it"
+					onchange={writeAuto}
+					class="absolute! top-[calc(env(safe-area-inset-top)+3.75rem)] right-4 md:top-16"
+				/>
 			</header>
 		{/snippet}
 
@@ -360,62 +422,76 @@
 				{#key isNotes}
 					<ul
 						class="space-y-2"
-						{@attach followScroll}
+						{@attach findScroller}
 					>
-						{#each batches as batch, at (batch.isUpcoming ? 'upcoming' : batch.from)}
-							<li {@attach at === startAt && at > 0 ? bringIntoView : undefined}>
-								<!-- A section a tap opens stands at the top as the first does with nothing scrolled: the list's
-							     own room above it, nothing of the one before it showing. -->
-								<Accordion
-									{...fold}
-									class="{fold.class ?? ''} scroll-mt-4"
-									open={at === startAt}
-									group="whats-new"
-									snap
-									ontoggle={(isOpen) => follow(at, isOpen)}
-								>
-									{#snippet head()}
-										<span class="min-w-0 flex-1">
-											<span
-												class="block text-[15px] leading-snug font-bold text-secondary tabular-nums"
-												>{toTitle(batch)}</span
+						{#if band}
+							{#each batches as batch, at (batch.isUpcoming ? 'upcoming' : batch.from)}
+								<Component observe={band}>
+									{#snippet component({ props, observe }: ComponentRenderArgs)}
+										<li
+											{...props}
+											{@attach watch(at, observe)}
+											{@attach at === startAt && at > 0 ? bringIntoView : undefined}
+										>
+											<!-- A section a tap opens stands at the top as the first does with nothing scrolled: the
+											     list's own room above it, nothing of the one before it showing. -->
+											<Accordion
+												{...fold}
+												class="{fold.class ?? ''} scroll-mt-4"
+												open={at === openAt}
+												group="whats-new"
+												snap
+												ontoggle={(isOpen) => follow(at, isOpen)}
 											>
-											<span
-												class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-snug text-base-500"
-											>
-												{#if batch.release}<span
-														class="font-semibold whitespace-nowrap text-secondary-400"
-														>{toTag(batch.release.version)}</span
-													>{/if}
-												{#each toBatchTallies(batch) as tally (tally.kind)}
-													<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+												{#snippet head()}
+													<span class="min-w-0 flex-1">
 														<span
-															class="size-2 shrink-0 rounded-full {KIND_COLORS[tally.kind].dot}"
-															aria-hidden="true"
-														></span>{tally.text}
+															class="block text-[15px] leading-snug font-bold text-secondary tabular-nums"
+															>{toTitle(batch)}</span
+														>
+														<span
+															class="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs leading-snug text-base-500"
+														>
+															{#if batch.release}<span
+																	class="font-semibold whitespace-nowrap text-secondary-400"
+																	>{toTag(batch.release.version)}</span
+																>{/if}
+															{#each toBatchTallies(batch) as tally (tally.kind)}
+																<span class="inline-flex items-center gap-1.5 whitespace-nowrap">
+																	<span
+																		class="size-2 shrink-0 rounded-full {KIND_COLORS[tally.kind]
+																			.dot}"
+																		aria-hidden="true"
+																	></span>{tally.text}
+																</span>
+															{/each}
+														</span>
 													</span>
-												{/each}
-											</span>
-										</span>
+												{/snippet}
+												<div>
+													<ChangeList
+														changes={batch.changes}
+														sources={isNotes ? [] : batch.sources}
+													/>
+												</div>
+												{#if batch.release && !batch.isUpcoming}
+													<Button
+														secondary
+														ghost
+														sm
+														href={batch.release.url}
+														external
+														icon="icon-[mdi--github]"
+														label="{toTag(batch.release.version)} release notes"
+														class="mt-3 -ml-2"
+													/>
+												{/if}
+											</Accordion>
+										</li>
 									{/snippet}
-									<div>
-										<ChangeList changes={batch.changes} />
-									</div>
-									{#if batch.release && !batch.isUpcoming}
-										<Button
-											secondary
-											ghost
-											sm
-											href={batch.release.url}
-											external
-											icon="icon-[mdi--github]"
-											label="{toTag(batch.release.version)} release notes"
-											class="mt-3 -ml-2"
-										/>
-									{/if}
-								</Accordion>
-							</li>
-						{/each}
+								</Component>
+							{/each}
+						{/if}
 					</ul>
 				{/key}
 			{:else if whatsNew.hasFailed}

@@ -48,7 +48,10 @@ Oneezy skills and any other skill where they disagree.
 Use Matt Pocock's skills. At the start of every thread, and every time a
 direction has to be decided, run `/ask-matt` (user-only: Read its SKILL.md)
 and say which of his skills fits before choosing one (Justin, 2026-11-29).
-Separate tasks get separate threads.
+**One thread per feature (Justin, 2026-11-30).** A new ask about a feature
+goes back to the thread where that feature was built, even a resolved or
+idle one, so its history stays in one place; only a new feature, or a task
+unrelated to any, gets a new thread.
 
 ### Before and after pictures
 Once a round of changes is in, picture each change unasked, one image per

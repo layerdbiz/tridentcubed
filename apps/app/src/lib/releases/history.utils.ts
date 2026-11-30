@@ -14,6 +14,7 @@
 // release to come, as Coming to dev, then each release on dev, as dev.app tells them (Justin, 2026-11-28).
 import type { HighlightsType } from './highlights.ts';
 import {
+	REPOSITORY_URL,
 	TEAM_TIME_ZONE,
 	isPrerelease,
 	toChange,
@@ -37,6 +38,8 @@ export type LandedType = {
 	/** The commit itself, for the server's own use. */
 	commit?: string;
 	release?: string;
+	/** The pull request that brought it onto the branch, where one did. */
+	pull?: number;
 };
 
 /** One thing What's New lists: a feature or a fix, in plain words, or a release's titled one with its highlights. */
@@ -64,6 +67,21 @@ export type HistoryBatchType = {
 	/** The highlights of the release to come, in next.app's release notes before it reaches dev: Coming to dev. */
 	isUpcoming?: boolean;
 	changes: HistoryChangeType[];
+	/** On next.app's every change, the time it reached next beside its day: 10:30 pm (Justin, 2026-11-30). */
+	time?: string;
+	/** On next.app's every change, the links it ends with: its tickets, pull requests and chats (Justin, 2026-11-30). */
+	sources?: HistorySourceType[];
+};
+
+/**
+ * A link a section of next.app's every change ends with (Justin, 2026-11-30): a ticket, the pull request that brought
+ * the work, or the Claude Code chat it was made in. `label` is the link's words, `text` what follows them.
+ */
+export type HistorySourceType = {
+	kind: 'ticket' | 'pull' | 'chat';
+	label: string;
+	text: string;
+	url: string;
 };
 
 /**
@@ -190,6 +208,88 @@ export function toDay(at: string, timeZone = TEAM_TIME_ZONE) {
 	}).format(new Date(at));
 }
 
+/** The time a moment falls at, 10:30 pm, on the clock given (the team's unless told). */
+export function toTime(at: string, timeZone = TEAM_TIME_ZONE) {
+	return new Intl.DateTimeFormat('en-US', { hour: 'numeric', minute: '2-digit', timeZone })
+		.format(new Date(at))
+		.toLowerCase();
+}
+
+// The tickets a message's lines close or name: `Closes #497`, `Refs #475`.
+const NAMED = /^(?:Closes|Fixes|Resolves|Refs)\s+(#\d+(?:,\s*#\d+)*)/gim;
+// The chat a commit was made in: `Claude-Session: https://claude.ai/code/session_01Hu…`, that address and no other.
+const SESSION = /^Claude-Session:\s*(https:\/\/claude\.ai\/code\/session_[A-Za-z0-9]+)\s*$/gm;
+
+export type SourcesOptionsType = {
+	/** Every pull request's number, to tell one a title names, as a squash merge's does, from a ticket. */
+	pulls?: number[];
+	/** The tickets hidden for now (notes.ts): their work and their numbers stay out. */
+	hidden?: number[];
+};
+
+/**
+ * The links a section ends with (Justin, 2026-11-30), from the commits it holds: each ticket a title or a `Closes` or
+ * `Refs` line names, lowest first, with the words of the first commit that names it; each pull request that brought
+ * them; then each chat they were made in, oldest first, with the tickets of its commits. Nothing of a hidden ticket's
+ * work.
+ */
+export function toBatchSources(
+	own: LandedType[],
+	{ pulls = [], hidden = [] }: SourcesOptionsType = {}
+) {
+	const tickets = new Map<number, string>();
+	const brought = new Set<number>();
+	const chats = new Map<string, Set<number>>();
+	for (const commit of own) {
+		const change = toChange(commit);
+		if (change && isWaiting(change, hidden)) continue;
+		const named = [...(commit.body ?? '').matchAll(NAMED)].flatMap((line) =>
+			[...line[1].matchAll(/#(\d+)/g)].map((number) => Number(number[1]))
+		);
+		const numbers = [...(change?.tickets ?? []), ...named].filter(
+			(number) => !hidden.includes(number)
+		);
+		const its = new Set<number>();
+		for (const number of numbers) {
+			if (pulls.includes(number)) brought.add(number);
+			else {
+				its.add(number);
+				if (!tickets.has(number)) tickets.set(number, change?.text ?? '');
+			}
+		}
+		if (commit.pull) brought.add(commit.pull);
+		for (const [, url] of (commit.body ?? '').matchAll(SESSION)) {
+			const each = chats.get(url) ?? new Set<number>();
+			for (const number of its) each.add(number);
+			chats.set(url, each);
+		}
+	}
+	const sources: HistorySourceType[] = [];
+	const lowest = (a: number, b: number) => a - b;
+	for (const [number, text] of [...tickets].toSorted(([a], [b]) => a - b))
+		sources.push({
+			kind: 'ticket',
+			label: `Ticket #${number}`,
+			text,
+			url: `${REPOSITORY_URL}/issues/${number}`
+		});
+	for (const number of [...brought].toSorted(lowest))
+		sources.push({
+			kind: 'pull',
+			label: `Pull request #${number}`,
+			text: '',
+			url: `${REPOSITORY_URL}/pull/${number}`
+		});
+	for (const [url, numbers] of chats) {
+		const list = [...numbers]
+			.toSorted(lowest)
+			.map((number) => `#${number}`)
+			.join(', ');
+		sources.push({ kind: 'chat', label: 'Chat', text: list ? `for ${list}` : '', url });
+	}
+	return sources;
+}
+
 /**
  * The changes, oldest first, folded into sections, oldest first. A release made on dev is one section, however many
  * days its work took (Justin, 2026-11-27: "I only care whenever they land into the dev app"); next's prereleases and
@@ -231,6 +331,13 @@ export type HistoryOptionsType = {
 	highlights?: Record<string, HighlightsType>;
 	/** On next, the release its versions lead to: its highlights, once written, top its release notes as Coming to dev. */
 	upcoming?: string;
+	/**
+	 * next.app's every change, Justin's view as the developer (Justin, 2026-11-30): each section with the time it
+	 * reached next and the links it ends with. Never on dev.app, nor in the release notes.
+	 */
+	isDeveloperView?: boolean;
+	/** Every pull request's number, to tell one a title names from a ticket. */
+	pulls?: number[];
 };
 
 /** A release's highlights as its changes, the features then the fixes, in the order written. */
@@ -384,7 +491,9 @@ export function toHistory(
 		hidden = [],
 		timeZone = TEAM_TIME_ZONE,
 		highlights = {},
-		upcoming
+		upcoming,
+		isDeveloperView = false,
+		pulls = []
 	}: HistoryOptionsType = {}
 ): HistoryType {
 	// A release on dev with its highlights is told in them, in place of its lines.
@@ -398,17 +507,30 @@ export function toHistory(
 			hidden
 		),
 		timeZone
-	).map((batch) => ({
-		batch: { ...batch, changes: batch.changes.toReversed() },
-		last: Math.max(...batch.changes.map((change) => change.landed)),
-		release: batch.changes[0].release
-	}));
+	).map((batch) => {
+		const release = batch.changes[0].release;
+		// The commits it holds: its release's, and on next, of its day.
+		const isWhole = release !== undefined && !isPrerelease(release);
+		const own = landed.filter(
+			(each) =>
+				!isTold(each) &&
+				each.release === release &&
+				(isWhole || toDay(each.at, timeZone) === batch.day)
+		);
+		return {
+			batch: { ...batch, changes: batch.changes.toReversed() },
+			last: Math.max(...batch.changes.map((change) => change.landed)),
+			release,
+			own
+		};
+	});
 	for (const told of new Set(landed.filter(isTold).map((each) => each.release!))) {
 		const own = landed.filter((each) => each.release === told);
 		sections.push({
 			batch: toHighlightBatch(own, highlights[told], told, timeZone),
 			last: own.at(-1)!.landed,
-			release: told
+			release: told,
+			own: []
 		});
 	}
 	// Each of next's versions has a section (Justin, 2026-11-29: told a version was out, he looked for it and found
@@ -418,18 +540,23 @@ export function toHistory(
 		if (!untold || !isPrerelease(untold) || shown.has(untold)) continue;
 		const own = landed.filter((each) => each.release === untold);
 		const batch = toTitleBatch(own, hidden, timeZone);
-		if (batch) sections.push({ batch, last: own.at(-1)!.landed, release: untold });
+		if (batch) sections.push({ batch, last: own.at(-1)!.landed, release: untold, own });
 	}
-	// Oldest first, by the last commit each holds, then each with the release that brought it.
+	// Oldest first, by the last commit each holds, then each with the release that brought it, and on next.app's every
+	// change, the time it reached next and the links it ends with.
 	const batches = sections
 		.toSorted((a, b) => a.last - b.last)
-		.map(({ batch, release }) =>
-			toReleased(
-				batch,
-				releases.find((each) => each.version === release),
-				timeZone
-			)
-		);
+		.map(({ batch, release, own }) => {
+			const ref = releases.find((each) => each.version === release);
+			const dated = toReleased(batch, ref, timeZone);
+			if (!isDeveloperView) return dated;
+			const sources = toBatchSources(own, { pulls, hidden });
+			return {
+				...dated,
+				time: toTime(ref?.date ?? batch.to, timeZone),
+				...(sources.length > 0 ? { sources } : {})
+			};
+		});
 	const newest = landed.at(-1);
 	const notes = upcoming && newest ? toNotes(newest, releases, highlights, upcoming, timeZone) : [];
 	return {
@@ -439,23 +566,6 @@ export function toHistory(
 		...(notes.length > 0 ? { notes } : {}),
 		...(version ? { version } : {})
 	};
-}
-
-/**
- * Which section is in view, for What's New's head to name (Justin, 2026-11-27): the last whose top (`tops`, in the
- * scroll's own terms, newest first) has passed `line`, the top of the scroll. Once the scroll is at its end, where the
- * sections near it never reach the line, the `open` one while it is on screen (a tap opened it and it scrolled as far
- * as it could), else the last of all.
- */
-export function toSectionInView(tops: number[], line: number, isAtEnd = false, open = -1) {
-	if (tops.length === 0) return 0;
-	let index = 0;
-	for (const [at, top] of tops.entries()) {
-		if (top > line) break;
-		index = at;
-	}
-	if (!isAtEnd) return index;
-	return open >= index ? open : tops.length - 1;
 }
 
 /** Where a commit sits on the branch, oldest 0, or -1 when the branch does not hold it. */
