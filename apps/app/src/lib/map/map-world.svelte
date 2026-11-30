@@ -23,7 +23,13 @@
 	// 2026-11-29 (#486, the Loading screen): on the first screen the map holds the Loading screen until its first full
 	// view is drawn (its style, its markers and the pieces of the world in view), unless it is under another screen.
 	// The dashboard has it wait (`isWaiting`) until its list is drawn, so its code and its work never hold up the list.
-	import { partsOf, PAGE_ICONS, type PinItemType, type DashboardPinType } from '#lib';
+	import {
+		partsOf,
+		PAGE_ICONS,
+		getLoadingScreen,
+		type PinItemType,
+		type DashboardPinType
+	} from '#lib';
 	import type {
 		ExpressionSpecification,
 		GeoJSONSource,
@@ -31,7 +37,7 @@
 		Map as MapType,
 		Marker as MarkerType
 	} from 'maplibre-gl';
-	import { Avatar, getLoadingScreen } from '@layerd/ui';
+	import { Avatar } from '@layerd/ui';
 	import { mount, onMount, unmount, untrack } from 'svelte';
 	import { on } from 'svelte/events';
 	import {

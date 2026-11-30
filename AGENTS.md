@@ -159,17 +159,20 @@ hold what is specific to `packages/ui`, `apps/app`, `apps/site` and
 beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
 (Justin, 2026-11-29). Shared by all:
 
-- **Library components** are built on the base component, as the Button
-  is, with their look set from outside (Justin, 2026-11-26): what that
-  means is in `CODING_STANDARDS.md`, and the look check stops a commit that
-  breaks it. Before writing anything by hand, in an app or the library,
-  reach for a library component or helper first (`CODING_STANDARDS.md`,
-  "Library first"). Every component, library or app, is designed with
-  Matt Pocock's `/codebase-design` (Justin, 2026-11-29).
+- **`packages/ui` changes only on Justin's yes** (2026-11-30): ask him
+  first. A piece the library lacks goes in
+  `apps/app/src/lib/components/<atoms|molecules|organisms>/`, on the base
+  `Component`. Why: `packages/ui/docs/adr/0003-*.md`; how:
+  `CODING_STANDARDS.md`, "Library first". A check stops a commit that
+  changes the library without a `Library Yes:` line.
+- **Components** are built on the base component, as the Button is, with
+  their look set from outside (Justin, 2026-11-26): what that means is in
+  `CODING_STANDARDS.md`, and the look check stops a commit that breaks it.
+  Every component, library or app, is designed with Matt Pocock's
+  `/codebase-design` (Justin, 2026-11-29).
 - **Plans before building.** Before any component, utility, route or other
   set of files is created or changed, show Justin the plan as a chat reply,
-  never a file, in the format of `docs/agents/component-plans.md`, and wait
-  for his yes (A).
+  never a file, with `/oneezy-component`, and wait for his yes (A).
 - **Work from the monorepo root.** Never `cd` into an app or a package;
   reach a workspace with `pnpm --filter <name>` (Justin, 2026-11-28). The
   glossaries, standards and AGENTS files are read from the root.

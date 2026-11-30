@@ -35,6 +35,8 @@ describe('LoadingScreen', () => {
 
 		expect(cover()).not.toBeNull();
 		expect(loading.isLifted).toBe(false);
+		// The one spinner picture every place shares, the same the page shows before the app starts.
+		expect(cover()?.querySelector('img')?.getAttribute('src')).toMatch(/spinner\.gif$/);
 	});
 
 	it('lifts a frame after the last hold is let go, and never comes back', async () => {

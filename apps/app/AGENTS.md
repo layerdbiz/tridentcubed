@@ -51,8 +51,8 @@ src/routes/(app)/              the signed-in app, drawn on the device (ssr off i
                                +layout.svelte makes the one rows state, with its sync loop, and the one look
                                state, and starts them (#460, #497), and every piece inside reads them
                                (`getRows()`, `getLook()`; the loop is `getRows().sync`); it also
-                               makes the library's Loading screen (#486), which a piece on the first screen holds
-                               until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows),
+                               makes the Loading screen (#486, lib/components/), which a piece on the first screen
+                               holds until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows),
                                and draws the app, lib/shell/shell-app.svelte, once for every screen (#498)
 src/routes/(app)/[[list=list]]/ the Dashboard at `/` and each list at its own address (`/customers`, #498); its
                                page draws nothing, since the layout draws every list
@@ -102,6 +102,11 @@ src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelt
                                draws and which keeps the look state, the address and the rows state's sync loop going;
                                the shell around every screen (shell.svelte), its bar, the add and save sheets and the
                                confirm
+src/lib/components/            the app's own reusable pieces, in the library's tiers (Justin, 2026-11-30): atoms/,
+                               molecules/, organisms/, each piece in a same-name folder, built on the library's
+                               base Component, its test beside it; the Spinner (atoms/spinner, the one turning
+                               picture every place shares, spinner.gif) and the Loading screen
+                               (molecules/loading-screen)
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with
@@ -112,10 +117,12 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 
 - A feature starts beside its route and moves to `src/lib/<feature>/` when
   a second route imports it.
-- An app-only component starts by importing the library component it builds
-  on, and is made only when no library component does the job as it is or
-  made more general (root `CODING_STANDARDS.md`, "Library first"). It lives
-  in `src/lib/<place>/`.
+- An app component is made only when no library component does the job as
+  it is (root `CODING_STANDARDS.md`, "Library first"; the library itself
+  changes only on Justin's yes). A reusable one lives in
+  `src/lib/components/<atoms|molecules|organisms>/<name>/`, built on the
+  base `Component`; one place's own lives in `src/lib/<place>/`, built on
+  the piece it extends.
 - Every export in `src/lib` lands in the one app barrel, so an exported
   name carries its place too, right after its `to`, `fetch` or `create`
   (`fetchActivity`, `toPanelTally`): two places' bare names clash there and

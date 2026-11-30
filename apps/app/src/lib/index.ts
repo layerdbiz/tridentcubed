@@ -192,3 +192,11 @@ export * from "./update/update.utils.ts";
 export * from "./video/video.utils.ts";
 export { default as WhatsNew } from "./releases/whats-new.svelte";
 export { default as WindowHead } from "./releases/window-head.svelte";
+
+/* COMPONENTS */
+// atoms
+export { default as Spinner } from "./components/atoms/spinner/spinner.svelte";
+
+// molecules
+export * from "./components/molecules/loading-screen/loading-screen.svelte.ts";
+export { default as LoadingScreen, type LoadingScreenProps } from "./components/molecules/loading-screen/loading-screen.svelte";

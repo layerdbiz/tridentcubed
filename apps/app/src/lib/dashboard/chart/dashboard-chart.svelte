@@ -17,7 +17,6 @@
 	// name (or the tapped slice's) written under it in place of the icon. Only the pie loses the top-left number.
 	// 2026-11-29 (#486): the chart first drawn under the Loading screen is whole when the screen lifts, so it skips its
 	// grow-in there; a chart picked later grows in as before.
-	import { getLoadingScreen } from '@layerd/ui';
 	import type { Attachment } from 'svelte/attachments';
 	import { fade } from 'svelte/transition';
 	import {
@@ -30,7 +29,8 @@
 		getLook,
 		getRows,
 		countOf,
-		createdOf
+		createdOf,
+		getLoadingScreen
 	} from '#lib';
 
 	// The number and what changed sit in the row above this chart, in the centre between the menu and the bell, on

@@ -20,17 +20,44 @@ Justin's rule, 2026-11-29: before writing anything by hand, reach for what
 the library already has: a component, a helper, a theme colour. Don't repeat
 yourself; the library's components and helpers exist so nothing is done
 twice. Phone or desktop is the `mq` helper's answer, not the window width
-read by hand; a colour is the theme's, not a palette colour typed in.
+read by hand; a colour is the theme's, not a palette colour typed in. Learn
+how a library piece is meant to be used before using it: a piece used
+wrongly is rework for Justin.
 
-1. **Use the library piece as it is** when it does the job, set from
-   outside with its props.
-2. **Make the library piece more general** when it almost does: a prop or a
-   snippet any app could use, added in the library. If a helper does not
-   behave as expected, fix the helper, not the place that uses it.
-3. **Only then an app component.** It starts by importing the library piece
-   it builds on and adds only what that app knows, as the app's Edit panel
-   group adds its icon, tally and switch to the Accordion. It lives in the
-   app and is never moved into the library.
+The library itself changes only on Justin's yes (2026-11-30,
+`packages/ui/docs/adr/0003-the-library-changes-only-on-justins-yes.md`; a
+check stops the commit). So each piece is one of three, in this order:
+
+1. **The library piece as it is**, set from outside with its props.
+2. **An app component in `apps/app/src/lib/components/`** when the library
+   does not give it: `<atoms|molecules|organisms>/<name>/<name>.svelte`,
+   its test beside it, built on the base `Component` of `@layerd/ui` and
+   held to the library's rules below (the look check covers it). A piece
+   only one place uses lives in that place (`lib/<place>/`) and starts from
+   the piece it builds on, as the app's Edit panel group adds its icon,
+   tally and switch to the Accordion. When unsure, it is an app component.
+3. **The library piece made more general**, a prop or a snippet any app
+   could use, only once Justin says yes to that change. A library bug in
+   the way is the same: tell him, and keep building in the app meanwhile.
+
+An app component moves into the library only on Justin's word, as its own
+ticket.
+
+### Pieces to copy
+
+What `/oneezy-component` copies in this repo, kind by kind:
+
+| Kind | Copy | What it shows |
+| --- | --- | --- |
+| Foundation | `packages/ui/src/lib/base/component.svelte` | The base component every piece is built on; `packages/ui/docs/adr/0001-*.md` says how |
+| Atom | `packages/ui/src/lib/components/atoms/chip/chip.svelte` | Props handed to the base component, which draws the one element; used in `apps/app/src/lib/record/record-labels.svelte` |
+| Atom with several elements | `packages/ui/src/lib/components/atoms/button/button.svelte` | Its own markup, only because it is a button, a link or a checkbox with a label |
+| Molecule | `packages/ui/src/lib/components/molecules/accordion/accordion.svelte` | Inner pieces are library pieces the caller sets through a prop (`deleteButton`) |
+| Organism | none yet | The shared page shell becomes it once Justin approves it |
+| App component | none yet | The first one Justin approves becomes it |
+
+Where to look first: `packages/ui/src/lib/components/` and
+`packages/ui/src/lib/base/helpers/`, then `apps/app/src/lib/components/`.
 
 A colour is first a component's `color` prop (`primary`, `danger`), then a
 theme class (`bg-surface`, `text-base-500`, or a pairing such as
@@ -140,7 +167,8 @@ its look is set from outside. It is built the way the Button is, on the base
 component, so it has everything the base component gives (the theme, `color`,
 `appearance`, `size`, their shorthands such as `primary`, `lite` and `sm`,
 `invert`, `unstyled`, `class`, and the base props). A component with a look
-fixed inside it cannot be reused and means rework later.
+fixed inside it cannot be reused and means rework later. Every app component
+in `apps/app/src/lib/components/` is held to this section too.
 
 The look check (`packages/tools/src/checks/look.ts`, run before every commit
 and by `pnpm check`) stops a component that does not render `<Component`, or
