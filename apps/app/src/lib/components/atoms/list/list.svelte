@@ -20,13 +20,20 @@
 	// row and every row alike, and each cell sits in the middle of its row's height. Without `columns` the cells
 	// share the width. With no items it shows its `label`, its own name unless told.
 	//
+	// Headings may stand among the rows (`isHeading`: Today, Yesterday): the one over the rows at the top of the box is
+	// kept built and sticks there while they scroll under it, `headingTop` pixels down, under whatever sticks above the
+	// list; the next one slides up over it and takes its place. Every heading built wears `list-heading`, which lifts it
+	// over the rows; a place's own class sets how far.
+	//
 	// It draws the line between rows itself (`hasLines`, on unless told): one under each built row but the last,
 	// the last pixel of its `rowHeight`, and one every `rowHeight` behind the rows, so a flick that outruns the
 	// drawing shows rows filling in, never an empty hole. Each built row covers the lines behind it. The line and the
 	// cover are the theme's, and a place sets its own with `--list-line` and `--list-cover`.
 	//
-	// It is the base component, and its look is set from outside (Justin, 2026-11-26): `color`, `appearance`, `size`,
-	// their shorthands and `class` land on its box. The rows on screen are worked out by virtua.
+	// It is the app's own piece since 2026-11-30, moved out of the library on Justin's word (the library is left as it
+	// is: app pieces live in lib/components). It starts from the library's base component, and its look is set from
+	// outside (Justin, 2026-11-26): `color`, `appearance`, `size`, their shorthands and `class` land on its box. The
+	// rows on screen are worked out by virtua.
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { Virtualizer, type VirtualizerHandle } from 'virtua/svelte';
@@ -57,6 +64,10 @@
 		hasLines?: boolean;
 		/** What it shows with no items. */
 		label?: string;
+		/** Which items are headings among the rows: the one over the rows at the top of the box sticks there. */
+		isHeading?: (item: T, index: number) => boolean;
+		/** How far below the top of the box a heading sticks, in pixels: under what sticks above the list. */
+		headingTop?: number;
 	}
 
 	let {
@@ -72,6 +83,8 @@
 		buffer = 1,
 		hasLines = true,
 		label = 'list',
+		isHeading = undefined,
+		headingTop = 0,
 		class: className = '',
 		...props
 	}: ListProps<T> = $props();
@@ -87,6 +100,9 @@
 	// whichever way it goes.
 	let virtual = $state<VirtualizerHandle>();
 	let kept = $state<number[]>();
+	// How far the box is scrolled, followed always, so the heading that sticks is right the moment headings come in:
+	// a list without them given some, as the Log's Projects tab turning into All.
+	let scrolled = $state(0);
 
 	const isTable = $derived(variant === 'table');
 	const look = $derived(
@@ -103,6 +119,18 @@
 	// The strip built past what shows. virtua takes the box without its padding for what shows, so the padding is
 	// added back. Until the box is measured, virtua builds its own small strip.
 	const strip = $derived(height ? Math.round(height * buffer + padding) : undefined);
+	// Where the headings stand, and the one over the rows at the top of the box: the last that starts at or above it.
+	const headings = $derived(
+		isHeading ? items.flatMap((item, index) => (isHeading(item, index) ? [index] : [])) : []
+	);
+	const isHeadingAt = $derived(new Set(headings));
+	const pinned = $derived.by(() => {
+		if (!virtual || !headings.length) return undefined;
+		const at = virtual.findItemIndex(scrolled + headingTop);
+		return headings.findLast((index) => index <= at);
+	});
+	// The rows kept built beyond the strip: those under the box's padding, and the heading that sticks.
+	const mounted = $derived(pinned === undefined ? kept : [...(kept ?? []), pinned]);
 
 	// Finds the Scroller it is set in, the nearest box above it otherwise, and keeps its measures in step with it.
 	const place: Attachment<HTMLElement> = (node) => {
@@ -144,12 +172,17 @@
 		});
 		resize.observe(found);
 		resize.observe(node);
+		function follow() {
+			scrolled = found!.scrollTop;
+		}
 		found.addEventListener('scroll', keep, { passive: true });
+		found.addEventListener('scroll', follow, { passive: true });
 		measure();
 		box = found;
 		return () => {
 			resize.disconnect();
 			found.removeEventListener('scroll', keep);
+			found.removeEventListener('scroll', follow);
 		};
 	};
 
@@ -158,11 +191,18 @@
 	// out of the page's flow, so the wall is left out.
 	const ROW_STYLE = { contain: 'style' };
 
-	// A row's own attributes: its place's, and the mark on the last row, which has no line under it.
+	// A row's own attributes: its place's, the mark on the last row, which has no line under it, and on a heading,
+	// which sticks to the top of the box while it is the one over the rows there.
 	function toRowProps({ item, index }: { item: T; index: number }) {
 		const { class: given = '', ...rest } = rowProps?.(item, index) ?? {};
-		const isLast = index === items.length - 1;
-		return { ...rest, class: isLast ? `${given} list-last` : given, style: ROW_STYLE };
+		const marks = [
+			given,
+			index === items.length - 1 && 'list-last',
+			isHeadingAt.has(index) && 'list-heading'
+		];
+		const style =
+			index === pinned ? { ...ROW_STYLE, position: 'sticky', top: `${headingTop}px` } : ROW_STYLE;
+		return { ...rest, class: marks.filter(Boolean).join(' '), style };
 	}
 </script>
 
@@ -177,7 +217,7 @@
 			itemProps={toRowProps}
 			itemSize={rowHeight}
 			bufferSize={strip}
-			keepMounted={kept}
+			keepMounted={mounted}
 			scrollRef={box}
 			startMargin={start}
 			{children}
@@ -265,6 +305,10 @@
 		}
 		:global(.list-lines > :where(ul, tbody) > *) {
 			background-color: var(--list-cover, var(--color-surface));
+		}
+		/* A heading over the rows that scroll under it. */
+		:global(.list-heading) {
+			z-index: 1;
 		}
 	}
 </style>
