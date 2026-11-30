@@ -209,12 +209,60 @@ describe('photoPlaceOf: an attachment with a shape of its own', () => {
 		expect(second.w / second.h).toBeCloseTo(16 / 9);
 	});
 
-	it('keeps it whole in its spot under Fill, in the middle, where the others fill theirs', () => {
+	it('fills its spot under Fill, like the others (Justin, 2026-11-29)', () => {
 		const [first, second] = own({ layout: 4, fit: 'fill' });
+		expect(first).toMatchObject({ x: 0, y: 0, w: 244, h: 344 });
+		expect(second).toMatchObject({ x: 256, y: 0, w: 244, h: 344 });
+	});
+
+	it('fills every spot under Fill when the photos were cropped Free or kept Original (#539)', () => {
+		const cropped = {
+			layout: 4,
+			fit: 'fill' as const,
+			ratio: '16:9' as const,
+			photos: [
+				{ id: 'tall', edit: { ratio: 'free' as const, frame: { x: 0, y: 0, w: 1, h: 0.69 } } },
+				{
+					id: 'small',
+					edit: { ratio: 'free' as const, frame: { x: 0.06, y: 0.19, w: 0.79, h: 0.34 } }
+				},
+				{ id: 'whole', edit: { ratio: 'original' as const } },
+				{ id: 'wide', edit: { ratio: 'free' as const, frame: { x: 0, y: 0, w: 0.87, h: 1 } } }
+			]
+		};
+		const shapes: Record<string, number> = { tall: 0.82, small: 1.31, whole: 9 / 16, wide: 1.55 };
+		const [page] = stagePagesOf(cropped);
+		const spots = photoPlaceOf(
+			page,
+			cropped,
+			(spot) => shapes[spot.photo.id],
+			ROOM.width,
+			ROOM.height
+		);
+		expect(spots.map(({ w, h }) => [w, h])).toEqual([
+			[244, 344],
+			[244, 344],
+			[244, 344],
+			[244, 344]
+		]);
+	});
+
+	it('keeps a PDF page given a shape of its own whole in its spot under Fill, as a PDF prints whole', () => {
+		const shaped = {
+			layout: 4,
+			fit: 'fill' as const,
+			photos: [{ id: 'own', kind: 'pdf' as const, edit: { ratio: '9:16' as const } }, ...photos(3)]
+		};
+		const [page] = stagePagesOf(shaped);
+		const [first] = photoPlaceOf(
+			page,
+			shaped,
+			(spot) => (spot.photo.id === 'own' ? 9 / 16 : 4 / 3),
+			ROOM.width,
+			ROOM.height
+		);
 		expect(first).toMatchObject({ y: 0, h: 344 });
 		expect(first.w).toBeCloseTo((344 * 9) / 16);
-		expect(first.x + first.w / 2).toBeCloseTo(122);
-		expect(second).toMatchObject({ x: 256, y: 0, w: 244, h: 344 });
 	});
 });
 

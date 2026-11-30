@@ -2071,7 +2071,10 @@
 			style="transform: {viewport.transform}; width: {viewport.content.width}px; height: {viewport
 				.content.height}px"
 		>
-			{#each pages as item, index (index)}
+			<!-- #538: a page is keyed by what it is as well as where it sits, so when the pages shift (an Items PDF's pages
+			     arriving, a panel switched off) a spot taken by another kind of page is drawn fresh; reused, Svelte 5.59
+			     read the photo page it held with the new page and showed the Whoops page. -->
+			{#each pages as item, index (`${item.key}:${index}`)}
 				{@const rect = rects[index]}
 				<!-- Presenting, only the page shown and the two beside it are drawn, and a page moves with no easing. -->
 				<!-- A page is the printed page, so `light` (the library's light lock) keeps it light whatever the theme around it. -->
