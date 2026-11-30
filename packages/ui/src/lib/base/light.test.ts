@@ -9,6 +9,23 @@ describe('isLightRequest', () => {
 		).toBe(true);
 	});
 
+	// #563: a watched piece in a long list costs little more than a plain one.
+	it('is light when watched with observe, and with its options', () => {
+		expect(isLightRequest({ observe: true, label: 'x' })).toBe(true);
+		expect(isLightRequest({ observe: { threshold: 0, rootMargin: '-20% 0px' } })).toBe(true);
+	});
+
+	it('is not light when watched with observe and asking for more', () => {
+		for (const props of [
+			{ observe: true, grid: 'rails' },
+			{ observe: true, total: 3 },
+			{ observe: true, scroll: true },
+			{ observe: true, debug: true }
+		]) {
+			expect(isLightRequest(props)).toBe(false);
+		}
+	});
+
 	it('is not light with any layout, base prop or bound value', () => {
 		for (const props of [
 			{ grid: 'rails' },
@@ -16,7 +33,6 @@ describe('isLightRequest', () => {
 			{ gap: '1rem' },
 			{ left: () => {} },
 			{ debug: true },
-			{ observe: true },
 			{ scroll: true },
 			{ persist: true },
 			{ total: 3 },

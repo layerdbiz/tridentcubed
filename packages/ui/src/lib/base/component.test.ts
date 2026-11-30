@@ -4,7 +4,7 @@
 import { render } from '@testing-library/svelte';
 import { createRawSnippet } from 'svelte';
 import { createAttachmentKey } from 'svelte/attachments';
-import { describe, expect, it } from 'vite-plus/test';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import Component from './component.svelte';
 import Rooted from './rooted.svelte';
 
@@ -53,7 +53,16 @@ const CASES: Record<string, Record<string, unknown>> = {
 		title: '3 projects',
 		style: 'min-width: 16px;',
 		id: 'n'
-	}
+	},
+	// #563: watched, and still drawn as Root draws it.
+	observe: { observe: true, label: 'Watched' },
+	'observe options': {
+		observe: { threshold: 0, rootMargin: '-20% 0px -79% 0px' },
+		tag: 'li',
+		primary: true,
+		class: 'mine'
+	},
+	'observe override': { observe: true, component: own, class: 'mine', ghost: true }
 };
 
 // Every colour in every appearance, as props and as shorthands: the light path builds its classes in one pass now
@@ -94,6 +103,61 @@ describe('Component', () => {
 		});
 
 		expect(container.querySelector('button')?.disabled).toBe(true);
+	});
+
+	describe('watched with observe (#563)', () => {
+		// The browser's IntersectionObserver, played by hand: each element watched, and the call that answers for it.
+		const watched: { element: Element; tell: IntersectionObserverCallback; by: object }[] = [];
+		class Watch {
+			constructor(private tell: IntersectionObserverCallback) {}
+			observe(element: Element) {
+				watched.push({ element, tell: this.tell, by: this });
+			}
+			unobserve() {}
+			disconnect() {}
+			takeRecords() {
+				return [];
+			}
+		}
+
+		function tellInView(element: Element, isIntersecting: boolean) {
+			for (const each of watched.filter((one) => one.element === element))
+				each.tell(
+					[{ isIntersecting, intersectionRatio: isIntersecting ? 1 : 0, target: element } as never],
+					each.by as IntersectionObserver
+				);
+		}
+
+		afterEach(() => {
+			vi.unstubAllGlobals();
+			watched.length = 0;
+		});
+
+		it('watches its element without Root, and marks it active while in view', async () => {
+			vi.stubGlobal('IntersectionObserver', Watch);
+			const { container } = render(Component, {
+				props: { observe: true, tag: 'section', label: 'Watched' }
+			});
+			const section = container.querySelector('section')!;
+			await vi.waitFor(() => expect(watched.some((one) => one.element === section)).toBe(true));
+
+			tellInView(section, true);
+			await vi.waitFor(() => expect(section.classList.contains('active')).toBe(true));
+			tellInView(section, false);
+			await vi.waitFor(() => expect(section.classList.contains('active')).toBe(false));
+		});
+
+		it('hands its watch to its component snippet, as the full path does', () => {
+			vi.stubGlobal('IntersectionObserver', Watch);
+			const drawnBy = createRawSnippet((args: () => { observe?: { isIntersecting: boolean } }) => ({
+				render: () =>
+					`<li>${args().observe ? `watched, in view: ${args().observe?.isIntersecting}` : 'not watched'}</li>`
+			}));
+
+			const { container } = render(Component, { props: { observe: true, component: drawnBy } });
+
+			expect(container.querySelector('li')?.textContent).toBe('watched, in view: false');
+		});
 	});
 
 	it('still lays out through Root when asked for layout', () => {

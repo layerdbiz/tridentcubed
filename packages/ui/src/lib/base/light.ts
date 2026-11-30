@@ -1,7 +1,9 @@
 // The base component's light path (Justin, 2026-11-26: every library component is built on the base component, an
 // avatar in every list row too). A component that asks for no layout and none of the base props renders straight
 // from the base component, without Root and the base props' machinery, which would only hand its props and children
-// back. These say when that is, and what the root element is given on it: exactly what Root would give it.
+// back. These say when that is, and what the root element is given on it: exactly what Root would give it. `observe`
+// takes the light path too (#563, Justin, 2026-11-30): the base component watches the element itself, the way the full
+// path does, without Root and the debug and scroll watchers it would build beside it.
 import { createComponent, mergeStyles, type ComponentRenderProps } from '@layerd/ui';
 
 /** The layout props, which Root takes for itself: the zones, cells, rows, columns, halves and layers, and the grid's. */
@@ -89,9 +91,12 @@ function hasValue(value: unknown): boolean {
 	return value !== undefined && value !== null && value !== false && value !== '';
 }
 
-/** Whether a component with these props can take the light path: no layout, no base props, no bound value. */
+/**
+ * Whether a component with these props can take the light path: no layout, no base props but `observe`, no bound
+ * value.
+ */
 export function isLightRequest(props: Record<string, unknown>): boolean {
-	if (props.debug || props.observe || props.scroll || props.persist) return false;
+	if (props.debug || props.scroll || props.persist) return false;
 	if (props.total !== undefined) return false;
 	if (props.snippets && Object.keys(props.snippets).length) return false;
 	if (

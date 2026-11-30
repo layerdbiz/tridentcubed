@@ -1,4 +1,5 @@
 import { useIntersectionObserver } from 'runed';
+import type { Attachment } from 'svelte/attachments';
 
 export interface ObserveOptions {
 	/**
@@ -356,5 +357,35 @@ export class ObserveClass {
 	 */
 	get isActive() {
 		return this.observer.isActive;
+	}
+}
+
+/** The options the base component's `observe` prop gives: `true`, `false` or its options, which turn it on. */
+export function toObserveOptions(observe: boolean | ObserveOptions): ObserveOptions {
+	return typeof observe === 'object' ? { enabled: true, ...observe } : { enabled: observe };
+}
+
+/**
+ * `observe` on the base component's light path (#563, Justin, 2026-11-30): the element, handed over by `track` as an
+ * attachment, watched by the same ObserveClass the full path makes, and nothing else, so a long list of watched pieces
+ * costs little more than plain elements.
+ */
+export class ObserveTrackClass {
+	/** The element it watches, once drawn. */
+	element = $state<HTMLElement | null>(null);
+
+	/** The watch itself, handed to a `component` snippet as `observe`. */
+	readonly observe: ObserveClass;
+
+	/** The attachment that hands it the element. */
+	readonly track: Attachment<HTMLElement> = (element) => {
+		this.element = element;
+		return () => {
+			if (this.element === element) this.element = null;
+		};
+	};
+
+	constructor(observe: boolean | ObserveOptions) {
+		this.observe = new ObserveClass(() => this.element, toObserveOptions(observe));
 	}
 }
