@@ -16,6 +16,7 @@ export { default as DashboardMenus } from "./dashboard/dashboard-menus.svelte";
 export { default as DashboardStats } from "./dashboard/dashboard-stats.svelte";
 export { default as DashboardViews } from "./dashboard/views/dashboard-views.svelte";
 export * from "./dashboard/dashboard.chart.ts";
+export * from "./dashboard/dashboard.utils.ts";
 export * from "./definitions/definitions.ts";
 export * from "./files/files.remote.ts";
 export * from "./files/files.schema.ts";

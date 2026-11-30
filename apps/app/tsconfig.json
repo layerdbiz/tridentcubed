@@ -5,5 +5,5 @@
 		"strict": true
 	},
 	"exclude": ["node_modules/**", "dist/**", ".svelte-kit/**", "src/service-worker"],
-	"include": ["src"]
+	"include": ["src", "e2e", "playwright.config.ts"]
 }

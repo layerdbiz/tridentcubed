@@ -16,6 +16,7 @@ import { toDuration } from '#lib/presence/presence.utils.js';
 import { ORGANIZATION } from '#lib/start/organization.js';
 import { type PageGridType } from '#lib/photo/photo.attachments.js';
 import { type EditType } from '#lib/photo/photo.edit.js';
+import { DASHBOARD_LISTS, type DashboardListType } from '#lib/dashboard/dashboard.utils.js';
 import { cityStateOf } from './look.location';
 import { seen, touch } from './look.registry.svelte';
 import type { GridType } from '#lib/panel/panel.spreadsheet.js';
@@ -680,11 +681,12 @@ export type FacilityType = {
 	updated?: string;
 };
 
-// What the count tiles count, and what the chart and list then show.
-export type DatasetType = 'projects' | 'customers' | 'team' | 'transport' | 'facilities';
+// What the count tiles count, and what the chart and list then show: one of the Dashboard's lists, named as its
+// address names it (#498).
+export type DatasetType = DashboardListType;
 
 // The dashboard's pages in order: the floating bar, the count cards and a sideways swipe all go through them.
-export const PAGES: DatasetType[] = ['projects', 'customers', 'team', 'transport', 'facilities'];
+export const PAGES: DatasetType[] = [...DASHBOARD_LISTS];
 
 // One icon per page, the same everywhere (Justin, 2026-10-26 19:22): a folder for projects, a smile for customers,
 // the building (once the clients' icon) for facilities, and a box on the move for transport by sea, air, rail or road.
