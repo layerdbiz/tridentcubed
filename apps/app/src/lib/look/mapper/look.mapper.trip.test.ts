@@ -171,8 +171,8 @@ describe('the trip', () => {
 		const theirs = await open(mia);
 		const listed = theirs.state.projects.find((project) => project.id === id)!;
 		expect(routeOf(listed, theirs.state.facilities)).toEqual({
-			from: 'Houston, TX',
-			to: 'Tampa, FL'
+			from: 'Houston, TX, USA',
+			to: 'Tampa, FL, USA'
 		});
 		expect(listed.stops.map((stop) => stop.facility)).toEqual([
 			'Port of Houston',

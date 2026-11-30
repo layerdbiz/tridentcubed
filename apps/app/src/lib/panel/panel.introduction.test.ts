@@ -38,7 +38,7 @@ function panelOf(panels: PanelType[], kind: string) {
 describe('the opening sentence with nothing typed', () => {
 	it('says who was where, when and for what, in words that fit a loading and a discharge alike', () => {
 		expect(introductionOf(lookOf())).toBe(
-			'This is to report that Trident Cubed was present at Bayport Container Terminal – Pasadena, TX on Wed, 18 Nov 2026 for the purpose of conducting a cargo survey in connection with the MSC Susanna.'
+			'This is to report that Trident Cubed was present at Bayport Container Terminal – Pasadena, TX, USA on Wed, 18 Nov 2026 for the purpose of conducting a cargo survey in connection with the MSC Susanna.'
 		);
 	});
 
@@ -112,7 +112,7 @@ describe('the opening sentence with nothing typed', () => {
 			];
 		});
 		expect(introductionOf(look)).toBe(
-			'This is to report that Trident Cubed was present at Bayport Container Terminal – Pasadena, TX on Wed, 18 Nov 2026 for the purpose of conducting a cargo survey in connection with the MSC Susanna.'
+			'This is to report that Trident Cubed was present at Bayport Container Terminal – Pasadena, TX, USA on Wed, 18 Nov 2026 for the purpose of conducting a cargo survey in connection with the MSC Susanna.'
 		);
 	});
 

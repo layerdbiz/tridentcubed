@@ -1,7 +1,7 @@
 // The place lookup (#184): the look prototype's rules (one call per new text, the day's cap, nothing without a key),
 // now answering signed-in members only. Geoapify is played by a fake fetch; nothing leaves the process.
 import { describe, expect, it } from 'vite-plus/test';
-import { createPlaceLookup } from './places';
+import { createPlaceLookup, toPlaceParts } from './places';
 
 const MEMBER = { userId: crypto.randomUUID(), organizationId: crypto.randomUUID() };
 const GUEST = { userId: crypto.randomUUID(), organizationId: null };
@@ -147,5 +147,24 @@ describe('the place lookup', () => {
 
 		expect(answer).toEqual({ status: 200, places: [], from: 'no key' });
 		expect(geoapify.asked).toEqual([]);
+	});
+});
+
+describe('toPlaceParts', () => {
+	it('takes the municipality when the lookup gives a place no city, as for a port (#548)', () => {
+		expect(
+			toPlaceParts({
+				formatted: 'Puerto de Altamira, Altamira, Mexico',
+				municipality: 'Altamira',
+				state: 'Tamaulipas',
+				state_code: 'TAM',
+				country: 'Mexico',
+				country_code: 'mx',
+				result_type: 'amenity'
+			})
+		).toEqual({ zip: '', city: 'Altamira', state: 'TAM', street: '', country: 'Mexico' });
+		expect(toPlaceParts({ county: 'Harris County', country: 'United States' }).city).toBe(
+			'Harris County'
+		);
 	});
 });

@@ -9,18 +9,18 @@ describe('locationOf', () => {
 		const rows = new RowsState();
 		rows.setCustomer('Gulf Projects', { city: 'Houston, TX' });
 
-		expect(locationOf(customerOf(rows, 'Gulf Projects'))).toBe('Houston, TX');
+		expect(locationOf(customerOf(rows, 'Gulf Projects'))).toBe('Houston, TX, USA');
 
 		rows.setCustomer('Gulf Projects', { city: 'Katy, TX' });
 
-		expect(locationOf(customerOf(rows, 'Gulf Projects'))).toBe('Katy, TX');
+		expect(locationOf(customerOf(rows, 'Gulf Projects'))).toBe('Katy, TX, USA');
 	});
 
-	it('is only the city and state of a whole address, never its street (#320)', () => {
+	it('is only the city, state and country of a whole address, never its street (#320)', () => {
 		const rows = new RowsState();
 		rows.setCustomer('Bay Forwarding', { city: '1 Main St, Houston, TX 77002, United States' });
 
-		expect(locationOf(customerOf(rows, 'Bay Forwarding'))).toBe('Houston, TX');
+		expect(locationOf(customerOf(rows, 'Bay Forwarding'))).toBe('Houston, TX, USA');
 	});
 
 	it('is nothing for a customer with neither, and for no customer at all', () => {

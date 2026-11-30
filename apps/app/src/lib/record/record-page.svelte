@@ -16,7 +16,7 @@
 	// percent and bar on a phone). A tap on that percent lists everything still empty.
 	import { Email, mq } from '@layerd/ui';
 	import {
-		cityStateOf,
+		whereOf,
 		DATASETS,
 		getLook,
 		getRows,
@@ -265,8 +265,8 @@
 							<span class="icon-[mdi--map-marker] size-4 shrink-0 {record.tone.text}"></span>
 							<span class="truncate"
 								>{record.page === 'transport'
-									? `Last seen in ${cityStateOf(city)}`
-									: cityStateOf(city)}</span
+									? `Last seen in ${whereOf(city)}`
+									: whereOf(city)}</span
 							>
 						</p>
 					{/if}

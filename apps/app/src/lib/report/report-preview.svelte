@@ -66,7 +66,7 @@
 		type PanelType,
 		customerOf,
 		locationOf,
-		cityStateOf,
+		whereOf,
 		partsOf,
 		downloadToast,
 		labelsOf,
@@ -378,7 +378,7 @@
 					return {
 						point: stop.point,
 						facility: stop.facility,
-						city: cityStateOf(place?.city ?? ''),
+						city: whereOf(place?.city ?? ''),
 						icon: place ? FACILITY_ICONS[place.kind] : PAGE_ICONS.facilities
 					};
 				})
@@ -1836,7 +1836,7 @@
 											</p>
 											<p class="text-[10.5px] font-semibold text-secondary">{stop.facility}</p>
 											<p>
-												{[place?.kind, cityStateOf(place?.city ?? '')].filter(Boolean).join(' · ')}
+												{[place?.kind, whereOf(place?.city ?? '')].filter(Boolean).join(' · ')}
 											</p>
 											<!-- A facility's whole address prints on its stop page only (#320). -->
 											{#if place && partsOf(place.city).street}<p>{place.city}</p>{/if}
@@ -1880,9 +1880,9 @@
 											>
 										{/if}
 										<span class="font-medium text-secondary">{stop.facility}</span>
-										{#if cityStateOf(placeOf(stop.facility)?.city ?? '')}
+										{#if whereOf(placeOf(stop.facility)?.city ?? '')}
 											<span class="text-base-500"
-												>{cityStateOf(placeOf(stop.facility)?.city ?? '')}</span
+												>{whereOf(placeOf(stop.facility)?.city ?? '')}</span
 											>
 										{/if}
 									</span>

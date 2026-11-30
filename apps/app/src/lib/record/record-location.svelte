@@ -4,7 +4,7 @@
 	// row keeps its look, and what is missing reads as still to do). `isLight` for over a photo. A Transport Mode
 	// has no place of its own (a ship is wherever its trip puts it), so its line says nothing (`isPlaced` false).
 	// Only the city and state ever show (#320): never a street, and never a person's address.
-	import { cityStateOf } from '#lib';
+	import { whereOf } from '#lib';
 
 	let {
 		place,
@@ -13,7 +13,7 @@
 		isPlaced = true
 	}: { place: string; tone?: string; isLight?: boolean; isPlaced?: boolean } = $props();
 
-	const shown = $derived(cityStateOf(place));
+	const shown = $derived(whereOf(place));
 </script>
 
 <span
