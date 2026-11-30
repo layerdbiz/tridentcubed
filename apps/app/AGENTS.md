@@ -52,7 +52,16 @@ src/routes/(app)/              the signed-in app, drawn on the device (ssr off i
                                state, and starts them (#460, #497), and every piece inside reads them
                                (`getRows()`, `getLook()`; the loop is `getRows().sync`); it also
                                makes the Loading screen (#486, lib/components/), which a piece on the first screen
-                               holds until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows)
+                               holds until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows),
+                               and draws the app, lib/shell/shell-app.svelte, once for every screen (#498)
+src/routes/(app)/[[list=list]]/ the Dashboard at `/` and each list at its own address (`/customers`, #498); its
+                               page draws nothing, since the layout draws every list
+src/params.ts                  the names a route's parameter may take (Kit 3 `defineParams`): `list` is one of the
+                               Dashboard's lists (lib/dashboard/dashboard.utils.ts)
+e2e/                           the browser test (#498, Playwright, `playwright.config.ts`): a build served by
+                               `vp preview` with the in-process database, signed in with the code the server
+                               logs; `pnpm --filter app exec vp build`, then `pnpm test:e2e` from the root (a
+                               Chromium that is not Playwright's own is named in CHROMIUM_PATH); CI runs it on dev
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
 src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture itself, kept
                                on the device for good, or anything else on to a signed link (#481)
@@ -89,9 +98,10 @@ src/lib/look/                  the look state every signed-in screen reads (look
                                the rows state (lib/rows/); the shapes and helpers of what the screens show
                                (look.data.ts, look.records.ts, look.team.ts, the samples) and the mapper
                                between the rows state and the rows (mapper/) (#462)
-src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+page.svelte
-                               draws and which keeps the look state and the rows state's sync loop going; the shell around
-                               every screen (shell.svelte), its bar, the add and save sheets and the confirm
+src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+layout.svelte
+                               draws and which keeps the look state, the address and the rows state's sync loop going;
+                               the shell around every screen (shell.svelte), its bar, the add and save sheets and the
+                               confirm
 src/lib/components/            the app's own reusable pieces, in the library's tiers (Justin, 2026-11-30): atoms/,
                                molecules/, organisms/, each piece in a same-name folder, built on the library's
                                base Component, its test beside it; the Spinner (atoms/spinner, the one turning
@@ -157,7 +167,9 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 
 The signed-in app is the look prototype's screens (#161), carried across
 whole by #180, and it is still drawn as one screen:
-`routes/(app)/+page.svelte` draws `src/lib/shell/shell-app.svelte`, every
+`routes/(app)/+layout.svelte` draws `src/lib/shell/shell-app.svelte` once
+for the Dashboard and every list, each at its own address since #498, and
+the other screens open over them from `?screen=`; every
 piece reads the look state (`src/lib/look/look.state.svelte.ts`) for where
 the User is and the rows state (`src/lib/rows/rows.state.svelte.ts`, #497)
 for the rows, and several files run to 1,000 lines. How that goes was decided on #449
@@ -369,10 +381,36 @@ the why is in ADR 0002, 0003 and 0005.
   Release notes say "Coming to dev", then "On dev now" and "Earlier
   release". Every section
   is open, and every line looks alike: nothing is marked new line by line.
+- **The scroll opens the section it reaches (Justin, 2026-11-30).** The
+  head names the section crossing a thin band a fifth of the way down the
+  list, and with Auto open on (the switch at the top left, glass white on
+  the glow, its name beside it) that section opens: the open one shuts and
+  it opens where it stands, with no glide to the top, which jolts a list
+  being scrolled; a tap opens one in place too. While the one above it
+  slides shut, the list moves up by what that took away and nothing more,
+  so the person's own scrolling carries on. With Auto open off, a tap
+  glides its section to the top, as before. Each section is watched by the
+  base component's IntersectionObserver (`observe`, wrapped round the
+  Accordion, which keeps its own to itself), never by reading the scroll by
+  hand. It answers only the person's scrolling, never the sections it opens
+  and shuts. Both tabs, and dev.app when next moves there; each device
+  keeps the switch's pick, on to start. It is the start of the feature
+  videos: the section the scroll opens is the one whose video will play.
+- **next.app's every change says when, and where from (Justin,
+  2026-11-30).** Each section's title gives the time it reached next beside
+  its day after an @ (`2026-11-29 @ 10:30 pm`), and its list ends with
+  Sources, in grey bullet points, each whole line a link: `Ticket #498` for
+  each ticket a title or a `Closes`/`Refs` line names (by its number, not
+  its title), `PR #545` for each pull request that brought the work (read
+  at build time from the public repository's list of pull requests, `git
+  ls-remote`), and `Claude chat #498` for each Claude Code chat its commits
+  name in their `Claude-Session:` line, so keep that line on every commit. The release notes, Coming to dev and dev.app show
+  neither.
 - **What's New is plain (Justin, 2026-11-27).** It lists each day under
   its date in bold (`2026-11-27`, the team's clock), and in it the
   Features and Fixes people notice, in everyday words, then on next.app
-  Housekeeping, on a grey dot (Justin, 2026-11-29). Every release also
+  the housekeeping, under Cleanup on a purple dot, apart from the grey
+  Sources (Justin, 2026-11-29; named and coloured 2026-11-30). Every release also
   ends a section, so each section is one release's day, naming its version
   and linking its GitHub notes.
   The days and the notes written from them live in
@@ -384,7 +422,7 @@ the why is in ADR 0002, 0003 and 0005.
   those). A `feat`, `fix` or `perf` is only for what people will notice; its
   lines show as Features or Fixes. Every other kind (`refactor`, `docs`,
   `test`, `ci`, `chore`) is housekeeping, the work nobody sees, and its
-  lines show on next.app and in next's GitHub notes under Housekeeping, so
+  lines show on next.app and in next's GitHub notes under Cleanup, so
   no version says nothing of its work: say what was done and why it
   matters (`Every screen tells a phone from a desktop the same way. Nothing
   looks different.`). Housekeeping never changes a release's version and

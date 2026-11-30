@@ -16,7 +16,8 @@ import { toDuration } from '#lib/presence/presence.utils.js';
 import { ORGANIZATION } from '#lib/start/organization.js';
 import { type PageGridType } from '#lib/photo/photo.attachments.js';
 import { type EditType } from '#lib/photo/photo.edit.js';
-import { cityStateOf } from './look.location';
+import { DASHBOARD_LISTS, type DashboardListType } from '#lib/dashboard/dashboard.utils.js';
+import { whereOf } from './look.location';
 import { seen, touch } from './look.registry.svelte';
 import type { GridType } from '#lib/panel/panel.spreadsheet.js';
 // Run 16 (Justin, 2026-11-10: "no dummy data left ... the next step is connecting a real database"): nothing shown
@@ -387,9 +388,9 @@ export function routeOf(project: ProjectType, facilities: { name: string; city: 
 	const start = project.stops.find((stop) => stop.point === 'Start') ?? project.stops[0];
 	const end = project.stops.findLast((stop) => stop.point === 'End') ?? project.stops.at(-1);
 	if (!start?.facility || !end?.facility || start === end)
-		return { from: cityStateOf(project.location), to: '' };
+		return { from: whereOf(project.location), to: '' };
 	const cityOf = (name: string) =>
-		cityStateOf(facilities.find((item) => item.name === name)?.city ?? '') || name;
+		whereOf(facilities.find((item) => item.name === name)?.city ?? '') || name;
 	const [from, to] = [cityOf(start.facility), cityOf(end.facility)];
 	return from === to ? { from: start.facility, to: end.facility } : { from, to };
 }
@@ -680,11 +681,12 @@ export type FacilityType = {
 	updated?: string;
 };
 
-// What the count tiles count, and what the chart and list then show.
-export type DatasetType = 'projects' | 'customers' | 'team' | 'transport' | 'facilities';
+// What the count tiles count, and what the chart and list then show: one of the Dashboard's lists, named as its
+// address names it (#498).
+export type DatasetType = DashboardListType;
 
 // The dashboard's pages in order: the floating bar, the count cards and a sideways swipe all go through them.
-export const PAGES: DatasetType[] = ['projects', 'customers', 'team', 'transport', 'facilities'];
+export const PAGES: DatasetType[] = [...DASHBOARD_LISTS];
 
 // One icon per page, the same everywhere (Justin, 2026-10-26 19:22): a folder for projects, a smile for customers,
 // the building (once the clients' icon) for facilities, and a box on the move for transport by sea, air, rail or road.

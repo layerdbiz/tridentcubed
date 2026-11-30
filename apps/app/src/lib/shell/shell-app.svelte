@@ -1,8 +1,9 @@
 <script lang="ts">
 	// The app: look B of the look prototype (#161), carried over whole as V1 (#180) without its prototype selector.
 	// The look state and the rows state, with its sync loop, are the ones the app's layout made and started (#460, #497,
-	// routes/(app)/+layout.svelte); this keeps them going while the app is on screen. What is on screen rides in the
-	// address (look.utils.ts), so a reload or the back button lands on the same place. What is saved (#183) goes back through the sync loop: the mapper
+	// routes/(app)/+layout.svelte), which draws this once for every list's route (#498); this keeps them going while the
+	// app is on screen. What is on screen rides in the address (look.utils.ts), so a reload or the back button lands on
+	// the same place. What is saved (#183) goes back through the sync loop: the mapper
 	// turns the state into rows, the loop sends the difference about a second after the last change, and the header's
 	// cloud shows how that went. Coming back to the tab or opening a record takes in what others saved, while nothing
 	// here waits to be sent.
@@ -184,10 +185,13 @@
 	});
 
 	// What is on screen goes into the address. Opening another screen, project or record is a new history entry, so
-	// the back button returns to the one before; a tab, view or panel change replaces the entry it is on.
+	// the back button returns to the one before; a tab, view or panel change replaces the entry it is on, and so does
+	// another list (#498), a swipe or a menu pick. Every change is a shallow one, another list's path too: the app's
+	// layout already draws every list, so Kit's router has nothing to do, and running it made the swipe from Projects
+	// to Customers slower on a phone (#498's speed check). A reload or a link opens the list's own route.
 	$effect(() => {
 		const url = toAddress(look, new URL(location.href));
-		if (url.search === location.search) return;
+		if (url.href === location.href) return;
 		const isNewPlace =
 			lookPlaceOf(url.searchParams) !== lookPlaceOf(new URLSearchParams(location.search));
 		goto(url, { shallow: true, replace: !isNewPlace });
@@ -195,7 +199,7 @@
 
 	// The back and forward buttons: the browser has already moved to the address, so its place goes back on screen.
 	function onpopstate() {
-		openAddress(look, rows, new URLSearchParams(location.search));
+		openAddress(look, rows, new URL(location.href));
 	}
 
 	// Leaving or closing the tab while something is not saved asks first.

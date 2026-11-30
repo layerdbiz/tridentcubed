@@ -21,7 +21,7 @@ import {
 	type RecentType,
 	type StatusType
 } from './look.data';
-import { cityStateOf } from './look.location';
+import { whereOf } from './look.location';
 import type { LookState } from './look.state.svelte';
 import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { labelsOf as labelsOfMember, SEEDED, type TeamMemberType } from './look.team';
@@ -291,7 +291,7 @@ export function customerOf(rows: RowsState, name: string): ClientType {
 // Where a customer is, for the pin beside its name on the report (#238): its own location, as its city and state
 // (#320). Never the project's location, which is where the work is done.
 export function locationOf(customer: ClientType) {
-	return cityStateOf(customer.city);
+	return whereOf(customer.city);
 }
 
 /** The contacts the Project panel's Contact field offers: the picked customer's that have a name. */

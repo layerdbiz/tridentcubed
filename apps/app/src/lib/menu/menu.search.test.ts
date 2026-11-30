@@ -89,7 +89,9 @@ describe('the menu’s search, once something is typed', () => {
 			'Freight Forwarder'
 		);
 
-		expect(rowOf(state, 'gulf', 'Gulfway Freight')?.line).toBe('Freight Forwarder · Houston, TX');
+		expect(rowOf(state, 'gulf', 'Gulfway Freight')?.line).toBe(
+			'Freight Forwarder · Houston, TX, USA'
+		);
 	});
 
 	it('says on the right a project’s status and how many projects a record is on', () => {

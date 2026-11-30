@@ -7,7 +7,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { HighlightsType } from './highlights';
-import { MissingHighlightsError, readHistoryOf } from './history.server';
+import { MissingHighlightsError, readHistoryOf, toPulls } from './history.server';
 
 let repository = '';
 const saved = { ...process.env };
@@ -116,5 +116,53 @@ describe("a build's history", () => {
 		process.env.VERCEL_GIT_COMMIT_REF = 'dev';
 
 		expect(readHistoryOf('HEAD', HIGHLIGHTS).notes).toBeUndefined();
+	});
+	it("gives next.app's sections their time and links, the pull request read from its merge", () => {
+		process.env.VERCEL_GIT_COMMIT_REF = 'next';
+		run('checkout', '--quiet', '-b', 'feat/3-pins');
+		run(
+			'commit',
+			'--allow-empty',
+			'--quiet',
+			'-m',
+			'✨ feat(app): pins (#3)',
+			'-m',
+			"What's New: Pin anything to the menu.\n\nClaude-Session: https://claude.ai/code/session_01Pins"
+		);
+		const head = run('rev-parse', 'HEAD');
+		run('checkout', '--quiet', 'dev');
+		run('merge', '--no-ff', '--quiet', '-m', '🔀 merge(app): pins (#3) onto next', 'feat/3-pins');
+
+		const history = readHistoryOf('HEAD', HIGHLIGHTS, new Map([[head, 4]]));
+
+		expect(history.batches[0].time).toMatch(/^\d{1,2}:\d{2} [ap]m$/);
+		expect(history.batches[0].sources?.map((source) => source.label)).toEqual([
+			'Ticket #2',
+			'Ticket #3',
+			'PR #4',
+			'Claude chat #3'
+		]);
+	});
+
+	it("gives dev.app's sections no time and no links", () => {
+		process.env.VERCEL_GIT_COMMIT_REF = 'dev';
+
+		const history = readHistoryOf('HEAD', HIGHLIGHTS);
+
+		expect(history.batches.map((batch) => [batch.time, batch.sources])).toEqual([
+			[undefined, undefined],
+			[undefined, undefined]
+		]);
+	});
+
+	it("reads each pull request's head from the repository's list of them", () => {
+		const listed = ['aaa111\trefs/pull/543/head', 'bbb222\trefs/pull/97/head', ''].join('\n');
+
+		expect(toPulls(listed)).toEqual(
+			new Map([
+				['aaa111', 543],
+				['bbb222', 97]
+			])
+		);
 	});
 });

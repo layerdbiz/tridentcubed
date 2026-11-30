@@ -175,7 +175,7 @@ describe("What's New with releases", () => {
 });
 
 describe("What's New with a version of housekeeping", () => {
-	it('names it on top, and tells what was done under Housekeeping, on a grey dot', async () => {
+	it('names it on top, and tells what was done under Cleanup, on a purple dot (Justin, 2026-11-30)', async () => {
 		whatsNew.close();
 		const tidy = {
 			day: '2026-11-28',
@@ -210,11 +210,12 @@ describe("What's New with a version of housekeeping", () => {
 		whatsNew.openAll();
 
 		expect(await findByRole('heading', { name: 'v1.2.0-next.31' })).toBeTruthy();
-		expect(await findByText('Housekeeping')).toBeTruthy();
+		expect(await findByText('Cleanup')).toBeTruthy();
 		expect(
 			await findByText('Every screen tells a phone from a desktop the same way.')
 		).toBeTruthy();
-		expect(await findByText('2026-11-28 · 1 housekeeping task')).toBeTruthy();
+		expect(await findByText('2026-11-28 · 1 cleanup')).toBeTruthy();
+		expect(queryByText(/housekeeping/i)).toBeNull();
 		expect(queryByText(/Behind the scenes/)).toBeNull();
 	});
 });
@@ -365,6 +366,66 @@ describe("What's New on next.app, as release notes or every change", () => {
 		expect(await findByText('Pin anything')).toBeTruthy();
 	});
 
+	it("gives every change's sections their time and ends each with its sources, and the release notes neither", async () => {
+		whatsNew.close();
+		const sourced: HistoryType = {
+			...NEXT,
+			batches: [
+				{
+					...RELEASED.batches[0],
+					time: '10:00 am',
+					sources: [
+						{
+							kind: 'ticket',
+							label: 'Ticket #346',
+							url: 'https://github.com/layerdbiz/tridentcubed/issues/346'
+						},
+						{
+							kind: 'pull',
+							label: 'PR #347',
+							url: 'https://github.com/layerdbiz/tridentcubed/pull/347'
+						},
+						{
+							kind: 'chat',
+							label: 'Claude chat #346',
+							url: 'https://claude.ai/code/session_01Abc'
+						}
+					]
+				}
+			]
+		};
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json(sourced))
+		);
+		whatsNew.seen = 'c'.repeat(40);
+
+		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
+		whatsNew.openAll();
+		await fireEvent.click(await findByRole('tab', { name: 'Every change' }));
+
+		expect(await findByText('2026-11-26 @ 10:00 am')).toBeTruthy();
+		expect(await findByText('Sources')).toBeTruthy();
+		const ticket = await findByRole('link', { name: 'Ticket #346' });
+		expect(ticket.getAttribute('href')).toBe(
+			'https://github.com/layerdbiz/tridentcubed/issues/346'
+		);
+		expect(ticket.getAttribute('target')).toBe('_blank');
+		expect((await findByRole('link', { name: 'PR #347' })).getAttribute('href')).toBe(
+			'https://github.com/layerdbiz/tridentcubed/pull/347'
+		);
+		// The whole line is the link (Justin, 2026-11-30).
+		const chat = await findByRole('link', { name: 'Claude chat #346' });
+		expect(chat.getAttribute('href')).toBe('https://claude.ai/code/session_01Abc');
+		expect(chat.closest('li')?.textContent?.trim()).toBe('Claude chat #346');
+
+		await fireEvent.click(await findByRole('tab', { name: 'Release notes' }));
+		await vi.waitFor(() => expect(queryByText('Sources')).toBeNull());
+		expect(queryByText(/10:00 am/)).toBeNull();
+	});
+
 	it('shows no tabs on dev.app, whose list is its release notes', async () => {
 		whatsNew.close();
 		vi.stubGlobal(
@@ -378,5 +439,114 @@ describe("What's New on next.app, as release notes or every change", () => {
 
 		expect(await findByText('Pin anything')).toBeTruthy();
 		expect(queryByRole('tablist')).toBeNull();
+	});
+});
+
+describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)", () => {
+	// The browser's IntersectionObserver, played by hand: each section the base component watches, and its answer.
+	const watched: {
+		element: Element;
+		tell: IntersectionObserverCallback;
+		by: IntersectionObserver;
+	}[] = [];
+	class Watch {
+		constructor(private tell: IntersectionObserverCallback) {}
+		observe(element: Element) {
+			watched.push({ element, tell: this.tell, by: this as unknown as IntersectionObserver });
+		}
+		unobserve() {}
+		disconnect() {}
+		takeRecords() {
+			return [];
+		}
+	}
+
+	/** The section titled `day` reaches the band, as the person scrolls it there. */
+	async function reach(day: string, findByText: (text: string) => Promise<HTMLElement>) {
+		const section = (await findByText(day)).closest('li')!;
+		for (const each of watched.filter((one) => one.element === section))
+			each.tell(
+				[
+					{
+						isIntersecting: true,
+						target: section,
+						intersectionRatio: 0.01,
+						time: 0,
+						boundingClientRect: section.getBoundingClientRect(),
+						intersectionRect: section.getBoundingClientRect(),
+						rootBounds: null
+					}
+				],
+				each.by
+			);
+	}
+
+	// Past the moment after a section opens, when the band is not listened to.
+	const settleGlide = () => new Promise((done) => setTimeout(done, 500));
+
+	const older = {
+		day: '2026-11-25',
+		from: '2026-11-25T15:00:00Z',
+		to: '2026-11-25T15:00:00Z',
+		release: { version: '1.0.0', url: toReleaseUrl('1.0.0') },
+		changes: [
+			{ kind: 'fix', text: 'A pin shows once', tickets: [], at: '2026-11-25T15:00:00Z', landed: 1 }
+		]
+	};
+
+	afterEach(() => {
+		localStorage.clear();
+		watched.length = 0;
+	});
+
+	it('opens the section the scroll reaches as a tap does, the open one shutting, and the head names it', async () => {
+		whatsNew.close();
+		vi.stubGlobal('IntersectionObserver', Watch);
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ ...RELEASED, batches: [...RELEASED.batches, older] }))
+		);
+		whatsNew.seen = 'c'.repeat(40);
+
+		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
+		whatsNew.openAll();
+		expect(await findByText('Pin anything')).toBeTruthy();
+		expect((await findByRole('switch')).getAttribute('aria-checked')).toBe('true');
+		await settleGlide();
+
+		await reach('2026-11-25', findByText);
+
+		expect(await findByText('A pin shows once')).toBeTruthy();
+		await vi.waitFor(() => expect(queryByText('Pin anything')).toBeNull());
+		expect(await findByRole('heading', { name: 'v1.0.0' })).toBeTruthy();
+	});
+
+	it('only names the section in the head with Auto open off, and keeps the pick on this device', async () => {
+		whatsNew.close();
+		vi.stubGlobal('IntersectionObserver', Watch);
+		vi.stubGlobal(
+			'fetch',
+			vi.fn(async () => Response.json({ ...RELEASED, batches: [...RELEASED.batches, older] }))
+		);
+		whatsNew.seen = 'c'.repeat(40);
+
+		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
+		whatsNew.openAll();
+		const toggle = await findByRole('switch', { name: 'Auto open' });
+		// Its name beside it switches it too.
+		await fireEvent.click(await findByText('Auto open'));
+		expect(toggle.getAttribute('aria-checked')).toBe('false');
+		expect(localStorage.getItem('trident.whats-new.auto')).toBe('off');
+		await settleGlide();
+
+		await reach('2026-11-25', findByText);
+
+		expect(await findByRole('heading', { name: 'v1.0.0' })).toBeTruthy();
+		expect(queryByText('A pin shows once')).toBeNull();
+		expect(await findByText('Pin anything')).toBeTruthy();
 	});
 });

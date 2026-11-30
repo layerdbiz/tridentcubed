@@ -14,7 +14,7 @@
 		PanelGroup as Group,
 		getLook,
 		getRows,
-		cityStateOf,
+		whereOf,
 		ReportPreview,
 		organizationSectionsOf,
 		valuesOf,
@@ -321,7 +321,7 @@
 			<h1 class="mt-4 text-2xl leading-tight font-semibold">{organization.name}</h1>
 			{#if organization.address}
 				<p class="mt-1.5 flex items-center gap-1 text-sm text-on-shade/75">
-					<span class="icon-[mdi--map-marker] size-4 shrink-0"></span>{cityStateOf(
+					<span class="icon-[mdi--map-marker] size-4 shrink-0"></span>{whereOf(
 						organization.address
 					)}
 				</p>

@@ -116,7 +116,7 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				points: [
 					"Everyone can open the Activity Log in Settings, for the projects they're on. Its buttons stay at the top as you scroll.",
 					'Tap ⋮ and then View Activity on anything to see its history. On a phone it fills the screen.',
-					"Turn on Group to put each person's changes in a row into one panel. Open one to see what they did."
+					"Turn on Group to see each person's changes in a project as panels of up to 50. Show Older adds more panels."
 				]
 			},
 			{
@@ -158,6 +158,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'A link for every list',
+				points: [
+					'Each list has its own web address, like /customers. Reload the page or share the link, and that list opens.',
+					'The Back button takes you to the screen before, not through every list you swiped past.'
+				]
+			},
+			{
 				title: 'Help on every box',
 				points: ['Every box you type in now has a ? that tells you what goes in it.']
 			},
@@ -165,7 +172,8 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				title: "Smoother What's New",
 				points: [
 					"What's New shows each update as a short list of features, like this one.",
-					"Opening a section in What's New, or a panel in Edit, slides it smoothly to the top."
+					'Each section opens by itself as you scroll to it. Turn off Auto open at the top to open them with a tap.',
+					'Opening a panel in Edit slides it smoothly to the top.'
 				]
 			}
 		],
@@ -188,6 +196,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Smooth map on the dashboard',
 				points: ['The map no longer blinks and reloads while you drag the list panel up or down.']
+			},
+			{
+				title: 'Places in every country',
+				points: [
+					'Every place shows its city, state and country, like "Houston, TX, USA" or "Altamira, TAM, Mexico".',
+					'Projects at ports outside the US no longer say "No location yet".'
+				]
 			}
 		]
 	}

@@ -21,3 +21,8 @@ Thumbs.db
 # Vite
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
+
+# The browser test (#498)
+/e2e/.results
+/e2e/.preview.log
+/e2e/.signed-in.json

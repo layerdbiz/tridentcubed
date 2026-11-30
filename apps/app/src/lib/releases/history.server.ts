@@ -5,6 +5,8 @@
 // says so; the build goes on. A release on dev shows in its highlights (highlights.ts), and next.app shows the
 // release to come on top once its highlights are written. A build of dev that would make a release without its
 // highlights stops instead (Justin, 2026-11-28): dev.app stays on the version before until they are written on next.
+// next.app's every change also ends each section with its links (Justin, 2026-11-30): a merge's pull request is the one
+// whose head the merge brought, from the public repository's list of them, one git call with no key.
 import { HIGHLIGHTS, type HighlightsType } from './highlights.ts';
 import { HIDDEN_TICKETS, PLAIN } from './notes.ts';
 import {
@@ -15,7 +17,7 @@ import {
 	type LandedType
 } from './history.utils.ts';
 import { FIELD, RECORD, git, readReleaseState, readyRepository } from './releases.server.ts';
-import { isPrerelease, toPrereleaseVersion, toTag } from './releases.utils.ts';
+import { REPOSITORY_URL, isPrerelease, toPrereleaseVersion, toTag } from './releases.utils.ts';
 
 /** A release on dev about to be made without its highlights: the build stops on it. */
 export class MissingHighlightsError extends Error {}
@@ -37,8 +39,34 @@ function read(range: string, ...options: string[]) {
 		});
 }
 
-/** The branch's commits, each with when it landed, oldest first. */
-export function readLanded(head = 'HEAD'): { head: string; chain: string[]; landed: LandedType[] } {
+/** Each pull request's head commit and number, from git's list of the repository's pull requests (`ls-remote`). */
+export function toPulls(listed: string) {
+	const pulls = new Map<string, number>();
+	for (const line of listed.split('\n')) {
+		const match = /^(\w+)\trefs\/pull\/(\d+)\/head$/.exec(line.trim());
+		if (match) pulls.set(match[1], Number(match[2]));
+	}
+	return pulls;
+}
+
+/** Each pull request's head commit and number, read from the public repository; none without a network. */
+export function readPulls() {
+	try {
+		return toPulls(git('ls-remote', `${REPOSITORY_URL}.git`, 'refs/pull/*/head'));
+	} catch (error) {
+		console.warn(`What's New: the pull requests could not be read (${String(error)})`);
+		return new Map<string, number>();
+	}
+}
+
+/**
+ * The branch's commits, each with when it landed, oldest first, and the pull request that brought it, where `pulls`
+ * (head commit to number) knows the merge's.
+ */
+export function readLanded(
+	head = 'HEAD',
+	pulls = new Map<string, number>()
+): { head: string; chain: string[]; landed: LandedType[] } {
 	const commit = git('rev-parse', head);
 	const branch = read(commit, '--first-parent', '--reverse');
 	const landed: LandedType[] = [];
@@ -54,13 +82,15 @@ export function readLanded(head = 'HEAD'): { head: string; chain: string[]; land
 			});
 			continue;
 		}
+		const pull = pulls.get(second);
 		for (const brought of read(`${first}..${second}`, '--no-merges', '--reverse')) {
 			landed.push({
 				subject: brought.subject,
 				body: brought.body,
 				at: own.at,
 				landed: index,
-				commit: brought.commit
+				commit: brought.commit,
+				...(pull ? { pull } : {})
 			});
 		}
 	}
@@ -68,14 +98,15 @@ export function readLanded(head = 'HEAD'): { head: string; chain: string[]; land
 }
 
 /**
- * The history of `head` with its releases, from a copy that is already whole. It stops on a release being made
- * without its highlights.
+ * The history of `head` with its releases, from a copy that is already whole, its merges' pull requests from `pulls`.
+ * It stops on a release being made without its highlights.
  */
 export function readHistoryOf(
 	head = 'HEAD',
-	highlights: Record<string, HighlightsType> = HIGHLIGHTS
+	highlights: Record<string, HighlightsType> = HIGHLIGHTS,
+	pulls = new Map<string, number>()
 ): HistoryType {
-	const { head: commit, chain, landed } = readLanded(head);
+	const { head: commit, chain, landed } = readLanded(head, pulls);
 	const state = readReleaseState(commit);
 	if (state.isNew && state.version && isMissingHighlights(state.version, highlights)) {
 		throw new MissingHighlightsError(
@@ -97,7 +128,10 @@ export function readHistoryOf(
 		releases: state.releases,
 		version: state.label,
 		highlights,
-		upcoming
+		upcoming,
+		// next.app's every change: the time and the links of each section.
+		isDeveloperView: upcoming !== undefined,
+		pulls: [...pulls.values()]
 	});
 }
 
@@ -105,7 +139,7 @@ export function readHistoryOf(
 export function readHistory(): HistoryType {
 	try {
 		readyRepository();
-		return readHistoryOf();
+		return readHistoryOf('HEAD', HIGHLIGHTS, readPulls());
 	} catch (error) {
 		if (error instanceof MissingHighlightsError) throw error;
 		console.warn(`What's New: the branch's history could not be read (${String(error)})`);

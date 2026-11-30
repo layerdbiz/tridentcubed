@@ -25,6 +25,7 @@
 		"check": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json && tsc --noEmit -p src/service-worker",
 		"check:watch": "svelte-kit sync && svelte-check --tsconfig ./tsconfig.json --watch",
 		"test": "vp test run",
+		"test:e2e": "playwright test",
 		"db:generate": "drizzle-kit generate",
 		"db:push": "drizzle-kit push",
 		"db:studio": "drizzle-kit studio",
@@ -35,6 +36,7 @@
 	"devDependencies": {
 		"@csstools/postcss-light-dark-function": "^3.0.9",
 		"@layerd/config-vite": "workspace:*",
+		"@playwright/test": "1.65.1",
 		"@sveltejs/kit": "^3.4.1",
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/typography": "^0.5.20",
