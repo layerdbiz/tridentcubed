@@ -11,6 +11,7 @@
 		DATASETS,
 		PARTICULARS,
 		getLook,
+		getRows,
 		facesOf,
 		logoOf,
 		customerOf,
@@ -21,16 +22,17 @@
 	let { record }: { record: RecordType } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	const transport = $derived(
 		record.page === 'transport'
-			? look.transports.find((item) => item.name === record.key)
+			? rows.transports.find((item) => item.name === record.key)
 			: undefined
 	);
-	const customer = $derived(record.page === 'customers' ? customerOf(look, record.key) : undefined);
+	const customer = $derived(record.page === 'customers' ? customerOf(rows, record.key) : undefined);
 	const facility = $derived(
 		record.page === 'facilities'
-			? look.facilities.find((item) => item.name === record.key)
+			? rows.facilities.find((item) => item.name === record.key)
 			: undefined
 	);
 	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';

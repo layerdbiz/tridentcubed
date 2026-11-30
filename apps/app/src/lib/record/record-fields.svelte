@@ -20,7 +20,7 @@
 		type FacilityKindType,
 		type FacilityType,
 		type TransportType,
-		getLook,
+		getRows,
 		type RecordDraftType,
 		CUSTOMER_TYPES,
 		TEAM_LABELS,
@@ -52,7 +52,7 @@
 		onname?: (name: string) => boolean;
 	} = $props();
 
-	const look = getLook();
+	const rows = getRows();
 
 	// How each kind of input is typed into: words with capitals and spelling help; an email, a phone or a web address
 	// on its own keyboard, without.
@@ -118,7 +118,7 @@
 		if (name === undefined || !onname) return;
 		const isFollowing =
 			customer?.code === toCode(customer?.name ?? '') &&
-			!look.projects.some((project) => project.client === customer?.name);
+			!rows.projects.some((project) => project.client === customer?.name);
 		if (onname(name) && isFollowing) set({ code: toCode(name) });
 	}
 
@@ -144,7 +144,7 @@
 	}
 
 	// A customer that exists always has a Short Code, since its project numbers start with it: left empty or reset, it
-	// takes the one made from its name. A new one's stays empty and follows the name until it is added (look.add).
+	// takes the one made from its name. A new one's stays empty and follows the name until it is added (rows.add).
 	function fillCode() {
 		if (!isNew && customer && !customer.code) set({ code: madeCode });
 	}
@@ -173,7 +173,7 @@
 		{type}
 		{...keyboardOf(type)}
 		bind:value={() => current, (text) => oninput(toText(text))}
-		help={look.helpOf(key)}
+		help={rows.helpOf(key)}
 	/>
 {/snippet}
 
@@ -181,7 +181,7 @@
 {#snippet place(label: string, key: string, current: string, oninput: (text: string) => void)}
 	<PlaceField
 		{label}
-		help={look.helpOf(key)}
+		help={rows.helpOf(key)}
 		value={current}
 		{oninput}
 	/>
@@ -196,7 +196,7 @@
 				value={customer.icon || codePicture}
 				canRemove={Boolean(customer.icon)}
 				target={{ table: 'customer', column: 'logo', id: customer.id }}
-				help={look.helpOf('customer.logo')}
+				help={rows.helpOf('customer.logo')}
 				hint="Shows on its rows and cards, and in the footer of every report page."
 				onpick={(url) => set({ icon: url, logo: url })}
 			/>
@@ -207,7 +207,7 @@
 				value={member.photo || (isNew ? '' : lookPersonOf(member.name).photo)}
 				canRemove={Boolean(member.photo)}
 				target={{ table: 'team', column: 'photo', id: member.id }}
-				help={look.helpOf('team.photo')}
+				help={rows.helpOf('team.photo')}
 				hint="Shows wherever they do, and beside their sign-off on a report they own."
 				onpick={(url) => set({ photo: url })}
 			/>
@@ -221,7 +221,7 @@
 					label="Name"
 					{...TYPING}
 					bind:value={() => value.name, (name) => set({ name: toText(name) })}
-					help={look.helpOf(`${record}.name`)}
+					help={rows.helpOf(`${record}.name`)}
 				/>
 			</div>
 		{:else}
@@ -232,7 +232,7 @@
 				onchange={rename}
 				onfocusout={() => (typedName = undefined)}
 				onkeydown={leaveOnEnter}
-				help={look.helpOf(`${record}.name`)}
+				help={rows.helpOf(`${record}.name`)}
 			/>
 		{/if}
 
@@ -246,7 +246,7 @@
 					generated={madeCode || undefined}
 					onreset={fillCode}
 					onchange={fillCode}
-					help={look.helpOf('customer.code')}
+					help={rows.helpOf('customer.code')}
 				/>
 				<span class="mt-1.5 block px-1 text-xs text-base-400"
 					>Starts its project numbers and document IDs, like {customer.code ||
@@ -262,7 +262,7 @@
 				many="types"
 				icon="icon-[mdi--tag-outline]"
 				required
-				help={look.helpOf('customer.types')}
+				help={rows.helpOf('customer.types')}
 				onpick={(label) => set({ kind: toggle(typesOf(customer.kind), label).join(', ') })}
 			/>
 			{@render place('Location', 'customer.city', customer.city, (city) => set({ city }))}
@@ -291,7 +291,7 @@
 				label="Background Picture"
 				value={customer.photo ?? ''}
 				target={{ table: 'customer', column: 'picture', id: customer.id }}
-				help={look.helpOf('customer.picture')}
+				help={rows.helpOf('customer.picture')}
 				hint="The picture behind its Page. Without one, its type's stock picture shows."
 				onpick={(url) => set({ photo: url })}
 			/>
@@ -302,9 +302,9 @@
 					options={ROLES.map((role) => ({ value: role, label: ROLE_LABELS[role] }))}
 					value={member.role}
 					icon="icon-[mdi--shield-account-outline]"
-					disabled={!look.isAdmin}
+					disabled={!rows.isAdmin}
 					required
-					help={look.helpOf('team.role')}
+					help={rows.helpOf('team.role')}
 					onpick={(role) => set({ role })}
 				/>
 				{@render text('Title', 'team.title', member.title, (title) => set({ title }))}
@@ -318,7 +318,7 @@
 					value={labelsOf(member)}
 					many="labels"
 					icon="icon-[mdi--tag-outline]"
-					help={look.helpOf('team.labels')}
+					help={rows.helpOf('team.labels')}
 					onpick={(label) => set({ label: toggle(labelsOf(member), label).join(', ') })}
 				/>
 			{/if}
@@ -336,14 +336,14 @@
 				value={transport.mode}
 				icon="icon-[mdi--cube-send]"
 				required
-				help={look.helpOf('transport.mode')}
+				help={rows.helpOf('transport.mode')}
 				onpick={(mode) => set({ mode, type: typeOfMode(mode) })}
 			/>
 			<ImageField
 				label="Picture"
 				value={transport.photo ?? ''}
 				target={{ table: 'transport', column: 'picture', id: transport.id }}
-				help={look.helpOf('transport.picture')}
+				help={rows.helpOf('transport.picture')}
 				hint="The picture behind its Page. Without one, the {transport.mode.toLowerCase()} stock picture shows."
 				onpick={(url) => set({ photo: url })}
 			/>
@@ -358,7 +358,7 @@
 				value={facility.kind}
 				icon="icon-[mdi--domain]"
 				required
-				help={look.helpOf('facility.kind')}
+				help={rows.helpOf('facility.kind')}
 				onpick={(kind) => set({ kind: kind as FacilityKindType })}
 			/>
 			{@render place('Location', 'facility.city', facility.city, (city) => set({ city }))}
@@ -366,7 +366,7 @@
 				label="Picture"
 				value={facility.photo ?? ''}
 				target={{ table: 'facility', column: 'picture', id: facility.id }}
-				help={look.helpOf('facility.picture')}
+				help={rows.helpOf('facility.picture')}
 				hint="The picture behind its Page. Without one, the {facility.kind.toLowerCase()} stock picture shows."
 				onpick={(url) => set({ photo: url })}
 			/>
@@ -403,7 +403,7 @@
 							(contact.name.trim() ? toInitialsPicture(initialsOf(contact.name), 'customer') : '')}
 						canRemove={Boolean(contact.photo)}
 						target={{ table: 'contact', column: 'photo', id: contact.id }}
-						help={look.helpOf('contact.photo')}
+						help={rows.helpOf('contact.photo')}
 						onpick={(url) => setContact(contact.id, { photo: url })}
 					/>
 					{@render text('Name', 'contact.name', contact.name, (name) =>

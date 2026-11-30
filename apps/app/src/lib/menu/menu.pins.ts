@@ -4,7 +4,7 @@
 // went to the Trash is left out of the list (and comes back with it). Pinned on two devices before either heard of the
 // other, a thing has two pins: the list shows it once, and Unpin takes both away.
 import { agoOf, type DatasetType, type RecentType } from '#lib/look/look.data.js';
-import type { LookState } from '#lib/look/look.state.svelte.js';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 
 /** One pin as the screens hold it: its own id, what it points at, and when it was pinned. */
 export type MenuPinType = { id: string; page: DatasetType; recordId: string; at: string };
@@ -12,55 +12,55 @@ export type MenuPinType = { id: string; page: DatasetType; recordId: string; at:
 type NamedType = { id?: string; name: string };
 
 // The projects or records on a page, outside the Trash, each with its id and the name the screens use.
-function liveOf(look: LookState, page: DatasetType): NamedType[] {
+function liveOf(rows: RowsState, page: DatasetType): NamedType[] {
 	if (page === 'projects')
-		return look.projects.map((project) => ({ id: project.id, name: project.title }));
-	if (page === 'customers') return look.added;
-	if (page === 'team') return look.members;
-	if (page === 'transport') return look.transports;
-	return look.facilities;
+		return rows.projects.map((project) => ({ id: project.id, name: project.title }));
+	if (page === 'customers') return rows.added;
+	if (page === 'team') return rows.members;
+	if (page === 'transport') return rows.transports;
+	return rows.facilities;
 }
 
 /** The id of what `key` names on its page: a project's own id, or a record's name; none while it is not saved. */
-export function recordIdOf(look: LookState, page: DatasetType, key: string) {
+export function recordIdOf(rows: RowsState, page: DatasetType, key: string) {
 	if (page === 'projects') return key;
-	return liveOf(look, page).find((record) => record.name === key)?.id;
+	return liveOf(rows, page).find((record) => record.name === key)?.id;
 }
 
 // Every pin of what `key` names: one, or more when two devices pinned it at once.
-function pinsOf(look: LookState, page: DatasetType, key: string) {
-	const recordId = recordIdOf(look, page, key);
-	return recordId ? look.pins.filter((pin) => pin.page === page && pin.recordId === recordId) : [];
+function pinsOf(rows: RowsState, page: DatasetType, key: string) {
+	const recordId = recordIdOf(rows, page, key);
+	return recordId ? rows.pins.filter((pin) => pin.page === page && pin.recordId === recordId) : [];
 }
 
 /** Whether what `key` names (a project's id, or a record's name) is pinned. */
-export function isPinned(look: LookState, page: DatasetType, key: string) {
-	return pinsOf(look, page, key).length > 0;
+export function isPinned(rows: RowsState, page: DatasetType, key: string) {
+	return pinsOf(rows, page, key).length > 0;
 }
 
 /** Whether what `key` names can be pinned: it is saved, so it has an id. */
-export function isPinnable(look: LookState, page: DatasetType, key: string) {
-	return Boolean(recordIdOf(look, page, key));
+export function isPinnable(rows: RowsState, page: DatasetType, key: string) {
+	return Boolean(recordIdOf(rows, page, key));
 }
 
 /** Pins what `key` names at the top of the list, or unpins it when it is pinned already. */
-export function togglePin(look: LookState, page: DatasetType, key: string, at = new Date()) {
-	const pinned = pinsOf(look, page, key);
+export function togglePin(rows: RowsState, page: DatasetType, key: string, at = new Date()) {
+	const pinned = pinsOf(rows, page, key);
 	if (pinned.length > 0) {
-		look.pins = look.pins.filter((pin) => !pinned.includes(pin));
+		rows.pins = rows.pins.filter((pin) => !pinned.includes(pin));
 		return;
 	}
-	const recordId = recordIdOf(look, page, key);
+	const recordId = recordIdOf(rows, page, key);
 	if (!recordId) return;
-	look.pins = [{ id: crypto.randomUUID(), page, recordId, at: at.toISOString() }, ...look.pins];
+	rows.pins = [{ id: crypto.randomUUID(), page, recordId, at: at.toISOString() }, ...rows.pins];
 }
 
 /** The menu's Pinned list: newest pin first, each as the Recents list draws a row, what is in the Trash left out. */
-export function pinnedOf(look: LookState): RecentType[] {
+export function pinnedOf(rows: RowsState): RecentType[] {
 	const items: RecentType[] = [];
 	const shown = new Set<string>();
-	for (const pin of look.pins.toSorted((a, b) => b.at.localeCompare(a.at))) {
-		const record = liveOf(look, pin.page).find((one) => one.id === pin.recordId);
+	for (const pin of rows.pins.toSorted((a, b) => b.at.localeCompare(a.at))) {
+		const record = liveOf(rows, pin.page).find((one) => one.id === pin.recordId);
 		const key = `${pin.page}/${pin.recordId}`;
 		if (!record || shown.has(key)) continue;
 		shown.add(key);

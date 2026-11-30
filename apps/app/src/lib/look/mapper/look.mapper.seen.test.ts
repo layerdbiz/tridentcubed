@@ -10,6 +10,7 @@ import * as schema from '#lib/server/db/schema.js';
 import { TRIDENT_CUBED } from '#lib/server/db/seed.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { LookState } from '../look.state.svelte';
+import { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { takeRows, toLookRows } from './look.mapper';
 import { LOG_LINE, NEW_DAYS, logSeenAt, markLogSeen, markSeen, unseenOf } from '../look.seen';
 
@@ -24,16 +25,20 @@ beforeEach(async () => {
 });
 
 async function open(actor: ActorType) {
-	const look = new LookState();
-	look.userId = actor.userId;
-	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toLookRows(look) };
+	const rows = new RowsState();
+	const look = new LookState(rows);
+	rows.userId = actor.userId;
+	takeRows(rows, await readRows(test.claims, actor));
+	return { look, rows, confirmed: toLookRows(rows) };
 }
 
-async function save(device: { look: LookState; confirmed: RowType[] }, actor: ActorType) {
-	const changes = toChanges(device.confirmed, toLookRows(device.look));
+async function save(
+	device: { look: LookState; rows: RowsState; confirmed: RowType[] },
+	actor: ActorType
+) {
+	const changes = toChanges(device.confirmed, toLookRows(device.rows));
 	const result = await saveBatch(test.claims, actor, { changes });
-	if (result.isSaved) device.confirmed = toLookRows(device.look);
+	if (result.isSaved) device.confirmed = toLookRows(device.rows);
 	return { result, changes };
 }
 
@@ -50,59 +55,59 @@ const LINES = [
 describe('what each person has seen', () => {
 	it('keeps a tapped line seen on every device, and counts only the newer ones never tapped', async () => {
 		const phone = await open(tom);
-		expect([...unseenOf(phone.look, LINES)]).toEqual(['a', 'b']);
+		expect([...unseenOf(phone.rows, LINES)]).toEqual(['a', 'b']);
 
-		markSeen(phone.look, ['b']);
+		markSeen(phone.rows, ['b']);
 		const { result } = await save(phone, tom);
 		expect(result).toMatchObject({ isSaved: true });
 
 		const desktop = await open(tom);
-		expect([...unseenOf(desktop.look, LINES)]).toEqual(['a']);
-		expect(toChanges(desktop.confirmed, toLookRows(desktop.look))).toEqual([]);
+		expect([...unseenOf(desktop.rows, LINES)]).toEqual(['a']);
+		expect(toChanges(desktop.confirmed, toLookRows(desktop.rows))).toEqual([]);
 
 		// Seen again, it adds nothing.
-		markSeen(desktop.look, ['b']);
-		expect(toChanges(desktop.confirmed, toLookRows(desktop.look))).toEqual([]);
+		markSeen(desktop.rows, ['b']);
+		expect(toChanges(desktop.confirmed, toLookRows(desktop.rows))).toEqual([]);
 	});
 
 	it('lets marks older than the days a line stays new go', async () => {
 		const mine = await open(tom);
-		markSeen(mine.look, ['old'], ago(NEW_DAYS + 2));
-		markLogSeen(mine.look, ago(NEW_DAYS + 2));
+		markSeen(mine.rows, ['old'], ago(NEW_DAYS + 2));
+		markLogSeen(mine.rows, ago(NEW_DAYS + 2));
 		await save(mine, tom);
 
-		markSeen(mine.look, ['new']);
+		markSeen(mine.rows, ['new']);
 		const { changes } = await save(mine, tom);
 
 		expect(changes.map((change) => change.operation).toSorted()).toEqual(['delete', 'put']);
 		const again = await open(tom);
-		expect(again.look.seen.map((each) => each.line).toSorted()).toEqual([LOG_LINE, 'new']);
+		expect(again.rows.seen.map((each) => each.line).toSorted()).toEqual([LOG_LINE, 'new']);
 	});
 
 	it('moves the Activity Log’s one mark on each time it opens', async () => {
 		const mine = await open(tom);
-		expect(logSeenAt(mine.look)).toBeUndefined();
+		expect(logSeenAt(mine.rows)).toBeUndefined();
 
 		const first = ago(1);
-		markLogSeen(mine.look, first);
+		markLogSeen(mine.rows, first);
 		await save(mine, tom);
 		const later = new Date();
-		markLogSeen(mine.look, later);
+		markLogSeen(mine.rows, later);
 		const { changes } = await save(mine, tom);
 
 		expect(changes).toMatchObject([{ table: 'seen', operation: 'put' }]);
 		const again = await open(tom);
-		expect(logSeenAt(again.look)).toBe(later.toISOString());
-		expect(again.look.seen).toHaveLength(1);
+		expect(logSeenAt(again.rows)).toBe(later.toISOString());
+		expect(again.rows.seen).toHaveLength(1);
 	});
 
 	it('keeps each person’s marks their own, and out of the Activity', async () => {
 		const mine = await open(tom);
-		markSeen(mine.look, ['a']);
+		markSeen(mine.rows, ['a']);
 		await save(mine, tom);
 
 		const mia = (await test.signIn('mia@tridentcubed.com')).actor;
-		expect((await open(mia)).look.seen).toEqual([]);
+		expect((await open(mia)).rows.seen).toEqual([]);
 		const [row] = await test.db.select().from(schema.seen);
 		expect(row.userId).toBe(tom.userId);
 

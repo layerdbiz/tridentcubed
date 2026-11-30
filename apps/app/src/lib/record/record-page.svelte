@@ -19,6 +19,7 @@
 		cityStateOf,
 		DATASETS,
 		getLook,
+		getRows,
 		metricsFrom,
 		customerOf,
 		photosOf,
@@ -45,6 +46,7 @@
 	let { record }: { record: RecordType } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
@@ -52,10 +54,10 @@
 		'rounded-[28px] bg-surface/85 shadow-[0_2px_6px_rgb(15_23_42/0.05),0_24px_60px_-24px_rgb(15_23_42/0.35)] ring-1 ring-surface/70 backdrop-blur-xl';
 
 	const city = $derived(
-		record.page === 'customers' ? customerOf(look, record.key).city : record.location
+		record.page === 'customers' ? customerOf(rows, record.key).city : record.location
 	);
 	// The header shows only the city and state (#320); a company's whole address is in its Details.
-	const pins = $derived(pinsAt(look.places, [pinOfRecord(look, record, city)]));
+	const pins = $derived(pinsAt(rows.places, [pinOfRecord(rows, record, city)]));
 
 	let top = $state(0);
 

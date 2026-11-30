@@ -15,6 +15,7 @@
 	import {
 		PanelGroup as Group,
 		getLook,
+		getRows,
 		type GroupType,
 		type PhotoType,
 		toCountLabel,
@@ -39,6 +40,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	type KindType = 'photo' | 'banner';
 	const PANELS: Record<KindType, string> = {
@@ -191,14 +193,14 @@
 					icon="icon-[mdi--account-circle-outline]"
 					options={optionsOf('photo', draft.photos.photos)}
 					value={draft.photo.source}
-					help={look.helpOf('signature.photo')}
+					help={rows.helpOf('signature.photo')}
 					onpick={(source) => signature.pickPhoto(source)}
 				/>
 				<Input
 					label="Photo link"
 					{...LINK}
 					value={draft.photo.link}
-					help={look.helpOf('signature.photoLink')}
+					help={rows.helpOf('signature.photoLink')}
 					onchange={(event: Event) =>
 						signature.setLink('photo', (event.target as HTMLInputElement).value)}
 				/>
@@ -207,7 +209,7 @@
 					icon="icon-[mdi--image-outline]"
 					options={optionsOf('banner', draft.banners.photos)}
 					value={draft.banner?.source ?? ''}
-					help={look.helpOf('signature.banner')}
+					help={rows.helpOf('signature.banner')}
 					onpick={(source) => signature.pickBanner(source)}
 				/>
 				{#if draft.banner}
@@ -215,7 +217,7 @@
 						label="Banner link"
 						{...LINK}
 						value={draft.banner.link}
-						help={look.helpOf('signature.bannerLink')}
+						help={rows.helpOf('signature.bannerLink')}
 						onchange={(event: Event) =>
 							signature.setLink('banner', (event.target as HTMLInputElement).value)}
 					/>
@@ -231,9 +233,9 @@
 					multiple
 					many="group emails"
 					value={draft.groupEmails}
-					help={look.helpOf('signature.groupEmails')}
+					help={rows.helpOf('signature.groupEmails')}
 					addLabel="Group email"
-					onadd={look.isAdmin ? () => (adding = { email: '', name: '' }) : undefined}
+					onadd={rows.isAdmin ? () => (adding = { email: '', name: '' }) : undefined}
 					onpick={toggleGroup}
 				/>
 			</div>
@@ -295,14 +297,14 @@
 					spellcheck={false}
 					required
 					bind:value={adding.email}
-					help={look.helpOf('signature.groupEmail')}
+					help={rows.helpOf('signature.groupEmail')}
 				/>
 			</div>
 			<Input
 				label="Name"
 				autocapitalize="words"
 				bind:value={adding.name}
-				help={look.helpOf('signature.groupName')}
+				help={rows.helpOf('signature.groupName')}
 			/>
 			<Button
 				primary

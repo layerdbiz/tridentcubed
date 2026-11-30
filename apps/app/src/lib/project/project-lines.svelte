@@ -6,7 +6,7 @@
 	// #350 (Justin, 2026-11-27): the type line ends with how many photos, videos, PDFs and spreadsheets the project
 	// holds, once its panels have loaded (shell-app.svelte loads them while a list shows).
 	import { Stack } from '@layerd/ui';
-	import { RecordLabels as Chips, type ProjectType, getLook, facesOf } from '#lib';
+	import { RecordLabels as Chips, type ProjectType, getRows, facesOf } from '#lib';
 	import { countsOf } from './project.counts';
 	import FileCounts from './project-counts.svelte';
 	import ProjectProgress from './project-progress.svelte';
@@ -14,10 +14,10 @@
 
 	let { project, isLight = false }: { project: ProjectType; isLight?: boolean } = $props();
 
-	const look = getLook();
+	const rows = getRows();
 
 	const isArchived = $derived(project.status === 'Archived');
-	const count = $derived(countsOf(look.workspaces[project.id] ?? []));
+	const count = $derived(countsOf(rows.workspaces[project.id] ?? []));
 </script>
 
 <span class="block min-w-0 flex-1 space-y-1">

@@ -28,6 +28,7 @@
 		slicesOf,
 		DATASETS,
 		getLook,
+		getRows,
 		countOf,
 		createdOf
 	} from '#lib';
@@ -35,6 +36,7 @@
 	// The number and what changed sit in the row above this chart, in the centre between the menu and the bell, on
 	// every chart (Justin, 2026-11-11). The pie then shows the page's icon in its hole, not the number.
 	const look = getLook();
+	const rows = getRows();
 	// Whether the next chart drawn is the first, under the Loading screen.
 	let isUnderCover = !getLoadingScreen().isLifted;
 	const skipGrowIn: Attachment<HTMLElement> = (node) => {
@@ -48,12 +50,12 @@
 	let scrub = $state<number | undefined>(undefined);
 	let hovered = $state<string>();
 
-	const total = $derived(countOf(look, look.dataset, look.filter));
-	const data = $derived(chartOf(createdOf(look, look.dataset, look.filter), look.range));
+	const total = $derived(countOf(rows, look.dataset, look.filter));
+	const data = $derived(chartOf(createdOf(rows, look.dataset, look.filter), look.range));
 	const count = $derived(data.labels.length);
 	const last = $derived(count - 1);
 	const index = $derived(scrub ?? last);
-	const slices = $derived(slicesOf(look, look.dataset));
+	const slices = $derived(slicesOf(rows, look.dataset));
 	const range = $derived(RANGES.find((item) => item.id === look.range)!);
 	const change = $derived(headlineAt(data, last) - headlineAt(data, 0));
 	// The slice the number is about: the one filtered to, else the one under a mouse.

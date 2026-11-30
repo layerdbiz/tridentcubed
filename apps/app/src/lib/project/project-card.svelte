@@ -11,6 +11,7 @@
 		STATUS,
 		type ProjectType,
 		getLook,
+		getRows,
 		projectPhotosOf,
 		PhotoDots as Dots,
 		Slides,
@@ -22,17 +23,18 @@
 	let { project }: { project: ProjectType } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	const status = $derived(STATUS[project.status]);
 	const isArchived = $derived(project.status === 'Archived');
 	// The photos the report prints: switched-on photo panels, in order. The sample projects share one set of photos,
 	// so each starts the strip at a different one and the grid does not repeat (prototype only).
 	const photos = $derived.by(() => {
-		const all = projectPhotosOf(look, project);
+		const all = projectPhotosOf(rows, project);
 		const turn =
 			Math.max(
 				0,
-				look.projects.findIndex((item) => item.id === project.id)
+				rows.projects.findIndex((item) => item.id === project.id)
 			) % (all.length || 1);
 		return [...all.slice(turn), ...all.slice(0, turn)];
 	});

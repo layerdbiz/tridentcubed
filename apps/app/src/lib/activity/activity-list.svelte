@@ -89,6 +89,7 @@
 		presenceOf,
 		toPresenceText,
 		getLook,
+		getRows,
 		faceOf,
 		type PageType
 	} from '#lib';
@@ -125,6 +126,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	type KindType = ActivityEventType['kind'];
 
@@ -241,7 +243,7 @@
 		return () => clearInterval(timer);
 	});
 
-	const me = $derived(look.me?.name ?? '');
+	const me = $derived(rows.me?.name ?? '');
 	const shown = $derived(
 		events.filter(
 			(event) =>
@@ -335,7 +337,7 @@
 	}
 
 	function memberOf(name: string) {
-		return look.members.find((member) => member.name === name);
+		return rows.members.find((member) => member.name === name);
 	}
 
 	// How long someone has been online or away, coloured like the Online list.
@@ -353,7 +355,7 @@
 
 	// A project's picture: its folder in the colours of its state, as the dashboard's lists show it.
 	function projectTint(id: string) {
-		const status = look.projects.find((each) => each.id === id)?.status;
+		const status = rows.projects.find((each) => each.id === id)?.status;
 		return status && STATUS[status] ? STATUS[status].pill : 'bg-neutral-200 text-base-500';
 	}
 
@@ -419,11 +421,11 @@
 	function openerOf(event: ActivityEventType) {
 		const where = projectOfEvent(event);
 		const toProject =
-			where && look.projects.some((each) => each.id === where.id)
+			where && rows.projects.some((each) => each.id === where.id)
 				? () => look.open(where.id)
 				: undefined;
 		if (event.kind === 'signIn' || event.kind === 'signOut' || event.kind === 'code')
-			return look.has('team', event.who) ? () => look.openRecord('team', event.who) : undefined;
+			return rows.has('team', event.who) ? () => look.openRecord('team', event.who) : undefined;
 		if (event.kind === 'open' || event.kind === 'download') return toProject;
 		if (event.table === 'panel' && event.kind !== 'trash' && toProject)
 			return () => {
@@ -431,7 +433,7 @@
 				look.panelId = event.rowId;
 			};
 		const page = PAGE_OF_TABLE[event.table];
-		if (page && event.name && look.has(page, event.name)) {
+		if (page && event.name && rows.has(page, event.name)) {
 			const name = event.name;
 			return () => look.openRecord(page, name);
 		}

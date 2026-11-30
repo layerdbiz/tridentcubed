@@ -1,8 +1,8 @@
 <script lang="ts">
 	// The app: look B of the look prototype (#161), carried over whole as V1 (#180) without its prototype selector.
-	// The look state and the sync loop are the ones the app's layout made and started (#460, ../+layout.svelte); this
-	// keeps them going while the app is on screen. What is on screen rides in the address (look.utils.ts), so a reload
-	// or the back button lands on the same place. What is saved (#183) goes back through the sync loop: the mapper
+	// The look state and the rows state, with its sync loop, are the ones the app's layout made and started (#460, #497,
+	// routes/(app)/+layout.svelte); this keeps them going while the app is on screen. What is on screen rides in the
+	// address (look.utils.ts), so a reload or the back button lands on the same place. What is saved (#183) goes back through the sync loop: the mapper
 	// turns the state into rows, the loop sends the difference about a second after the last change, and the header's
 	// cloud shows how that went. Coming back to the tab or opening a record takes in what others saved, while nothing
 	// here waits to be sent.
@@ -15,9 +15,9 @@
 		fetchProject,
 		type RowType,
 		TABLES,
-		getSyncLoop,
 		askInParts,
 		getLook,
+		getRows,
 		openAddress,
 		lookPlaceOf,
 		toAddress,
@@ -43,7 +43,8 @@
 	const PROJECTS_PER_REQUEST = 25;
 
 	const look = getLook();
-	const sync = getSyncLoop();
+	const rows = getRows();
+	const sync = rows.sync;
 	// The Loading screen (#486) waits for the projects' rows the first screen shows: the list's counts and the cards'
 	// photos, or the project opened from the address.
 	const loading = getLoadingScreen();
@@ -60,7 +61,7 @@
 
 	// Any change to what saves: the sync loop sends it a second after the last one.
 	$effect(() => {
-		JSON.stringify(toLookRows(look));
+		JSON.stringify(toLookRows(rows));
 		untrack(() => sync.notice());
 	});
 
@@ -93,8 +94,8 @@
 	$effect(() => {
 		const isProjects = look.screen === 'dashboard' && look.dataset === 'projects';
 		if (!isProjects && look.screen !== 'record') return;
-		const ids = look.projects
-			.filter((project) => !look.isLoaded(project.id))
+		const ids = rows.projects
+			.filter((project) => !rows.isLoaded(project.id))
 			.map((each) => each.id);
 		if (ids.length) untrack(() => loading.holdUntil(fill(ids)));
 	});
@@ -125,7 +126,7 @@
 	}
 
 	async function openProject(id: string) {
-		const isLoaded = look.isLoaded(id);
+		const isLoaded = rows.isLoaded(id);
 		if (isLoaded && sync.isPending) return;
 		let found: ProjectRowsType;
 		try {
@@ -133,7 +134,7 @@
 			if (isLoaded) await query.refresh();
 			found = await query;
 		} catch {
-			if (!look.isLoaded(id))
+			if (!rows.isLoaded(id))
 				look.say('This project could not load. Check the connection and open it again.');
 			return;
 		}
@@ -154,14 +155,14 @@
 		// While a change waits to be sent, the project's row and Team Assigned stay as they are on screen; what is
 		// inside it has nothing waiting, since it had not loaded.
 		const isIdle = !sync.isPending;
-		if (look.isLoaded(id) && !isIdle) return;
+		if (rows.isLoaded(id) && !isIdle) return;
 		const isProject = isOfProject(id);
 		const isInside = (row: RowType) => isProject(row) && TABLES[row.table].scope === 'project';
-		const rows = [found.project, ...found.rows].filter((row) => isIdle || isInside(row));
+		const taken = [found.project, ...found.rows].filter((row) => isIdle || isInside(row));
 		return {
-			rows,
+			rows: taken,
 			isPart: isIdle ? isProject : isInside,
-			take: () => takeProject(look, id, rows)
+			take: () => takeProject(rows, id, taken)
 		};
 	}
 
@@ -169,8 +170,8 @@
 	function loseProject(id: string, reason: string) {
 		look.say(reason);
 		if (look.screen === 'workspace' && look.projectId === id) look.home();
-		look.projects = look.projects.filter((project) => project.id !== id);
-		delete look.workspaces[id];
+		rows.projects = rows.projects.filter((project) => project.id !== id);
+		delete rows.workspaces[id];
 		void sync.refresh();
 	}
 
@@ -193,7 +194,7 @@
 
 	// The back and forward buttons: the browser has already moved to the address, so its place goes back on screen.
 	function onpopstate() {
-		openAddress(look, new URLSearchParams(location.search));
+		openAddress(look, rows, new URLSearchParams(location.search));
 	}
 
 	// Leaving or closing the tab while something is not saved asks first.
@@ -221,7 +222,7 @@
 	<Shell />
 	<StatusSheet />
 	<ActivitySheet />
-	{#if IS_TRANSLATING && look.translateFor && look.workspaces[look.translateFor]}
+	{#if IS_TRANSLATING && look.translateFor && rows.workspaces[look.translateFor]}
 		<TranslateSheet
 			projectId={look.translateFor}
 			onclose={() => (look.translateFor = undefined)}

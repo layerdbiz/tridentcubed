@@ -26,7 +26,9 @@ src/lib/server/                server-only code: db/ (Drizzle schema, schema.sql
                                app records itself, #306)
 scripts/seed-sql.ts            prints the one seed as SQL (`pnpm --silent --filter app db:seed-sql`)
 src/lib/rows/                  saving: rows.schema.ts (the row registry), rows.remote.ts (`saveRows`,
-                               `fetchLists`), rows.utils.ts (the difference), rows.state.svelte.ts (the sync loop)
+                               `fetchLists`), rows.utils.ts (the difference), rows.state.svelte.ts (the rows
+                               state, #497: the one copy of the rows every screen reads and edits, who is
+                               signed in, and its sync loop, rows.sync.svelte.ts)
 src/lib/files/                 files: files.schema.ts (the upload and convert requests, the picture sizes and
                                the types the server converts, what kind an attachment is and its icon),
                                files.remote.ts (`askUpload`), files.utils.ts (shrink, or send untouched, on the
@@ -46,8 +48,9 @@ src/lib/start/                 the starting files the seed's rows point at, serv
 src/routes/login/              the login page (server-rendered; emailed code, then Google/Microsoft)
 src/routes/waiting/            Waiting for access, where a Guest is kept (server-rendered)
 src/routes/(app)/              the signed-in app, drawn on the device (ssr off in its +layout.ts); its
-                               +layout.svelte makes the one look state and the one sync loop and starts them
-                               (#460), and every piece inside reads them (`getLook()`, `getSyncLoop()`); it also
+                               +layout.svelte makes the one rows state, with its sync loop, and the one look
+                               state, and starts them (#460, #497), and every piece inside reads them
+                               (`getRows()`, `getLook()`; the loop is `getRows().sync`); it also
                                makes the library's Loading screen (#486), which a piece on the first screen holds
                                until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows)
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
@@ -82,10 +85,12 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
 src/lib/start/files.server.ts  the starting files' built addresses, for routes/start and the signature pictures;
                                server-only, so the app's barrel leaves its pictures out of what an installed app keeps
 src/lib/look/                  the look state every signed-in screen reads (look.state.svelte.ts, made in
-                               routes/(app)/+layout.svelte), what it holds (look.data.ts, look.records.ts,
-                               look.team.ts, the samples) and the mapper between it and the rows (mapper/) (#462)
+                               routes/(app)/+layout.svelte): where the User is, since #497, with the rows in
+                               the rows state (lib/rows/); the shapes and helpers of what the screens show
+                               (look.data.ts, look.records.ts, look.team.ts, the samples) and the mapper
+                               between the rows state and the rows (mapper/) (#462)
 src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+page.svelte
-                               draws and which keeps the look state and the sync loop going; the shell around
+                               draws and which keeps the look state and the rows state's sync loop going; the shell around
                                every screen (shell.svelte), its bar, the add and save sheets and the confirm
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
@@ -146,13 +151,15 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 The signed-in app is the look prototype's screens (#161), carried across
 whole by #180, and it is still drawn as one screen:
 `routes/(app)/+page.svelte` draws `src/lib/shell/shell-app.svelte`, every
-piece reads one state class (`src/lib/look/look.state.svelte.ts`), and
-several files run to 1,000 lines. How that goes was decided on #449
+piece reads the look state (`src/lib/look/look.state.svelte.ts`) for where
+the User is and the rows state (`src/lib/rows/rows.state.svelte.ts`, #497)
+for the rows, and several files run to 1,000 lines. How that goes was decided on #449
 (2026-11-29): the dead looks the prototype selector used to switch were
 cleaned out on #459, so each part draws the one look it shows;
 `routes/(app)/+layout.svelte` makes the one look state and pieces read
 it with `getLook()` (#460: no piece takes a `look` prop, and a test draws
-one with `withLook`); every file moved to its place folder in `src/lib/`
+one with `withLook`), and the same layout makes the one rows state, read
+with `getRows()` and drawn in a test with `withRows` (#497); every file moved to its place folder in `src/lib/`
 under the names in `docs/research/2026-11-29-look-folder-tree.md` and the
 look folder is gone (#461 to #475). The big files the tree marks for
 splitting come next, each with its own plan (its step 2). Every screen then gets its own route at the addresses in root
@@ -198,10 +205,12 @@ the why is in ADR 0002, 0003 and 0005.
 - **One copy of the rows, edited in place (Justin, 2026-11-29, #476).**
   The screens read and edit one copy of the organization's rows, and the
   sync loop sends what changed through `saveRows`: typing never waits on
-  the server, and Not saved retries by itself. The copy and its loop leave
-  the look state for `src/lib/rows/`, made once in
-  `routes/(app)/+layout.svelte` with `fetchLists` and `fetchSelf`; a
-  project's page hands its id to `fetchProject`. No screen saves through a
+  the server, and Not saved retries by itself. The copy and its loop left
+  the look state for the rows state in `src/lib/rows/` (#497), made once
+  in `routes/(app)/+layout.svelte` with `fetchLists` and `fetchSelf` and
+  read with `getRows()`; a test (`routes/(app)/layout.test.ts`) fails when
+  another place makes one. A project's page hands its id to
+  `fetchProject`. No screen saves through a
   `form` or `command` of its own. The offline spec (ADR 0006) later keeps
   this same copy on the phone.
 - **Adding a table** is one entry in the row registry
@@ -242,9 +251,9 @@ the why is in ADR 0002, 0003 and 0005.
 - **Every input a person types or picks in shows a help ? (Justin,
   2026-11-28: "anytime that we have data that can be entered in by a user,
   there has to be a help icon next to it").** On a library `Input`,
-  `Textarea` or `Select` it is `help={look.helpOf('<where>.<input>')}`, with
+  `Textarea` or `Select` it is `help={rows.helpOf('<where>.<input>')}`, with
   the first draft of its text in `src/lib/start/help.ts`; before sign-in,
-  where there is no look, the text itself. A new key's row is also added to
+  where there is no rows state, the text itself. A new key's row is also added to
   each database's `help_text` (the seed only fills a new one), and the SQL
   goes with the change, or the ? stays hidden. The help check
   (`packages/tools/src/checks/help.ts`, before every commit and in

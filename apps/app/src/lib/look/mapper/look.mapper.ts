@@ -1,4 +1,4 @@
-// The mapper (glossary "How the app saves"; spec #179; #183): the screens' state (LookState) as rows, and rows back
+// The mapper (glossary "How the app saves"; spec #179; #183): the screens' state (RowsState) as rows, and rows back
 // into that state. It is the only code that knows both shapes. The screens keep naming records by name, as the look
 // prototype does; rows hold ids, and this is where one becomes the other.
 //
@@ -19,7 +19,8 @@ import {
 	resetPeople,
 	type StatusType
 } from '../look.data';
-import { FROZEN, type LookState, percentOf } from '../look.state.svelte';
+import { FROZEN, percentOf } from '../look.state.svelte';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { takeListRows, toListRows } from './look.mapper.lists';
 import { takePhotos, toPhotoRows } from './look.mapper.photos';
 import { stopsByProject, takePanelRows, toPanelRows, toTrip } from './look.mapper.trip';
@@ -30,10 +31,10 @@ import { upgradeOperations } from './look.mapper.stages';
 import type { TeamMemberType } from '../look.team';
 
 /** The screens' state as rows: every table the state holds, parents before their children. */
-export function toLookRows(look: LookState): RowType[] {
+export function toLookRows(state: RowsState): RowType[] {
 	const rows: RowType[] = [];
-	for (const name of look.customers) {
-		const customer = customerOf(look, name);
+	for (const name of state.customers) {
+		const customer = customerOf(state, name);
 		if (!customer.id) continue;
 		rows.push({
 			table: 'customer',
@@ -66,16 +67,16 @@ export function toLookRows(look: LookState): RowType[] {
 				}
 			});
 	}
-	rows.push(...toTeamRows(look));
-	rows.push(...toListRows(look));
-	rows.push(...toProjectRows(look));
+	rows.push(...toTeamRows(state));
+	rows.push(...toListRows(state));
+	rows.push(...toProjectRows(state));
 	return rows;
 }
 
 // Team records (#185). The User a record is and when they were last seen are the server's to set, so they load
 // (takeRows) but are never sent.
-function toTeamRows(look: LookState): RowType[] {
-	return look.members
+function toTeamRows(state: RowsState): RowType[] {
+	return state.members
 		.filter((member) => member.id)
 		.map((member) => ({
 			table: 'team',
@@ -153,19 +154,20 @@ function toMember(row: SavedRowType): TeamMemberType {
 
 // The server's Team records into the state. The signed-in person is in the app now, so their dot is green whatever
 // the server last stamped.
-function takeTeam(look: LookState, rows: SavedRowType[]) {
+function takeTeam(state: RowsState, rows: SavedRowType[]) {
 	const members = rows.filter((row) => row.table === 'team');
 	const live = members.filter((row) => !row.deletedAt).map(toMember);
 	const trashed = members.filter((row) => row.deletedAt).map(toMember);
-	const self = live.find((member) => look.userId && member.userId === look.userId);
+	const self = live.find((member) => state.userId && member.userId === state.userId);
 	if (self) self.seen = new Date().toISOString();
 	resetPeople([...trashed, ...live], self?.name);
-	look.members = live;
-	look.trashed.team = trashed;
+	state.members = live;
+	state.trashed.team = trashed;
 }
 
-/** The server's rows into the screens' state, in place of what it held for those tables. */
-export function takeRows(look: LookState, rows: SavedRowType[]) {
+/** The server's rows into the screens' state, in place of what it held for those tables. Hands back the projects
+ * that left the lists (someone moved them to the Trash). */
+export function takeRows(state: RowsState, rows: SavedRowType[]) {
 	const contacts = new Map<string, SavedRowType[]>();
 	for (const row of rows)
 		if (row.table === 'contact') {
@@ -186,32 +188,32 @@ export function takeRows(look: LookState, rows: SavedRowType[]) {
 	const live = customers.filter((item) => !item.isTrashed).map((item) => item.customer);
 	const trashed = customers.filter((item) => item.isTrashed).map((item) => item.customer);
 	resetCustomers(live, trashed);
-	look.added = live;
-	look.customers = live.map((customer) => customer.name);
-	look.trashed.customers = trashed;
-	takeTeam(look, rows);
-	takeListRows(look, rows);
-	takeProjects(look, rows);
+	state.added = live;
+	state.customers = live.map((customer) => customer.name);
+	state.trashed.customers = trashed;
+	takeTeam(state, rows);
+	takeListRows(state, rows);
+	return takeProjects(state, rows);
 }
 
 /** A customer's id from the name the screens use, in the Trash or not (#186: a project's customer). */
-export function toCustomerId(look: LookState, name: string) {
-	return toRecordId(look.added, look.trashed.customers, name);
+export function toCustomerId(state: RowsState, name: string) {
+	return toRecordId(state.added, state.trashed.customers, name);
 }
 
 /** The name the screens use for a customer's id, in the Trash or not. */
-export function toCustomerName(look: LookState, id: string) {
-	return toRecordName(look.added, look.trashed.customers, id);
+export function toCustomerName(state: RowsState, id: string) {
+	return toRecordName(state.added, state.trashed.customers, id);
 }
 
 /** A Team record's id from the name the screens use, in the Trash or not (#186: a project's Team Lead and team). */
-export function toTeamId(look: LookState, name: string) {
-	return toRecordId(look.members, look.trashed.team, name);
+export function toTeamId(state: RowsState, name: string) {
+	return toRecordId(state.members, state.trashed.team, name);
 }
 
 /** The name the screens use for a Team record's id, in the Trash or not. */
-export function toTeamName(look: LookState, id: string) {
-	return toRecordName(look.members, look.trashed.team, id);
+export function toTeamName(state: RowsState, id: string) {
+	return toRecordName(state.members, state.trashed.team, id);
 }
 
 // Projects (#186). A project's row holds what its Project panel holds, with its customer, contact and Team Lead by
@@ -242,14 +244,14 @@ function fieldOf(panel: PanelType, label: string) {
 
 // What a project saves of its Project panel: as typed, its customer and Team Lead by id. No Job Sequence Number
 // (a new project, or one cleared) asks the server for the next (#217).
-function toPanelValues(look: LookState, panel: PanelType, project: ProjectType) {
+function toPanelValues(state: RowsState, panel: PanelType, project: ProjectType) {
 	return {
 		title: fieldOf(panel, 'Title'),
 		subtitle: fieldOf(panel, 'Subtitle'),
 		projectType: fieldOf(panel, 'Project Type'),
-		customerId: toCustomerId(look, fieldOf(panel, 'Customer')) ?? null,
+		customerId: toCustomerId(state, fieldOf(panel, 'Customer')) ?? null,
 		contactId: panel.contact ?? null,
-		teamLeadId: toTeamId(look, panel.owner) ?? null,
+		teamLeadId: toTeamId(state, panel.owner) ?? null,
 		day: panel.day || createdDayOf(project),
 		job: panel.job ?? null,
 		customerReference: panel.customerReference?.trim() ?? '',
@@ -257,21 +259,21 @@ function toPanelValues(look: LookState, panel: PanelType, project: ProjectType) 
 	};
 }
 
-function toProjectRows(look: LookState): RowType[] {
+function toProjectRows(state: RowsState): RowType[] {
 	const rows: RowType[] = [];
 	const teamRowIds = new Map<string, string>();
 	// Oldest first, as they were made: a batch that makes several projects gives their J counts in that order.
-	for (const project of [...look.projects].reverse()) {
-		const panels = look.workspaces[project.id];
+	for (const project of [...state.projects].reverse()) {
+		const panels = state.workspaces[project.id];
 		const own = panels?.find((panel) => panel.kind === 'project');
-		const saved = look.fromServer[project.id];
+		const saved = state.fromServer[project.id];
 		const isFrozen = FROZEN.includes(project.status);
 		// A frozen project keeps the percent it was frozen at: nothing in it may change.
-		const progress = panels && !isFrozen ? percentOf(panels, look) : project.progress;
+		const progress = panels && !isFrozen ? percentOf(panels, state) : project.progress;
 		const values = {
 			...Object.fromEntries(PROJECT_COLUMNS.map((column) => [column, saved?.values[column]])),
 			day: createdDayOf(project),
-			...(own ? toPanelValues(look, own, project) : {}),
+			...(own ? toPanelValues(state, own, project) : {}),
 			location: own ? project.location : (saved?.values.location ?? project.location),
 			status: project.status,
 			progress
@@ -284,11 +286,11 @@ function toProjectRows(look: LookState): RowType[] {
 		// The Team Assigned: one row per Team record, in order. A record assigned again after being taken off is a
 		// new row, so its old one stays in the Trash.
 		const assigned = [...new Set(own.assigned)]
-			.map((name) => toTeamId(look, name))
+			.map((name) => toTeamId(state, name))
 			.filter((id): id is string => Boolean(id));
 		for (const [position, teamId] of assigned.entries()) {
 			const key = `${project.id}/${teamId}`;
-			const id = look.teamRowIds.get(key) ?? crypto.randomUUID();
+			const id = state.teamRowIds.get(key) ?? crypto.randomUUID();
 			teamRowIds.set(key, id);
 			rows.push({
 				table: 'project_team',
@@ -318,14 +320,14 @@ function toProjectRows(look: LookState): RowType[] {
 		// #189: a photo panel's groups and photos.
 		for (const panel of panels)
 			if (panel.kind === 'photos') rows.push(...toPhotoRows(project.id, panel));
-		for (const panel of panels) rows.push(...toPanelRows(look, project.id, panel));
+		for (const panel of panels) rows.push(...toPanelRows(state, project.id, panel));
 	}
 	// Only the assignments on screen keep their ids; one taken off and put back gets a new one.
-	for (const key of look.teamRowIds.keys()) {
+	for (const key of state.teamRowIds.keys()) {
 		const projectId = key.split('/')[0];
-		if (look.workspaces[projectId] && !teamRowIds.has(key)) look.teamRowIds.delete(key);
+		if (state.workspaces[projectId] && !teamRowIds.has(key)) state.teamRowIds.delete(key);
 	}
-	for (const [key, id] of teamRowIds) look.teamRowIds.set(key, id);
+	for (const [key, id] of teamRowIds) state.teamRowIds.set(key, id);
 	return rows;
 }
 
@@ -359,17 +361,17 @@ function toRow(row: RowType): RowType {
 	return { table: row.table, id: row.id, values: { ...row.values } };
 }
 
-function toAssigned(look: LookState, team: RowType[]) {
+function toAssigned(state: RowsState, team: RowType[]) {
 	return [...team]
 		.sort(byPosition)
-		.map((row) => toTeamName(look, String(row.values.teamId)))
+		.map((row) => toTeamName(state, String(row.values.teamId)))
 		.filter((name): name is string => Boolean(name));
 }
 
 // The Project panel as a project row and its Team Assigned rows say: what is typed, who the customer and the Team
 // Lead are by name, and the Team Assigned in order.
 function fillProjectPanel(
-	look: LookState,
+	state: RowsState,
 	panel: PanelType,
 	values: Record<string, unknown>,
 	team: RowType[]
@@ -381,26 +383,29 @@ function fillProjectPanel(
 	set('Title', text(values, 'title'));
 	set('Subtitle', text(values, 'subtitle'));
 	set('Project Type', text(values, 'projectType'));
-	set('Organization', look.organization.name);
-	set('Customer', values.customerId ? (toCustomerName(look, String(values.customerId)) ?? '') : '');
+	set('Organization', state.organization.name);
+	set(
+		'Customer',
+		values.customerId ? (toCustomerName(state, String(values.customerId)) ?? '') : ''
+	);
 	panel.contact = values.contactId ? String(values.contactId) : undefined;
 	panel.day = text(values, 'day') || undefined;
 	panel.job = values.job ? Number(values.job) : undefined;
 	panel.customerReference = text(values, 'customerReference');
 	panel.introduction = text(values, 'introduction');
-	panel.owner = values.teamLeadId ? (toTeamName(look, String(values.teamLeadId)) ?? '') : '';
-	panel.assigned = toAssigned(look, team);
+	panel.owner = values.teamLeadId ? (toTeamName(state, String(values.teamLeadId)) ?? '') : '';
+	panel.assigned = toAssigned(state, team);
 }
 
 // One project's row as the lists show it.
 function toProject(
-	look: LookState,
+	state: RowsState,
 	row: SavedRowType,
 	team: RowType[],
 	stops: RowType[]
 ): ProjectType {
 	const { values } = row;
-	const lead = values.teamLeadId ? toTeamName(look, String(values.teamLeadId)) : undefined;
+	const lead = values.teamLeadId ? toTeamName(state, String(values.teamLeadId)) : undefined;
 	const status = (text(values, 'status') || 'Draft') as StatusType;
 	const statusBeforeSent = text(values, 'statusBeforeSent') as StatusType | '';
 	return {
@@ -408,14 +413,14 @@ function toProject(
 		title: text(values, 'title').trim() || 'Untitled project',
 		subtitle: text(values, 'subtitle'),
 		type: text(values, 'projectType'),
-		client: values.customerId ? (toCustomerName(look, String(values.customerId)) ?? '') : '',
-		stops: toTrip(look, stops),
+		client: values.customerId ? (toCustomerName(state, String(values.customerId)) ?? '') : '',
+		stops: toTrip(state, stops),
 		location: text(values, 'location'),
 		created: toStamp(row.createdAt),
 		updated: toStamp(row.updatedAt),
 		status,
 		before: status === 'Sent' && statusBeforeSent ? statusBeforeSent : undefined,
-		team: [lead, ...toAssigned(look, team)].filter((name): name is string => Boolean(name)),
+		team: [lead, ...toAssigned(state, team)].filter((name): name is string => Boolean(name)),
 		progress: Number(values.progress ?? 0),
 		day: text(values, 'day') || undefined,
 		job: values.job ? Number(values.job) : undefined,
@@ -436,53 +441,50 @@ function teamOf(rows: SavedRowType[]) {
 
 // Takes one project's row, its Team Assigned rows and its trip's stops (#188) into the lists, and into its Project
 // panel when it has loaded.
-function takeProjectRow(look: LookState, row: SavedRowType, team: RowType[], stops: RowType[]) {
-	look.fromServer[row.id] = { values: { ...row.values }, team, stops: stops.map(toRow) };
-	if (row.values.job) look.serverJobs.set(row.id, Number(row.values.job));
-	for (const key of look.teamRowIds.keys())
-		if (key.startsWith(`${row.id}/`)) look.teamRowIds.delete(key);
-	for (const item of team) look.teamRowIds.set(`${row.id}/${String(item.values.teamId)}`, item.id);
-	const own = look.workspaces[row.id]?.find((panel) => panel.kind === 'project');
-	if (own) fillProjectPanel(look, own, row.values, team);
-	return toProject(look, row, team, stops);
+function takeProjectRow(state: RowsState, row: SavedRowType, team: RowType[], stops: RowType[]) {
+	state.fromServer[row.id] = { values: { ...row.values }, team, stops: stops.map(toRow) };
+	if (row.values.job) state.serverJobs.set(row.id, Number(row.values.job));
+	for (const key of state.teamRowIds.keys())
+		if (key.startsWith(`${row.id}/`)) state.teamRowIds.delete(key);
+	for (const item of team) state.teamRowIds.set(`${row.id}/${String(item.values.teamId)}`, item.id);
+	const own = state.workspaces[row.id]?.find((panel) => panel.kind === 'project');
+	if (own) fillProjectPanel(state, own, row.values, team);
+	return toProject(state, row, team, stops);
 }
 
 // The server's projects into the lists, newest first. A project gone from the server (someone moved it to the
-// Trash) leaves the screens; if it was open, the User is told.
-function takeProjects(look: LookState, rows: SavedRowType[]) {
+// Trash) leaves the lists; the ones that left are handed back, so the screen showing one can say so (#497).
+function takeProjects(state: RowsState, rows: SavedRowType[]) {
 	const team = teamOf(rows);
 	const stops = stopsByProject(rows);
 	const projects = rows
 		.filter((row) => row.table === 'project' && !row.deletedAt)
-		.map((row) => takeProjectRow(look, row, team.get(row.id) ?? [], stops.get(row.id) ?? []))
+		.map((row) => takeProjectRow(state, row, team.get(row.id) ?? [], stops.get(row.id) ?? []))
 		.reverse();
 	const ids = new Set(projects.map((project) => project.id));
-	for (const id of Object.keys(look.workspaces)) if (!ids.has(id)) delete look.workspaces[id];
-	for (const id of Object.keys(look.fromServer)) if (!ids.has(id)) delete look.fromServer[id];
-	const open = look.projects.find((project) => project.id === look.projectId);
-	look.projects = projects;
-	if (open && !ids.has(open.id) && look.screen === 'workspace') {
-		look.say(`"${open.title}" was moved to the Trash by someone else`);
-		look.home();
-	}
+	for (const id of Object.keys(state.workspaces)) if (!ids.has(id)) delete state.workspaces[id];
+	for (const id of Object.keys(state.fromServer)) if (!ids.has(id)) delete state.fromServer[id];
+	const lost = state.projects.filter((project) => !ids.has(project.id));
+	state.projects = projects;
+	return lost;
 }
 
 /**
  * One project's rows (`fetchProject`) into the screens: its row and Team Assigned when they come along, its
  * personnel, and its panels in order, in place of what the screens held of it.
  */
-export function takeProject(look: LookState, projectId: string, rows: SavedRowType[]) {
+export function takeProject(state: RowsState, projectId: string, rows: SavedRowType[]) {
 	const row = rows.find((item) => item.table === 'project' && item.id === projectId);
 	if (row) {
 		const project = takeProjectRow(
-			look,
+			state,
 			row,
 			teamOf(rows).get(projectId) ?? [],
 			stopsByProject(rows).get(projectId) ?? []
 		);
-		const index = look.projects.findIndex((item) => item.id === projectId);
-		if (index < 0) look.projects.unshift(project);
-		else look.projects[index] = project;
+		const index = state.projects.findIndex((item) => item.id === projectId);
+		if (index < 0) state.projects.unshift(project);
+		else state.projects[index] = project;
 	}
 	const panels = rows
 		.filter((item) => item.table === 'panel')
@@ -501,8 +503,8 @@ export function takeProject(look: LookState, projectId: string, rows: SavedRowTy
 			})
 		);
 	const own = panels.find((panel) => panel.kind === 'project');
-	const saved = look.fromServer[projectId];
-	if (own && saved) fillProjectPanel(look, own, saved.values, saved.team);
+	const saved = state.fromServer[projectId];
+	if (own && saved) fillProjectPanel(state, own, saved.values, saved.team);
 	if (own) {
 		own.personnel = toPersonnel(rows);
 		own.translations = toTranslations(rows);
@@ -517,8 +519,8 @@ export function takeProject(look: LookState, projectId: string, rows: SavedRowTy
 	// What the panels hold (#188). The stops come with the project's row; while a change waits to be sent only the
 	// rows inside it come, and the stops stay as the lists last gave them.
 	const inside = row ? rows : [...rows, ...(saved?.stops ?? [])];
-	for (const panel of panels) takePanelRows(look, panel, inside);
-	look.workspaces[projectId] = panels;
+	for (const panel of panels) takePanelRows(state, panel, inside);
+	state.workspaces[projectId] = panels;
 }
 
 // #360: the English the report prints for texts typed in Spanish, one row per text, in order.
@@ -566,18 +568,18 @@ function toPersonnel(rows: SavedRowType[]): PersonnelType[] {
  * or Project Creation Date changed), into the screens. The Project panel takes the J count too, unless someone
  * typed another while the batch was on its way (#217).
  */
-export function takeReads(look: LookState, reads: RowType[]) {
+export function takeReads(state: RowsState, reads: RowType[]) {
 	for (const read of reads) {
 		if (read.table !== 'project') continue;
-		const project = look.projects.find((item) => item.id === read.id);
-		const saved = look.fromServer[read.id];
+		const project = state.projects.find((item) => item.id === read.id);
+		const saved = state.fromServer[read.id];
 		if (read.values.job) {
 			const job = Number(read.values.job);
-			const own = look.workspaces[read.id]?.find((panel) => panel.kind === 'project');
-			const before = look.serverJobs.get(read.id);
+			const own = state.workspaces[read.id]?.find((panel) => panel.kind === 'project');
+			const before = state.serverJobs.get(read.id);
 			if (own && (own.job === undefined || own.job === before)) own.job = job;
 			if (project && (!own || own.job === job)) project.job = job;
-			look.serverJobs.set(read.id, job);
+			state.serverJobs.set(read.id, job);
 		}
 		if (project && read.values.createdBy) project.createdBy = String(read.values.createdBy);
 		if (saved) Object.assign(saved.values, read.values);

@@ -4,10 +4,11 @@
 	// while a page swipe slides the title and the list under them (note 3; shell.svelte). The filter offers the page's
 	// labels, the same as its board's columns and its pie's slices.
 	import { CHART_KINDS, RANGE_NAMES, RANGES, type ChartKindType } from './dashboard.chart';
-	import { DATASETS, getLook, type ViewType, lookColumnsOf, countOf } from '#lib';
+	import { DATASETS, getLook, getRows, type ViewType, lookColumnsOf, countOf } from '#lib';
 	import { Menu, type MenuOptionType } from '@layerd/ui';
 
 	const look = getLook();
+	const rows = getRows();
 
 	const VIEWS = [
 		{ id: 'table', label: 'List', icon: 'icon-[mdi--format-list-bulleted]' },
@@ -27,13 +28,13 @@
 		{
 			id: 'All',
 			label: `All ${DATASETS[look.dataset].label.toLowerCase()}`,
-			count: countOf(look, look.dataset)
+			count: countOf(rows, look.dataset)
 		},
-		...lookColumnsOf(look, look.dataset).map((column) => ({
+		...lookColumnsOf(rows, look.dataset).map((column) => ({
 			id: column.label,
 			label: column.label,
 			dot: column.tone.bg,
-			count: countOf(look, look.dataset, column.label)
+			count: countOf(rows, look.dataset, column.label)
 		}))
 	]);
 	const filter = $derived(filters.find((item) => item.id === look.filter));

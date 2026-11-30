@@ -10,8 +10,8 @@ import {
 	type ClientType,
 	type FacilityType,
 	type TransportType,
-	withLook,
-	type LookState,
+	withRows,
+	type RowsState,
 	type RecordDraftType,
 	type PageType,
 	type TeamMemberType
@@ -64,8 +64,8 @@ const FACILITY: FacilityType = {
 	email: ''
 };
 
-// The app's state as far as the record forms read it: Help text for every input, no saved places yet.
-function lookOf() {
+// The rows state as far as the record forms read it: Help text for every input, no saved places yet.
+function rowsOf() {
 	return {
 		isAdmin: true,
 		projects: [{ client: 'Busy Lines' }],
@@ -73,7 +73,7 @@ function lookOf() {
 		placeOf: () => undefined,
 		keepPlace: vi.fn(),
 		helpOf: (key: string) => `Help for ${key}.`
-	} as unknown as LookState;
+	} as unknown as RowsState;
 }
 
 function show(
@@ -83,7 +83,7 @@ function show(
 ) {
 	const value = toState(structuredClone(record) as RecordDraftType);
 	const set = vi.fn((change: Record<string, unknown>) => Object.assign(value, change));
-	const view = render(withLook(RecordFields, lookOf), {
+	const view = render(withRows(RecordFields, rowsOf), {
 		props: { page, value, set, isNew, onname }
 	});
 	return { ...view, value, set };

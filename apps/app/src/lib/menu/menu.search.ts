@@ -14,7 +14,7 @@ import {
 	type DatasetType,
 	type ProjectType
 } from '#lib/look/look.data.js';
-import type { LookState } from '#lib/look/look.state.svelte.js';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { recordsOf, type RecordType } from '#lib/look/look.records.js';
 
 /** One row of the search pop-up: what it opens, what it shows, and the project or record its avatar is drawn from. */
@@ -45,8 +45,8 @@ function joined(parts: string[]) {
 	return [...new Set(parts.map((part) => part.trim()).filter(Boolean))].join(' · ');
 }
 
-function projectLine(look: LookState, project: ProjectType) {
-	const { from, to } = routeOf(project, look.facilities);
+function projectLine(state: RowsState, project: ProjectType) {
+	const { from, to } = routeOf(project, state.facilities);
 	return joined([project.client, to ? `${from} → ${to}` : from]);
 }
 
@@ -55,19 +55,19 @@ function countOf(record: RecordType) {
 }
 
 // Everything there is to find, in the pages' order.
-function rowsOf(look: LookState): SearchRowType[] {
-	const projects = look.projects.map((project) => ({
+function rowsOf(state: RowsState): SearchRowType[] {
+	const projects = state.projects.map((project) => ({
 		page: 'projects' as const,
 		name: project.title.trim() || 'Untitled project',
 		id: project.id,
-		line: projectLine(look, project),
+		line: projectLine(state, project),
 		side: project.status,
 		project,
 		also: [project.subtitle, project.client, project.type, project.location],
 		updated: project.updated
 	}));
 	const records = PAGES.filter((page) => page !== 'projects').flatMap((page) =>
-		recordsOf(look, page).map((record) => ({
+		recordsOf(state, page).map((record) => ({
 			page,
 			name: record.key,
 			line: joined([...record.labels, record.sub, cityStateOf(record.location)]),
@@ -110,17 +110,17 @@ function latestOf(rows: SearchRowType[]) {
  * What the pop-up lists: before anything is typed, Recents (the ten things changed last) and each page's ten changed
  * last; then what `query` finds, a group per page, best first in each.
  */
-export function searchOf(look: LookState, query: string): SearchGroupType[] {
+export function searchOf(state: RowsState, query: string): SearchGroupType[] {
 	const words = toPlain(query).split(/\s+/).filter(Boolean);
 	if (words.length === 0) {
-		const rows = rowsOf(look);
+		const rows = rowsOf(state);
 		const recents = latestOf(rows);
 		const pages = byPage(
 			PAGES.flatMap((page) => latestOf(rows.filter((row) => row.page === page)))
 		);
 		return recents.length ? [{ title: 'Recents', rows: recents }, ...pages] : pages;
 	}
-	const found = rowsOf(look)
+	const found = rowsOf(state)
 		.map((row) => ({ row, rank: rankOf(row, words) }))
 		.filter((one): one is { row: SearchRowType; rank: number } => one.rank !== undefined)
 		.toSorted((a, b) => a.rank - b.rank || a.row.name.localeCompare(b.row.name))

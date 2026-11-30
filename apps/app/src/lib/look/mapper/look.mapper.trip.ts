@@ -17,12 +17,12 @@ import {
 	type StopType,
 	typeOfMode
 } from '../look.data';
-import type { LookState } from '../look.state.svelte';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { toFacilityId, toFacilityName, toTransportId, toTransportName } from './look.mapper.lists';
 import { byPosition, text } from './look.mapper.utils';
 
 /** The rows of what one panel holds, by its kind: stops, items and attachments, or days and entries. */
-export function toPanelRows(look: LookState, projectId: string, panel: PanelType): RowType[] {
+export function toPanelRows(state: RowsState, projectId: string, panel: PanelType): RowType[] {
 	const panelId = panel.id;
 	if (panel.kind === 'transport')
 		return panel.stops.map((stop, position) => ({
@@ -34,8 +34,8 @@ export function toPanelRows(look: LookState, projectId: string, panel: PanelType
 				position,
 				point: stop.point,
 				leg: stop.leg ?? '',
-				transportId: (stop.name && toTransportId(look, stop.name)) || null,
-				facilityId: (stop.facility && toFacilityId(look, stop.facility)) || null,
+				transportId: (stop.name && toTransportId(state, stop.name)) || null,
+				facilityId: (stop.facility && toFacilityId(state, stop.facility)) || null,
 				mode: stop.mode,
 				isExtra: Boolean(stop.isExtra)
 			}
@@ -89,7 +89,7 @@ export function toPanelRows(look: LookState, projectId: string, panel: PanelType
 	return [];
 }
 
-function toStop(look: LookState, row: RowType): StopType {
+function toStop(state: RowsState, row: RowType): StopType {
 	const { values } = row;
 	const mode = text(values, 'mode');
 	const stop: StopType = {
@@ -97,8 +97,8 @@ function toStop(look: LookState, row: RowType): StopType {
 		point: text(values, 'point') as StopType['point'],
 		type: typeOfMode(mode) ?? '',
 		mode,
-		name: values.transportId ? (toTransportName(look, String(values.transportId)) ?? '') : '',
-		facility: values.facilityId ? (toFacilityName(look, String(values.facilityId)) ?? '') : ''
+		name: values.transportId ? (toTransportName(state, String(values.transportId)) ?? '') : '',
+		facility: values.facilityId ? (toFacilityName(state, String(values.facilityId)) ?? '') : ''
 	};
 	if (values.leg) stop.leg = String(values.leg);
 	if (values.isExtra) stop.isExtra = true;
@@ -110,9 +110,9 @@ function ofTable(rows: RowType[], table: RowType['table'], column: string, id: s
 }
 
 /** What one panel holds, from its rows, in place of what it held. A panel with no rows holds nothing. */
-export function takePanelRows(look: LookState, panel: PanelType, rows: RowType[]) {
+export function takePanelRows(state: RowsState, panel: PanelType, rows: RowType[]) {
 	if (panel.kind === 'transport')
-		panel.stops = ofTable(rows, 'stop', 'panelId', panel.id).map((row) => toStop(look, row));
+		panel.stops = ofTable(rows, 'stop', 'panelId', panel.id).map((row) => toStop(state, row));
 	if (panel.kind === 'items') {
 		panel.items = ofTable(rows, 'item', 'panelId', panel.id).map((row): ItemType => ({
 			id: row.id,
@@ -153,10 +153,10 @@ export function stopsByProject(rows: RowType[]) {
 }
 
 /** The trip as the lists show it (its route, its map pin, the pages of its transports and facilities). */
-export function toTrip(look: LookState, rows: RowType[]): ProjectType['stops'] {
+export function toTrip(state: RowsState, rows: RowType[]): ProjectType['stops'] {
 	return [...rows]
 		.sort(byPosition)
-		.map((row) => toStop(look, row))
+		.map((row) => toStop(state, row))
 		.filter((stop) => stop.name || stop.facility)
 		.map((stop) => ({
 			point: (stop.point || 'Stop') as PointType,

@@ -28,10 +28,11 @@ import {
 	type TransportType
 } from '../look.data';
 import { LookState, metricsOf } from '../look.state.svelte';
+import { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './look.mapper';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
-type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };
+type DeviceType = { look: LookState; state: RowsState; confirmed: RowType[]; actor: ActorType };
 
 let test: TestType;
 let tom: ActorType;
@@ -52,11 +53,12 @@ async function signInAdmin() {
 
 // A device of the signed-in `actor`, as the lists left it when the app started.
 async function open(actor: ActorType): Promise<DeviceType> {
-	const look = new LookState();
-	look.userId = actor.userId;
-	look.role = actor.role ?? '';
-	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toLookRows(look), actor };
+	const state = new RowsState();
+	const look = new LookState(state);
+	state.userId = actor.userId;
+	state.role = actor.role ?? '';
+	takeRows(state, await readRows(test.claims, actor));
+	return { look, state, confirmed: toLookRows(state), actor };
 }
 
 // Opening a project on a device: its rows load and count as confirmed (the sync loop's `merge`).
@@ -64,61 +66,61 @@ async function openProject(device: DeviceType, id: string) {
 	const found = await readProject(test.claims, device.actor, id);
 	if (!found.isFound) throw new Error(found.reason);
 	const rows = [found.project, ...found.rows];
-	takeProject(device.look, id, rows);
+	takeProject(device.state, id, rows);
 	device.confirmed = toMerged(device.confirmed, rows, isOfProject(id));
 	device.look.open(id, 'edit');
 }
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toLookRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.state));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
-		if (result.reads) takeReads(device.look, result.reads);
+		device.confirmed = toRead(toLookRows(device.state), result.reads ?? []);
+		if (result.reads) takeReads(device.state, result.reads);
 	}
 	return { result, changes };
 }
 
 // The + sheet: a new project from its Project panel, the signed-in person as Team Lead.
-function create(look: LookState, title = 'BBC Kimberly') {
-	const draft = draftPanel(look.organization.name, look.me?.name ?? '');
+function create(look: LookState, state: RowsState, title = 'BBC Kimberly') {
+	const draft = draftPanel(state.organization.name, state.me?.name ?? '');
 	const field = draft.fields.find((item) => item.label === 'Title');
 	if (field) field.value = title;
 	look.create(draft);
 	return look.projectId;
 }
 
-function panelOf(look: LookState, kind: PanelType['kind'], id = look.projectId) {
-	return look.workspaces[id].find((panel) => panel.kind === kind) as PanelType;
+function panelOf(look: LookState, state: RowsState, kind: PanelType['kind'], id = look.projectId) {
+	return state.workspaces[id].find((panel) => panel.kind === kind) as PanelType;
 }
 
-function addTransport(look: LookState, name: string, mode: string) {
+function addTransport(state: RowsState, name: string, mode: string) {
 	const draft = draftOf('transport') as TransportType;
 	draft.name = name;
 	draft.mode = mode;
 	draft.type = typeOfMode(mode) ?? 'Sea';
-	expect(look.add('transport', draft)).toBe(true);
+	expect(state.add('transport', draft)).toBe(true);
 }
 
-function addFacility(look: LookState, name: string, city: string) {
+function addFacility(state: RowsState, name: string, city: string) {
 	const draft = draftOf('facilities') as FacilityType;
 	draft.name = name;
 	draft.kind = 'Port';
 	draft.city = city;
-	expect(look.add('facilities', draft)).toBe(true);
+	expect(state.add('facilities', draft)).toBe(true);
 }
 
 // The trip as the Transport Mode panel builds it: a vessel calling at three ports, then a truck from the last to a
 // depot.
-function buildTrip(look: LookState) {
-	addTransport(look, 'MV Coral Dawn', 'Vessel');
-	addTransport(look, 'Truck 12', 'Truck');
-	addFacility(look, 'Port of Houston', 'Houston, TX');
-	addFacility(look, 'Port of Mobile', 'Mobile, AL');
-	addFacility(look, 'Port of Tampa', 'Tampa, FL');
-	addFacility(look, 'Tampa Depot', 'Tampa, FL');
-	const { stops } = panelOf(look, 'transport');
+function buildTrip(look: LookState, state: RowsState) {
+	addTransport(state, 'MV Coral Dawn', 'Vessel');
+	addTransport(state, 'Truck 12', 'Truck');
+	addFacility(state, 'Port of Houston', 'Houston, TX');
+	addFacility(state, 'Port of Mobile', 'Mobile, AL');
+	addFacility(state, 'Port of Tampa', 'Tampa, FL');
+	addFacility(state, 'Tampa Depot', 'Tampa, FL');
+	const { stops } = panelOf(look, state, 'transport');
 	const [first] = stops;
 	first.facility = 'Port of Houston';
 	first.point = 'Start';
@@ -138,8 +140,8 @@ function buildTrip(look: LookState) {
 }
 
 // What a stop shows: its point, leg, mode, type, transport and facility.
-function tripOf(look: LookState, id = look.projectId) {
-	return panelOf(look, 'transport', id).stops.map((stop) => ({
+function tripOf(look: LookState, state: RowsState, id = look.projectId) {
+	return panelOf(look, state, 'transport', id).stops.map((stop) => ({
 		id: stop.id,
 		point: stop.point,
 		leg: stop.leg,
@@ -153,9 +155,9 @@ function tripOf(look: LookState, id = look.projectId) {
 describe('the trip', () => {
 	it('saves the legs and their facilities in order, and another member sees the same trip and route', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		const { vessel, truck } = buildTrip(mine.look);
-		const trip = tripOf(mine.look);
+		const id = create(mine.look, mine.state);
+		const { vessel, truck } = buildTrip(mine.look, mine.state);
+		const trip = tripOf(mine.look, mine.state);
 		expect(trip.map((stop) => [stop.point, stop.name, stop.facility])).toEqual([
 			['Start', 'MV Coral Dawn', 'Port of Houston'],
 			['Stop', 'MV Coral Dawn', 'Port of Mobile'],
@@ -167,8 +169,8 @@ describe('the trip', () => {
 
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
-		const listed = theirs.look.projects.find((project) => project.id === id)!;
-		expect(routeOf(listed, theirs.look.facilities)).toEqual({
+		const listed = theirs.state.projects.find((project) => project.id === id)!;
+		expect(routeOf(listed, theirs.state.facilities)).toEqual({
 			from: 'Houston, TX',
 			to: 'Tampa, FL'
 		});
@@ -181,16 +183,16 @@ describe('the trip', () => {
 		]);
 
 		await openProject(theirs, id);
-		expect(tripOf(theirs.look)).toEqual(trip);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(tripOf(theirs.look, theirs.state)).toEqual(trip);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });
 
 describe('the items', () => {
 	it('saves the item rows and the attached photo, spreadsheet and PDF in order, and another member sees them', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		const panel = panelOf(mine.look, 'items');
+		const id = create(mine.look, mine.state);
+		const panel = panelOf(mine.look, mine.state, 'items');
 		panel.items[0].quantity = '2';
 		panel.items[0].description = 'Transformers';
 		panel.items.push(itemOf('27', 'Accessory crates'), itemOf('', 'Spare parts'));
@@ -227,23 +229,22 @@ describe('the items', () => {
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
 		await openProject(theirs, id);
-		expect(panelOf(theirs.look, 'items').items).toEqual(items);
-		expect(panelOf(theirs.look, 'items').attachments).toEqual(attachments);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(panelOf(theirs.look, theirs.state, 'items').items).toEqual(items);
+		expect(panelOf(theirs.look, theirs.state, 'items').attachments).toEqual(attachments);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
 		// Taken out and moved: the rest come back in the new order.
-		const shown = panelOf(theirs.look, 'items');
+		const shown = panelOf(theirs.look, theirs.state, 'items');
 		shown.items.splice(1, 1);
 		shown.items.reverse();
 		shown.attachments!.reverse();
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		const again = await open(tom);
 		await openProject(again, id);
-		expect(panelOf(again.look, 'items').items.map((item) => item.description)).toEqual([
-			'Spare parts',
-			'Transformers'
-		]);
-		expect(panelOf(again.look, 'items').attachments?.map((file) => file.id)).toEqual([
+		expect(panelOf(again.look, again.state, 'items').items.map((item) => item.description)).toEqual(
+			['Spare parts', 'Transformers']
+		);
+		expect(panelOf(again.look, again.state, 'items').attachments?.map((file) => file.id)).toEqual([
 			pdf,
 			sheet,
 			photo
@@ -254,8 +255,8 @@ describe('the items', () => {
 describe('the time log', () => {
 	it('saves the days and their entries in order, and keeps a day or entry moved', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		const panel = panelOf(mine.look, 'timelog');
+		const id = create(mine.look, mine.state);
+		const panel = panelOf(mine.look, mine.state, 'timelog');
 		const entry = (time: string, activity: string) => ({
 			id: crypto.randomUUID(),
 			time,
@@ -275,17 +276,17 @@ describe('the time log', () => {
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
 		await openProject(theirs, id);
-		expect(panelOf(theirs.look, 'timelog').days).toEqual(days);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(panelOf(theirs.look, theirs.state, 'timelog').days).toEqual(days);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
 		// An entry dragged above another and a day moved: still so after a reload.
-		const shown = panelOf(theirs.look, 'timelog');
+		const shown = panelOf(theirs.look, theirs.state, 'timelog');
 		shown.days[0].entries.reverse();
 		shown.days.splice(0, 0, shown.days.splice(1, 1)[0]);
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		const again = await open(tom);
 		await openProject(again, id);
-		const back = panelOf(again.look, 'timelog').days;
+		const back = panelOf(again.look, again.state, 'timelog').days;
 		expect(back.map((day) => day.date)).toEqual(['2026-11-04', '2026-11-03', '']);
 		expect(back[1].entries.map((item) => item.activity)).toEqual([
 			'Hatch 2 opened',
@@ -297,15 +298,15 @@ describe('the time log', () => {
 describe('order and percent', () => {
 	it('keeps a stop dragged to a new place on its leg after a reload, its points following the order', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		const { vessel } = buildTrip(mine.look);
+		const id = create(mine.look, mine.state);
+		const { vessel } = buildTrip(mine.look, mine.state);
 		await save(mine);
 
-		moveRow(panelOf(mine.look, 'transport').stops, vessel, 2, 0);
+		moveRow(panelOf(mine.look, mine.state, 'transport').stops, vessel, 2, 0);
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
 		await openProject(theirs, id);
-		expect(tripOf(theirs.look).map((stop) => [stop.point, stop.facility])).toEqual([
+		expect(tripOf(theirs.look, theirs.state).map((stop) => [stop.point, stop.facility])).toEqual([
 			['Start', 'Port of Tampa'],
 			['Stop', 'Port of Houston'],
 			['End', 'Port of Mobile'],
@@ -316,55 +317,64 @@ describe('order and percent', () => {
 
 	it('gives a second member the same percent and panel statuses once the panels’ rows load', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		buildTrip(mine.look);
-		const items = panelOf(mine.look, 'items');
+		const id = create(mine.look, mine.state);
+		buildTrip(mine.look, mine.state);
+		const items = panelOf(mine.look, mine.state, 'items');
 		items.items[0].quantity = '2';
 		items.items[0].description = 'Transformers';
 		items.items.push(itemOf('', 'Crates'));
-		panelOf(mine.look, 'timelog').days.push({
+		panelOf(mine.look, mine.state, 'timelog').days.push({
 			id: crypto.randomUUID(),
 			date: '2026-11-03',
 			entries: [{ id: crypto.randomUUID(), time: '07:30', activity: '' }]
 		});
 		await save(mine);
 		const percent = mine.look.overall;
-		const statuses = mine.look.workspaces[id].map((panel) => metricsOf(panel, mine.look).status);
+		const statuses = mine.state.workspaces[id].map((panel) => metricsOf(panel, mine.state).status);
 		expect(percent).toBeGreaterThan(0);
 
 		const theirs = await open(mia);
-		expect(theirs.look.projects.find((project) => project.id === id)?.progress).toBe(percent);
+		expect(theirs.state.projects.find((project) => project.id === id)?.progress).toBe(percent);
 		await openProject(theirs, id);
 		expect(theirs.look.overall).toBe(percent);
-		expect(theirs.look.workspaces[id].map((panel) => metricsOf(panel, theirs.look).status)).toEqual(
-			statuses
-		);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(
+			theirs.state.workspaces[id].map((panel) => metricsOf(panel, theirs.state).status)
+		).toEqual(statuses);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });
 
 // One edit of each kind of row these panels hold, on a device with the project open.
-const EDITS: [string, (look: LookState) => void][] = [
-	['a stop', (look) => (panelOf(look, 'transport').stops[0].facility = 'Tampa Depot')],
-	['a new stop', (look) => panelOf(look, 'transport').stops.push(stopOf())],
-	['an item', (look) => (panelOf(look, 'items').items[0].description = 'Changed')],
-	['an item taken out', (look) => panelOf(look, 'items').items.splice(0, 1)],
-	['an attachment', (look) => (panelOf(look, 'items').attachments![0].name = 'changed.jpg')],
-	['a day', (look) => (panelOf(look, 'timelog').days[0].date = '2026-12-01')],
-	['an entry', (look) => (panelOf(look, 'timelog').days[0].entries[0].activity = 'Changed')],
-	['an entry moved', (look) => panelOf(look, 'timelog').days[0].entries.reverse()]
+const EDITS: [string, (look: LookState, state: RowsState) => void][] = [
+	[
+		'a stop',
+		(look, state) => (panelOf(look, state, 'transport').stops[0].facility = 'Tampa Depot')
+	],
+	['a new stop', (look, state) => panelOf(look, state, 'transport').stops.push(stopOf())],
+	['an item', (look, state) => (panelOf(look, state, 'items').items[0].description = 'Changed')],
+	['an item taken out', (look, state) => panelOf(look, state, 'items').items.splice(0, 1)],
+	[
+		'an attachment',
+		(look, state) => (panelOf(look, state, 'items').attachments![0].name = 'changed.jpg')
+	],
+	['a day', (look, state) => (panelOf(look, state, 'timelog').days[0].date = '2026-12-01')],
+	[
+		'an entry',
+		(look, state) => (panelOf(look, state, 'timelog').days[0].entries[0].activity = 'Changed')
+	],
+	['an entry moved', (look, state) => panelOf(look, state, 'timelog').days[0].entries.reverse()]
 ];
 
 describe('the freeze', () => {
 	it('refuses every change to the trip, items and time log of a Sent, Complete or Archived project', async () => {
 		const ada = await signInAdmin();
 		const mine = await open(tom);
-		const id = create(mine.look);
-		buildTrip(mine.look);
-		panelOf(mine.look, 'items').attachments = [
+		const id = create(mine.look, mine.state);
+		buildTrip(mine.look, mine.state);
+		panelOf(mine.look, mine.state, 'items').attachments = [
 			{ id: crypto.randomUUID(), name: 'list.jpg', src: '', kind: 'photo', layout: 4 }
 		];
-		panelOf(mine.look, 'timelog').days.push({
+		panelOf(mine.look, mine.state, 'timelog').days.push({
 			id: crypto.randomUUID(),
 			date: '2026-11-03',
 			entries: [
@@ -376,15 +386,15 @@ describe('the freeze', () => {
 
 		for (const status of ['Sent', 'Complete', 'Archived'] as const) {
 			const setter = status === 'Archived' ? await open(ada) : mine;
-			setter.look.setStatus(
-				setter.look.projects.find((item) => item.id === id)!,
+			setter.state.setStatus(
+				setter.state.projects.find((item) => item.id === id)!,
 				status
 			);
 			expect((await save(setter)).result.isSaved).toBe(true);
 			for (const [what, edit] of EDITS) {
 				const other = await open(mia);
 				await openProject(other, id);
-				edit(other.look);
+				edit(other.look, other.state);
 				const { result, changes } = await save(other);
 				expect(changes.length, what).toBeGreaterThan(0);
 				expect(result, what).toMatchObject({
@@ -403,7 +413,7 @@ describe('asking to upload an item attachment', () => {
 			secret: 'test-secret-that-is-at-least-32-characters-long'
 		});
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 		const request = (): UploadRequestType => ({
 			for: { table: 'item_attachment', column: 'file', id: crypto.randomUUID(), projectId: id },
@@ -413,14 +423,14 @@ describe('asking to upload an item attachment', () => {
 			taken: { from: '' }
 		});
 
-		mine.look.markSent(mine.look.projects.find((item) => item.id === id)!);
+		mine.state.markSent(mine.state.projects.find((item) => item.id === id)!);
 		await save(mine);
 		expect(await createUpload(test.claims, mia, store, request())).toEqual({
 			isAllowed: false,
 			reason: 'This project is Sent, so only its status can change. Change its status to edit it.'
 		});
 		const theirs = await open(mia);
-		theirs.look.unsend(theirs.look.projects.find((item) => item.id === id)!);
+		theirs.state.unsend(theirs.state.projects.find((item) => item.id === id)!);
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		expect(await createUpload(test.claims, mia, store, request())).toMatchObject({
 			isAllowed: true
@@ -431,12 +441,12 @@ describe('asking to upload an item attachment', () => {
 describe('Row Level Security', () => {
 	it('keeps another organization from the stops, items, attachments, days and entries', async () => {
 		const mine = await open(tom);
-		create(mine.look);
-		buildTrip(mine.look);
-		panelOf(mine.look, 'items').attachments = [
+		create(mine.look, mine.state);
+		buildTrip(mine.look, mine.state);
+		panelOf(mine.look, mine.state, 'items').attachments = [
 			{ id: crypto.randomUUID(), name: 'list.jpg', src: '', kind: 'photo', layout: 4 }
 		];
-		panelOf(mine.look, 'timelog').days.push({
+		panelOf(mine.look, mine.state, 'timelog').days.push({
 			id: crypto.randomUUID(),
 			date: '2026-11-03',
 			entries: [{ id: crypto.randomUUID(), time: '07:30', activity: 'Arrived' }]
@@ -464,14 +474,14 @@ describe('Row Level Security', () => {
 describe('a project not opened', () => {
 	it('keeps its trip when its status changes from the lists, and shows it when it opens mid-save', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		const { vessel, truck } = buildTrip(mine.look);
+		const id = create(mine.look, mine.state);
+		const { vessel, truck } = buildTrip(mine.look, mine.state);
 		await save(mine);
-		const trip = tripOf(mine.look);
+		const trip = tripOf(mine.look, mine.state);
 
 		const theirs = await open(mia);
-		theirs.look.setStatus(
-			theirs.look.projects.find((item) => item.id === id)!,
+		theirs.state.setStatus(
+			theirs.state.projects.find((item) => item.id === id)!,
 			'Review'
 		);
 		const { result, changes } = await save(theirs);
@@ -483,10 +493,10 @@ describe('a project not opened', () => {
 		const found = await readProject(test.claims, theirs.actor, id);
 		if (!found.isFound) throw new Error(found.reason);
 		const inside = found.rows.filter((row) => row.table !== 'stop' && row.table !== 'project_team');
-		takeProject(theirs.look, id, inside);
+		takeProject(theirs.state, id, inside);
 		theirs.look.open(id, 'edit');
-		expect(tripOf(theirs.look)).toEqual(trip);
-		expect(tripOf(theirs.look).map((stop) => stop.leg)).toEqual([
+		expect(tripOf(theirs.look, theirs.state)).toEqual(trip);
+		expect(tripOf(theirs.look, theirs.state).map((stop) => stop.leg)).toEqual([
 			vessel,
 			vessel,
 			vessel,
@@ -499,10 +509,10 @@ describe('a project not opened', () => {
 describe('transports and facilities on stops', () => {
 	it('saves one added from a stop as a record in the same batch, and the stop points at it', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		const [stop] = panelOf(mine.look, 'transport').stops;
+		const id = create(mine.look, mine.state);
+		const [stop] = panelOf(mine.look, mine.state, 'transport').stops;
 		// "Add new" in the stop's Facility drop-down: the + sheet's record, then the stop picks it.
-		addFacility(mine.look, 'Port of Mobile', 'Mobile, AL');
+		addFacility(mine.state, 'Port of Mobile', 'Mobile, AL');
 		stop.facility = 'Port of Mobile';
 		stop.point = 'Start';
 
@@ -513,25 +523,27 @@ describe('transports and facilities on stops', () => {
 			facilityId: facility.id
 		});
 		const theirs = await open(mia);
-		expect(theirs.look.facilities.map((item) => item.name)).toContain('Port of Mobile');
+		expect(theirs.state.facilities.map((item) => item.name)).toContain('Port of Mobile');
 		await openProject(theirs, id);
-		expect(panelOf(theirs.look, 'transport').stops[0].facility).toBe('Port of Mobile');
+		expect(panelOf(theirs.look, theirs.state, 'transport').stops[0].facility).toBe(
+			'Port of Mobile'
+		);
 	});
 
 	it('shows a renamed transport and facility on every stop that uses them, without changing the stop rows', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		buildTrip(mine.look);
+		const id = create(mine.look, mine.state);
+		buildTrip(mine.look, mine.state);
 		await save(mine);
 
-		mine.look.rename('transport', 'MV Coral Dawn', 'MV Coral Sunrise');
-		mine.look.rename('facilities', 'Port of Tampa', 'Port Tampa Bay');
+		mine.state.rename('transport', 'MV Coral Dawn', 'MV Coral Sunrise');
+		mine.state.rename('facilities', 'Port of Tampa', 'Port Tampa Bay');
 		const { result, changes } = await save(mine);
 		expect(result.isSaved).toBe(true);
 		expect(changes.map((change) => change.table).sort()).toEqual(['facility', 'transport']);
 
 		const theirs = await open(mia);
-		expect(theirs.look.projects.find((project) => project.id === id)?.stops).toEqual([
+		expect(theirs.state.projects.find((project) => project.id === id)?.stops).toEqual([
 			{ point: 'Start', transport: 'MV Coral Sunrise', facility: 'Port of Houston' },
 			{ point: 'Stop', transport: 'MV Coral Sunrise', facility: 'Port of Mobile' },
 			{ point: 'End', transport: 'MV Coral Sunrise', facility: 'Port Tampa Bay' },
@@ -539,7 +551,7 @@ describe('transports and facilities on stops', () => {
 			{ point: 'End', transport: 'Truck 12', facility: 'Tampa Depot' }
 		]);
 		await openProject(theirs, id);
-		expect(tripOf(theirs.look).map((stop) => [stop.name, stop.facility])).toEqual([
+		expect(tripOf(theirs.look, theirs.state).map((stop) => [stop.name, stop.facility])).toEqual([
 			['MV Coral Sunrise', 'Port of Houston'],
 			['MV Coral Sunrise', 'Port of Mobile'],
 			['MV Coral Sunrise', 'Port Tampa Bay'],

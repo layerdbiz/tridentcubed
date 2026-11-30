@@ -9,7 +9,8 @@ import {
 	type PanelType,
 	type ProjectType
 } from '../look.data';
-import { LookState, metricsOf } from '../look.state.svelte';
+import { metricsOf } from '../look.state.svelte';
+import { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { upgradeOperations } from './look.mapper.stages';
 
 function oldPanel(groups: PanelType['groups'] = [], name = 'Inspection') {
@@ -117,13 +118,13 @@ describe('a group switched off', () => {
 	it('counts for nothing in its panel, and counts again once it is switched on', () => {
 		const panel = oldPanel([{ ...groupOf('Preloading'), photos: [stored()] }, groupOf('Securing')]);
 		// The panel's own title, then a title, a description and the photos of each group (#229).
-		const look = new LookState();
-		expect(metricsOf(panel, look)).toMatchObject({ done: 4, total: 7, percent: 57 });
+		const rows = new RowsState();
+		expect(metricsOf(panel, rows)).toMatchObject({ done: 4, total: 7, percent: 57 });
 
 		panel.groups[1].isEnabled = false;
-		expect(metricsOf(panel, look)).toMatchObject({ done: 3, total: 4, percent: 75 });
+		expect(metricsOf(panel, rows)).toMatchObject({ done: 3, total: 4, percent: 75 });
 
 		panel.groups[1].isEnabled = true;
-		expect(metricsOf(panel, look)).toMatchObject({ done: 4, total: 7 });
+		expect(metricsOf(panel, rows)).toMatchObject({ done: 4, total: 7 });
 	});
 });

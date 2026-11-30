@@ -16,6 +16,7 @@
 		type DatasetType,
 		type ProjectType,
 		getLook,
+		getRows,
 		lookColumnsOf,
 		hasLabel,
 		shownProjects,
@@ -39,6 +40,7 @@
 	let { page }: { page?: DatasetType } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	// `page` shows another page as it opens, unfiltered, peeking in beside this one while a finger swipes the list
 	// sideways (shell.svelte); without it the list is the page on show.
@@ -46,11 +48,11 @@
 	const filter = $derived(page ? 'All' : look.filter);
 	const view = $derived(look.view);
 	const info = $derived(DATASETS[dataset]);
-	const projects = $derived(dataset === 'projects' ? shownProjects(look, filter) : []);
-	const records = $derived(dataset === 'projects' ? [] : shownRecords(look, dataset, filter));
+	const projects = $derived(dataset === 'projects' ? shownProjects(rows, filter) : []);
+	const records = $derived(dataset === 'projects' ? [] : shownRecords(rows, dataset, filter));
 	const total = $derived(dataset === 'projects' ? projects.length : records.length);
 	const columns = $derived(
-		lookColumnsOf(look, dataset).filter((column) => filter === 'All' || column.label === filter)
+		lookColumnsOf(rows, dataset).filter((column) => filter === 'All' || column.label === filter)
 	);
 	// A desktop gets the table, a phone the rows: only the one for the screen in use is built (#479), read from the
 	// library's MQ, so a window turned narrow or wide switches with no reload.
@@ -155,7 +157,7 @@
 	>
 	<!-- #350: how many photos, videos, PDFs and spreadsheets it holds. -->
 	<td class="py-3 {CELL_PADDING} pr-4"
-		><FileCounts count={countsOf(look.workspaces[project.id] ?? [])} /></td
+		><FileCounts count={countsOf(rows.workspaces[project.id] ?? [])} /></td
 	>
 	<td class="py-3 {CELL_PADDING} pr-4"><ProjectProgress {project} /></td>
 	<td

@@ -23,6 +23,7 @@
 		STATUS,
 		type PanelType,
 		getLook,
+		getRows,
 		metricsOf,
 		type LookState,
 		createPhotoToast,
@@ -44,8 +45,9 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
-	const metrics = $derived(metricsOf(panel, look));
+	const metrics = $derived(metricsOf(panel, rows));
 	// #402: a shut photo panel a dragged selection rests on opens beside the open one (look.sortable.ts), until either
 	// header is tapped. Only one that is switched on, as Move to… lists only those.
 	const isOpen = $derived(look.panelId === panel.id || look.selection.alsoOpen === panel.id);

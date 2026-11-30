@@ -6,12 +6,13 @@
 	// in that colour too (themeOf, #335).
 	import { flip } from 'svelte/animate';
 	import { Button } from '@layerd/ui';
-	import { STATUS, getLook, themeOf, sortable } from '#lib';
+	import { STATUS, getLook, getRows, themeOf, sortable } from '#lib';
 	import PanelItem from './panel-item.svelte';
 
 	let { style = 'soft' }: { style?: 'soft' | 'flat' | 'ring' } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 </script>
 
 {#if look.isFrozen}
@@ -35,7 +36,7 @@
 				icon="icon-[mdi--undo-variant]"
 				label="Unsend"
 				class="shrink-0"
-				onclick={() => look.unsend(look.project)}
+				onclick={() => rows.unsend(look.project)}
 			/>
 		{/if}
 	</div>

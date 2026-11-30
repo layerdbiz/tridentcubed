@@ -1,14 +1,14 @@
 <script lang="ts">
 	// The status pill on a project's Page (#376): the status in its colour, and a tap opens the library's Menu of every
 	// status in the order a project moves through them, each with its dot and a tick by the one it is now. A pick goes
-	// through the app's own status change (look.setStatus), which saves it, says so, and keeps archiving to an Admin.
+	// through the app's own status change (rows.setStatus), which saves it, says so, and keeps archiving to an Admin.
 	// The Change Status sheet (project-status-sheet.svelte) stays for the ⋮ menu's Change Status.
-	import { STATUS, type ProjectType, getLook, STATES } from '#lib';
+	import { STATUS, type ProjectType, getRows, STATES } from '#lib';
 	import { Chip, Menu, type MenuOptionType } from '@layerd/ui';
 
 	let { project }: { project: ProjectType } = $props();
 
-	const look = getLook();
+	const rows = getRows();
 
 	const OPTIONS: MenuOptionType[] = STATES.map((status) => ({
 		id: status,
@@ -22,7 +22,7 @@
 	value={project.status}
 	options={OPTIONS}
 	align="left"
-	onpick={(status) => look.setStatus(project, status as ProjectType['status'])}
+	onpick={(status) => rows.setStatus(project, status as ProjectType['status'])}
 >
 	{#snippet trigger()}
 		<Chip

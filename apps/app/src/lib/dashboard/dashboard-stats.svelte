@@ -9,10 +9,11 @@
 	// chart ends on and the list shows (look.records.ts). Run 13 (Justin, 2026-11-07 22:21): back to how they were, the
 	// ? right after the label and what changed up on the chart again; no hover effect and no shadow or glow at all.
 	// #376: the ? is the library's Help, the same ? as every input's: a pop-up by it with a mouse, a sheet on a phone.
-	import { DATASETS, PAGES, type DatasetType, getLook, countOf } from '#lib';
+	import { DATASETS, PAGES, type DatasetType, getLook, getRows, countOf } from '#lib';
 	import { Help, Tabs } from '@layerd/ui';
 
 	const look = getLook();
+	const rows = getRows();
 
 	const SETS = PAGES;
 	const HELP: Record<string, string> = {
@@ -86,7 +87,7 @@
 				<span class="min-w-0 flex-1">
 					<span
 						class="block text-lg leading-tight font-semibold tabular-nums md:text-2xl 2xl:text-3xl"
-						>{countOf(look, dataset)}</span
+						>{countOf(rows, dataset)}</span
 					>
 					<!-- Run 14 (note 2): the name stays on one line (Transport Mode); the card is as wide as it needs. -->
 					<span

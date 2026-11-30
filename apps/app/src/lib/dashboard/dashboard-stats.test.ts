@@ -3,7 +3,7 @@
 // card as it was; a tap anywhere else on a card still picks it.
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
-import { type DatasetType, withLook, type LookState } from '#lib';
+import { type DatasetType, withLook, withRows, type LookState, type RowsState } from '#lib';
 import StatCards from './dashboard-stats.svelte';
 
 // jsdom scrolls nothing: the row's scroll to the picked card does nothing here.
@@ -12,19 +12,24 @@ beforeAll(() => {
 		Object.defineProperty(Element.prototype, 'scrollTo', { configurable: true, value: () => {} });
 });
 
-// The app's state as far as the cards read it: the picked card, and empty lists to count.
+// The app's states as far as the cards read them: the picked card (the look state), and empty lists to count (the
+// rows state).
 function show(dataset: DatasetType = 'projects') {
 	const pick = vi.fn();
-	const look = {
-		dataset,
-		pick,
+	const look = { dataset, pick } as unknown as LookState;
+	const rows = {
 		projects: [],
 		customers: [],
 		members: [],
 		transports: [],
 		facilities: []
-	} as unknown as LookState;
-	render(withLook(StatCards, () => look));
+	} as unknown as RowsState;
+	render(
+		withRows(
+			withLook(StatCards, () => look),
+			() => rows
+		)
+	);
 	return { pick };
 }
 

@@ -7,13 +7,14 @@
 	// selection itself is photo.selection.svelte.ts; selecting is in the photo tiles (panel-body.svelte, look.sortable.ts).
 	import { Button, Dialog, Input, mq, SelectionBar, Textarea } from '@layerd/ui';
 	import { fade } from 'svelte/transition';
-	import { groupWordOf, getLook, countsOfPhotos, ProjectCounts as FileCounts } from '#lib';
+	import { groupWordOf, getLook, getRows, countsOfPhotos, ProjectCounts as FileCounts } from '#lib';
 	import type { SelectionSourceType } from './photo.selection.svelte';
 	import { countLabelOf, deletePhotos, describePhotos, movePhotos } from './photo.drop';
 
 	let { left }: { left: string } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
@@ -256,7 +257,7 @@
 					spellcheck
 					rows={3}
 					bind:value={words}
-					help={look.helpOf('selection.description')}
+					help={rows.helpOf('selection.description')}
 				/>
 			</div>
 			<Button
@@ -283,7 +284,7 @@
 				icon="icon-[mdi--magnify]"
 				autocomplete="off"
 				bind:value={search}
-				help={look.helpOf('selection.search')}
+				help={rows.helpOf('selection.search')}
 			/>
 		</div>
 		<div class="-mx-2 mt-2 max-h-[min(360px,50vh)] overflow-y-auto overscroll-contain">

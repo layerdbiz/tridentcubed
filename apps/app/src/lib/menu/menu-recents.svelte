@@ -12,6 +12,7 @@
 		PAGE_ICONS,
 		type RecentType,
 		getLook,
+		getRows,
 		openItem,
 		recentOf,
 		toneOfItem,
@@ -35,14 +36,15 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	function open(item: RecentType) {
 		onpick?.();
-		openItem(look, item);
+		openItem(look, rows, item);
 	}
 </script>
 
-{#each items ?? recentOf(look) as item (`${item.page}-${item.id ?? item.name}`)}
+{#each items ?? recentOf(rows) as item (`${item.page}-${item.id ?? item.name}`)}
 	<div class="flex w-full items-center rounded-2xl hover:bg-secondary/[0.04]">
 		<ListRow
 			tag="button"
@@ -60,7 +62,7 @@
 					style="width: {width}px"
 					><span
 						class="relative flex items-center justify-center overflow-hidden rounded-full {toneOfItem(
-							look,
+							rows,
 							item
 						)}"
 						style="width: {size}px; height: {size}px"

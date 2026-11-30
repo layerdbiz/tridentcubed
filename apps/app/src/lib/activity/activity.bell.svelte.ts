@@ -7,7 +7,7 @@ import type { ChangeEventType } from '#lib/activity/activity.types.js';
 import type { WhatsNewState } from '#lib/releases/releases.state.svelte.js';
 import { toTag } from '#lib/releases/releases.utils.js';
 import type { ReleaseLineType } from './activity-list.svelte';
-import type { LookState } from '#lib/look/look.state.svelte.js';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { markSeen, unseenOf } from '#lib/look/look.seen.js';
 
 /** How often the bell reads again while the app is open. */
@@ -45,7 +45,7 @@ export function toReleaseLines(whatsNew: WhatsNewState): ReleaseLineType[] {
 }
 
 export class NotificationsState {
-	#look: () => LookState;
+	#rows: () => RowsState;
 	#whatsNew: WhatsNewState;
 
 	/** The newest changes about the person, newest first. */
@@ -57,8 +57,8 @@ export class NotificationsState {
 	/** Grouped, as the Activity Log can be: one by one until switched, and kept while the app is open. */
 	isGrouped = $state(false);
 
-	constructor(look: () => LookState, whatsNew: WhatsNewState) {
-		this.#look = look;
+	constructor(rows: () => RowsState, whatsNew: WhatsNewState) {
+		this.#rows = rows;
 		this.#whatsNew = whatsNew;
 	}
 
@@ -69,7 +69,7 @@ export class NotificationsState {
 
 	/** The ids of the lines not seen yet. */
 	get unread() {
-		return unseenOf(this.#look(), this.events);
+		return unseenOf(this.#rows(), this.events);
 	}
 
 	/** The number on the bell. */
@@ -94,6 +94,6 @@ export class NotificationsState {
 
 	/** A line tapped: it is seen, on every device. */
 	see(id: string) {
-		markSeen(this.#look(), [id]);
+		markSeen(this.#rows(), [id]);
 	}
 }
