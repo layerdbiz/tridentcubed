@@ -95,8 +95,6 @@ export * from "./components/molecules/grid/grid.svelte.ts";
 export { default as Grid, type GridProps } from "./components/molecules/grid/grid.svelte";
 export { default as Item, type ItemProps } from "./components/molecules/grid/item.svelte";
 export { default as Line } from "./components/molecules/chart/line/line.svelte";
-export * from "./components/molecules/loading-screen/loading-screen.svelte.ts";
-export { default as LoadingScreen, type LoadingScreenProps } from "./components/molecules/loading-screen/loading-screen.svelte";
 export { default as Logo, type LogoProps } from "./components/molecules/logo/logo.svelte";
 export * from "./components/molecules/logo/logo.data.ts";
 export { default as Menu, type MenuOptionType, type MenuProps } from "./components/molecules/menu/menu.svelte";

@@ -10,28 +10,27 @@
 	// behind it; what is late then comes in its place with no fade. Taps reach the screen the moment it starts to fade.
 	//
 	// Its look is set from outside (Justin, 2026-11-26): it is the base component, and `color`, `appearance`, their
-	// shorthands and `class` land on the cover, which is the theme's surface with a quiet grey spinner until it is
-	// given a look. The spinner is the library Icon, in the cover's words' colour, reached through `spinner`.
+	// shorthands and `class` land on the cover, which is the theme's surface until it is given a look. Its spinner is
+	// the Spinner (atoms/spinner), the one turning picture every place shares, its quiet grey drawn into it, the same
+	// the page shows before the app has started (src/app.html), so the cover takes over from that one without a
+	// jump; `spinner` sizes it.
 	import { onMount } from 'svelte';
 	import { fade } from 'svelte/transition';
+	import { Component, type ComponentProps, type ComponentReturn } from '@layerd/ui';
 	import {
-		Component,
 		getLoadingScreen,
-		Icon,
 		LOADING_SCREEN_LIMIT_MS,
-		type ComponentProps,
-		type ComponentReturn,
-		type IconProps,
+		Spinner,
 		type LoadingScreenState
-	} from '@layerd/ui';
+	} from '#lib';
 
 	export interface LoadingScreenProps extends Omit<ComponentProps, 'label'> {
 		/** What it waits for; the one the place that draws it set with `setLoadingScreen` unless given. */
 		loading?: LoadingScreenState;
 		/** Read out while it shows. */
 		label?: string;
-		/** Any Icon prop for its spinner: another icon, a size. */
-		spinner?: Partial<IconProps>;
+		/** Any base prop for its spinner: a size, a class. */
+		spinner?: ComponentProps;
 	}
 
 	const context = getLoadingScreen();
@@ -59,13 +58,13 @@
 				{...layer}
 				class="fixed inset-0 z-[100] flex items-center justify-center {/\btheme-/.test(look)
 					? ''
-					: 'bg-surface text-base-400'} {look}"
+					: 'bg-surface'} {look}"
 				role="status"
 				aria-label={label}
+				data-loading-screen
 				out:fade={{ duration: 300 }}
 			>
-				<Icon
-					icon="icon-[svg-spinners--ring-resize]"
+				<Spinner
 					class="size-[2em]"
 					{...spinner}
 				/>
