@@ -17,6 +17,7 @@
 		VERSION_LABEL,
 		whatsNew,
 		getLook,
+		getRows,
 		type AccountSectionType,
 		faceOf,
 		NEW_DAYS,
@@ -27,6 +28,7 @@
 	import { HEADING_HEIGHT, KEEP } from '#lib/activity/activity-list.svelte';
 
 	const look = getLook();
+	const rows = getRows();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
@@ -68,16 +70,16 @@
 	const titles = $derived<Record<AccountSectionType, [string, string]>>({
 		activity: [
 			'Activity Log',
-			look.isAdmin
+			rows.isAdmin
 				? 'Everything everyone does, newest first.'
 				: 'Everything in your projects and your own doing, newest first.'
 		],
 		notifications: ['Notifications', 'What rings your bell. Your own doing never does.']
 	});
 
-	const me = $derived(look.me);
-	const name = $derived(me?.name ?? look.organization.name);
-	const role = $derived(look.isSuperAdmin ? 'Super admin' : me?.role ? ROLE_LABELS[me.role] : '');
+	const me = $derived(rows.me);
+	const name = $derived(me?.name ?? rows.organization.name);
+	const role = $derived(rows.isSuperAdmin ? 'Super admin' : me?.role ? ROLE_LABELS[me.role] : '');
 	// The part open on a phone ('' is the menu).
 	const part = $derived(look.accountSection);
 	// A desktop always shows a part beside the menu: the Activity Log, until Notifications is picked. Everyone has an
@@ -262,7 +264,7 @@
 						noteClass="text-sm text-base-500"
 						start={face}
 						label={name}
-						note={me?.title || look.organization.name}
+						note={me?.title || rows.organization.name}
 						end={faceEnd}
 						onclick={() => pick('profile')}
 					/>
@@ -286,7 +288,7 @@
 						onclick={logOut}
 					/>
 					<p class="pt-6 text-center text-xs text-base-400">
-						{look.organization.name} · {VERSION_LABEL}
+						{rows.organization.name} · {VERSION_LABEL}
 					</p>
 				{/if}
 			</Scroller>
@@ -320,7 +322,7 @@
 				noteClass="text-xs text-base-500"
 				start={face}
 				label={name}
-				note={[role, look.organization.name].filter(Boolean).join(' · ')}
+				note={[role, rows.organization.name].filter(Boolean).join(' · ')}
 				onclick={() => pick('profile')}
 			/>
 			<Scroller

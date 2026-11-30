@@ -1,17 +1,23 @@
 // PROTOTYPE (#161): in-memory state for the look. A project opens with every panel closed (Justin's run 8 note 4).
 // Every input counts toward its panel, and the panels toward the project, so the percents move as you type. The
-// Transport and Facility lists live here, so one added from a project shows on its dashboard page. Every delete asks
+// Transport and Facility lists are kept once, so one added from a project shows on its dashboard page. Every delete asks
 // first (`confirm`, Justin 2026-10-25). Run 9: everything is kept in this browser, so a reload keeps your edits.
 // Run 11 (2026-10-26 19:22): a project marked Sent remembers its state before, so Unsend puts it back; a Sent or
 // Complete project is frozen (`isFrozen`); the floating bar's + adds a project, customer, team member, transport or
 // facility (`adding`), and the dashboard's pages slide in from the side they sit on (`slide`). Run 12 (2026-11-07): a
 // customer, team member, transport or facility opens its own screen (`record`, tabs Page and Edit), where it is edited
 // or deleted; a rename follows it into every project that uses it. Run 15 (2026-11-10): the organization's own details
-// and report wording live here too (`organization`), edited on the Settings screen. Run 16 (2026-11-10, "no dummy
+// and report wording are kept too (`organization`), edited on the Settings screen. Run 16 (2026-11-10, "no dummy
 // data"): the Project panel is the project (an effect copies its title, subtitle, type, customer, location and team
 // onto the project's row as they change, so its Page, rows and cards follow Edit); every project and record keeps
 // when it was made and last changed; one `add` and one `patch` serve the + sheet and every Edit tab. Run 17: the
 // places picked in location fields are kept with their coordinates (`places`), and the map pins read them.
+//
+// #497: of all that, the rows themselves (the projects and their panels, the lists, the organization, the places), who
+// is signed in and the sync loop left for the rows state (lib/rows/rows.state.svelte.ts), which this is handed as it
+// is made. What stays is where the User is: the screen, the open project, record, tab and panel, the sheets and the
+// toasts. The four actions that change a row and the screen together (`create`, `remove`, `rename`, `removeRecord`)
+// keep a step here that moves the screen and call the rows state for the row.
 import { createContext, untrack, type Component } from 'svelte';
 import {
 	DEFAULT_CHART,
@@ -19,15 +25,9 @@ import {
 	type RangeType
 } from '#lib/dashboard/dashboard.chart.js';
 import {
-	clientOf as clientOfName,
-	createPanels,
-	forgetCustomer,
-	DATASETS,
 	newPanel,
 	nowIso,
 	PAGES,
-	registerCustomer,
-	registerPerson,
 	STATUS,
 	type ClientType,
 	type DatasetType,
@@ -38,16 +38,9 @@ import {
 	type StatusType,
 	type TransportType
 } from './look.data';
-import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js';
-import { knowPlaces } from './look.location';
-import type { MapPlaceType } from '#lib/map/map.data.js';
 import { readMenuPanels, writeMenuPanels, type MenuPanelsType } from '#lib/menu/menu.panels.js';
-import type { MenuPinType } from '#lib/menu/menu.pins.js';
-import type { SeenType } from './look.seen';
 import type { ActivityAboutType } from '#lib/activity/activity.types.js';
-import type { RowType } from '#lib/rows/rows.schema.js';
-import { toStableId } from '#lib/rows/rows.utils.js';
-import type { SaveStatusType } from '#lib/rows/rows.state.svelte.js';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { contactsOf, type PageType } from './look.records';
 import { Selection } from '#lib/photo/photo.selection.svelte.js';
 import {
@@ -83,15 +76,15 @@ const FINISHED: StatusType[] = ['Sent', 'Complete', 'Archived'];
 
 // The inputs a panel holds, section by section (panel.tally.ts, the one place that says what counts). The Project
 // panel's Contact field reads the picked customer's contacts, so the app's customers are needed to count it.
-function sectionsIn(panel: PanelType, look: LookState) {
+function sectionsIn(panel: PanelType, rows: RowsState) {
 	const customer = panel.fields.find((field) => field.label === 'Customer')?.value ?? '';
-	return sectionsOf(panel, panel.kind === 'project' ? contactsOf(look, customer) : []);
+	return sectionsOf(panel, panel.kind === 'project' ? contactsOf(rows, customer) : []);
 }
 
 // A panel's count is its sections' counts added up: every input counts once, done when it holds something. A
 // panel with no input yet (no rows, no days) has one thing to do.
-export function metricsOf(panel: PanelType, look: LookState): MetricsType {
-	const metrics = metricsFrom(sectionsIn(panel, look));
+export function metricsOf(panel: PanelType, rows: RowsState): MetricsType {
+	const metrics = metricsFrom(sectionsIn(panel, rows));
 	// A panel switched off is not planned: it reads like any other panel, with nothing of its total done, 0% (#225).
 	if (!panel.isEnabled) return { ...metrics, done: 0, percent: 0, status: 'Not planned' };
 	return metrics;
@@ -111,8 +104,8 @@ export function metricsFrom(sections: SectionType[]): MetricsType {
 }
 
 // A project's percent: every input of its switched-on panels counts the same.
-export function percentOf(panels: PanelType[], look: LookState) {
-	const enabled = panels.filter((panel) => panel.isEnabled).map((panel) => metricsOf(panel, look));
+export function percentOf(panels: PanelType[], rows: RowsState) {
+	const enabled = panels.filter((panel) => panel.isEnabled).map((panel) => metricsOf(panel, rows));
 	const done = enabled.reduce((sum, item) => sum + item.done, 0);
 	const total = enabled.reduce((sum, item) => sum + item.total, 0);
 	return toPercent(done, total);
@@ -123,11 +116,11 @@ export type EmptyInputType = EmptyType & { panelId: string; text: string };
 
 // What keeps a percent under 100% (#305): the empty inputs of the switched-on panels, panel by panel, read from the
 // same list as their counts (panel.tally.ts), so there is one named here for each input a count is short of.
-export function emptyInputsOf(panels: PanelType[], look: LookState): EmptyInputType[] {
+export function emptyInputsOf(panels: PanelType[], rows: RowsState): EmptyInputType[] {
 	return panels
 		.filter((panel) => panel.isEnabled)
 		.flatMap((panel) =>
-			emptyOf(sectionsIn(panel, look)).map((input) => ({
+			emptyOf(sectionsIn(panel, rows)).map((input) => ({
 				...input,
 				panelId: panel.id,
 				text: `${input.label}, ${panel.name} panel`
@@ -139,14 +132,14 @@ export function emptyInputsOf(panels: PanelType[], look: LookState): EmptyInputT
 export type WorkType = { isStarted: boolean; isDone: boolean };
 
 // Whether a project's Project panel holds every input but the optional ones (#229; a Team Lead is team enough, #328).
-function isStartedOf(panels: PanelType[], look: LookState) {
+function isStartedOf(panels: PanelType[], rows: RowsState) {
 	const panel = panels.find((item) => item.kind === 'project');
-	return panel ? hasRequired(sectionsIn(panel, look)) : false;
+	return panel ? hasRequired(sectionsIn(panel, rows)) : false;
 }
 
 // A project's work, from its panels. `toPercent` reads 100 only once every input is filled in, so 100% is done.
-function workOf(panels: PanelType[], look: LookState): WorkType {
-	return { isStarted: isStartedOf(panels, look), isDone: percentOf(panels, look) === 100 };
+export function workOf(panels: PanelType[], rows: RowsState): WorkType {
+	return { isStarted: isStartedOf(panels, rows), isDone: percentOf(panels, rows) === 100 };
 }
 
 // What moves a project's status by itself (#328, Justin 2026-11-25: "it needs to automatically change ... if it's
@@ -241,7 +234,6 @@ export class LookState {
 	dataset = $state<DatasetType>('projects');
 	range = $state<RangeType>('7d');
 	chart = $state<ChartKindType>(DEFAULT_CHART.projects);
-	projects = $state<ProjectType[]>([]);
 	projectId = $state('');
 	tab = $state<TabType>('edit');
 	panelId = $state('');
@@ -272,11 +264,6 @@ export class LookState {
 	// The menu's panels (#212): which are open, the same in the sidebar and the phone's drawer, and remembered on
 	// the device (menu.panels.ts).
 	menuPanels = $state(readMenuPanels());
-	// The signed-in person's own pins (#346, menu.pins.ts), newest first: the menu's Pinned list.
-	pins = $state<MenuPinType[]>([]);
-	// What the signed-in person has seen (#403, look.seen.ts): the bell's lines they opened, and when they last opened the
-	// Activity Log.
-	seen = $state<SeenType[]>([]);
 	// Which way the dashboard's next page slides in: 1 from the right, -1 from the left.
 	slide = $state(0);
 	// The record on show: which page it belongs to and its name.
@@ -295,67 +282,24 @@ export class LookState {
 		items: { label: string; onclick: () => void }[];
 		onclose: () => void;
 	}>();
-	workspaces = $state<Record<string, PanelType[]>>({});
-	transports = $state<TransportType[]>([]);
-	facilities = $state<FacilityType[]>([]);
-	// The customers' names, in the order the lists show them (#183: the server's rows, through look.mapper.ts).
-	customers = $state<string[]>([]);
-	// Every customer in `customers`, whole: its id, details and contacts.
-	added = $state<ClientType[]>([]);
-	// Records in the Trash: out of the lists, but a project that used one still shows its name (#183).
-	trashed: {
-		customers: ClientType[];
-		team: TeamMemberType[];
-		transports: TransportType[];
-		facilities: FacilityType[];
-	} = { customers: [], team: [], transports: [], facilities: [] };
-	// What the header's cloud shows: the sync loop's save state once the app's layout has started it (#183).
-	sync: SaveStatusType = { state: 'saved', reason: '', retry() {} };
 	// The Not saved sheet, opened from the red cloud.
 	isSaveSheetOpen = $state(false);
-	// The Team records (#185: the server's rows, through look.mapper.ts).
-	members = $state<TeamMemberType[]>([]);
-	// Who is signed in (#185): their User id and their membership's role, from the server (the app's layout). Their Team
-	// record is `me`; a new project's Team Lead is them.
-	userId = $state('');
-	role = $state<TeamMemberType['role'] | ''>('');
-	isSuperAdmin = $state(false);
-	me = $derived(this.members.find((member) => member.userId && member.userId === this.userId));
-	// Only an Admin changes a Team role (the server refuses it from anyone else).
-	isAdmin = $derived(this.isSuperAdmin || this.role === 'admin');
-	// An Admin or a Manager changes the organization: its details, disclaimer and sign-off (#303). Team reads it.
-	isOrganizationEditable = $derived(this.isAdmin || this.role === 'manager');
-	organization = $state<OrganizationType>(structuredClone(ORGANIZATION));
-	// Every place a location field has been given, with where it is: looked up once, then read from here. The
-	// server's rows since #184 (the seed's starting places, then every one a member picked).
-	places = $state<MapPlaceType[]>([]);
-	// The Help text of every input by its key (#299), from the server's `help_text` rows. The app holds none of its own:
-	// an input whose key has no row shows no ?.
-	help = $state.raw<Record<string, string>>({});
 	asking = $state<ConfirmType>();
 	// The photos selected in one photo panel, to move, describe or delete together (#402).
 	readonly selection = new Selection();
-	// Each project's row, Team Assigned rows and trip's stops (#188) as the server last gave them (#186, look.mapper.ts):
-	// what a project whose panels have not loaded saves as, since only its status and percent change from the lists.
-	fromServer: Record<
-		string,
-		{ values: Record<string, unknown>; team: RowType[]; stops: RowType[] }
-	> = {};
-	// The row ids of the Team Assigned, by project and Team record (look.mapper.ts).
-	teamRowIds = new Map<string, string>();
-	// The J count the server last gave each project (look.mapper.ts, #217): how a new one from the server is told from
-	// one someone typed while a save was on its way.
-	serverJobs = new Map<string, number>();
-
-	project = $derived(
-		this.projects.find((project) => project.id === this.projectId) ?? this.projects[0]
+	// The rows state (#497): the copy the open project, its panels and its percent are read from. It is handed in when
+	// the look state is made, so what reads it is worked out in a function, once the look state exists.
+	#rows: RowsState;
+	project = $derived.by(
+		() =>
+			this.#rows.projects.find((project) => project.id === this.projectId) ?? this.#rows.projects[0]
 	);
-	panels = $derived(this.workspaces[this.projectId] ?? []);
-	overall = $derived(percentOf(this.panels, this));
+	panels = $derived.by(() => this.#rows.workspaces[this.projectId] ?? []);
+	overall = $derived.by(() => percentOf(this.panels, this.#rows));
 	isFrozen = $derived(FROZEN.includes(this.project?.status));
 	// How far the open project's work has got, for its status (`toFollowing`). Two yes-or-no answers, so the step
 	// below runs again only when one of them changes.
-	#isStarted = $derived(isStartedOf(this.panels, this));
+	#isStarted = $derived.by(() => isStartedOf(this.panels, this.#rows));
 	#isDone = $derived(this.overall === 100);
 
 	#saveTimer: ReturnType<typeof setTimeout> | undefined;
@@ -363,8 +307,10 @@ export class LookState {
 	#firstFacilities = new Map<string, string>();
 	#toastTimer: ReturnType<typeof setTimeout> | undefined;
 
-	// Everything comes from the server: the lists at start, a project's panels as it opens (#186).
-	constructor() {
+	// Everything comes from the server, into the rows state this is handed: the lists at start, a project's panels as
+	// it opens (#186).
+	constructor(rows: RowsState) {
+		this.#rows = rows;
 		try {
 			localStorage.removeItem(KEEP);
 		} catch {
@@ -379,7 +325,7 @@ export class LookState {
 		$effect(() => {
 			const work = { isStarted: this.#isStarted, isDone: this.#isDone };
 			const id = this.projectId;
-			if (!this.isLoaded(id)) return;
+			if (!this.#rows.isLoaded(id)) return;
 			untrack(() => this.#onWork(id, work));
 		});
 	}
@@ -388,23 +334,6 @@ export class LookState {
 	toggleMenuPanel(panel: keyof MenuPanelsType) {
 		this.menuPanels[panel] = !this.menuPanels[panel];
 		writeMenuPanels(this.menuPanels);
-	}
-
-	// Whether a project's panels have loaded (shell-app.svelte loads them as it opens).
-	isLoaded(id: string) {
-		return Boolean(this.workspaces[id]);
-	}
-
-	// Who may delete a project (the server refuses the rest): an Admin any, anyone else their own Draft.
-	canDelete(project: ProjectType) {
-		return this.isAdmin || (project.status === 'Draft' && project.createdBy === this.userId);
-	}
-
-	// A project's percent is always worked out from its panels as they are now (run 18: a new project used to show
-	// 0% in the lists until it had been opened and left).
-	progressOf(project: ProjectType) {
-		const panels = this.workspaces[project.id];
-		return panels ? percentOf(panels, this) : project.progress;
 	}
 
 	// A count card picks what the list shows and what the chart counts; the chart picked stays for every page (run
@@ -437,7 +366,7 @@ export class LookState {
 	// place to land). Every other kind of record opens on its Page.
 	open(id: string, tab?: TabType) {
 		if (this.screen === 'workspace') this.#keepProject();
-		const status = this.projects.find((project) => project.id === id)?.status;
+		const status = this.#rows.projects.find((project) => project.id === id)?.status;
 		const first = tab ?? (status && FINISHED.includes(status) ? 'page' : 'edit');
 		this.projectId = id;
 		this.panelId = '';
@@ -493,26 +422,6 @@ export class LookState {
 		this.tabProgress = tabs.indexOf(this.tab);
 	}
 
-	// The saved place a location's words name, whatever their capitals.
-	placeOf(name: string) {
-		const text = name.trim().toLowerCase();
-		return text ? this.places.find((place) => place.name.toLowerCase() === text) : undefined;
-	}
-
-	// A suggestion picked in a location field joins the saved places, once, for every member (#184). Its id is worked
-	// out from its name, so two members picking the same new place save one row.
-	/** The Help text of the input `key` names (`project.title`), or nothing, which shows no ?. */
-	helpOf(key: string) {
-		return this.help[key] ?? '';
-	}
-
-	keepPlace(place: MapPlaceType) {
-		if (this.placeOf(place.name)) return;
-		const id = toStableId(this.organization.id ?? '', 'place', place.name.trim().toLowerCase());
-		this.places.push({ ...place, id, created: nowIso() });
-		knowPlaces([place]);
-	}
-
 	// Settings: the organization's details and report wording (run 15).
 	openSettings() {
 		if (this.screen === 'workspace') this.#keepProject();
@@ -531,7 +440,7 @@ export class LookState {
 	// Email Signature (#354): one's own, on one's Team page, at its Preview (Justin, 2026-11-28: "I want to include
 	// the email signature into the main edit page of the team member").
 	openSignature() {
-		const me = this.me;
+		const me = this.#rows.me;
 		if (!me) return this.say('Your Team record is not here yet');
 		this.openRecord('team', me.name, 'preview');
 	}
@@ -542,8 +451,8 @@ export class LookState {
 	 */
 	get isSignatureOpen() {
 		if (this.screen !== 'record' || this.record?.page !== 'team') return false;
-		const member = this.members.find((each) => each.name === this.record?.key);
-		return Boolean(member?.id && (this.isAdmin || member.id === this.me?.id));
+		const member = this.#rows.members.find((each) => each.name === this.record?.key);
+		return Boolean(member?.id && (this.#rows.isAdmin || member.id === this.#rows.me?.id));
 	}
 
 	/** The open record's tabs: Page and Edit, and a Team member's Preview of their Email Signature (#354). */
@@ -568,20 +477,6 @@ export class LookState {
 		if (this.screen !== 'account' && this.screen !== 'dashboard') this.#isFromAccount = true;
 	}
 
-	// The organization's new name follows it into every project's Organization drop-down.
-	nameOrganization(name: string) {
-		const before = this.organization.name;
-		this.organization.name = name;
-		for (const panels of Object.values(this.workspaces))
-			for (const panel of panels)
-				for (const field of panel.fields)
-					if (field.label === 'Organization') {
-						if (field.value === before) field.value = name;
-						field.options = field.options?.map((option) => (option === before ? name : option));
-					}
-		this.flash();
-	}
-
 	home() {
 		if (this.#isFromAccount) {
 			this.#isFromAccount = false;
@@ -602,28 +497,9 @@ export class LookState {
 		this.navSection = this.dataset;
 	}
 
-	// Mark sent remembers the state before, and Unsend goes back to it.
-	markSent(project: ProjectType) {
-		if (project.status === 'Archived' && !this.isAdmin)
-			return this.say('Only an Admin can archive a project or bring it back');
-		if (project.status !== 'Sent') project.before = project.status;
-		project.status = 'Sent';
-		project.updated = nowIso();
-		this.flash();
-		this.say(`"${project.title}" marked sent. It can't be edited now.`);
-	}
-
-	unsend(project: ProjectType) {
-		project.status = project.before && project.before !== 'Sent' ? project.before : 'Review';
-		project.before = undefined;
-		project.updated = nowIso();
-		this.flash();
-		this.say(`"${project.title}" is back to ${project.status}`);
-	}
-
 	// Leaving a project writes back what the dashboard lists: its progress and its trip's transports and facilities.
 	#keepProject() {
-		const trip = this.workspaces[this.projectId]?.find((panel) => panel.kind === 'transport');
+		const trip = this.#rows.workspaces[this.projectId]?.find((panel) => panel.kind === 'transport');
 		if (!trip || FROZEN.includes(this.project.status)) return;
 		this.project.progress = this.overall;
 		this.project.stops = trip.stops
@@ -650,7 +526,7 @@ export class LookState {
 		const location = toLocation(project.location, {
 			was: this.#firstFacilities.get(project.id),
 			now: first,
-			city: this.facilities.find((facility) => facility.name === first)?.city ?? ''
+			city: this.#rows.facilities.find((facility) => facility.name === first)?.city ?? ''
 		});
 		this.#firstFacilities.set(project.id, first);
 		const next = {
@@ -671,51 +547,29 @@ export class LookState {
 		if ((project.customerReference ?? '') !== reference) project.customerReference = reference;
 	}
 
-	// A new project, from the Project panel the + sheet filled in: that panel becomes the project's own.
+	// A new project, from the Project panel the + sheet filled in: the rows state makes it, and it opens on Edit.
 	create(draft: PanelType) {
 		this.adding = undefined;
-		const id = crypto.randomUUID();
-		const now = nowIso();
-		const value = (label: string) =>
-			draft.fields.find((field) => field.label === label)?.value ?? '';
-		this.projects.unshift({
-			id,
-			title: value('Title').trim() || 'Untitled project',
-			subtitle: value('Subtitle'),
-			type: value('Project Type'),
-			client: value('Customer'),
-			stops: [],
-			location: value('Location'),
-			created: now,
-			updated: now,
-			status: 'Draft',
-			team: [draft.owner, ...draft.assigned].filter(Boolean),
-			progress: 0,
-			day: draft.day || now.slice(0, 10),
-			job: draft.job,
-			customerReference: draft.customerReference?.trim() ?? '',
-			createdBy: this.userId || undefined
-		});
-		this.workspaces[id] = createPanels(this.projects[0]).map((panel) =>
-			panel.kind === 'project'
-				? { ...($state.snapshot(draft) as PanelType), id: panel.id, key: 'project' }
-				: panel
-		);
+		const id = this.#rows.createProject(draft);
 		this.open(id, 'edit');
-		this.advance(id);
+		this.#rows.advance(id);
 	}
 
-	// Deleting a project sends it and everything in it to the Trash (#186). Only an Admin deletes a project that is
-	// not their own Draft; the server refuses it too.
+	// Deleting a project (the rows state says whether it went): the screen that showed it goes back.
 	remove(id: string) {
-		const index = this.projects.findIndex((project) => project.id === id);
-		if (index < 0) return;
-		if (!this.canDelete(this.projects[index]))
-			return this.say('Only an Admin can delete a project that is not your own Draft');
-		const [removed] = this.projects.splice(index, 1);
-		delete this.workspaces[id];
+		if (!this.#rows.removeProject(id)) return;
 		if (this.screen === 'workspace' && this.projectId === id) this.home();
-		this.say(`"${removed.title}" moved to Trash`);
+	}
+
+	/**
+	 * The server no longer has these projects (someone moved them to the Trash): if one of them is the project open,
+	 * the User is told and its screen goes back. The app's layout hands this to the rows state (`onlose`).
+	 */
+	lose(projects: ProjectType[]) {
+		const open = projects.find((project) => project.id === this.projectId);
+		if (!open || this.screen !== 'workspace') return;
+		this.say(`"${open.title}" was moved to the Trash by someone else`);
+		this.home();
 	}
 
 	// Every delete asks first; Cancel keeps the thing.
@@ -729,46 +583,16 @@ export class LookState {
 		this.flash();
 	}
 
-	// Moves a project's status on as far as its work has got (`toFollowing`): In Progress once its Project panel is
-	// complete, Ready once every input of its switched-on panels is filled in. The effect above does this for the
-	// open project; a project just made does it at once.
-	advance(id = this.projectId) {
-		const panels = this.workspaces[id];
-		if (panels) this.#follow(id, workOf(panels, this));
-	}
-
 	// The work each project had when this device last looked (`toWorkBefore` until it has).
 	#seen = new Map<string, WorkType>();
 
+	// The open project's status follows its work as it moves on (the effect above; the rows state moves it, `follow`).
 	#onWork(id: string, work: WorkType) {
-		const project = this.projects.find((item) => item.id === id);
+		const project = this.#rows.projects.find((item) => item.id === id);
 		if (!project) return;
 		const before = this.#seen.get(id) ?? toWorkBefore(project);
 		this.#seen.set(id, work);
-		if (isMovedOn(before, work)) this.#follow(id, work);
-	}
-
-	#follow(id: string, work: WorkType) {
-		const project = this.projects.find((item) => item.id === id);
-		if (!project) return;
-		const status = toFollowing(project.status, work);
-		if (status === project.status) return;
-		project.status = status;
-		this.say(`"${project.title}" is now ${status}`);
-	}
-
-	// Any status, picked by hand in the Change Status sheet or a ⋮ shortcut. Sent keeps what it was before, so
-	// Unsend can go back.
-	setStatus(project: ProjectType, status: StatusType) {
-		if (project.status === status) return;
-		if ((status === 'Archived' || project.status === 'Archived') && !this.isAdmin)
-			return this.say('Only an Admin can archive a project or bring it back');
-		if (status === 'Sent') return this.markSent(project);
-		project.before = undefined;
-		project.status = status;
-		project.updated = nowIso();
-		this.flash();
-		this.say(`"${project.title}" is now ${status}`);
+		if (isMovedOn(before, work)) this.#rows.follow(id, work);
 	}
 
 	flash() {
@@ -793,7 +617,7 @@ export class LookState {
 
 	showEmpty(panelId?: string) {
 		const panels = this.#panelsOf(panelId);
-		if (!emptyInputsOf(panels, this).length) {
+		if (!emptyInputsOf(panels, this.#rows).length) {
 			this.emptyFor = undefined;
 			return this.say(`Everything${panelId ? ` in ${panels[0]?.name}` : ''} is filled in`);
 		}
@@ -807,7 +631,7 @@ export class LookState {
 	get empties(): EmptyInputType[] {
 		const asked = this.emptyFor;
 		if (!asked || this.screen !== 'workspace' || asked.projectId !== this.projectId) return [];
-		return emptyInputsOf(this.#panelsOf(asked.panelId), this);
+		return emptyInputsOf(this.#panelsOf(asked.panelId), this.#rows);
 	}
 
 	// An entry of that list opens its input: the Edit tab, the input's panel, and the input to put the focus on.
@@ -817,180 +641,18 @@ export class LookState {
 		this.reaching = input;
 	}
 
-	// Is that name taken on its page? Records are known by their name.
-	has(page: PageType, name: string) {
-		return this.#namesOf(page).includes(name);
-	}
-
-	// Is that name taken on its page by another record, whatever its capitals? Two records on a page never share a
-	// name (spec #179 story 47); the server refuses it too.
-	isTaken(page: PageType, name: string, except = '') {
-		const text = name.trim().toLowerCase();
-		return this.#namesOf(page).some(
-			(each) => each !== except && each.trim().toLowerCase() === text
-		);
-	}
-
-	#namesOf(page: PageType) {
-		return page === 'customers'
-			? this.customers
-			: page === 'team'
-				? this.members.map((member) => member.name)
-				: page === 'transport'
-					? this.transports.map((transport) => transport.name)
-					: this.facilities.map((facility) => facility.name);
-	}
-
-	// One way in for a new customer, team, transport mode or facility (run 16): the + sheet and the panels' "Add new"
-	// both hand over a filled-in draft (look.data.ts draftOf). It is stamped with now and joins its page's list.
-	add(page: PageType, draft: RecordDraftType) {
-		const name = draft.name.trim();
-		if (!name) return false;
-		if (this.isTaken(page, name)) {
-			this.say(`${name} is already there`);
-			return false;
-		}
-		const now = nowIso();
-		const item = { ...$state.snapshot(draft), name, created: now, updated: now };
-		if (page === 'customers') {
-			const customer = item as ClientType;
-			this.added.push(
-				registerCustomer({
-					...customer,
-					id: customer.id ?? crypto.randomUUID(),
-					code: customer.code || clientOfName(name).code
-				})
-			);
-			this.customers.push(name);
-		} else if (page === 'team') {
-			const member = { ...(item as TeamMemberType) };
-			member.id ??= crypto.randomUUID();
-			delete member.userId;
-			this.members.push(member);
-			registerPerson(member);
-		} else if (page === 'transport') {
-			const transport = item as TransportType;
-			this.transports.push({ ...transport, id: transport.id ?? crypto.randomUUID() });
-		} else {
-			const facility = item as FacilityType;
-			this.facilities.push({ ...facility, id: facility.id ?? crypto.randomUUID() });
-		}
-		this.say(`${name} added to ${DATASETS[page].label}`);
-		return true;
-	}
-
-	// One way to change a record from its Edit tab: the change is kept, stamped, and shows wherever the record does.
-	patch(page: PageType, key: string, change: Record<string, unknown>) {
-		const stamped = { ...change, updated: nowIso() };
-		if (page === 'customers') return this.setCustomer(key, stamped as Partial<ClientType>);
-		const item =
-			page === 'team'
-				? this.members.find((member) => member.name === key)
-				: page === 'transport'
-					? this.transports.find((transport) => transport.name === key)
-					: this.facilities.find((facility) => facility.name === key);
-		if (!item) return;
-		Object.assign(item, stamped);
-		if (page === 'team') registerPerson(item as TeamMemberType);
-		this.flash();
-	}
-
-	// A customer's types or city, edited on its page: kept here with the rest of its card.
-	setCustomer(name: string, patch: Partial<ClientType>) {
-		const index = this.added.findIndex((customer) => customer.name === name);
-		const before = this.added[index] ?? clientOfName(name);
-		const after = registerCustomer({ id: crypto.randomUUID(), ...before, ...patch });
-		if (index < 0) this.added.push(after);
-		else this.added[index] = after;
-		this.flash();
-	}
-
-	// A new name follows the record into every project, panel and drop-down that uses it.
+	// A record's new name (the rows state says whether it took it): the screen showing that record follows.
 	rename(page: PageType, from: string, to: string) {
-		const name = to.trim();
-		if (!name || name === from) return false;
-		if (this.isTaken(page, name, from)) {
-			this.say(`${name} is already there`);
-			return false;
-		}
-		const swap = (value: string) => (value === from ? name : value);
-		if (page === 'customers') {
-			this.customers = this.customers.map(swap);
-			this.setCustomer(from, { name });
-			forgetCustomer(from);
-			this.added = this.added.filter((customer) => customer.name !== from);
-			for (const project of this.projects) project.client = swap(project.client);
-		}
-		if (page === 'team') {
-			const member = this.members.find((item) => item.name === from);
-			if (member) {
-				member.name = name;
-				registerPerson(member);
-			}
-			for (const project of this.projects) project.team = project.team.map(swap);
-		}
-		for (const project of this.projects)
-			project.stops = project.stops.map((stop) => ({
-				...stop,
-				transport: page === 'transport' ? swap(stop.transport) : stop.transport,
-				facility: page === 'facilities' ? swap(stop.facility) : stop.facility
-			}));
-		if (page === 'transport') {
-			const transport = this.transports.find((item) => item.name === from);
-			if (transport) transport.name = name;
-		}
-		if (page === 'facilities') {
-			const facility = this.facilities.find((item) => item.name === from);
-			if (facility) facility.name = name;
-		}
-		for (const panels of Object.values(this.workspaces))
-			for (const panel of panels) {
-				if (page === 'team') {
-					panel.owner = swap(panel.owner);
-					panel.assigned = panel.assigned.map(swap);
-				}
-				if (page === 'customers')
-					for (const field of panel.fields)
-						if (field.label === 'Customer') {
-							field.value = swap(field.value);
-							field.options = field.options?.map(swap);
-						}
-				for (const stop of panel.stops) {
-					if (page === 'transport') stop.name = swap(stop.name);
-					if (page === 'facilities') stop.facility = swap(stop.facility);
-				}
-			}
-		if (this.record?.page === page && this.record.key === from) this.record = { page, key: name };
-		this.patch(page, name, {});
+		if (!this.#rows.rename(page, from, to)) return false;
+		if (this.record?.page === page && this.record.key === from)
+			this.record = { page, key: to.trim() };
 		return true;
 	}
 
-	// Deleting a record asks first (the caller's confirm); its projects keep the name they had.
+	// Deleting a record asks first (the caller's confirm): the screen that showed it goes back.
 	removeRecord(page: PageType, key: string) {
-		if (page === 'customers') {
-			const gone = this.added.find((customer) => customer.name === key);
-			this.customers = this.customers.filter((name) => name !== key);
-			this.added = this.added.filter((customer) => customer.name !== key);
-			if (gone) this.trashed.customers.push(gone);
-			forgetCustomer(key);
-		}
-		if (page === 'team') {
-			const gone = this.members.find((member) => member.name === key);
-			this.members = this.members.filter((member) => member.name !== key);
-			if (gone) this.trashed.team.push(gone);
-		}
-		if (page === 'transport') {
-			const gone = this.transports.find((transport) => transport.name === key);
-			this.transports = this.transports.filter((transport) => transport.name !== key);
-			if (gone) this.trashed.transports.push(gone);
-		}
-		if (page === 'facilities') {
-			const gone = this.facilities.find((facility) => facility.name === key);
-			this.facilities = this.facilities.filter((facility) => facility.name !== key);
-			if (gone) this.trashed.facilities.push(gone);
-		}
+		this.#rows.removeRecord(page, key);
 		if (this.screen === 'record' && this.record?.key === key) this.home();
-		this.say(`${key} moved to Trash`);
 	}
 
 	addPanel() {

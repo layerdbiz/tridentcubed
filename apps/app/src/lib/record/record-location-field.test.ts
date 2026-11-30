@@ -4,7 +4,7 @@
 // suggestion saves the place with its coordinates; words typed and never picked are kept, with no pin.
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vite-plus/test';
-import { withLook, type LookState, type MapPlaceType } from '#lib';
+import { withRows, type RowsState, type MapPlaceType } from '#lib';
 import PlaceField from './record-location-field.svelte';
 
 const SAVED: MapPlaceType[] = [
@@ -21,8 +21,8 @@ function foundFor(text: string): MapPlaceType[] {
 	];
 }
 
-// The app's state as far as the field reads it: the saved places, and keeping a new one.
-function lookOf() {
+// The rows state as far as the field reads it: the saved places, and keeping a new one.
+function rowsOf() {
 	const places = SAVED.map((place) => ({ ...place }));
 	return {
 		places,
@@ -55,10 +55,10 @@ afterEach(() => {
 
 // The field as a form shows it: typing hands the words up, and the form hands them back as its value.
 function show(value = '') {
-	const look = lookOf();
+	const rows = rowsOf();
 	const typed: string[] = [];
 	const view = render(
-		withLook(PlaceField, () => look as unknown as LookState),
+		withRows(PlaceField, () => rows as unknown as RowsState),
 		{
 			props: {
 				label: 'City',
@@ -70,7 +70,7 @@ function show(value = '') {
 			}
 		}
 	);
-	return { ...view, look, typed, input: screen.getByRole('combobox', { name: 'City' }) };
+	return { ...view, rows, typed, input: screen.getByRole('combobox', { name: 'City' }) };
 }
 
 async function type(input: HTMLElement, text: string) {
@@ -197,13 +197,13 @@ describe('typing', () => {
 
 describe('picking', () => {
 	it('saves a place the server found, with its coordinates, and takes its name', async () => {
-		const { input, look, typed } = show();
+		const { input, rows, typed } = show();
 		await type(input, 'freeport');
 		await vi.advanceTimersByTimeAsync(350);
 
 		await fireEvent.click(screen.getByRole('option', { name: /freeport Port/ }));
 
-		expect(look.keepPlace).toHaveBeenCalledWith(foundFor('freeport')[0]);
+		expect(rows.keepPlace).toHaveBeenCalledWith(foundFor('freeport')[0]);
 		expect(typed.at(-1)).toBe('freeport Port');
 		expect(screen.queryByRole('listbox')).toBeNull();
 	});

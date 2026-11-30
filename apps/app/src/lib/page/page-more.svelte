@@ -14,6 +14,7 @@
 		type DatasetType,
 		FROZEN,
 		getLook,
+		getRows,
 		type ActivityTableType,
 		IS_TRANSLATING,
 		isPinnable,
@@ -40,6 +41,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	// The table each page's things are kept in.
 	const TABLE_OF_PAGE: Record<DatasetType, ActivityTableType> = {
@@ -51,19 +53,19 @@
 	};
 
 	const project = $derived(
-		page === 'projects' ? look.projects.find((item) => item.id === id) : undefined
+		page === 'projects' ? rows.projects.find((item) => item.id === id) : undefined
 	);
 	const name = $derived(project?.title ?? id);
 	// Its page's own word, both words capitalised: "Edit Transport Mode" (run 16).
 	const one = $derived(DATASETS[page].one);
-	const isPinnedNow = $derived(isPinned(look, page, id));
-	const recordId = $derived(recordIdOf(look, page, id));
+	const isPinnedNow = $derived(isPinned(rows, page, id));
+	const recordId = $derived(recordIdOf(rows, page, id));
 
 	const options = $derived<MenuOptionType[]>([
 		...(isOpenable
 			? [{ id: 'open', label: `Open ${one}`, icon: 'icon-[mdi--arrow-top-right]' }]
 			: []),
-		...(isPinnable(look, page, id)
+		...(isPinnable(rows, page, id)
 			? [
 					isPinnedNow
 						? { id: 'pin', label: 'Unpin', icon: 'icon-[mdi--pin-off-outline]' }
@@ -103,7 +105,7 @@
 		// Pin keeps a drawer open, so the pin can be seen arriving in the Pinned list.
 		if (choice === 'pin') {
 			look.say(isPinnedNow ? `Unpinned ${name}` : `Pinned ${name} to the menu`);
-			return togglePin(look, page, id);
+			return togglePin(rows, page, id);
 		}
 		if (choice !== 'delete') onact?.();
 		if (choice === 'activity' && recordId) {
@@ -125,9 +127,9 @@
 		if (choice === 'open') look.open(project.id);
 		if (choice === 'send')
 			look.say('Send opens the send flow in V1. Not wired up in this prototype.');
-		if (choice === 'sent') look.markSent(project);
-		if (choice === 'unsend') look.unsend(project);
-		if (choice === 'complete') look.setStatus(project, 'Complete');
+		if (choice === 'sent') rows.markSent(project);
+		if (choice === 'unsend') rows.unsend(project);
+		if (choice === 'complete') rows.setStatus(project, 'Complete');
 		if (choice === 'status') look.statusFor = project.id;
 		if (choice === 'translate') look.translate(project.id);
 		if (choice === 'delete')

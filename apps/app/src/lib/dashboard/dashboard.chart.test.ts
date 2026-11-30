@@ -8,7 +8,7 @@ import {
 	registerCustomer,
 	resetPeople,
 	type ProjectType,
-	LookState,
+	RowsState,
 	type RecordType,
 	type TeamMemberType
 } from '#lib';
@@ -40,18 +40,18 @@ describe('pinOfRecord', () => {
 		});
 
 		expect(
-			lettersOf(pinOfRecord(new LookState(), record('customers', 'Blue Water Shipping')).image)
+			lettersOf(pinOfRecord(new RowsState(), record('customers', 'Blue Water Shipping')).image)
 		).toBe('BWS');
 	});
 
 	it('shows a team member with no photo as their two letters', () => {
 		resetPeople([member('Ana Lopez')]);
 
-		expect(lettersOf(pinOfRecord(new LookState(), record('team', 'Ana Lopez')).image)).toBe('AL');
+		expect(lettersOf(pinOfRecord(new RowsState(), record('team', 'Ana Lopez')).image)).toBe('AL');
 	});
 
 	it('keeps a transport mode and a facility as their icons', () => {
-		const pin = pinOfRecord(new LookState(), record('transport', 'Happy Star'));
+		const pin = pinOfRecord(new RowsState(), record('transport', 'Happy Star'));
 
 		expect(pin).toMatchObject({ image: undefined, icon: PAGE_ICONS.transport });
 	});

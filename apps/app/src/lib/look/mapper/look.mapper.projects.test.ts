@@ -13,10 +13,11 @@ import { readProject, readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { draftPanel, newPerson, numberOf, type PanelType } from '../look.data';
 import { LookState, metricsOf } from '../look.state.svelte';
+import { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { isOfProject, takeProject, takeReads, takeRows, toLookRows } from './look.mapper';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
-type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };
+type DeviceType = { look: LookState; state: RowsState; confirmed: RowType[]; actor: ActorType };
 
 let test: TestType;
 let tom: ActorType;
@@ -37,11 +38,12 @@ async function signInAdmin() {
 
 // A device of the signed-in `actor`, as the lists left it when the app started.
 async function open(actor: ActorType): Promise<DeviceType> {
-	const look = new LookState();
-	look.userId = actor.userId;
-	look.role = actor.role ?? '';
-	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toLookRows(look), actor };
+	const state = new RowsState();
+	const look = new LookState(state);
+	state.userId = actor.userId;
+	state.role = actor.role ?? '';
+	takeRows(state, await readRows(test.claims, actor));
+	return { look, state, confirmed: toLookRows(state), actor };
 }
 
 // Opening a project on a device: its rows load and count as confirmed (the sync loop's `merge`).
@@ -49,7 +51,7 @@ async function openProject(device: DeviceType, id: string) {
 	const found = await readProject(test.claims, device.actor, id);
 	if (!found.isFound) return found;
 	const rows = [found.project, ...found.rows];
-	takeProject(device.look, id, rows);
+	takeProject(device.state, id, rows);
 	device.confirmed = toMerged(device.confirmed, rows, isOfProject(id));
 	device.look.open(id, 'edit');
 	return found;
@@ -57,17 +59,17 @@ async function openProject(device: DeviceType, id: string) {
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toLookRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.state));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
-		if (result.reads) takeReads(device.look, result.reads);
+		device.confirmed = toRead(toLookRows(device.state), result.reads ?? []);
+		if (result.reads) takeReads(device.state, result.reads);
 	}
 	return { result, changes };
 }
 
-function projectPanel(look: LookState, id = look.projectId) {
-	return look.workspaces[id].find((panel) => panel.kind === 'project') as PanelType;
+function projectPanel(look: LookState, state: RowsState, id = look.projectId) {
+	return state.workspaces[id].find((panel) => panel.kind === 'project') as PanelType;
 }
 
 function fill(panel: PanelType, values: Record<string, string>) {
@@ -78,38 +80,38 @@ function fill(panel: PanelType, values: Record<string, string>) {
 }
 
 // The + sheet: a new project from its Project panel, the signed-in person as Team Lead.
-function create(look: LookState, values: Record<string, string> = {}) {
-	const draft = draftPanel(look.organization.name, look.me?.name ?? '');
+function create(look: LookState, state: RowsState, values: Record<string, string> = {}) {
+	const draft = draftPanel(state.organization.name, state.me?.name ?? '');
 	fill(draft, values);
 	look.create(draft);
 	return look.projectId;
 }
 
-function projectOf(look: LookState, id: string) {
-	return look.projects.find((project) => project.id === id);
+function projectOf(state: RowsState, id: string) {
+	return state.projects.find((project) => project.id === id);
 }
 
 describe('making a project', () => {
 	it('saves a project from the plus with its built-in panels, open on Edit, the signed-in person its Team Lead', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Title: 'Kimberly discharge' });
+		const id = create(mine.look, mine.state, { Title: 'Kimberly discharge' });
 
 		expect(mine.look.screen).toBe('workspace');
 		expect(mine.look.tab).toBe('edit');
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
 
-		expect(projectOf(theirs.look, id)).toMatchObject({
+		expect(projectOf(theirs.state, id)).toMatchObject({
 			title: 'Kimberly discharge',
 			status: 'Draft',
 			team: ['Tom'],
 			createdBy: tom.userId,
 			job: 1
 		});
-		expect(theirs.look.isLoaded(id)).toBe(false);
+		expect(theirs.state.isLoaded(id)).toBe(false);
 		await openProject(theirs, id);
 		expect(
-			theirs.look.workspaces[id].map((panel) => [panel.key, panel.name, panel.isEnabled])
+			theirs.state.workspaces[id].map((panel) => [panel.key, panel.name, panel.isEnabled])
 		).toEqual([
 			['project', 'Project', true],
 			['transport', 'Transport Mode', true],
@@ -119,16 +121,16 @@ describe('making a project', () => {
 			['damages', 'Damages', false],
 			['discharge', 'Discharge', true]
 		]);
-		expect(projectPanel(theirs.look).owner).toBe('Tom');
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(projectPanel(theirs.look, theirs.state).owner).toBe('Tom');
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });
 
 describe('the Project panel', () => {
 	it('saves what it holds, the Team Assigned and personnel in order, and another member sees it all', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		const panel = projectPanel(mine.look);
+		const id = create(mine.look, mine.state);
+		const panel = projectPanel(mine.look, mine.state);
 		fill(panel, {
 			Title: 'BBC Kimberly',
 			Subtitle: 'Discharge survey',
@@ -162,16 +164,16 @@ describe('the Project panel', () => {
 		expect((await save(mine)).result).toMatchObject({ isSaved: true });
 		const theirs = await open(mia);
 
-		expect(projectOf(theirs.look, id)).toMatchObject({
+		expect(projectOf(theirs.state, id)).toMatchObject({
 			title: 'BBC Kimberly',
 			subtitle: 'Discharge survey',
 			type: 'Cargo',
 			client: 'KOGA',
 			team: ['Duncan Cooke', 'Mia', 'Tom', 'Capt. Cezary Poninski']
 		});
-		expect(numberOf(projectOf(theirs.look, id)!, theirs.look.projects)).toMatch(/-J01$/);
+		expect(numberOf(projectOf(theirs.state, id)!, theirs.state.projects)).toMatch(/-J01$/);
 		await openProject(theirs, id);
-		const shown = projectPanel(theirs.look);
+		const shown = projectPanel(theirs.look, theirs.state);
 		expect(shown.fields.map((field) => [field.label, field.value])).toEqual([
 			['Title', 'BBC Kimberly'],
 			['Subtitle', 'Discharge survey'],
@@ -204,17 +206,20 @@ describe('the Project panel', () => {
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		const again = await open(tom);
 		await openProject(again, id);
-		expect(projectPanel(again.look).assigned).toEqual(['Capt. Cezary Poninski', 'Mia', 'Tom']);
-		expect(projectPanel(again.look).personnel?.map((company) => company.company)).toEqual([
-			'Port of Houston',
-			'KOGA'
+		expect(projectPanel(again.look, again.state).assigned).toEqual([
+			'Capt. Cezary Poninski',
+			'Mia',
+			'Tom'
 		]);
+		expect(
+			projectPanel(again.look, again.state).personnel?.map((company) => company.company)
+		).toEqual(['Port of Houston', 'KOGA']);
 	});
 
 	it('saves the English of texts typed in Spanish in order, and another member sees it (#360)', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
-		projectPanel(mine.look).translations = [
+		const id = create(mine.look, mine.state);
+		projectPanel(mine.look, mine.state).translations = [
 			{ id: crypto.randomUUID(), source: 'Llegada del buque', english: 'Vessel arrived' },
 			{
 				id: crypto.randomUUID(),
@@ -226,37 +231,37 @@ describe('the Project panel', () => {
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
 		await openProject(theirs, id);
-		const shown = projectPanel(theirs.look);
+		const shown = projectPanel(theirs.look, theirs.state);
 		expect(shown.translations?.map(({ source, english }) => [source, english])).toEqual([
 			['Llegada del buque', 'Vessel arrived'],
 			['Grúa detenida por lluvia', 'Crane stopped by rain']
 		]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
 		// One cleared in the Translate window goes; the other stays.
 		shown.translations?.shift();
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		const again = await open(tom);
 		await openProject(again, id);
-		expect(projectPanel(again.look).translations?.map(({ source }) => source)).toEqual([
-			'Grúa detenida por lluvia'
-		]);
+		expect(projectPanel(again.look, again.state).translations?.map(({ source }) => source)).toEqual(
+			['Grúa detenida por lluvia']
+		);
 	});
 
 	it('shows a renamed customer and Team record on the project without changing its rows', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Customer: 'KOGA' });
-		projectPanel(mine.look).owner = 'Duncan Cooke';
+		const id = create(mine.look, mine.state, { Customer: 'KOGA' });
+		projectPanel(mine.look, mine.state).owner = 'Duncan Cooke';
 		await save(mine);
 
 		const editor = await open(mia);
-		editor.look.rename('customers', 'KOGA', 'KOGA Group');
-		editor.look.rename('team', 'Duncan Cooke', 'Duncan R. Cooke');
+		editor.state.rename('customers', 'KOGA', 'KOGA Group');
+		editor.state.rename('team', 'Duncan Cooke', 'Duncan R. Cooke');
 		const { changes } = await save(editor);
 		const theirs = await open(tom);
 
 		expect(changes.map((change) => change.table)).toEqual(['customer', 'team']);
-		expect(projectOf(theirs.look, id)).toMatchObject({
+		expect(projectOf(theirs.state, id)).toMatchObject({
 			client: 'KOGA Group',
 			team: ['Duncan R. Cooke']
 		});
@@ -266,7 +271,7 @@ describe('the Project panel', () => {
 describe('panels', () => {
 	it('saves panels switched off, renamed, added, removed and reordered, in that order after a reload', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 		const look = mine.look;
 		const named = (name: string) => look.panels.findIndex((panel) => panel.name === name);
@@ -300,15 +305,15 @@ describe('panels', () => {
 
 	it('gives a second member the same percent and the same panel statuses', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Title: 'BBC Kimberly', 'Project Type': 'Cargo' });
+		const id = create(mine.look, mine.state, { Title: 'BBC Kimberly', 'Project Type': 'Cargo' });
 		await save(mine);
 		const theirs = await open(mia);
 
-		expect(projectOf(theirs.look, id)?.progress).toBe(mine.look.overall);
+		expect(projectOf(theirs.state, id)?.progress).toBe(mine.look.overall);
 		await openProject(theirs, id);
 		expect(theirs.look.overall).toBe(mine.look.overall);
-		expect(theirs.look.panels.map((panel) => metricsOf(panel, theirs.look).status)).toEqual(
-			mine.look.panels.map((panel) => metricsOf(panel, mine.look).status)
+		expect(theirs.look.panels.map((panel) => metricsOf(panel, theirs.state).status)).toEqual(
+			mine.look.panels.map((panel) => metricsOf(panel, mine.state).status)
 		);
 	});
 });
@@ -316,9 +321,9 @@ describe('panels', () => {
 describe('status', () => {
 	it('moves a Draft to In Progress on the server once its Project panel is complete', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
-		const panel = projectPanel(mine.look);
+		const panel = projectPanel(mine.look, mine.state);
 		fill(panel, {
 			Title: 'BBC Kimberly',
 			Subtitle: 'Discharge survey',
@@ -326,39 +331,39 @@ describe('status', () => {
 			Customer: 'KOGA'
 		});
 		expect((await save(mine)).result.isSaved).toBe(true);
-		expect(projectOf((await open(mia)).look, id)?.status).toBe('Draft');
+		expect(projectOf((await open(mia)).state, id)?.status).toBe('Draft');
 
 		panel.assigned = ['Mia'];
 		expect((await save(mine)).result.isSaved).toBe(true);
 
-		expect(projectOf((await open(mia)).look, id)?.status).toBe('In Progress');
+		expect(projectOf((await open(mia)).state, id)?.status).toBe('In Progress');
 	});
 
 	it('keeps a status set by hand, and Mark Sent then Unsend returns to the status before', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
-		const project = projectOf(mine.look, id)!;
+		const project = projectOf(mine.state, id)!;
 
-		mine.look.setStatus(project, 'Review');
+		mine.state.setStatus(project, 'Review');
 		await save(mine);
-		expect(projectOf((await open(mia)).look, id)?.status).toBe('Review');
-		mine.look.markSent(project);
+		expect(projectOf((await open(mia)).state, id)?.status).toBe('Review');
+		mine.state.markSent(project);
 		await save(mine);
 		const sent = await open(mia);
-		expect(projectOf(sent.look, id)).toMatchObject({ status: 'Sent', before: 'Review' });
+		expect(projectOf(sent.state, id)).toMatchObject({ status: 'Sent', before: 'Review' });
 
-		sent.look.unsend(projectOf(sent.look, id)!);
+		sent.state.unsend(projectOf(sent.state, id)!);
 		expect((await save(sent)).result.isSaved).toBe(true);
-		expect(projectOf((await open(tom)).look, id)).toMatchObject({ status: 'Review' });
+		expect(projectOf((await open(tom)).state, id)).toMatchObject({ status: 'Review' });
 	});
 
 	it('unsends, and moves a frozen project on, from a device whose stored percent is out of date', async () => {
 		const ada = await signInAdmin();
 		const mine = await open(tom);
-		const id = create(mine.look, { Title: 'BBC Kimberly' });
+		const id = create(mine.look, mine.state, { Title: 'BBC Kimberly' });
 		await save(mine);
-		mine.look.markSent(projectOf(mine.look, id)!);
+		mine.state.markSent(projectOf(mine.state, id)!);
 		expect((await save(mine)).result.isSaved).toBe(true);
 		// The percent the server keeps no longer matches what the panels work out (another device saved it).
 		const stale = () =>
@@ -367,26 +372,26 @@ describe('status', () => {
 
 		const device = await open(mia);
 		await openProject(device, id);
-		device.look.unsend(projectOf(device.look, id)!);
+		device.state.unsend(projectOf(device.state, id)!);
 		const unsent = await save(device);
 
 		expect(unsent.changes[0].values).toMatchObject({ status: 'Draft' });
 		expect(unsent.changes[0].values).toHaveProperty('progress');
 		expect(unsent.result.isSaved).toBe(true);
-		expect(projectOf((await open(tom)).look, id)).toMatchObject({ status: 'Draft' });
+		expect(projectOf((await open(tom)).state, id)).toMatchObject({ status: 'Draft' });
 
-		device.look.markSent(projectOf(device.look, id)!);
+		device.state.markSent(projectOf(device.state, id)!);
 		expect((await save(device)).result.isSaved).toBe(true);
 		await stale();
 		const admin = await open(ada);
 		await openProject(admin, id);
-		admin.look.setStatus(projectOf(admin.look, id)!, 'Complete');
-		projectOf(admin.look, id)!.progress = 55;
+		admin.state.setStatus(projectOf(admin.state, id)!, 'Complete');
+		projectOf(admin.state, id)!.progress = 55;
 		const moved = await save(admin);
 
 		expect(moved.changes[0].values).toMatchObject({ status: 'Complete', progress: 55 });
 		expect(moved.result.isSaved).toBe(true);
-		expect(projectOf((await open(tom)).look, id)).toMatchObject({
+		expect(projectOf((await open(tom)).state, id)).toMatchObject({
 			status: 'Complete',
 			progress: 7
 		});
@@ -395,24 +400,24 @@ describe('status', () => {
 	it('refuses every change to a Sent, Complete or Archived project but its status, and the screen is frozen', async () => {
 		const ada = await signInAdmin();
 		const mine = await open(tom);
-		const id = create(mine.look, { Title: 'BBC Kimberly' });
+		const id = create(mine.look, mine.state, { Title: 'BBC Kimberly' });
 		await save(mine);
 		const other = await open(mia);
 		await openProject(other, id);
 
 		for (const status of ['Sent', 'Complete'] as const) {
-			mine.look.setStatus(projectOf(mine.look, id)!, status);
+			mine.state.setStatus(projectOf(mine.state, id)!, status);
 			expect((await save(mine)).result.isSaved).toBe(true);
-			fill(projectPanel(other.look), { Title: 'Changed' });
+			fill(projectPanel(other.look, other.state), { Title: 'Changed' });
 			expect((await save(other)).result).toMatchObject({
 				isSaved: false,
 				reason: `This project is ${status}, so only its status can change. Change its status to edit it.`
 			});
-			fill(projectPanel(other.look), { Title: 'BBC Kimberly' });
+			fill(projectPanel(other.look, other.state), { Title: 'BBC Kimberly' });
 		}
 
 		const admin = await open(ada);
-		admin.look.setStatus(projectOf(admin.look, id)!, 'Archived');
+		admin.state.setStatus(projectOf(admin.state, id)!, 'Archived');
 		expect((await save(admin)).result.isSaved).toBe(true);
 		const archived = await open(mia);
 		await openProject(archived, id);
@@ -420,28 +425,28 @@ describe('status', () => {
 		archived.look.panels[4].isEnabled = false;
 		expect((await save(archived)).result).toMatchObject({ isSaved: false });
 
-		admin.look.setStatus(projectOf(admin.look, id)!, 'Review');
+		admin.state.setStatus(projectOf(admin.state, id)!, 'Review');
 		await save(admin);
 		const back = await open(mia);
 		await openProject(back, id);
 		expect(back.look.isFrozen).toBe(false);
-		fill(projectPanel(back.look), { Title: 'BBC Kimberly II' });
+		fill(projectPanel(back.look, back.state), { Title: 'BBC Kimberly II' });
 		expect((await save(back)).result.isSaved).toBe(true);
 	});
 
 	it('lets only an Admin set Archived', async () => {
 		const ada = await signInAdmin();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 
-		mine.look.projects.find((project) => project.id === id)!.status = 'Archived';
+		mine.state.projects.find((project) => project.id === id)!.status = 'Archived';
 		expect((await save(mine)).result).toMatchObject({
 			isSaved: false,
 			reason: 'Only an Admin can archive a project or bring it back.'
 		});
 		const admin = await open(ada);
-		admin.look.setStatus(projectOf(admin.look, id)!, 'Archived');
+		admin.state.setStatus(projectOf(admin.state, id)!, 'Archived');
 		expect((await save(admin)).result.isSaved).toBe(true);
 	});
 });
@@ -449,14 +454,14 @@ describe('status', () => {
 describe('deleting', () => {
 	it('lets a Team user delete their own Draft, to the Trash with everything in it', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 
 		mine.look.remove(id);
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
 
-		expect(projectOf(theirs.look, id)).toBeUndefined();
+		expect(projectOf(theirs.state, id)).toBeUndefined();
 		expect(await readProject(test.claims, mia, id)).toEqual({
 			isFound: false,
 			isTrashed: true,
@@ -470,33 +475,33 @@ describe('deleting', () => {
 	it('refuses a Team user deleting another’s project, and lets an Admin delete any, Sent too', async () => {
 		const ada = await signInAdmin();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 
 		const theirs = await open(mia);
-		theirs.look.projects = theirs.look.projects.filter((project) => project.id !== id);
+		theirs.state.projects = theirs.state.projects.filter((project) => project.id !== id);
 		expect((await save(theirs)).result).toMatchObject({
 			isSaved: false,
 			reason: 'Only an Admin can delete a project that is not your own Draft.'
 		});
-		mine.look.setStatus(projectOf(mine.look, id)!, 'Sent');
+		mine.state.setStatus(projectOf(mine.state, id)!, 'Sent');
 		await save(mine);
 		const admin = await open(ada);
 		admin.look.remove(id);
 		expect((await save(admin)).result.isSaved).toBe(true);
-		expect(projectOf((await open(tom)).look, id)).toBeUndefined();
+		expect(projectOf((await open(tom)).state, id)).toBeUndefined();
 	});
 
 	it('tells a member saving to a project someone else deleted', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 		const other = await open(tom);
 		await openProject(other, id);
 
 		mine.look.remove(id);
 		await save(mine);
-		fill(projectPanel(other.look), { Title: 'Too late' });
+		fill(projectPanel(other.look, other.state), { Title: 'Too late' });
 
 		expect((await save(other)).result).toMatchObject({
 			isSaved: false,
@@ -508,57 +513,57 @@ describe('deleting', () => {
 describe('the project number', () => {
 	it('counts a customer’s jobs of a day once, and keeps each J count when another is deleted', async () => {
 		const mine = await open(tom);
-		const first = create(mine.look, { Customer: 'KOGA' });
-		const second = create(mine.look, { Customer: 'KOGA' });
-		const other = create(mine.look, { Customer: 'AXA XL' });
+		const first = create(mine.look, mine.state, { Customer: 'KOGA' });
+		const second = create(mine.look, mine.state, { Customer: 'KOGA' });
+		const other = create(mine.look, mine.state, { Customer: 'AXA XL' });
 		await save(mine);
 
 		mine.look.remove(first);
 		await save(mine);
-		const third = create(mine.look, { Customer: 'KOGA' });
+		const third = create(mine.look, mine.state, { Customer: 'KOGA' });
 		await save(mine);
 		const theirs = await open(mia);
 
-		const jobOf = (id: string) => numberOf(projectOf(theirs.look, id)!, theirs.look.projects);
+		const jobOf = (id: string) => numberOf(projectOf(theirs.state, id)!, theirs.state.projects);
 		expect(jobOf(second)).toMatch(/^KOG.*-J02$/);
 		expect(jobOf(third)).toMatch(/-J03$/);
 		expect(jobOf(other)).toMatch(/-J01$/);
-		expect(numberOf(projectOf(mine.look, third)!, mine.look.projects)).toBe(jobOf(third));
+		expect(numberOf(projectOf(mine.state, third)!, mine.state.projects)).toBe(jobOf(third));
 	});
 
 	// #217: Project Creation Date and Job Sequence Number are the two parts of the number a User may type.
 	it('follows a typed Project Creation Date, with the next J count of that customer and day', async () => {
 		const mine = await open(tom);
-		const first = create(mine.look, { Customer: 'KOGA' });
-		const second = create(mine.look, { Customer: 'KOGA' });
+		const first = create(mine.look, mine.state, { Customer: 'KOGA' });
+		const second = create(mine.look, mine.state, { Customer: 'KOGA' });
 		await save(mine);
-		expect(projectPanel(mine.look, second).job).toBe(2);
+		expect(projectPanel(mine.look, mine.state, second).job).toBe(2);
 
 		// The second job was accepted on another day: it is that day's first.
-		projectPanel(mine.look, second).day = '2026-10-27';
+		projectPanel(mine.look, mine.state, second).day = '2026-10-27';
 		expect((await save(mine)).result.isSaved).toBe(true);
-		expect(projectPanel(mine.look, second).job).toBe(1);
+		expect(projectPanel(mine.look, mine.state, second).job).toBe(1);
 
 		// The first follows it there and takes the next one.
-		projectPanel(mine.look, first).day = '2026-10-27';
+		projectPanel(mine.look, mine.state, first).day = '2026-10-27';
 		await save(mine);
-		expect(projectPanel(mine.look, first).job).toBe(2);
+		expect(projectPanel(mine.look, mine.state, first).job).toBe(2);
 
 		const theirs = await open(mia);
-		const numberIn = (id: string) => numberOf(projectOf(theirs.look, id)!, theirs.look.projects);
+		const numberIn = (id: string) => numberOf(projectOf(theirs.state, id)!, theirs.state.projects);
 		expect(numberIn(second)).toBe('KOG-2026-10-27-J01');
 		expect(numberIn(first)).toBe('KOG-2026-10-27-J02');
 		await openProject(theirs, second);
-		expect(projectPanel(theirs.look)).toMatchObject({ day: '2026-10-27', job: 1 });
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(projectPanel(theirs.look, theirs.state)).toMatchObject({ day: '2026-10-27', job: 1 });
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 
 	it('keeps a typed Job Sequence Number, and gives the next one when it is cleared', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Customer: 'KOGA' });
-		const other = create(mine.look, { Customer: 'KOGA' });
+		const id = create(mine.look, mine.state, { Customer: 'KOGA' });
+		const other = create(mine.look, mine.state, { Customer: 'KOGA' });
 		await save(mine);
-		const panel = projectPanel(mine.look, id);
+		const panel = projectPanel(mine.look, mine.state, id);
 		expect(panel.job).toBe(1);
 
 		panel.job = 7;
@@ -567,43 +572,47 @@ describe('the project number', () => {
 		fill(panel, { Title: 'MSC Susana Loading' });
 		await save(mine);
 		const theirs = await open(mia);
-		expect(numberOf(projectOf(theirs.look, id)!, theirs.look.projects)).toMatch(/^KOG-.*-J07$/);
+		expect(numberOf(projectOf(theirs.state, id)!, theirs.state.projects)).toMatch(/^KOG-.*-J07$/);
 
 		// Cleared, it is the next after that customer's others of the day.
 		panel.job = undefined;
 		await save(mine);
-		expect(projectPanel(mine.look, id).job).toBe(3);
-		expect(projectOf(mine.look, other)?.job).toBe(2);
+		expect(projectPanel(mine.look, mine.state, id).job).toBe(3);
+		expect(projectOf(mine.state, other)?.job).toBe(2);
 	});
 
 	it('keeps the number through a Time Log edit, on this device and the next', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Customer: 'KOGA' });
+		const id = create(mine.look, mine.state, { Customer: 'KOGA' });
 		await save(mine);
-		projectPanel(mine.look).day = '2026-10-27';
+		projectPanel(mine.look, mine.state).day = '2026-10-27';
 		await save(mine);
 
-		const timelog = mine.look.workspaces[id].find((panel) => panel.kind === 'timelog')!;
+		const timelog = mine.state.workspaces[id].find((panel) => panel.kind === 'timelog')!;
 		timelog.days.push({
 			id: crypto.randomUUID(),
 			date: '2026-11-18',
 			entries: [{ id: crypto.randomUUID(), time: '07:30', activity: 'On site' }]
 		});
 		expect((await save(mine)).result.isSaved).toBe(true);
-		expect(projectPanel(mine.look)).toMatchObject({ day: '2026-10-27', job: 1 });
+		expect(projectPanel(mine.look, mine.state)).toMatchObject({ day: '2026-10-27', job: 1 });
 
 		const theirs = await open(mia);
-		expect(numberOf(projectOf(theirs.look, id)!, theirs.look.projects)).toBe('KOG-2026-10-27-J01');
+		expect(numberOf(projectOf(theirs.state, id)!, theirs.state.projects)).toBe(
+			'KOG-2026-10-27-J01'
+		);
 		await openProject(theirs, id);
-		expect(numberOf(projectOf(theirs.look, id)!, theirs.look.projects)).toBe('KOG-2026-10-27-J01');
-		expect(projectPanel(theirs.look).day).toBe('2026-10-27');
+		expect(numberOf(projectOf(theirs.state, id)!, theirs.state.projects)).toBe(
+			'KOG-2026-10-27-J01'
+		);
+		expect(projectPanel(theirs.look, theirs.state).day).toBe('2026-10-27');
 	});
 
 	it('refuses a Job Sequence Number that is not a count', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Customer: 'KOGA' });
+		const id = create(mine.look, mine.state, { Customer: 'KOGA' });
 		await save(mine);
-		projectPanel(mine.look, id).job = 0;
+		projectPanel(mine.look, mine.state, id).job = 0;
 		expect((await save(mine)).result.isSaved).toBe(false);
 	});
 });
@@ -611,80 +620,80 @@ describe('the project number', () => {
 describe('the Customer Reference Number', () => {
 	it('saves with the project and another member sees it, before the project opens and after', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Customer: 'KOGA' });
+		const id = create(mine.look, mine.state, { Customer: 'KOGA' });
 		await save(mine);
-		expect(projectPanel(mine.look).customerReference ?? '').toBe('');
+		expect(projectPanel(mine.look, mine.state).customerReference ?? '').toBe('');
 
-		projectPanel(mine.look).customerReference = 'SO025484';
+		projectPanel(mine.look, mine.state).customerReference = 'SO025484';
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
-		expect(projectOf(theirs.look, id)?.customerReference).toBe('SO025484');
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(projectOf(theirs.state, id)?.customerReference).toBe('SO025484');
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 		await openProject(theirs, id);
-		expect(projectPanel(theirs.look).customerReference).toBe('SO025484');
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(projectPanel(theirs.look, theirs.state).customerReference).toBe('SO025484');
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });
 
 describe('the report’s opening sentence as typed (#244)', () => {
 	it('saves with the project, another member sees it, and clearing it saves too', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look, { Customer: 'KOGA' });
+		const id = create(mine.look, mine.state, { Customer: 'KOGA' });
 		await save(mine);
-		expect(projectPanel(mine.look).introduction ?? '').toBe('');
+		expect(projectPanel(mine.look, mine.state).introduction ?? '').toBe('');
 
 		const typed = 'Trident Cubed attended the loading of cargo on board the MSC Susanna.';
-		projectPanel(mine.look).introduction = `  ${typed}  `;
+		projectPanel(mine.look, mine.state).introduction = `  ${typed}  `;
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const theirs = await open(mia);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 		await openProject(theirs, id);
-		expect(projectPanel(theirs.look).introduction).toBe(typed);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(projectPanel(theirs.look, theirs.state).introduction).toBe(typed);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
-		projectPanel(theirs.look).introduction = '';
+		projectPanel(theirs.look, theirs.state).introduction = '';
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		const again = await open(tom);
 		await openProject(again, id);
-		expect(projectPanel(again.look).introduction).toBe('');
+		expect(projectPanel(again.look, again.state).introduction).toBe('');
 	});
 });
 
 describe('the Operations panel’s link to the project’s files (#233)', () => {
 	it('saves as typed, another member sees it, and clearing it saves too', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
-		const operations = (look: LookState) =>
-			look.workspaces[id].find((panel) => panel.key === 'operations') as PanelType;
-		expect(operations(mine.look).link ?? '').toBe('');
+		const operations = (state: RowsState) =>
+			state.workspaces[id].find((panel) => panel.key === 'operations') as PanelType;
+		expect(operations(mine.state).link ?? '').toBe('');
 
-		operations(mine.look).link = '  https://1drv.ms/f/s!AkR3xyz ';
+		operations(mine.state).link = '  https://1drv.ms/f/s!AkR3xyz ';
 		const first = await save(mine);
 		expect(first.result.isSaved).toBe(true);
 		// Only the Operations panel's row changes, and the project's (its percent).
 		expect(first.changes.filter((change) => change.table === 'panel').length).toBe(1);
 		const theirs = await open(mia);
 		await openProject(theirs, id);
-		expect(operations(theirs.look).link).toBe('https://1drv.ms/f/s!AkR3xyz');
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(operations(theirs.state).link).toBe('https://1drv.ms/f/s!AkR3xyz');
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
-		operations(theirs.look).link = '';
+		operations(theirs.state).link = '';
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		const again = await open(tom);
 		await openProject(again, id);
-		expect(operations(again.look).link).toBe('');
+		expect(operations(again.state).link).toBe('');
 	});
 });
 
 describe('the Items panel’s item list as a table (#242)', () => {
 	it('saves its cells as read, another member sees them, and removing the list saves too', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
-		const items = (look: LookState) =>
-			look.workspaces[id].find((panel) => panel.kind === 'items') as PanelType;
-		expect(items(mine.look).grid).toBeUndefined();
+		const items = (state: RowsState) =>
+			state.workspaces[id].find((panel) => panel.kind === 'items') as PanelType;
+		expect(items(mine.state).grid).toBeUndefined();
 
 		const grid = {
 			name: 'packing-list.xlsx',
@@ -693,32 +702,32 @@ describe('the Items panel’s item list as a table (#242)', () => {
 				['2', 'Pump skid "A"', '472 × 204 × 151']
 			]
 		};
-		items(mine.look).grid = grid;
+		items(mine.state).grid = grid;
 		const first = await save(mine);
 		expect(first.result.isSaved).toBe(true);
 		const theirs = await open(mia);
 		await openProject(theirs, id);
-		expect(items(theirs.look).grid).toEqual(grid);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(items(theirs.state).grid).toEqual(grid);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
-		items(theirs.look).grid = undefined;
+		items(theirs.state).grid = undefined;
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		const again = await open(tom);
 		await openProject(again, id);
-		expect(items(again.look).grid).toBeUndefined();
+		expect(items(again.state).grid).toBeUndefined();
 	});
 });
 
 describe('loading', () => {
 	it('loads the lists with no project panels, and a project’s panels only when it opens', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 		const theirs = await open(mia);
 
-		expect(toLookRows(theirs.look).some((row) => row.table === 'panel')).toBe(false);
+		expect(toLookRows(theirs.state).some((row) => row.table === 'panel')).toBe(false);
 		await openProject(theirs, id);
-		expect(toLookRows(theirs.look).filter((row) => row.table === 'panel')).toHaveLength(7);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toLookRows(theirs.state).filter((row) => row.table === 'panel')).toHaveLength(7);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });

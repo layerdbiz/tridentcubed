@@ -16,7 +16,7 @@
 	// Run 16 (Justin, 2026-11-10): the Project panel is Title, Subtitle, Project Type, Organization, Customer, the
 	// customer's Contact, the Team and Location, and the + sheet shows this same panel for a new project (`isDraft`:
 	// nothing is saved until Create). Its Organization and Customer lists are read live, and "Add new" makes a real
-	// customer, transport mode or facility through `look.add`, the same as the + sheet.
+	// customer, transport mode or facility through `rows.add`, the same as the + sheet.
 	// Run 19 (Justin, 2026-11-10): the Team is a section of its own, like a stop: Lead (once Owner) and Assigned are
 	// pickers that show faces, Assigned taking several; Add Personnel adds people who are not on the team, each in a
 	// section of their own. Location is gone: a project is where its first stop's facility is. The Transport Mode
@@ -112,6 +112,7 @@
 		type PanelType,
 		type PhotoType,
 		getLook,
+		getRows,
 		type LookState,
 		createPhotoToast,
 		contactsOf,
@@ -173,6 +174,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	function save() {
 		if (!isDraft) look.saved();
@@ -188,7 +190,7 @@
 	let openSections = $state<string[]>(['project']);
 	const personnel = $derived(panel.personnel ?? []);
 	const members = $derived(
-		look.members.map((member) => ({ value: member.name, label: member.name }))
+		rows.members.map((member) => ({ value: member.name, label: member.name }))
 	);
 
 	function fieldOf(label: string) {
@@ -208,11 +210,15 @@
 	const generated = $derived(
 		isDraft
 			? generatedOf({
-					organization: look.organization,
+					organization: rows.organization,
 					project: { location: '', day: panel.day, created: todayIso() },
 					panels: [panel]
 				})
-			: generatedOf(look)
+			: generatedOf({
+					organization: rows.organization,
+					project: look.project,
+					panels: look.panels
+				})
 	);
 	// The Operations panel's stages wear their number in place of an icon (Justin, 2026-11-19), by the order they
 	// are in, so dragging one to another place renumbers them. Any other photo panel's groups keep the icon.
@@ -260,8 +266,8 @@
 
 	// Rows of cells become the panel's item list, in place of the one before. A row to type into that was never
 	// typed in goes, so the panel does not count an empty input beside a full list.
-	function takeRows(name: string, rows: unknown[][]) {
-		const kept = toGrid(name, rows);
+	function takeRows(name: string, cells: unknown[][]) {
+		const kept = toGrid(name, cells);
 		if (!kept) {
 			look.say(name ? `No rows found in ${name}` : 'No rows found in what was pasted');
 			return true;
@@ -279,9 +285,9 @@
 	// Rows pasted from a spreadsheet, into the box or into any field of the panel.
 	function takeText(text: string) {
 		if (!text.trim()) return look.say('Nothing to paste. Copy the rows in the spreadsheet first.');
-		const rows = readText(text);
-		if (!rows) return look.say('That is a single cell. Copy the whole table, then paste.');
-		if (!takeRows('', rows)) look.say('That list is too long to paste. Choose its file instead.');
+		const cells = readText(text);
+		if (!cells) return look.say('That is a single cell. Copy the whole table, then paste.');
+		if (!takeRows('', cells)) look.say('That list is too long to paste. Choose its file instead.');
 	}
 
 	// A single pasted word goes into the field as usual; rows become the table.
@@ -302,14 +308,14 @@
 				send(file, 'photo');
 				continue;
 			}
-			let rows: string[][] | undefined;
+			let cells: string[][] | undefined;
 			try {
-				rows = await readFile(file);
+				cells = await readFile(file);
 			} catch {
 				look.say(`${file.name} could not be read as a table, so it is attached as a file`);
 			}
-			if (!rows) send(file, 'file');
-			else if (!takeRows(file.name, rows)) {
+			if (!cells) send(file, 'file');
+			else if (!takeRows(file.name, cells)) {
 				send(file, 'file');
 				look.say(`${file.name} is too long for a table, so it is attached as a file`);
 			}
@@ -339,9 +345,9 @@
 		Number(panel.days.findLast((day) => day.date)?.date.slice(0, 4)) || new Date().getFullYear()
 	);
 
-	function addImported(rows: ImportRowType[]) {
-		const count = addToLog(panel.days, rows, () => crypto.randomUUID());
-		const dates = new Set(rows.map((row) => row.date));
+	function addImported(entries: ImportRowType[]) {
+		const count = addToLog(panel.days, entries, () => crypto.randomUUID());
+		const dates = new Set(entries.map((entry) => entry.date));
 		const touched = panel.days.filter((day) => dates.has(day.date)).map((day) => day.id);
 		openDays = [...new Set([...openDays, ...touched])];
 		isImporting = false;
@@ -352,7 +358,7 @@
 	const customerName = $derived(
 		panel.fields.find((field) => field.label === 'Customer')?.value ?? ''
 	);
-	const contacts = $derived(contactsOf(look, customerName));
+	const contacts = $derived(contactsOf(rows, customerName));
 
 	// What each section's line counts: the inputs panel.tally.ts says it holds, by the section's id.
 	const sections = $derived(sectionsOf(panel, contacts));
@@ -365,7 +371,7 @@
 	// Generated value, and the number they make shows under them (#300), as the report's footer prints it.
 	const day = $derived(panel.day || (isDraft ? todayIso() : createdDayOf(look.project)));
 	const nextJob = $derived(
-		nextJobOf(look.projects, customerName, day, isDraft ? undefined : look.projectId)
+		nextJobOf(rows.projects, customerName, day, isDraft ? undefined : look.projectId)
 	);
 	const projectNumber = $derived(projectNumberOf(customerName, day, panel.job ?? nextJob));
 
@@ -679,9 +685,9 @@
 		<span class="w-6 shrink-0"></span>
 		{#each [first, second] as [label, key], index (key)}
 			<span class="flex items-center gap-1 {index ? '' : 'w-20 shrink-0 pl-1'}"
-				><span id="{id}-{index}">{label}</span>{#if look.helpOf(key)}<Help
+				><span id="{id}-{index}">{label}</span>{#if rows.helpOf(key)}<Help
 						{label}
-						text={look.helpOf(key)}
+						text={rows.helpOf(key)}
 					/>{/if}</span
 			>
 		{/each}
@@ -722,7 +728,7 @@
 	<Avatar
 		{...logoOf(name, {
 			shape: 'circle',
-			tone: look.customers.includes(name) ? 'customer' : 'company'
+			tone: rows.customers.includes(name) ? 'customer' : 'company'
 		})}
 		{size}
 	/>
@@ -737,7 +743,7 @@
 			{...TYPING}
 			bind:value={field.value}
 			disabled={field.isReadonly}
-			help={look.helpOf(key)}
+			help={rows.helpOf(key)}
 		/>
 	{/if}
 {/snippet}
@@ -758,16 +764,16 @@
 			icon="icon-[mdi--domain]"
 			options={[
 				{
-					value: look.organization.name,
-					label: look.organization.name,
-					image: look.organization.logo,
+					value: rows.organization.name,
+					label: rows.organization.name,
+					image: rows.organization.logo,
 					// The organization's own artwork, kept whole on white like a customer's logo.
 					fit: 'contain'
 				}
 			]}
 			value={fieldOf('Organization')?.value ?? ''}
 			required
-			help={look.helpOf('project.organization')}
+			help={rows.helpOf('project.organization')}
 			onpick={(id) => setField('Organization', id)}
 		/>
 		<Select
@@ -777,7 +783,7 @@
 			options={members}
 			value={panel.owner}
 			required
-			help={look.helpOf('project.teamLead')}
+			help={rows.helpOf('project.teamLead')}
 			onpick={setLead}
 		/>
 		<Select
@@ -789,7 +795,7 @@
 			value={panel.assigned}
 			many="people"
 			required
-			help={look.helpOf('project.teamAssigned')}
+			help={rows.helpOf('project.teamAssigned')}
 			onpick={assign}
 		/>
 	</Group>
@@ -812,10 +818,10 @@
 				label="Company"
 				icon={PAGE_ICONS.customers}
 				mark={companyLogo}
-				options={look.customers.map((name) => ({ value: name, label: name }))}
+				options={rows.customers.map((name) => ({ value: name, label: name }))}
 				bind:value={company.company}
 				required
-				help={look.helpOf('personnel.company')}
+				help={rows.helpOf('personnel.company')}
 				placeholder="Type a company, or pick a customer"
 				onpick={save}
 			/>
@@ -834,13 +840,13 @@
 							label="Name"
 							{...TYPING}
 							bind:value={person.name}
-							help={look.helpOf('personnel.name')}
+							help={rows.helpOf('personnel.name')}
 						/>
 						<Input
 							label="Title"
 							{...TYPING}
 							bind:value={person.title}
-							help={look.helpOf('personnel.title')}
+							help={rows.helpOf('personnel.title')}
 						/>
 						<Input
 							label="Phone"
@@ -849,7 +855,7 @@
 							autocomplete="off"
 							bind:value={person.phone}
 							maxlength={40}
-							help={look.helpOf('personnel.phone')}
+							help={rows.helpOf('personnel.phone')}
 						/>
 						<Input
 							label="Email"
@@ -860,7 +866,7 @@
 							spellcheck={false}
 							bind:value={person.email}
 							maxlength={200}
-							help={look.helpOf('personnel.email')}
+							help={rows.helpOf('personnel.email')}
 						/>
 					</div>
 					<button
@@ -910,9 +916,9 @@
 	<div class="has-help">
 		<p class={labelClass}>
 			<span {id}>{label}</span>
-			{#if look.helpOf(key)}<Help
+			{#if rows.helpOf(key)}<Help
 					{label}
-					text={look.helpOf(key)}
+					text={rows.helpOf(key)}
 				/>{/if}
 		</p>
 		<!-- #382: the library's pick-one group, so a screen reader hears which is picked and the arrow keys move. -->
@@ -961,9 +967,9 @@
 		<div class="mb-1 flex items-center justify-between gap-2">
 			<p class="{labelClass} mb-0">
 				<span id="{uid}-{group.id}-layout">Per page</span>
-				{#if look.helpOf('group.layout')}<Help
+				{#if rows.helpOf('group.layout')}<Help
 						label="Per page"
-						text={look.helpOf('group.layout')}
+						text={rows.helpOf('group.layout')}
 					/>{/if}
 			</p>
 			<Radio
@@ -1127,9 +1133,9 @@
 		<div class="has-help">
 			<p class={labelClass}>
 				<span id="{uid}-{group.id}-ratio">Ratio</span>
-				{#if look.helpOf('group.ratio')}<Help
+				{#if rows.helpOf('group.ratio')}<Help
 						label="Ratio"
-						text={look.helpOf('group.ratio')}
+						text={rows.helpOf('group.ratio')}
 					/>{/if}
 			</p>
 			<Radio
@@ -1197,7 +1203,7 @@
 				onreset={save}
 				maxlength={INTRODUCTION_LIMIT}
 				rows={3}
-				help={look.helpOf('project.description')}
+				help={rows.helpOf('project.description')}
 			/>
 			<Select
 				label="Project Type"
@@ -1205,7 +1211,7 @@
 				options={PROJECT_TYPES.map((type) => ({ value: type, label: type }))}
 				value={fieldOf('Project Type')?.value ?? ''}
 				required
-				help={look.helpOf('project.type')}
+				help={rows.helpOf('project.type')}
 				onpick={(id) => setField('Project Type', id)}
 			/>
 			<!-- The two parts of the project number a User may type (#217), and under them the number they make
@@ -1217,7 +1223,7 @@
 						label="Created Date"
 						type="date"
 						bind:value={() => day, setDay}
-						help={look.helpOf('project.createdDate')}
+						help={rows.helpOf('project.createdDate')}
 					/>
 					<Input
 						class="min-w-0 tabular-nums"
@@ -1227,13 +1233,13 @@
 						bind:value={() => (panel.job ? String(panel.job) : ''), setJob}
 						generated={String(nextJob)}
 						onreset={save}
-						help={look.helpOf('project.jobNumber')}
+						help={rows.helpOf('project.jobNumber')}
 					/>
 				</div>
 				<Generated
 					label="Project Number"
 					value={projectNumber}
-					help={look.helpOf('project.number')}
+					help={rows.helpOf('project.number')}
 				/>
 			</div>
 		</Group>
@@ -1249,10 +1255,10 @@
 				label="Customer"
 				mark={logo}
 				icon={PAGE_ICONS.customers}
-				options={look.customers.map((name) => ({ value: name, label: name }))}
+				options={rows.customers.map((name) => ({ value: name, label: name }))}
 				value={customerName}
 				required
-				help={look.helpOf('project.customer')}
+				help={rows.helpOf('project.customer')}
 				onpick={setCustomer}
 				onadd={() => look.addFor('customers', {}, setCustomer)}
 				onedit={(name) => look.editRecord('customers', name)}
@@ -1271,7 +1277,7 @@
 				value={contact?.id ?? ''}
 				placeholder={customerName ? 'No contacts on this customer yet' : 'Choose a customer first'}
 				disabled={!contacts.length}
-				help={look.helpOf('project.contact')}
+				help={rows.helpOf('project.contact')}
 				onpick={(id) => {
 					panel.contact = id;
 					save();
@@ -1282,7 +1288,7 @@
 				label="Reference Number"
 				bind:value={panel.customerReference}
 				maxlength={100}
-				help={look.helpOf('project.referenceNumber')}
+				help={rows.helpOf('project.referenceNumber')}
 			/>
 		</Group>
 		{@render teamBlock()}
@@ -1616,7 +1622,7 @@
 							label="Date"
 							type="date"
 							bind:value={day.date}
-							help={look.helpOf('timeLog.date')}
+							help={rows.helpOf('timeLog.date')}
 						/>
 						<div
 							class="space-y-3"
@@ -1728,7 +1734,7 @@
 			<LogImport
 				days={panel.days}
 				year={logYear}
-				help={look.helpOf('log.paste')}
+				help={rows.helpOf('log.paste')}
 				onadd={addImported}
 				onclose={() => (isImporting = false)}
 			/>
@@ -1743,7 +1749,7 @@
 				generated={panelNameOf(panel)}
 				onreset={keepName}
 				maxlength={80}
-				help={look.helpOf('panel.title')}
+				help={rows.helpOf('panel.title')}
 			/>
 		</div>
 		{#if panel.key === 'operations'}
@@ -1770,7 +1776,7 @@
 				error={panel.link?.trim() && !link
 					? 'That does not look like a URL. Paste the folder’s full address.'
 					: undefined}
-				help={look.helpOf('panel.link')}
+				help={rows.helpOf('panel.link')}
 			/>
 		{/if}
 		<div
@@ -1817,7 +1823,7 @@
 							label="Title"
 							{...TYPING}
 							bind:value={group.title}
-							help={look.helpOf('group.title')}
+							help={rows.helpOf('group.title')}
 						/>
 						<Textarea
 							label="Description"
@@ -1825,7 +1831,7 @@
 							spellcheck={TYPING.spellcheck}
 							bind:value={group.description}
 							rows={2}
-							help={look.helpOf('group.description')}
+							help={rows.helpOf('group.description')}
 						/>
 						{@render stageLayout(group)}
 						<PhotoPanel

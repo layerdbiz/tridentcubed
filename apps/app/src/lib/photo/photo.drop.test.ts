@@ -21,6 +21,7 @@ import {
 	type GroupType,
 	type PanelType,
 	LookState,
+	RowsState,
 	isOfProject,
 	takeProject,
 	takeReads,
@@ -48,7 +49,7 @@ import {
 } from './photo.drop';
 
 type TestType = Awaited<ReturnType<typeof createTestSignIn>>;
-type DeviceType = { look: LookState; confirmed: RowType[]; actor: ActorType };
+type DeviceType = { look: LookState; state: RowsState; confirmed: RowType[]; actor: ActorType };
 
 let test: TestType;
 let tom: ActorType;
@@ -62,11 +63,12 @@ beforeEach(async () => {
 
 // A device of the signed-in `actor`, as the lists left it when the app started.
 async function open(actor: ActorType): Promise<DeviceType> {
-	const look = new LookState();
-	look.userId = actor.userId;
-	look.role = actor.role ?? '';
-	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toLookRows(look), actor };
+	const state = new RowsState();
+	const look = new LookState(state);
+	state.userId = actor.userId;
+	state.role = actor.role ?? '';
+	takeRows(state, await readRows(test.claims, actor));
+	return { look, state, confirmed: toLookRows(state), actor };
 }
 
 // Opening a project on a device: its rows load and count as confirmed (the sync loop's `merge`).
@@ -74,24 +76,24 @@ async function openProject(device: DeviceType, id: string) {
 	const found = await readProject(test.claims, device.actor, id);
 	if (!found.isFound) throw new Error(found.reason);
 	const rows = [found.project, ...found.rows];
-	takeProject(device.look, id, rows);
+	takeProject(device.state, id, rows);
 	device.confirmed = toMerged(device.confirmed, rows, isOfProject(id));
 	device.look.open(id, 'edit');
 }
 
 // The sync loop's one step: send the difference since the last confirmed rows.
 async function save(device: DeviceType) {
-	const changes = toChanges(device.confirmed, toLookRows(device.look));
+	const changes = toChanges(device.confirmed, toLookRows(device.state));
 	const result = await saveBatch(test.claims, device.actor, { changes });
 	if (result.isSaved) {
-		device.confirmed = toRead(toLookRows(device.look), result.reads ?? []);
-		if (result.reads) takeReads(device.look, result.reads);
+		device.confirmed = toRead(toLookRows(device.state), result.reads ?? []);
+		if (result.reads) takeReads(device.state, result.reads);
 	}
 	return { result, changes };
 }
 
-function create(look: LookState) {
-	look.create(draftPanel(look.organization.name, look.me?.name ?? ''));
+function create(look: LookState, state: RowsState) {
+	look.create(draftPanel(state.organization.name, state.me?.name ?? ''));
 	return look.projectId;
 }
 
@@ -178,7 +180,7 @@ function picture(name: string) {
 describe('photo groups and photos', () => {
 	it('come back the same for another member: titles, descriptions, layouts and photos, in order', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const operations = panelOf(mine.look, 'operations');
 		const damages = panelOf(mine.look, 'damages');
 		operations.groups.push(
@@ -200,14 +202,14 @@ describe('photo groups and photos', () => {
 		expect(shown(panelOf(theirs.look, 'operations'))).toEqual(shown(operations));
 		expect(shown(panelOf(theirs.look, 'damages'))).toEqual(shown(damages));
 		expect(panelOf(theirs.look, 'discharge').groups).toEqual([]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });
 
 describe('a group switched off', () => {
 	it('stays off for another member with everything it holds, and comes back when switched on', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 		discharge.groups.push(
 			groupOf({ title: 'Hold 1', description: 'Dry.', photos: [stored('Aft'), stored()] }),
@@ -222,7 +224,7 @@ describe('a group switched off', () => {
 			true,
 			false
 		]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
 		panelOf(theirs.look, 'discharge').groups[1].isEnabled = true;
 		const { result, changes } = await save(theirs);
@@ -246,7 +248,7 @@ describe('a group switched off', () => {
 
 // A project as it was saved before stages (#215): its Operations panel was an Inspection panel.
 async function createOld(device: DeviceType, groups: GroupType[]) {
-	const id = create(device.look);
+	const id = create(device.look, device.state);
 	const panel = panelOf(device.look, 'operations');
 	Object.assign(panel, { key: 'inspection', name: 'Inspection', groups });
 	expect((await save(device)).result.isSaved).toBe(true);
@@ -297,7 +299,7 @@ describe('a project from before stages', () => {
 		const next = await open(tom);
 		await openProject(next, id);
 		expect(shown(panelOf(next.look, 'operations'))).toEqual(shown(panel));
-		expect(toChanges(next.confirmed, toLookRows(next.look))).toEqual([]);
+		expect(toChanges(next.confirmed, toLookRows(next.state))).toEqual([]);
 
 		// A stage removed afterwards stays removed.
 		panelOf(next.look, 'operations').groups.splice(2, 1);
@@ -315,8 +317,8 @@ describe('a project from before stages', () => {
 	it('is left as it was while it is Sent, and is carried over once it is unsent', async () => {
 		const mine = await open(tom);
 		const id = await createOld(mine, [groupOf({ title: 'Overview', photos: [stored()] })]);
-		const project = () => mine.look.projects.find((item) => item.id === id)!;
-		mine.look.setStatus(project(), 'Sent');
+		const project = () => mine.state.projects.find((item) => item.id === id)!;
+		mine.state.setStatus(project(), 'Sent');
 		expect((await save(mine)).result.isSaved).toBe(true);
 
 		const theirs = await open(mia);
@@ -324,9 +326,9 @@ describe('a project from before stages', () => {
 		const sent = panelOf(theirs.look, 'inspection');
 		expect(sent.name).toBe('Inspection');
 		expect(sent.groups.map((group) => group.title)).toEqual(['Overview']);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 
-		mine.look.unsend(project());
+		mine.state.unsend(project());
 		expect((await save(mine)).result.isSaved).toBe(true);
 		const after = await open(mia);
 		await openProject(after, id);
@@ -338,7 +340,7 @@ describe('a project from before stages', () => {
 describe('order and removal', () => {
 	it('keeps groups and photos dragged into a new order, and what was removed is gone for another member', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 		discharge.groups.push(
 			groupOf({ title: 'First', photos: [stored('A'), stored('B'), stored('C')] }),
@@ -367,14 +369,14 @@ describe('order and removal', () => {
 			['Third', []],
 			['First', ['C', 'B']]
 		]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 
 	it('moves a photo dragged into another group, to where it was dropped or to the end, for another member', async () => {
 		// Michael's second "Loading Operations" stage on MSC Susanna (Justin, 2026-11-21): its photos belong in the
 		// first, and a photo could only be dragged about inside its own group.
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 		const damages = panelOf(mine.look, 'damages');
 		discharge.groups.push(
@@ -410,7 +412,7 @@ describe('order and removal', () => {
 		]);
 		expect(shown(panelOf(theirs.look, 'discharge'))).toEqual(shown(discharge));
 		expect(panelOf(theirs.look, 'damages').groups[0].photos).toEqual([]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });
 
@@ -420,7 +422,7 @@ describe('several photos selected', () => {
 	// were picked in; PDFs and videos go with them like any photo.
 	async function project() {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 		const damages = panelOf(mine.look, 'damages');
 		discharge.groups.push(
@@ -489,7 +491,7 @@ describe('several photos selected', () => {
 			kind: 'pdf',
 			pageCount: 2
 		});
-		expect(toChanges(other.confirmed, toLookRows(other.look))).toEqual([]);
+		expect(toChanges(other.confirmed, toLookRows(other.state))).toEqual([]);
 	});
 
 	it('moves them about inside their own group, before the photo they were dropped on', async () => {
@@ -528,7 +530,7 @@ describe('several photos selected', () => {
 			['Loading', ['B', 'C']],
 			['Lashing', ['D']]
 		]);
-		expect(toChanges(other.confirmed, toLookRows(other.look))).toEqual([]);
+		expect(toChanges(other.confirmed, toLookRows(other.state))).toEqual([]);
 	});
 });
 
@@ -537,7 +539,7 @@ describe('a crop', () => {
 	// the point of the photo at the middle of its box. The photo's file never changes.
 	it('comes back the same for another member, moves with its photo to another stage, and a whole photo has none', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const operations = panelOf(mine.look, 'operations');
 		operations.groups.push(
 			groupOf({
@@ -560,13 +562,13 @@ describe('a crop', () => {
 				?.photos.map((photo) => [photo.description, photo.crop]);
 		expect(cropsOf('Hatch 2')).toEqual([['Deck', undefined]]);
 		expect(cropsOf('Hatch 3')).toEqual([['Lashing', { zoom: 2.5, x: 0.3, y: 0.7 }]]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
-		expect(toChanges(mine.confirmed, toLookRows(mine.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
+		expect(toChanges(mine.confirmed, toLookRows(mine.state))).toEqual([]);
 	});
 
 	it('taken off leaves the whole photo for another member', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const operations = panelOf(mine.look, 'operations');
 		operations.groups.push(
 			groupOf({
@@ -585,7 +587,7 @@ describe('a crop', () => {
 			(group) => group.title === 'Hatch 2'
 		);
 		expect(hatch2?.photos.map((photo) => photo.crop)).toEqual([undefined]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 	});
 });
 
@@ -595,7 +597,7 @@ describe('a stage’s layout and an edit (#295)', () => {
 	// never change.
 	it('comes back the same for another member, and nothing is sent twice', async () => {
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const operations = panelOf(mine.look, 'operations');
 		const edit = {
 			turns: 1,
@@ -649,8 +651,8 @@ describe('a stage’s layout and an edit (#295)', () => {
 			{ description: 'Plan', edit: undefined, pageEdits: plan.pageEdits, ownLayout: undefined },
 			{ description: 'Deck', edit: undefined, pageEdits: undefined, ownLayout: undefined }
 		]);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
-		expect(toChanges(mine.confirmed, toLookRows(mine.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
+		expect(toChanges(mine.confirmed, toLookRows(mine.state))).toEqual([]);
 	});
 });
 
@@ -661,17 +663,17 @@ describe('the freeze', () => {
 			.values({ email: 'ada@tridentcubed.com', organizationId: TRIDENT_CUBED.id, role: 'admin' });
 		const ada = (await test.signIn('ada@tridentcubed.com')).actor;
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		panelOf(mine.look, 'discharge').groups.push(groupOf({ title: 'Hatch 2', photos: [stored()] }));
 		await save(mine);
 		const admin = await open(ada);
 		const other = await open(mia);
 		await openProject(other, id);
-		const project = () => admin.look.projects.find((item) => item.id === id)!;
+		const project = () => admin.state.projects.find((item) => item.id === id)!;
 		const groups = () => panelOf(other.look, 'discharge').groups;
 
 		for (const status of ['Sent', 'Complete', 'Archived'] as const) {
-			admin.look.setStatus(project(), status);
+			admin.state.setStatus(project(), status);
 			expect((await save(admin)).result.isSaved).toBe(true);
 			const refusal = {
 				isSaved: false,
@@ -713,7 +715,7 @@ describe('asking to upload a photo', () => {
 			secret: 'test-secret-that-is-at-least-32-characters-long'
 		});
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		await save(mine);
 		const request = (): UploadRequestType => ({
 			for: { table: 'photo', column: 'file', id: crypto.randomUUID(), projectId: id },
@@ -722,16 +724,16 @@ describe('asking to upload a photo', () => {
 			size: 1000,
 			taken: { from: 'device', at: '2026-11-12T10:00:00.000Z' }
 		});
-		const project = () => mine.look.projects.find((item) => item.id === id)!;
+		const project = () => mine.state.projects.find((item) => item.id === id)!;
 
-		mine.look.markSent(project());
+		mine.state.markSent(project());
 		await save(mine);
 		expect(await createUpload(test.claims, mia, store, request())).toEqual({
 			isAllowed: false,
 			reason: 'This project is Sent, so only its status can change. Change its status to edit it.'
 		});
 		const theirs = await open(mia);
-		theirs.look.unsend(theirs.look.projects.find((item) => item.id === id)!);
+		theirs.state.unsend(theirs.state.projects.find((item) => item.id === id)!);
 		expect((await save(theirs)).result.isSaved).toBe(true);
 		expect(await createUpload(test.claims, mia, store, request())).toMatchObject({
 			isAllowed: true
@@ -753,7 +755,7 @@ describe('adding photos', () => {
 	it('shows each dropped photo in place at once while it uploads, and saves it once its file is stored', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 		const group = addGroup(discharge);
 		group.title = 'Hatch 2';
@@ -789,7 +791,7 @@ describe('adding photos', () => {
 	it('gives photos picked together one toast that counts them until each is stored (#293)', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 		const group = addGroup(discharge);
 		const toast = new Progress();
@@ -813,7 +815,7 @@ describe('adding photos', () => {
 	it('puts photos dropped on a panel with no group into a first group made for them', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 
 		addPhotos(discharge, [picture('a.jpg'), new File(['x'], 'notes.txt', { type: 'text/plain' })], {
@@ -833,7 +835,7 @@ describe('adding photos', () => {
 	it('takes a HEIC dropped with no type from the browser, as Windows can hand one over (#294)', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 
 		const added = addPhotos(discharge, [new File(['heic'], 'IMG_0001.HEIC', { type: '' })], {
@@ -850,7 +852,7 @@ describe('adding photos', () => {
 	it('marks a failed upload on its photo, saves the others, and Retry saves it in its place', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const discharge = panelOf(mine.look, 'discharge');
 		const group = addGroup(discharge);
 		uploads.failing.add('two.jpg');
@@ -899,7 +901,7 @@ describe('PDFs and videos in a photo group (#327)', () => {
 	it('go where photos go, save once their picture and their file are both stored, and come back the same', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const operations = panelOf(mine.look, 'operations');
 		const group = addGroup(operations);
 		group.title = 'Loading Operations';
@@ -952,14 +954,14 @@ describe('PDFs and videos in a photo group (#327)', () => {
 			(each) => each.id === group.id
 		);
 		expect(theirGroup?.photos).toEqual(group.photos);
-		expect(toChanges(theirs.confirmed, toLookRows(theirs.look))).toEqual([]);
+		expect(toChanges(theirs.confirmed, toLookRows(theirs.state))).toEqual([]);
 		toast.close();
 	});
 
 	it('says why on its tile when the device cannot read it, and saves nothing of it', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const operations = panelOf(mine.look, 'operations');
 		const group = addGroup(operations);
 		const { PictureError } = await import('#lib/files/files.schema.js');
@@ -985,7 +987,7 @@ describe('PDFs and videos in a photo group (#327)', () => {
 	it('says at once that a video over 20 MB is too big, before reading it or sending anything', async () => {
 		const uploads = createUploads();
 		const mine = await open(tom);
-		const id = create(mine.look);
+		const id = create(mine.look, mine.state);
 		const operations = panelOf(mine.look, 'operations');
 		const group = addGroup(operations);
 		const { MAX_FILE_BYTES } = await import('#lib/files/files.schema.js');

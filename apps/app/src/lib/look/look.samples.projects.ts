@@ -6,8 +6,17 @@
 //
 // They are made in two steps, with a save between: a Sent, Complete or Archived project takes no change but its
 // status (the server refuses the rest), so every project is filled in first and given its state after.
-import { draftPanel, groupOf, itemOf, stopOf, type PanelType, type StatusType } from './look.data';
+import {
+	draftPanel,
+	groupOf,
+	itemOf,
+	stopOf,
+	type PanelType,
+	type ProjectType,
+	type StatusType
+} from './look.data';
 import type { LookState } from './look.state.svelte';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { toSampleDay, toSamplePhotos } from './look.samples';
 
 /** What marks a project as a sample, at the start of its title. */
@@ -126,8 +135,8 @@ const SAMPLE_LINK = 'https://onedrive.live.com/';
 const SAMPLE_DESCRIPTION = 'Sample photos, to show how a group reads in the report.';
 
 /** Whether the sample projects are already here: they are never made twice. */
-export function hasSamples(look: LookState) {
-	return look.projects.some((project) => project.title.startsWith(SAMPLE_MARK));
+export function hasSamples(rows: RowsState) {
+	return rows.projects.some((project) => project.title.startsWith(SAMPLE_MARK));
 }
 
 /**
@@ -135,13 +144,13 @@ export function hasSamples(look: LookState) {
  * was blue). That is what is left when the first save takes too long and the step after it never runs. Only when
  * none of them has its state yet: a sample someone has since moved back is theirs to leave where it is.
  */
-export function unfinishedSamples(look: LookState) {
-	const waiting: { project: LookState['projects'][number]; status: StatusType }[] = [];
+export function unfinishedSamples(rows: RowsState) {
+	const waiting: { project: ProjectType; status: StatusType }[] = [];
 	for (const sample of SAMPLE_PROJECTS) {
 		if (sample.status === 'Draft' || sample.status === 'In Progress') continue;
 		// Archiving is an Admin's to do.
-		if (sample.status === 'Archived' && !look.isAdmin) continue;
-		const project = look.projects.find((each) => each.title === `${SAMPLE_MARK}${sample.title}`);
+		if (sample.status === 'Archived' && !rows.isAdmin) continue;
+		const project = rows.projects.find((each) => each.title === `${SAMPLE_MARK}${sample.title}`);
 		if (!project) continue;
 		if (project.status !== 'Draft' && project.status !== 'In Progress') return [];
 		waiting.push({ project, status: sample.status });
@@ -155,13 +164,19 @@ function setField(panel: PanelType, label: string, value: string) {
 }
 
 // One sample, made as a person makes a project and filled in. It is left open on Edit; the caller goes home.
-function make(look: LookState, sample: SampleType, lead: string, assigned: string[]) {
-	const draft = draftPanel(look.organization.name, lead);
+function make(
+	look: LookState,
+	rows: RowsState,
+	sample: SampleType,
+	lead: string,
+	assigned: string[]
+) {
+	const draft = draftPanel(rows.organization.name, lead);
 	setField(draft, 'Title', `${SAMPLE_MARK}${sample.title}`);
 	setField(draft, 'Subtitle', sample.subtitle);
 	setField(draft, 'Project Type', sample.type);
 	// Only a customer that is really there; a sample never makes one up.
-	if (look.customers.includes(sample.customer)) setField(draft, 'Customer', sample.customer);
+	if (rows.customers.includes(sample.customer)) setField(draft, 'Customer', sample.customer);
 	// The Draft keeps its Project panel unfinished (it has no subtitle, type or customer), which is what keeps it a
 	// Draft, and only its Team Lead (#328: a lead alone is team enough).
 	draft.assigned = sample.status === 'Draft' ? [] : assigned;
@@ -169,19 +184,19 @@ function make(look: LookState, sample: SampleType, lead: string, assigned: strin
 	if (sample.status !== 'Draft') draft.customerReference = SAMPLE_REFERENCE;
 	look.create(draft);
 	const id = look.projectId;
-	const project = look.projects.find((each) => each.id === id);
+	const project = rows.projects.find((each) => each.id === id);
 	if (!project) return undefined;
 	project.location = sample.location;
 
-	for (const panel of look.workspaces[id] ?? []) {
+	for (const panel of rows.workspaces[id] ?? []) {
 		if (panel.kind === 'transport' && sample.trip) {
 			const { transport, start, end } = sample.trip;
-			const has = (name: string) => look.facilities.some((each) => each.name === name);
-			if (look.transports.some((each) => each.name === transport) && has(start)) {
+			const has = (name: string) => rows.facilities.some((each) => each.name === name);
+			if (rows.transports.some((each) => each.name === transport) && has(start)) {
 				const leg = crypto.randomUUID();
 				const places = end && has(end) ? [start, end] : [start];
 				panel.stops = places.map((facility, index) => ({
-					...stopOf({ point: index === 0 ? 'Start' : 'End', transport, facility }, look.transports),
+					...stopOf({ point: index === 0 ? 'Start' : 'End', transport, facility }, rows.transports),
 					leg
 				}));
 			}
@@ -214,25 +229,29 @@ function make(look: LookState, sample: SampleType, lead: string, assigned: strin
  * many were added: none when they are already here, or when the first step was not saved in time (the samples are
  * then finished by `finishSampleProjects` once it is).
  */
-export async function addSampleProjects(look: LookState, settle: () => Promise<boolean>) {
-	if (hasSamples(look)) return 0;
-	const names = look.members.map((member) => member.name);
-	const lead = look.me?.name ?? names[0] ?? '';
+export async function addSampleProjects(
+	look: LookState,
+	rows: RowsState,
+	settle: () => Promise<boolean>
+) {
+	if (hasSamples(rows)) return 0;
+	const names = rows.members.map((member) => member.name);
+	const lead = rows.me?.name ?? names[0] ?? '';
 	const others = names.filter((name) => name !== lead);
 	let made = 0;
 	for (const [index, sample] of SAMPLE_PROJECTS.entries()) {
 		// Archiving is an Admin's to do, so only an Admin gets the Archived sample.
-		if (sample.status === 'Archived' && !look.isAdmin) continue;
+		if (sample.status === 'Archived' && !rows.isAdmin) continue;
 		const assigned = others.length
 			? [others[index % others.length], others[(index + 1) % others.length]]
 			: [];
-		const id = make(look, sample, lead, [...new Set(assigned)]);
+		const id = make(look, rows, sample, lead, [...new Set(assigned)]);
 		// Home writes the trip and the progress onto the project's row, as leaving a project does.
 		look.home();
 		if (id) made += 1;
 	}
 	if (!(await settle())) return 0;
-	await finishSampleProjects(look, settle);
+	await finishSampleProjects(rows, settle);
 	return made;
 }
 
@@ -240,9 +259,9 @@ export async function addSampleProjects(look: LookState, settle: () => Promise<b
  * The second step on its own: gives each sample that was made its state. For samples whose first save came through
  * after `addSampleProjects` had given up waiting. Gives how many it changed.
  */
-export async function finishSampleProjects(look: LookState, settle: () => Promise<boolean>) {
-	const waiting = unfinishedSamples(look);
-	for (const { project, status } of waiting) look.setStatus(project, status);
+export async function finishSampleProjects(rows: RowsState, settle: () => Promise<boolean>) {
+	const waiting = unfinishedSamples(rows);
+	for (const { project, status } of waiting) rows.setStatus(project, status);
 	if (waiting.length) await settle();
 	return waiting.length;
 }

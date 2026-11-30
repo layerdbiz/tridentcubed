@@ -11,7 +11,7 @@ import {
 	type DatasetType,
 	type ProjectType
 } from '#lib/look/look.data.js';
-import type { LookState } from '#lib/look/look.state.svelte.js';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import type { MapPlaceType } from '#lib/map/map.data.js';
 import { faceOf, logoOf } from '#lib/look/look.marks.js';
 import {
@@ -131,10 +131,10 @@ export function headlineAt(data: ChartDataType, index: number) {
 export type SliceType = { name: string; value: number; tone: ToneType };
 
 // Pie slices are today's counts, never shares (note 12), one per label, zero or not.
-export function slicesOf(look: LookState, dataset: DatasetType): SliceType[] {
-	return lookColumnsOf(look, dataset).map((column) => ({
+export function slicesOf(rows: RowsState, dataset: DatasetType): SliceType[] {
+	return lookColumnsOf(rows, dataset).map((column) => ({
 		name: column.label,
-		value: countOf(look, dataset, column.label),
+		value: countOf(rows, dataset, column.label),
 		tone: column.tone
 	}));
 }
@@ -193,7 +193,7 @@ export function pinsAt(saved: MapPlaceType[], items: PinItemType[]): DashboardPi
 // How a record draws on the map: a customer's logo or code, a team member's face or two letters (#355, the same as
 // every other avatar), or a transport mode's or facility's icon, on the colour of its first label.
 export function pinOfRecord(
-	look: LookState,
+	rows: RowsState,
 	record: RecordType,
 	city = record.location
 ): PinItemType {
@@ -202,7 +202,7 @@ export function pinOfRecord(
 		name: record.key,
 		image:
 			record.page === 'customers'
-				? customerOf(look, record.key).icon || logoOf(record.key).src
+				? customerOf(rows, record.key).icon || logoOf(record.key).src
 				: record.page === 'team'
 					? faceOf(record.key, { hasPresence: false }).src
 					: undefined,
@@ -229,16 +229,16 @@ export function pinOfProject(project: ProjectType): PinItemType {
 
 // The dashboard map: where the customers' offices, the team, the facilities, the transports (where each was last) or
 // the projects are.
-export function pinsOf(look: LookState, dataset: DatasetType, filter: string) {
+export function pinsOf(rows: RowsState, dataset: DatasetType, filter: string) {
 	return pinsAt(
-		look.places,
+		rows.places,
 		dataset === 'projects'
-			? shownProjects(look, filter).map(pinOfProject)
-			: shownRecords(look, dataset, filter).map((record) =>
+			? shownProjects(rows, filter).map(pinOfProject)
+			: shownRecords(rows, dataset, filter).map((record) =>
 					pinOfRecord(
-						look,
+						rows,
 						record,
-						dataset === 'customers' ? customerOf(look, record.key).city : record.location
+						dataset === 'customers' ? customerOf(rows, record.key).city : record.location
 					)
 				)
 	);

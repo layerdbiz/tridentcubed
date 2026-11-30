@@ -12,7 +12,7 @@
 		fetchActivity,
 		type ActivityAboutType,
 		type ActivityEventType,
-		getLook,
+		getRows,
 		logSeenAt,
 		markLogSeen
 	} from '#lib';
@@ -30,17 +30,17 @@
 		ontap?: () => void;
 	} = $props();
 
-	const look = getLook();
+	const rows = getRows();
 
-	const since = untrack(() => (about ? '' : logSeenAt(look)));
-	const tapped = untrack(() => new Set(look.seen.map((each) => each.line)));
-	untrack(() => !about && markLogSeen(look));
+	const since = untrack(() => (about ? '' : logSeenAt(rows)));
+	const tapped = untrack(() => new Set(rows.seen.map((each) => each.line)));
+	untrack(() => !about && markLogSeen(rows));
 	function unreadOf(events: ActivityEventType[]) {
 		if (!since) return new Set<string>();
 		return new Set(
 			events
 				.filter(
-					(event) => event.at > since && event.userId !== look.userId && !tapped.has(event.id)
+					(event) => event.at > since && event.userId !== rows.userId && !tapped.has(event.id)
 				)
 				.map((event) => event.id)
 		);

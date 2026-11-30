@@ -16,6 +16,7 @@
 		PAGES,
 		type DatasetType,
 		getLook,
+		getRows,
 		type RecordDraftType,
 		type PageType,
 		addSampleProjects,
@@ -27,6 +28,7 @@
 	} from '#lib';
 
 	const look = getLook();
+	const rows = getRows();
 
 	const HINTS: Record<DatasetType, string> = {
 		projects: 'The same Project panel it opens with. The rest is added inside.',
@@ -47,7 +49,7 @@
 
 	let kind = $derived<DatasetType>(look.adding ?? 'projects');
 	let drafts = $state(fresh());
-	let panel = $state(draftPanel(look.organization.name, look.me?.name ?? ''));
+	let panel = $state(draftPanel(rows.organization.name, rows.me?.name ?? ''));
 
 	// Every time the sheet opens it starts empty, with the organization as it is named now.
 	let wasOpen = false;
@@ -57,7 +59,7 @@
 			drafts = fresh();
 			if (look.addSeed && look.adding && look.adding !== 'projects')
 				Object.assign(drafts[look.adding], look.addSeed);
-			panel = draftPanel(look.organization.name, look.me?.name ?? '');
+			panel = draftPanel(rows.organization.name, rows.me?.name ?? '');
 		}
 		wasOpen = isOpen;
 	});
@@ -75,11 +77,11 @@
 	function startAdding(id: DatasetType) {
 		// A new project's Team Lead is whoever makes it (#185).
 		if (id === 'projects')
-			return look.create(draftPanel(look.organization.name, look.me?.name ?? ''));
+			return look.create(draftPanel(rows.organization.name, rows.me?.name ?? ''));
 		const base = `New ${DATASETS[id].one}`;
 		let name = base;
-		for (let count = 2; look.has(id, name); count += 1) name = `${base} ${count}`;
-		if (!look.add(id, { ...draftOf(id), name })) return;
+		for (let count = 2; rows.has(id, name); count += 1) name = `${base} ${count}`;
+		if (!rows.add(id, { ...draftOf(id), name })) return;
 		look.endAdd();
 		if (look.dataset !== id) look.pick(id);
 		look.openRecord(id, name, 'edit');
@@ -95,9 +97,9 @@
 		await new Promise((resolve) => setTimeout(resolve, 1500));
 		let failed = 0;
 		for (let tries = 0; tries < 150; tries += 1) {
-			if (look.sync.state === 'saved') return true;
+			if (rows.sync.state === 'saved') return true;
 			// A save that failed is sent again by the sync loop, so it gets ten seconds to come through.
-			if (look.sync.state === 'failed' && (failed += 1) > 50) return false;
+			if (rows.sync.state === 'failed' && (failed += 1) > 50) return false;
 			await new Promise((resolve) => setTimeout(resolve, 200));
 		}
 		return false;
@@ -109,10 +111,10 @@
 		if (isSampling) return;
 		isSampling = true;
 		// Made already but left without their states (the first save took too long): only that step is done.
-		const isMade = hasSamples(look);
+		const isMade = hasSamples(rows);
 		const count = isMade
-			? await finishSampleProjects(look, settle)
-			: await addSampleProjects(look, settle);
+			? await finishSampleProjects(rows, settle)
+			: await addSampleProjects(look, rows, settle);
 		isSampling = false;
 		if (look.dataset !== 'projects') look.pick('projects');
 		look.say(
@@ -128,18 +130,18 @@
 	// (Justin, 2026-11-17: "That should be a state change. Automatically"). Once in a visit.
 	let hasFinished = false;
 	$effect(() => {
-		if (hasFinished || isSampling || look.sync.state !== 'saved') return;
-		if (!unfinishedSamples(look).length) return;
+		if (hasFinished || isSampling || rows.sync.state !== 'saved') return;
+		if (!unfinishedSamples(rows).length) return;
 		hasFinished = true;
 		isSampling = true;
-		void finishSampleProjects(look, settle).finally(() => (isSampling = false));
+		void finishSampleProjects(rows, settle).finally(() => (isSampling = false));
 	});
 
 	function add() {
 		if (kind === 'projects') return look.create(panel);
 		const page = kind;
 		const name = drafts[page].name.trim();
-		if (!look.add(page, drafts[page])) return;
+		if (!rows.add(page, drafts[page])) return;
 		if (look.finishAdd(name)) return;
 		if (look.dataset !== page) look.pick(page);
 		look.openRecord(page, name, 'page');
@@ -163,7 +165,7 @@
 		</ListRow>
 	{/each}
 	<!-- One sample project for every state, until they are there with their states (Justin, 2026-11-16). -->
-	{#if !hasSamples(look) || unfinishedSamples(look).length}
+	{#if !hasSamples(rows) || unfinishedSamples(rows).length}
 		<ListRow
 			tag="button"
 			type="button"

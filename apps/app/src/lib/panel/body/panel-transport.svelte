@@ -38,6 +38,7 @@
 		type StopType,
 		cityStateOf,
 		getLook,
+		getRows,
 		sortable,
 		MARKED_LABELS,
 		sectionsOf,
@@ -48,6 +49,7 @@
 	let { panel, onsave }: { panel: PanelType; onsave: () => void } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	const POINT_NAMES = Object.keys(POINTS) as PointType[];
 	const REMOVE = '__remove';
@@ -78,7 +80,7 @@
 	// The transport's own picture, uploaded on its page; none, and the card keeps its mode's icon.
 	function photoOf(leg: LegType) {
 		const name = headOf(leg)?.name;
-		return name ? look.transports.find((item) => item.name === name)?.photo : undefined;
+		return name ? rows.transports.find((item) => item.name === name)?.photo : undefined;
 	}
 
 	// One pick: the mode, and with it the type it belongs to.
@@ -96,7 +98,7 @@
 	// Only the ones of the mode picked: every Vessel, never the trucks.
 	function transportsOf(leg: LegType) {
 		const mode = headOf(leg)?.mode;
-		return look.transports
+		return rows.transports
 			.filter((transport) => transport.mode === mode)
 			.map((transport) => ({
 				value: transport.name,
@@ -114,7 +116,7 @@
 	function facilitiesOf(leg: LegType) {
 		const suited = kindOf(leg);
 		const used = panel.stops.map((stop) => stop.facility);
-		return look.facilities
+		return rows.facilities
 			.filter((facility) => !suited || facility.kind === suited || used.includes(facility.name))
 			.map((facility) => ({
 				value: facility.name,
@@ -127,7 +129,7 @@
 
 	// The icon of the facility picked, by its kind (an anchor for a port); a building until one is picked.
 	function iconOf(stop: StopType) {
-		const kind = look.facilities.find((item) => item.name === stop.facility)?.kind;
+		const kind = rows.facilities.find((item) => item.name === stop.facility)?.kind;
 		return kind ? FACILITY_ICONS[kind] : 'icon-[mdi--domain]';
 	}
 
@@ -217,7 +219,7 @@
 					value={first.mode}
 					icon="icon-[mdi--cube-send]"
 					required
-					help={look.helpOf('leg.mode')}
+					help={rows.helpOf('leg.mode')}
 					onpick={(mode) => pickMode(leg, mode)}
 				/>
 				{#if first.mode}
@@ -227,7 +229,7 @@
 						value={first.name}
 						icon={MODE_ICONS[first.mode]}
 						required
-						help={look.helpOf('leg.transport')}
+						help={rows.helpOf('leg.transport')}
 						onpick={(name) => pickName(leg, name)}
 						onadd={() => addTransport(leg)}
 						onedit={(name) => look.editRecord('transport', name)}
@@ -255,7 +257,7 @@
 								value={stop.facility}
 								hasLabel={at === 0}
 								required
-								help={look.helpOf('stop.facility')}
+								help={rows.helpOf('stop.facility')}
 								onpick={(name) => pickFacility(stop, name)}
 								onadd={() => addFacility(leg, stop)}
 								onedit={(name) => look.editRecord('facilities', name)}

@@ -8,7 +8,7 @@
 	// own Team page at its Preview. Settings (#403) holds them all on one page, and the Activity Log and what rings
 	// the bell; the rest stay here too.
 	import type { Snippet } from 'svelte';
-	import { signOut, HowTo, install, VERSION_LABEL, whatsNew, getLook } from '#lib';
+	import { signOut, HowTo, install, VERSION_LABEL, whatsNew, getLook, getRows } from '#lib';
 	import { Menu } from '@layerd/ui';
 
 	let {
@@ -25,6 +25,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	const ACCOUNT = [
 		{ id: 'account', label: 'Settings', icon: 'icon-[mdi--cog-outline]' },
@@ -60,7 +61,7 @@
 		else if (id === 'organization') look.openSettings();
 		else if (id === 'activity') look.openActivity();
 		else if (id === 'signature') look.openSignature();
-		else if (look.me) look.openRecord('team', look.me.name, 'page');
+		else if (rows.me) look.openRecord('team', rows.me.name, 'page');
 		onnavigate?.();
 	}
 </script>

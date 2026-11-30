@@ -14,6 +14,7 @@
 		inputIn,
 		PanelGroup as Group,
 		getLook,
+		getRows,
 		metricsFrom,
 		type RecordType,
 		SignatureEdit,
@@ -41,6 +42,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	// The focus goes to an input once its panel and section have slid open (panel-body.svelte's wait).
 	const SETTLE = 260;
@@ -99,7 +101,7 @@
 	}
 
 	function set(change: Record<string, unknown>) {
-		look.patch(record.page, record.key, change);
+		rows.patch(record.page, record.key, change);
 	}
 </script>
 

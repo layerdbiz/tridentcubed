@@ -13,6 +13,7 @@
 	import {
 		PanelGroup as Group,
 		getLook,
+		getRows,
 		cityStateOf,
 		ReportPreview,
 		organizationSectionsOf,
@@ -23,6 +24,7 @@
 	} from '#lib';
 
 	const look = getLook();
+	const rows = getRows();
 	// Phone or desktop, from the library's breakpoints (MQ): a desktop is 768 px wide or more (#433).
 	const isWide = $derived(!mq.sm);
 
@@ -33,12 +35,12 @@
 	const TYPING = { autocapitalize: 'sentences', autocorrect: 'on', spellcheck: true } as const;
 	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
 
-	const organization = $derived(look.organization);
+	const organization = $derived(rows.organization);
 	// What each section's line counts: the inputs panel.tally.ts says it holds (#229).
 	const sections = $derived(organizationSectionsOf(organization));
 	// #184, #303: an Admin or a Manager changes the organization. Team sees the same Edit, read-only; the server
 	// refuses its changes too.
-	const isEditable = $derived(look.isOrganizationEditable);
+	const isEditable = $derived(rows.isOrganizationEditable);
 	// The section last touched, which picks the report page shown beside the form on a desktop.
 	let part = $state<'organization' | 'wording'>('organization');
 	let open = $state<string[]>(['details']);
@@ -120,7 +122,7 @@
 						label="Logo"
 						shape="logo"
 						value={organization.logo}
-						help={look.helpOf('organization.logo')}
+						help={rows.helpOf('organization.logo')}
 						target={{
 							table: 'organization_details',
 							column: 'logo',
@@ -136,13 +138,13 @@
 					<Input
 						label="Name"
 						{...TYPING}
-						bind:value={() => organization.name, (name) => look.nameOrganization(name ?? '')}
-						help={look.helpOf('organization.name')}
+						bind:value={() => organization.name, (name) => rows.nameOrganization(name ?? '')}
+						help={rows.helpOf('organization.name')}
 					/>
 					<!-- Where it is (#320): the one location field every record has, typed once and picked. -->
 					<PlaceField
 						label="Location"
-						help={look.helpOf('organization.address')}
+						help={rows.helpOf('organization.address')}
 						value={organization.address}
 						oninput={(value) => {
 							organization.address = value;
@@ -155,7 +157,7 @@
 						inputmode="tel"
 						autocomplete="off"
 						bind:value={organization.phone}
-						help={look.helpOf('organization.phone')}
+						help={rows.helpOf('organization.phone')}
 					/>
 					<Input
 						label="Email"
@@ -163,7 +165,7 @@
 						inputmode="email"
 						autocomplete="off"
 						bind:value={organization.email}
-						help={look.helpOf('organization.email')}
+						help={rows.helpOf('organization.email')}
 					/>
 					<Input
 						label="Group Email"
@@ -171,7 +173,7 @@
 						inputmode="email"
 						autocomplete="off"
 						bind:value={organization.groupEmail}
-						help={look.helpOf('organization.groupEmail')}
+						help={rows.helpOf('organization.groupEmail')}
 					/>
 					<Input
 						label="Website"
@@ -179,7 +181,7 @@
 						inputmode="url"
 						autocomplete="off"
 						bind:value={organization.website}
-						help={look.helpOf('organization.website')}
+						help={rows.helpOf('organization.website')}
 					/>
 				</fieldset>
 			</Group>
@@ -203,7 +205,7 @@
 						spellcheck={TYPING.spellcheck}
 						bind:value={organization.disclaimer.opening}
 						rows={4}
-						help={look.helpOf('disclaimer.opening')}
+						help={rows.helpOf('disclaimer.opening')}
 					/>
 					<!-- A point: its Title and its Text, a line keeping one point from the next, as the panels keep one person
 					     from the next. -->
@@ -222,7 +224,7 @@
 											label="Title"
 											{...TYPING}
 											bind:value={point.title}
-											help={look.helpOf('disclaimer.pointTitle')}
+											help={rows.helpOf('disclaimer.pointTitle')}
 										/>
 										<button
 											type="button"
@@ -238,7 +240,7 @@
 										spellcheck={TYPING.spellcheck}
 										bind:value={point.text}
 										rows={3}
-										help={look.helpOf('disclaimer.pointText')}
+										help={rows.helpOf('disclaimer.pointText')}
 									/>
 								</div>
 							{/each}
@@ -250,7 +252,7 @@
 						spellcheck={TYPING.spellcheck}
 						bind:value={organization.disclaimer.note}
 						rows={2}
-						help={look.helpOf('disclaimer.note')}
+						help={rows.helpOf('disclaimer.note')}
 					/>
 				</fieldset>
 				{#snippet actions()}
@@ -286,13 +288,13 @@
 						spellcheck={TYPING.spellcheck}
 						bind:value={organization.closing}
 						rows={2}
-						help={look.helpOf('organization.closing')}
+						help={rows.helpOf('organization.closing')}
 					/>
 					<Input
 						label="Sign-off"
 						{...TYPING}
 						bind:value={organization.signoff}
-						help={look.helpOf('organization.signoff')}
+						help={rows.helpOf('organization.signoff')}
 					/>
 				</fieldset>
 			</Group>

@@ -11,6 +11,8 @@ import {
 	type PanelType,
 	type ProjectType,
 	withLook,
+	withRows,
+	type RowsState,
 	type LookState,
 	contactsOf
 } from '#lib';
@@ -28,7 +30,8 @@ const CUSTOMER = {
 	contacts: [{ id: 'c1', name: 'Sam Lee', title: 'Manager', email: '', phone: '', photo: '' }]
 };
 
-// The app's state as far as the Project panel reads it: one project, made on 27 October, with this panel.
+// The app's two states as far as the Project panel reads them, as one stand-in for both: one project, made on 27
+// October, with this panel open (the look state), and the lists it picks from (the rows state).
 function lookOf(panel: PanelType) {
 	const project = {
 		id: 'p1',
@@ -61,7 +64,7 @@ function lookOf(panel: PanelType) {
 		confirm: vi.fn(),
 		addFor: vi.fn(),
 		editRecord: vi.fn()
-	} as unknown as LookState & { saved: ReturnType<typeof vi.fn> };
+	} as unknown as LookState & RowsState & { saved: ReturnType<typeof vi.fn> };
 }
 
 function show(change: (panel: PanelType) => void = () => {}) {
@@ -70,7 +73,10 @@ function show(change: (panel: PanelType) => void = () => {}) {
 	change(panel);
 	const look = lookOf(panel);
 	const view = render(
-		withLook(PanelBody, () => look),
+		withRows(
+			withLook(PanelBody, () => look),
+			() => look
+		),
 		{ props: { panel } }
 	);
 	return { ...view, look, panel };
@@ -273,7 +279,10 @@ describe('the inputs the empty-inputs list may name in the other panels', () => 
 			has: () => false
 		});
 		const view = render(
-			withLook(PanelBody, () => look),
+			withRows(
+				withLook(PanelBody, () => look),
+				() => look
+			),
 			{ props: { panel } }
 		);
 		return { ...view, panel };
@@ -342,7 +351,10 @@ describe('the photo panels and the Time Log on the library’s inputs', () => {
 			helpOf: (key: string) => `Help for ${key}.`
 		});
 		const view = render(
-			withLook(PanelBody, () => look),
+			withRows(
+				withLook(PanelBody, () => look),
+				() => look
+			),
 			{ props: { panel } }
 		);
 		return { ...view, look, panel };
@@ -503,7 +515,10 @@ describe('the Operations panel’s link on the library’s box', () => {
 			helpOf: (key: string) => `Help for ${key}.`
 		});
 		const view = render(
-			withLook(PanelBody, () => look),
+			withRows(
+				withLook(PanelBody, () => look),
+				() => look
+			),
 			{ props: { panel } }
 		);
 		return { ...view, look, panel };
@@ -554,7 +569,10 @@ describe('the Items and Time Log rows on the library’s compact field', () => {
 			say
 		});
 		const view = render(
-			withLook(PanelBody, () => look),
+			withRows(
+				withLook(PanelBody, () => look),
+				() => look
+			),
 			{ props: { panel } }
 		);
 		return { ...view, look, panel, say };

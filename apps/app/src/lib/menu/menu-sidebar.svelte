@@ -16,7 +16,7 @@
 	import { Avatar, Button, Scroller } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
 	import AccountMenu from './menu-account.svelte';
-	import { DATASETS, NAV, type DatasetType, getLook, faceOf, ROLE_LABELS } from '#lib';
+	import { DATASETS, NAV, type DatasetType, getLook, getRows, faceOf, ROLE_LABELS } from '#lib';
 	import MenuPanel from './menu-panel.svelte';
 	import OnlineList from './menu-online.svelte';
 	import { pinnedOf } from './menu.pins';
@@ -37,10 +37,11 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	// The signed-in person's Team record; until it has loaded, their role alone.
-	const me = $derived(look.me ?? { name: '', role: look.role });
-	const pinned = $derived(pinnedOf(look));
+	const me = $derived(rows.me ?? { name: '', role: rows.role });
+	const pinned = $derived(pinnedOf(rows));
 	// The one column every icon centres in.
 	const COLUMN = 'flex w-14 shrink-0 justify-center';
 	// Words never wrap while the sidebar narrows; folded to icons they fade out.
@@ -71,14 +72,14 @@
 			onclick={() => go('projects')}
 		>
 			<span class={COLUMN}
-				>{#if look.organization.logo}<img
-						src={look.organization.logo}
-						alt={look.organization.name}
+				>{#if rows.organization.logo}<img
+						src={rows.organization.logo}
+						alt={rows.organization.name}
 						class="size-14 object-contain"
 					/>{/if}</span
 			>
 			<span class="text-[15px] font-extrabold tracking-wide text-secondary uppercase {WORDS}"
-				>{look.organization.name}</span
+				>{rows.organization.name}</span
 			>
 		</button>
 		{#if bell}<div class="shrink-0">{@render bell()}</div>{/if}
@@ -194,7 +195,7 @@
 							><b class="block truncate font-medium text-secondary"
 								>{me.name.replace('Capt. ', '')}</b
 							><span class="text-xs text-base-500"
-								>{look.isSuperAdmin ? 'Super admin' : me.role ? ROLE_LABELS[me.role] : ''}</span
+								>{rows.isSuperAdmin ? 'Super admin' : me.role ? ROLE_LABELS[me.role] : ''}</span
 							></span
 						>
 						<span

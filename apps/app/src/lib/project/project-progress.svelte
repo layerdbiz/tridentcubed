@@ -1,13 +1,13 @@
 <script lang="ts">
 	// PROTOTYPE (#161): a project's bar in its state's colour, with its percent, in every list row and the table.
 	import { ProgressBar } from '@layerd/ui';
-	import { STATUS, type ProjectType, getLook } from '#lib';
+	import { STATUS, type ProjectType, getRows } from '#lib';
 
 	let { project, isLight = false }: { project: ProjectType; isLight?: boolean } = $props();
 
-	const look = getLook();
+	const rows = getRows();
 
-	const progress = $derived(look.progressOf(project));
+	const progress = $derived(rows.progressOf(project));
 </script>
 
 <span class="flex w-full items-center gap-2">

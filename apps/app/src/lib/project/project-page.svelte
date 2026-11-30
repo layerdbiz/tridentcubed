@@ -19,6 +19,7 @@
 		STATUS,
 		type ProjectType,
 		getLook,
+		getRows,
 		metricsOf,
 		themeOf,
 		toneOf,
@@ -50,16 +51,17 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	const CARD = 'rounded-3xl bg-neutral-100 ring-1 ring-secondary/[0.04]';
 	const HEADING = 'mb-2 px-1 text-sm font-semibold text-secondary';
 
 	const status = $derived(STATUS[project.status]);
-	const progress = $derived(look.progressOf(project));
-	const panels = $derived((look.workspaces[project.id] ?? []).filter((panel) => panel.isEnabled));
-	const photos = $derived(projectPhotosOf(look, project));
+	const progress = $derived(rows.progressOf(project));
+	const panels = $derived((rows.workspaces[project.id] ?? []).filter((panel) => panel.isEnabled));
+	const photos = $derived(projectPhotosOf(rows, project));
 	const cityOf = (facility: string) =>
-		look.facilities.find((item) => item.name === facility)?.city ?? '';
+		rows.facilities.find((item) => item.name === facility)?.city ?? '';
 	const stops = $derived(project.stops.filter((stop) => stop.facility || stop.transport));
 	const places = $derived(
 		stops.length
@@ -69,11 +71,11 @@
 	// Each stop is its facility, drawn as that facility is on its own page; a project with no stops is its location.
 	const pins = $derived(
 		pinsAt(
-			look.places,
+			rows.places,
 			places.map(([city, name]) => {
-				const facility = recordOf(look, 'facilities', name);
+				const facility = recordOf(rows, 'facilities', name);
 				return facility
-					? pinOfRecord(look, facility, city)
+					? pinOfRecord(rows, facility, city)
 					: {
 							city,
 							name,
@@ -86,12 +88,12 @@
 	);
 	const route = $derived(
 		places
-			.map(([city]) => look.placeOf(city))
+			.map(([city]) => rows.placeOf(city))
 			.filter((place) => place !== undefined)
 			.map((place): [number, number] => [place.lng, place.lat])
 			.filter((point, index, all) => index === 0 || point !== all[index - 1])
 	);
-	const transportOf = (name: string) => look.transports.find((item) => item.name === name);
+	const transportOf = (name: string) => rows.transports.find((item) => item.name === name);
 
 	function openPanel(id: string) {
 		look.panelId = id;
@@ -146,7 +148,7 @@
 				</span>
 				<!-- #350: how many photos, videos, PDFs and spreadsheets the project holds. -->
 				<FileCounts
-					count={countsOf(look.workspaces[project.id] ?? [])}
+					count={countsOf(rows.workspaces[project.id] ?? [])}
 					isLight
 					isBig
 				/>
@@ -184,7 +186,7 @@
 						/>{project.client}
 					</dd>
 				</div>
-				{#each [['Project Number', numberOf(project, look.projects)], ['Type', project.type], ['Created', dayOf(createdDayOf(project))], ['Where', cityStateOf(project.location)], ['Updated', agoOf(project.updated)]] as [label, value] (label)}
+				{#each [['Project Number', numberOf(project, rows.projects)], ['Type', project.type], ['Created', dayOf(createdDayOf(project))], ['Where', cityStateOf(project.location)], ['Updated', agoOf(project.updated)]] as [label, value] (label)}
 					<div class="flex justify-between gap-3 px-4 py-2.5 text-sm">
 						<dt class="text-base-500">{label}</dt>
 						<dd class="text-right font-medium text-secondary">{value || '—'}</dd>
@@ -204,7 +206,7 @@
 							onclick={() => look.openRecord('team', name)}
 							label={lookPersonOf(name).name}
 							labelClass="text-sm font-medium text-secondary"
-							note={look.members.find((member) => member.name === name)?.title ?? ''}
+							note={rows.members.find((member) => member.name === name)?.title ?? ''}
 							noteClass="text-xs text-base-500"
 						>
 							{#snippet start()}<Avatar
@@ -256,7 +258,7 @@
 			<!-- In the state's colour once the project is Sent, Complete or Archived, as on Edit (#335). -->
 			<div class="divide-y divide-secondary/[0.05] {CARD} {themeOf(project.status)}">
 				{#each panels as panel (panel.id)}
-					{@const metrics = metricsOf(panel, look)}
+					{@const metrics = metricsOf(panel, rows)}
 					{@const tone = toneOf(metrics.status)}
 					<button
 						class="flex w-full items-center gap-3 px-4 py-2.5 text-left text-sm"

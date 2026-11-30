@@ -11,11 +11,14 @@ import {
 	toWorkBefore
 } from './look.state.svelte';
 import { sectionsOf, tallyOf } from '#lib/panel/panel.tally.js';
+import { RowsState } from '#lib/rows/rows.state.svelte.js';
 
 // The tests run on Svelte's server build, where LookState's effects do nothing: what is checked here is the state
-// itself, not what the screens draw from it.
+// itself, not what the screens draw from it. A look state reads the rows state it is handed (#497), so each test
+// has both, as the app's layout makes them.
 function fresh() {
-	return new LookState();
+	const rows = new RowsState();
+	return { rows, look: new LookState(rows) };
 }
 
 function contact(name: string) {
@@ -23,38 +26,8 @@ function contact(name: string) {
 }
 
 describe('a new app', () => {
-	it('starts with no projects, transports or facilities', () => {
-		const look = fresh();
-		expect(look.projects).toEqual([]);
-		expect(look.transports).toEqual([]);
-		expect(look.facilities).toEqual([]);
-	});
-
-	it('starts with the real organization, and no customers, team or places until the server sends them', () => {
-		const look = fresh();
-		expect(look.organization.name).toBe('Trident Cubed');
-		expect(look.members).toEqual([]);
-		expect(look.customers).toEqual([]);
-		expect(look.places).toEqual([]);
-	});
-
-	it('lets an Admin, the Super admin and a Manager edit the organization, not Team (#303)', () => {
-		function isEditableAs(role: LookState['role'], isSuperAdmin = false) {
-			const look = fresh();
-			look.role = role;
-			look.isSuperAdmin = isSuperAdmin;
-			return look.isOrganizationEditable;
-		}
-
-		expect(isEditableAs('admin')).toBe(true);
-		expect(isEditableAs('manager')).toBe(true);
-		expect(isEditableAs('team', true)).toBe(true);
-		expect(isEditableAs('team')).toBe(false);
-		expect(isEditableAs('')).toBe(false);
-	});
-
 	it('opens on the dashboard with nothing open', () => {
-		const look = fresh();
+		const { look } = fresh();
 		expect(look.screen).toBe('dashboard');
 		expect(look.project).toBeUndefined();
 		expect(look.panels).toEqual([]);
@@ -63,7 +36,7 @@ describe('a new app', () => {
 	});
 
 	it('opens Settings at a part, and a page opened from Settings goes back to it (#403)', () => {
-		const look = fresh();
+		const { look } = fresh();
 		look.openAccount('notifications');
 		expect(look.screen).toBe('account');
 		expect(look.accountSection).toBe('notifications');
@@ -82,9 +55,9 @@ describe('a new app', () => {
 	});
 
 	it('makes a project from the + sheet and opens it on Edit with empty panels', () => {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
-		expect(look.projects).toHaveLength(1);
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
+		expect(rows.projects).toHaveLength(1);
 		expect(look.screen).toBe('workspace');
 		expect(look.tab).toBe('edit');
 		const kinds = look.panels.map((panel) => panel.kind);
@@ -103,118 +76,195 @@ describe('a new app', () => {
 	});
 });
 
+describe('the rows it reads (#497)', () => {
+	function withProject(title = 'Kimberly discharge') {
+		const { rows, look } = fresh();
+		const draft = draftPanel(rows.organization.name, 'Capt. Cezary Poninski');
+		draft.fields.find((field) => field.label === 'Title')!.value = title;
+		look.create(draft);
+		return { rows, look, project: rows.projects[0] };
+	}
+
+	it('holds none of them itself: no lists, nobody signed in, no saving', () => {
+		const { look } = fresh();
+		for (const name of ['projects', 'workspaces', 'customers', 'members', 'organization'])
+			expect([name, name in look]).toEqual([name, false]);
+		for (const name of ['userId', 'role', 'isAdmin', 'me', 'sync'])
+			expect([name, name in look]).toEqual([name, false]);
+	});
+
+	it('shows the open project, its panels and its percent from the rows state', () => {
+		const { rows, look, project } = withProject();
+		expect(look.project).toBe(project);
+		expect(look.panels).toBe(rows.workspaces[project.id]);
+
+		project.title = 'Changed in the copy';
+		expect(look.project.title).toBe('Changed in the copy');
+	});
+
+	it('closes a project someone else moved to the Trash when it is the one open, and says so', () => {
+		const { look, project } = withProject();
+
+		look.lose([project]);
+
+		expect(look.screen).toBe('dashboard');
+		expect(look.toast).toBe('"Kimberly discharge" was moved to the Trash by someone else');
+	});
+
+	it('stays where it is when the project that left is not the one on screen', () => {
+		const { look, project } = withProject();
+		const other = { ...project, id: 'another', title: 'Another' };
+
+		look.lose([other]);
+		expect(look.screen).toBe('workspace');
+
+		look.home();
+		look.lose([project]);
+		expect(look.screen).toBe('dashboard');
+		expect(look.toast).not.toContain('moved to the Trash');
+	});
+
+	it('goes home when the open project is moved to the Trash here, and stays when it may not be', () => {
+		const { rows, look, project } = withProject();
+		project.status = 'In Progress';
+
+		look.remove(project.id);
+		expect(rows.projects).toHaveLength(1);
+		expect(look.screen).toBe('workspace');
+
+		rows.role = 'admin';
+		look.remove(project.id);
+		expect(rows.projects).toEqual([]);
+		expect(look.screen).toBe('dashboard');
+	});
+
+	it('follows a record on screen to its new name, and goes home when it is deleted', () => {
+		const { rows, look } = fresh();
+		rows.add('customers', { ...(draftOf('customers') as ClientType), name: 'Gulf Movers' });
+		look.openRecord('customers', 'Gulf Movers');
+
+		expect(look.rename('customers', 'Gulf Movers', 'Gulf Movers LLC')).toBe(true);
+		expect(look.record).toEqual({ page: 'customers', key: 'Gulf Movers LLC' });
+		expect(rows.customers).toEqual(['Gulf Movers LLC']);
+
+		look.removeRecord('customers', 'Gulf Movers LLC');
+		expect(look.screen).toBe('dashboard');
+		expect(rows.customers).toEqual([]);
+	});
+});
+
 describe('the page of what is open', () => {
 	it('is the list on show on the dashboard', () => {
-		const look = fresh();
+		const { look } = fresh();
 		look.pick('transport');
 		expect(look.place).toBe('transport');
 	});
 
 	it('is the page a record belongs to, whatever list was last on show', () => {
-		const look = fresh();
+		const { look } = fresh();
 		look.pick('projects');
 		look.openRecord('team', 'Justin ONeill');
 		expect(look.place).toBe('team');
 	});
 
 	it('is Projects for an open project, and the list behind it for the Organization', () => {
-		const look = fresh();
+		const { rows, look } = fresh();
 		look.pick('facilities');
 		look.openSettings();
 		expect(look.place).toBe('facilities');
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
 		expect(look.place).toBe('projects');
 	});
 });
 
 describe('where a project opens', () => {
 	it('is Edit while it is still being worked on, and its Page once it is sent', () => {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
-		const project = look.projects[0];
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
+		const project = rows.projects[0];
 		look.home();
 
 		look.open(project.id);
 		expect(look.tab).toBe('edit');
 
 		look.home();
-		look.setStatus(project, 'Sent');
+		rows.setStatus(project, 'Sent');
 		look.open(project.id);
 		expect(look.tab).toBe('page');
 	});
 
 	it('is the tab asked for, when one is', () => {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
 		look.home();
 
-		look.open(look.projects[0].id, 'preview');
+		look.open(rows.projects[0].id, 'preview');
 		expect(look.tab).toBe('preview');
 	});
 });
 
 describe('a panel switched off', () => {
 	it('reads as not planned, with nothing of its total done (#225)', () => {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
 		const panel = look.panels.find((item) => item.kind === 'photos')!;
 		// A new Operations panel has its stages titled, so some of it is done before it is switched off.
-		const { done, total } = metricsOf(panel, look);
+		const { done, total } = metricsOf(panel, rows);
 		expect(done).toBeGreaterThan(0);
 
 		panel.isEnabled = false;
 
-		expect(metricsOf(panel, look)).toEqual({ done: 0, total, percent: 0, status: 'Not planned' });
+		expect(metricsOf(panel, rows)).toEqual({ done: 0, total, percent: 0, status: 'Not planned' });
 	});
 });
 
 describe('a panel’s count (#229)', () => {
 	it('is its sections’ counts added up, for every panel of a new project', () => {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
 		for (const panel of look.panels) {
 			const values = sectionsOf(panel).flatMap((section) =>
 				section.inputs.map((input) => input.value)
 			);
 			const { done, total } = tallyOf(values);
-			expect([panel.name, metricsOf(panel, look).total]).toEqual([panel.name, Math.max(1, total)]);
-			expect(metricsOf(panel, look).done).toBe(panel.isEnabled ? done : 0);
+			expect([panel.name, metricsOf(panel, rows).total]).toEqual([panel.name, Math.max(1, total)]);
+			expect(metricsOf(panel, rows).done).toBe(panel.isEnabled ? done : 0);
 		}
 	});
 
 	it('reads a new project’s Project panel as 6 of 11: its introduction, date, job number, organization, Team Lead and so its team (#328)', () => {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
 		const panel = look.panels.find((item) => item.kind === 'project')!;
-		expect(metricsOf(panel, look)).toMatchObject({ done: 6, total: 11 });
+		expect(metricsOf(panel, rows)).toMatchObject({ done: 6, total: 11 });
 	});
 
 	it('counts the Contact once the picked customer has contacts', () => {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, 'Capt. Cezary Poninski'));
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, 'Capt. Cezary Poninski'));
 		const panel = look.panels.find((item) => item.kind === 'project')!;
-		const before = metricsOf(panel, look).total;
-		look.added.push({
+		const before = metricsOf(panel, rows).total;
+		rows.added.push({
 			...(draftOf('customers') as ClientType),
 			name: 'NMT Projects',
 			contacts: [contact('Steve')]
 		});
 		panel.fields.find((field) => field.label === 'Customer')!.value = 'NMT Projects';
-		expect(metricsOf(panel, look).total).toBe(before + 1);
+		expect(metricsOf(panel, rows).total).toBe(before + 1);
 	});
 });
 
 describe('what keeps a percent under 100% (#305)', () => {
 	function project(owner = 'Capt. Ana Reyes') {
-		const look = fresh();
-		look.create(draftPanel(look.organization.name, owner));
-		return look;
+		const { rows, look } = fresh();
+		look.create(draftPanel(rows.organization.name, owner));
+		return { rows, look };
 	}
 
 	it('names the five empty inputs that keep a new project’s Project panel at 6 of 11, as "input, panel"', () => {
-		const look = project();
+		const { rows, look } = project();
 		const panel = look.panels.find((item) => item.kind === 'project')!;
-		expect(emptyInputsOf([panel], look).map((input) => input.text)).toEqual([
+		expect(emptyInputsOf([panel], rows).map((input) => input.text)).toEqual([
 			'Title, Project panel',
 			'Subtitle, Project panel',
 			'Project Type, Project panel',
@@ -224,22 +274,22 @@ describe('what keeps a percent under 100% (#305)', () => {
 	});
 
 	it('names the Team Lead and the Team Assigned of a project with nobody on its team', () => {
-		const look = project('');
+		const { rows, look } = project('');
 		const panel = look.panels.find((item) => item.kind === 'project')!;
-		expect(emptyInputsOf([panel], look).map((input) => input.text)).toContain(
+		expect(emptyInputsOf([panel], rows).map((input) => input.text)).toContain(
 			'Team Assigned, Project panel'
 		);
-		expect(emptyInputsOf([panel], look).map((input) => input.text)).toContain(
+		expect(emptyInputsOf([panel], rows).map((input) => input.text)).toContain(
 			'Team Lead, Project panel'
 		);
 	});
 
 	it('names, for the project, every input its percent is short of, and none of a panel switched off', () => {
-		const look = project();
-		const empty = emptyInputsOf(look.panels, look);
+		const { rows, look } = project();
+		const empty = emptyInputsOf(look.panels, rows);
 		let short = 0;
 		for (const panel of look.panels.filter((item) => item.isEnabled)) {
-			const { done, total } = metricsOf(panel, look);
+			const { done, total } = metricsOf(panel, rows);
 			short += total - done;
 		}
 		expect(empty.length).toBe(short);
@@ -251,7 +301,7 @@ describe('what keeps a percent under 100% (#305)', () => {
 	});
 
 	it('lists a panel’s when its percent is tapped, and only while its project is the one open', () => {
-		const look = project();
+		const { look } = project();
 		const panel = look.panels.find((item) => item.kind === 'project')!;
 		expect(look.empties).toEqual([]);
 		look.showEmpty(panel.id);
@@ -267,15 +317,15 @@ describe('what keeps a percent under 100% (#305)', () => {
 	});
 
 	it('lists the whole project’s when the project’s percent is tapped, and goes once it is closed', () => {
-		const look = project();
+		const { rows, look } = project();
 		look.showEmpty();
-		expect(look.empties).toEqual(emptyInputsOf(look.panels, look));
+		expect(look.empties).toEqual(emptyInputsOf(look.panels, rows));
 		look.closeEmpty();
 		expect(look.empties).toEqual([]);
 	});
 
 	it('says everything is filled in when a panel has nothing empty, and lists nothing', () => {
-		const look = project();
+		const { look } = project();
 		const panel = look.panels.find((item) => item.kind === 'items')!;
 		panel.items = [itemOf()];
 		Object.assign(panel.items[0], { quantity: '2', description: 'Transformers' });
@@ -285,7 +335,7 @@ describe('what keeps a percent under 100% (#305)', () => {
 	});
 
 	it('opens an input: the Edit tab, its panel, and the input to put the focus on', () => {
-		const look = project();
+		const { look } = project();
 		look.tab = 'preview';
 		look.showEmpty();
 		const [first] = look.empties;
@@ -298,27 +348,27 @@ describe('what keeps a percent under 100% (#305)', () => {
 
 describe('a Draft', () => {
 	it('becomes In Progress once its Project panel has all but the optional reference number', () => {
-		const look = fresh();
-		const draft = draftPanel(look.organization.name, 'Capt. Cezary Poninski');
+		const { rows, look } = fresh();
+		const draft = draftPanel(rows.organization.name, 'Capt. Cezary Poninski');
 		for (const field of draft.fields) field.value ||= 'Barge move';
 		draft.assigned = ['Michael Boone'];
 		look.create(draft);
 		expect(look.project.status).toBe('In Progress');
 		const panel = look.panels.find((item) => item.kind === 'project')!;
-		expect(metricsOf(panel, look).status).toBe('In progress');
+		expect(metricsOf(panel, rows).status).toBe('In progress');
 	});
 
 	it('becomes In Progress with only its Team Lead picked, nobody else assigned (#328)', () => {
-		const look = fresh();
-		const draft = draftPanel(look.organization.name, 'Capt. Cezary Poninski');
+		const { rows, look } = fresh();
+		const draft = draftPanel(rows.organization.name, 'Capt. Cezary Poninski');
 		for (const field of draft.fields) field.value ||= 'Barge move';
 		look.create(draft);
 		expect(look.project.status).toBe('In Progress');
 	});
 
 	it('stays a Draft while an input that is not optional is empty', () => {
-		const look = fresh();
-		const draft = draftPanel(look.organization.name, 'Capt. Cezary Poninski');
+		const { rows, look } = fresh();
+		const draft = draftPanel(rows.organization.name, 'Capt. Cezary Poninski');
 		for (const field of draft.fields) field.value ||= 'Barge move';
 		draft.fields.find((field) => field.label === 'Subtitle')!.value = '';
 		look.create(draft);
@@ -326,8 +376,8 @@ describe('a Draft', () => {
 	});
 
 	it('stays a Draft with no Team Lead, whoever is assigned', () => {
-		const look = fresh();
-		const draft = draftPanel(look.organization.name, '');
+		const { rows, look } = fresh();
+		const draft = draftPanel(rows.organization.name, '');
 		for (const field of draft.fields) field.value ||= 'Barge move';
 		draft.assigned = ['Michael Boone'];
 		look.create(draft);
@@ -338,8 +388,8 @@ describe('a Draft', () => {
 // A new project whose Project panel is filled in, and then every other switched-on panel: a trip with its mode,
 // vessel and facility, an item, a day of the time log, and the photo panels switched off.
 function finished() {
-	const look = fresh();
-	const draft = draftPanel(look.organization.name, 'Capt. Cezary Poninski');
+	const { rows, look } = fresh();
+	const draft = draftPanel(rows.organization.name, 'Capt. Cezary Poninski');
 	for (const field of draft.fields) field.value ||= 'Barge move';
 	draft.customerReference = 'S00025484';
 	look.create(draft);
@@ -362,7 +412,7 @@ function finished() {
 				}
 			];
 	}
-	return look;
+	return { rows, look };
 }
 
 describe('where a project is (run 19)', () => {
@@ -397,25 +447,25 @@ describe('where a project is (run 19)', () => {
 
 describe('a project’s status following its work (#328)', () => {
 	it('turns Ready once every input is filled in, at 100%', () => {
-		const look = finished();
+		const { rows, look } = finished();
 		expect(look.overall).toBe(100);
-		look.advance();
+		rows.advance(look.projectId);
 		expect(look.project.status).toBe('Ready');
 	});
 
 	it('stays In Progress with one input still empty, and does not read 100% for it', () => {
-		const look = finished();
+		const { rows, look } = finished();
 		const timelog = look.panels.find((panel) => panel.kind === 'timelog')!;
 		timelog.days[0].entries[0].activity = '';
-		look.advance();
+		rows.advance(look.projectId);
 		expect(look.overall).toBeLessThan(100);
 		expect(look.project.status).toBe('In Progress');
 	});
 
 	it('goes from Draft straight to Ready when the last input filled is in the Project panel', () => {
-		const look = finished();
+		const { rows, look } = finished();
 		look.project.status = 'Draft';
-		look.advance();
+		rows.advance(look.projectId);
 		expect(look.project.status).toBe('Ready');
 	});
 

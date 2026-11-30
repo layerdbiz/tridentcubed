@@ -5,7 +5,7 @@ import { syncMqState } from '@layerd/ui';
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../test-state.svelte';
-import { withLook, type LookState } from '#lib';
+import { withLook, withRows, type LookState, type RowsState } from '#lib';
 import SettingsPage from './settings-organization.svelte';
 
 // The organization as the seed starts it, cut short: two points are enough to tell one from the other.
@@ -33,7 +33,8 @@ function createOrganization() {
 	};
 }
 
-// The app's state as far as the Organization screen reads it, on its Edit, with no project open.
+// The app's two states as far as the Organization screen reads them, as one stand-in for both: the organization and
+// how saving goes (the rows state), on its Edit with no project open (the look state).
 function lookOf(isEditable: boolean) {
 	const organization = toState(createOrganization());
 	const look = toState({
@@ -55,11 +56,12 @@ function lookOf(isEditable: boolean) {
 			organization.name = name;
 		})
 	});
-	return look as unknown as LookState & {
-		flash: ReturnType<typeof vi.fn>;
-		confirm: ReturnType<typeof vi.fn>;
-		nameOrganization: ReturnType<typeof vi.fn>;
-	};
+	return look as unknown as LookState &
+		RowsState & {
+			flash: ReturnType<typeof vi.fn>;
+			confirm: ReturnType<typeof vi.fn>;
+			nameOrganization: ReturnType<typeof vi.fn>;
+		};
 }
 
 // Drawn on a phone: a window under 768 px wide, as the library's breakpoints (MQ) read it (#433).
@@ -70,7 +72,12 @@ beforeAll(() => {
 
 function show(isEditable = true) {
 	const look = lookOf(isEditable);
-	const view = render(withLook(SettingsPage, () => look));
+	const view = render(
+		withRows(
+			withLook(SettingsPage, () => look),
+			() => look
+		)
+	);
 	return { ...view, look };
 }
 

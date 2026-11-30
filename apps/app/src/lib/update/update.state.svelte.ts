@@ -6,7 +6,7 @@
 //
 // It knows nothing of the browser: `isNew` (SvelteKit's own version check), `save` (the sync loop's state),
 // `takeOver` (the service worker) and `reload` are handed to it.
-import type { SaveStateType } from '#lib/rows/rows.state.svelte.js';
+import type { SaveStateType } from '#lib/rows/rows.sync.svelte.js';
 
 /** What the button shows: nothing, the offer, that it waits for the save, or that the app is switching. */
 export type UpdateStepType = 'none' | 'offered' | 'waiting' | 'switching';

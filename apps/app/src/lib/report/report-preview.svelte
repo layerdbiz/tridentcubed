@@ -71,6 +71,7 @@
 		downloadToast,
 		labelsOf,
 		getLook,
+		getRows,
 		stagePagesOf,
 		ReportPhotos as StageRoom,
 		introductionOf,
@@ -154,6 +155,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	type PageType = {
 		key: string;
@@ -297,8 +299,8 @@
 	const people = $derived(
 		[team?.owner, ...(team?.assigned ?? [])].filter((name): name is string => Boolean(name))
 	);
-	const signer = $derived(look.members.find((member) => member.name === team?.owner));
-	const organization = $derived(look.organization);
+	const signer = $derived(rows.members.find((member) => member.name === team?.owner));
+	const organization = $derived(rows.organization);
 	const trip = $derived(panels.find((panel) => panel.kind === 'transport'));
 	// The Items panel's filled rows.
 	const cargo = $derived(
@@ -308,10 +310,10 @@
 	);
 	// The report's opening sentence (#244): the one typed in the Project panel, else the one worked out.
 	const introduction = $derived(
-		introductionOf({ organization: look.organization, project: look.project, panels })
+		introductionOf({ organization: rows.organization, project: look.project, panels })
 	);
 
-	const client = $derived(customerOf(look, company));
+	const client = $derived(customerOf(rows, company));
 	// The pin in the customer's row is the customer's own place, from its record (#238); the project's is in the
 	// opening sentence and under Transport Mode.
 	const customerLocation = $derived(locationOf(client));
@@ -353,7 +355,7 @@
 		const id = look.project?.id;
 		return id ? toReportLink(document.location.origin, id, page) : siteLink;
 	}
-	const documentNumber = $derived(documentIdOf(look.project, look.projects, company));
+	const documentNumber = $derived(documentIdOf(look.project, rows.projects, company));
 	// The trip as legs (panel.legs.ts): one transport and the facilities it calls at.
 	const legs = $derived(
 		legsOf(trip?.stops ?? []).filter((leg) =>
@@ -876,11 +878,11 @@
 	// laid out to fill the screen again. A change of layout is left to its own eased refit.
 	let shape = '';
 	$effect(() => {
-		const rows = Math.ceil(pages.length / columns);
+		const rowCount = Math.ceil(pages.length / columns);
 		viewport.content = isPresenting
 			? { width: Math.max(0, pages.length - 1) * slideStep + W, height: H }
-			: { width: columns * (W + GAP) - GAP, height: rows * (H + GAP) - GAP };
-		const next = `${layout}:${columns}x${rows}`;
+			: { width: columns * (W + GAP) - GAP, height: rowCount * (H + GAP) - GAP };
+		const next = `${layout}:${columns}x${rowCount}`;
 		untrack(() => {
 			const isRefit =
 				shape.startsWith(`${layout}:`) && next !== shape && layout === 'spread' && viewport.isWide;
@@ -916,7 +918,7 @@
 	// `follow` says when the target really moved: otherwise the pages stay where the User put them (#234).
 	const follow = createFollower();
 	const isReady = $derived(viewport.width > 0);
-	const isLoaded = $derived(look.isLoaded(look.projectId));
+	const isLoaded = $derived(rows.isLoaded(look.projectId));
 	$effect(() => {
 		const rect = rects[targetIndex];
 		const index = targetIndex;
@@ -1324,7 +1326,7 @@
 	});
 
 	function memberOf(name: string) {
-		return look.members.find((member) => member.name === name);
+		return rows.members.find((member) => member.name === name);
 	}
 
 	function legOf(id: string) {
@@ -1332,11 +1334,11 @@
 	}
 
 	function carrierOf(leg: LegType) {
-		return look.transports.find((item) => item.name === leg.stops[0]?.name);
+		return rows.transports.find((item) => item.name === leg.stops[0]?.name);
 	}
 
 	function placeOf(name: string) {
-		return look.facilities.find((item) => item.name === name);
+		return rows.facilities.find((item) => item.name === name);
 	}
 
 	// The organization's people on one row: four across, more when there are more, six at most before a second row.

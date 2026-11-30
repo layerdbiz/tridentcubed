@@ -3,15 +3,15 @@
 // Picking one hands it to the app's own status change, which saves it and says so.
 import { fireEvent, render, screen, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { type ProjectType, withLook, type LookState } from '#lib';
+import { type BatchType, draftPanel, type ProjectType, RowsState, withRows } from '#lib';
 import StatusPill from './project-status.svelte';
 
 function show(status: ProjectType['status'] = 'Draft') {
 	const project = { id: 'p1', title: 'Barge loadout survey', status } as ProjectType;
 	const setStatus = vi.fn();
-	const look = { setStatus } as unknown as LookState;
+	const rows = { setStatus } as unknown as RowsState;
 	render(
-		withLook(StatusPill, () => look),
+		withRows(StatusPill, () => rows),
 		{ props: { project } }
 	);
 	return { project, setStatus };
@@ -60,5 +60,43 @@ describe('the status pill', () => {
 		await fireEvent.click(screen.getByRole('option', { name: 'In Progress' }));
 		expect(setStatus).toHaveBeenCalledWith(project, 'In Progress');
 		expect(screen.queryByRole('listbox')).toBeNull();
+	});
+});
+
+// The pill reads the rows state the app's layout makes once (#497): no piece is handed it, so this draws the pill
+// with a real rows state set around it, as the layout does, and checks that a pick reaches that copy and is sent.
+describe('the status pill and the rows state', () => {
+	it('changes the project in the rows state set around it, which then sends it', async () => {
+		const sent: BatchType[] = [];
+		const rows = new RowsState({
+			send: async (batch) => {
+				sent.push(batch);
+				return { isSaved: true };
+			},
+			delay: 1
+		});
+		const id = rows.createProject(draftPanel('Trident Cubed', 'Ana Ruiz'));
+		render(
+			withRows(StatusPill, () => rows),
+			{ props: { project: rows.projects[0] } }
+		);
+
+		await open();
+		await fireEvent.click(screen.getByRole('option', { name: 'Review' }));
+
+		expect(rows.projects[0].status).toBe('Review');
+		// What shell-app.svelte does on every change to what saves.
+		rows.sync.notice();
+		await vi.waitFor(() => expect(sent).toHaveLength(1));
+		expect(sent[0].changes.find((change) => change.table === 'project')).toMatchObject({
+			id,
+			operation: 'put',
+			values: { status: 'Review' }
+		});
+	});
+
+	it('cannot be drawn outside the layout that makes the rows state', () => {
+		const project = { id: 'p1', title: 'Barge loadout survey', status: 'Draft' } as ProjectType;
+		expect(() => render(StatusPill, { props: { project } })).toThrow(/context/i);
 	});
 });

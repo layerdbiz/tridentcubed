@@ -12,6 +12,7 @@ import { readRows, saveBatch } from '#lib/server/rows.js';
 import { createTestSignIn } from '#lib/server/testing.js';
 import { draftOf } from '../look.data';
 import { LookState } from '../look.state.svelte';
+import { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { takeRows, toLookRows } from './look.mapper';
 import type { TeamMemberType } from '../look.team';
 
@@ -31,43 +32,47 @@ async function grant(email: string, role: 'admin' | 'manager', extra = {}) {
 
 // A device of the signed-in `actor`: its state as the server's lists left it, and the rows it last had confirmed.
 async function open(actor: ActorType) {
-	const look = new LookState();
-	look.userId = actor.userId;
-	takeRows(look, await readRows(test.claims, actor));
-	return { look, confirmed: toLookRows(look) };
+	const rows = new RowsState();
+	const look = new LookState(rows);
+	rows.userId = actor.userId;
+	takeRows(rows, await readRows(test.claims, actor));
+	return { look, rows, confirmed: toLookRows(rows) };
 }
 
 // The sync loop's one step: send the difference since the last confirmed rows.
-async function save(device: { look: LookState; confirmed: RowType[] }, actor: ActorType) {
-	const changes = toChanges(device.confirmed, toLookRows(device.look));
+async function save(
+	device: { look: LookState; rows: RowsState; confirmed: RowType[] },
+	actor: ActorType
+) {
+	const changes = toChanges(device.confirmed, toLookRows(device.rows));
 	const result = await saveBatch(test.claims, actor, { changes });
-	if (result.isSaved) device.confirmed = toLookRows(device.look);
+	if (result.isSaved) device.confirmed = toLookRows(device.rows);
 	return result;
 }
 
-function memberOf(look: LookState, name: string) {
-	return look.members.find((member) => member.name === name);
+function memberOf(rows: RowsState, name: string) {
+	return rows.members.find((member) => member.name === name);
 }
 
 function toTime(stamp?: string) {
 	return stamp ? new Date(stamp).getTime() : undefined;
 }
 
-function addMember(look: LookState, name: string, extra: Partial<TeamMemberType> = {}) {
+function addMember(rows: RowsState, name: string, extra: Partial<TeamMemberType> = {}) {
 	const draft = { ...(draftOf('team') as TeamMemberType), name, title: 'Surveyor', ...extra };
-	expect(look.add('team', draft)).toBe(true);
+	expect(rows.add('team', draft)).toBe(true);
 }
 
 describe('Team records', () => {
 	it('loads the real team from the seed, partners first, their photos the app’s own files', async () => {
 		const { actor } = await test.signIn('tom@tridentcubed.com');
-		const { look } = await open(actor);
+		const { rows } = await open(actor);
 
-		expect(look.members.slice(0, 2).map((member) => member.name)).toEqual([
+		expect(rows.members.slice(0, 2).map((member) => member.name)).toEqual([
 			'Capt. Cezary Poninski',
 			'Duncan Cooke'
 		]);
-		expect(memberOf(look, 'Duncan Cooke')).toMatchObject({
+		expect(memberOf(rows, 'Duncan Cooke')).toMatchObject({
 			title: 'Partner / Head of Engineering',
 			label: 'Partner, Engineering',
 			role: 'admin',
@@ -75,7 +80,7 @@ describe('Team records', () => {
 			location: 'Fort Myers, FL',
 			photo: '/start/team/duncan-cooke-profile.webp'
 		});
-		expect(memberOf(look, 'Oziel Lara')?.photo).toBe('');
+		expect(memberOf(rows, 'Oziel Lara')?.photo).toBe('');
 	});
 
 	it('saves an added, edited, renamed and deleted Team record, and another member sees each', async () => {
@@ -83,37 +88,37 @@ describe('Team records', () => {
 		const mia = (await test.signIn('mia@tridentcubed.com')).actor;
 		const mine = await open(tom);
 
-		addMember(mine.look, 'Rosa Vega', { email: 'r.vega@tridentcubed.com', label: 'Surveyor' });
+		addMember(mine.rows, 'Rosa Vega', { email: 'r.vega@tridentcubed.com', label: 'Surveyor' });
 		expect(await save(mine, tom)).toEqual({ isSaved: true });
 		const added = await open(mia);
-		expect(memberOf(added.look, 'Rosa Vega')).toMatchObject({
+		expect(memberOf(added.rows, 'Rosa Vega')).toMatchObject({
 			title: 'Surveyor',
 			email: 'r.vega@tridentcubed.com',
 			role: 'team'
 		});
-		expect(toLookRows(added.look)).toEqual(toLookRows(mine.look));
+		expect(toLookRows(added.rows)).toEqual(toLookRows(mine.rows));
 
-		const id = memberOf(mine.look, 'Rosa Vega')?.id;
-		mine.look.patch('team', 'Rosa Vega', { phone: '+1 555 0100' });
-		mine.look.rename('team', 'Rosa Vega', 'Rosa M. Vega');
+		const id = memberOf(mine.rows, 'Rosa Vega')?.id;
+		mine.rows.patch('team', 'Rosa Vega', { phone: '+1 555 0100' });
+		mine.rows.rename('team', 'Rosa Vega', 'Rosa M. Vega');
 		expect(await save(mine, tom)).toEqual({ isSaved: true });
 		const renamed = await open(mia);
-		expect(memberOf(renamed.look, 'Rosa M. Vega')).toMatchObject({ id, phone: '+1 555 0100' });
-		expect(memberOf(renamed.look, 'Rosa Vega')).toBeUndefined();
+		expect(memberOf(renamed.rows, 'Rosa M. Vega')).toMatchObject({ id, phone: '+1 555 0100' });
+		expect(memberOf(renamed.rows, 'Rosa Vega')).toBeUndefined();
 
-		mine.look.removeRecord('team', 'Rosa M. Vega');
+		mine.rows.removeRecord('team', 'Rosa M. Vega');
 		expect(await save(mine, tom)).toEqual({ isSaved: true });
 		const deleted = await open(mia);
-		expect(memberOf(deleted.look, 'Rosa M. Vega')).toBeUndefined();
-		expect(deleted.look.trashed.team.map((member) => member.name)).toContain('Rosa M. Vega');
-		addMember(deleted.look, 'Rosa M. Vega');
+		expect(memberOf(deleted.rows, 'Rosa M. Vega')).toBeUndefined();
+		expect(deleted.rows.trashed.team.map((member) => member.name)).toContain('Rosa M. Vega');
+		addMember(deleted.rows, 'Rosa M. Vega');
 		expect(await save(deleted, mia)).toEqual({ isSaved: true });
 	});
 
 	it('refuses a second Team record with a name already there, whatever its capitals', async () => {
 		const tom = (await test.signIn('tom@tridentcubed.com')).actor;
 		const device = await open(tom);
-		device.look.members.push({
+		device.rows.members.push({
 			...(draftOf('team') as TeamMemberType),
 			id: crypto.randomUUID(),
 			name: 'duncan cooke'
@@ -128,9 +133,9 @@ describe('Team records', () => {
 	it('knows the signed-in person: their own Team record, with its role', async () => {
 		await grant('mia@tridentcubed.com', 'manager');
 		const { actor } = await test.signIn('mia@tridentcubed.com');
-		const { look } = await open(actor);
+		const { rows } = await open(actor);
 
-		expect(look.me).toMatchObject({ name: 'Mia', email: 'mia@tridentcubed.com', role: 'manager' });
+		expect(rows.me).toMatchObject({ name: 'Mia', email: 'mia@tridentcubed.com', role: 'manager' });
 	});
 
 	it('stamps the signed-in person as seen when they use the app, at most once a minute', async () => {
@@ -138,13 +143,13 @@ describe('Team records', () => {
 		const other = (await test.signIn('mia@tridentcubed.com')).actor;
 
 		await stampSeen(test.claims, actor);
-		const first = memberOf((await open(other)).look, 'Tom')?.seen;
+		const first = memberOf((await open(other)).rows, 'Tom')?.seen;
 		await stampSeen(test.claims, actor, { now: Date.now() + 1000 });
-		const second = memberOf((await open(other)).look, 'Tom')?.seen;
+		const second = memberOf((await open(other)).rows, 'Tom')?.seen;
 
 		expect(first).toBeTruthy();
 		expect(second).toBe(first);
-		expect(memberOf((await open(other)).look, 'Duncan Cooke')?.seen).toBeFalsy();
+		expect(memberOf((await open(other)).rows, 'Duncan Cooke')?.seen).toBeFalsy();
 	});
 
 	it('stamps when someone came online, keeps it while they stay, and stamps it anew after five minutes away', async () => {
@@ -154,7 +159,7 @@ describe('Team records', () => {
 		const minutes = (count: number) => start + count * 60_000;
 		const tomAt = async (now: number) => {
 			await stampSeen(test.claims, actor, { now });
-			const tom = memberOf((await open(other)).look, 'Tom');
+			const tom = memberOf((await open(other)).rows, 'Tom');
 			return { seen: toTime(tom?.seen), since: toTime(tom?.since) };
 		};
 
@@ -162,7 +167,7 @@ describe('Team records', () => {
 		expect(await tomAt(minutes(2))).toEqual({ seen: minutes(2), since: minutes(0) });
 		expect(await tomAt(minutes(6))).toEqual({ seen: minutes(6), since: minutes(0) });
 		expect(await tomAt(minutes(12))).toEqual({ seen: minutes(12), since: minutes(12) });
-		expect(memberOf((await open(other)).look, 'Duncan Cooke')?.since).toBeFalsy();
+		expect(memberOf((await open(other)).rows, 'Duncan Cooke')?.since).toBeFalsy();
 	});
 
 	it('stamps the device someone used last, and keeps the one before when a request says none', async () => {
@@ -171,7 +176,7 @@ describe('Team records', () => {
 		const start = Date.parse('2026-11-25T09:00:00Z');
 		const deviceAt = async (now: number, device?: { kind: 'phone' | 'computer'; name: string }) => {
 			await stampSeen(test.claims, actor, { now, device });
-			const tom = memberOf((await open(other)).look, 'Tom');
+			const tom = memberOf((await open(other)).rows, 'Tom');
 			return { device: tom?.device, deviceName: tom?.deviceName };
 		};
 
@@ -189,7 +194,7 @@ describe('Team records', () => {
 			device: 'computer',
 			deviceName: 'Windows · Chrome'
 		});
-		expect(memberOf((await open(other)).look, 'Duncan Cooke')?.device).toBeFalsy();
+		expect(memberOf((await open(other)).rows, 'Duncan Cooke')?.device).toBeFalsy();
 	});
 });
 
@@ -197,13 +202,13 @@ describe('Team roles', () => {
 	it('refuses a role change from a Team user, and nothing is saved', async () => {
 		const tom = (await test.signIn('tom@tridentcubed.com')).actor;
 		const device = await open(tom);
-		device.look.patch('team', 'Oziel Lara', { role: 'admin', title: 'Boss' });
+		device.rows.patch('team', 'Oziel Lara', { role: 'admin', title: 'Boss' });
 
 		expect(await save(device, tom)).toMatchObject({
 			isSaved: false,
 			reason: 'Only an Admin can change a Team role.'
 		});
-		expect(memberOf((await open(tom)).look, 'Oziel Lara')).toMatchObject({
+		expect(memberOf((await open(tom)).rows, 'Oziel Lara')).toMatchObject({
 			role: 'manager',
 			title: 'Operations Manager'
 		});
@@ -212,7 +217,7 @@ describe('Team roles', () => {
 	it('refuses a Team user moving the email of an Admin’s record nobody has signed in as yet', async () => {
 		const tom = (await test.signIn('tom@tridentcubed.com')).actor;
 		const device = await open(tom);
-		device.look.patch('team', 'Duncan Cooke', { email: 'tom.friend@tridentcubed.com' });
+		device.rows.patch('team', 'Duncan Cooke', { email: 'tom.friend@tridentcubed.com' });
 
 		expect(await save(device, tom)).toMatchObject({ isSaved: false });
 	});
@@ -223,11 +228,11 @@ describe('Team roles', () => {
 		const tom = await test.signIn('tom@tridentcubed.com');
 		const device = await open(ada);
 
-		device.look.patch('team', 'Tom', { role: 'manager' });
+		device.rows.patch('team', 'Tom', { role: 'manager' });
 
 		expect(await save(device, ada)).toEqual({ isSaved: true });
 		expect((await test.readActor(tom.cookie)).role).toBe('manager');
-		expect(memberOf((await open(tom.actor)).look, 'Tom')?.role).toBe('manager');
+		expect(memberOf((await open(tom.actor)).rows, 'Tom')?.role).toBe('manager');
 	});
 
 	it('lets the only Admin demote an Admin record nobody has signed in as', async () => {
@@ -235,7 +240,7 @@ describe('Team roles', () => {
 		const ada = (await test.signIn('ada@tridentcubed.com')).actor;
 		const device = await open(ada);
 
-		device.look.patch('team', 'Duncan Cooke', { role: 'manager' });
+		device.rows.patch('team', 'Duncan Cooke', { role: 'manager' });
 
 		expect(await save(device, ada)).toEqual({ isSaved: true });
 	});
@@ -244,7 +249,7 @@ describe('Team roles', () => {
 		await grant('ada@tridentcubed.com', 'admin');
 		const ada = (await test.signIn('ada@tridentcubed.com')).actor;
 		const last = await open(ada);
-		last.look.patch('team', 'Ada', { role: 'team' });
+		last.rows.patch('team', 'Ada', { role: 'team' });
 		expect(await save(last, ada)).toMatchObject({
 			isSaved: false,
 			reason: 'The organization must keep at least one Admin.'
@@ -256,12 +261,12 @@ describe('Team roles', () => {
 		});
 		const owner = (await test.signIn('owner@personal.example')).actor;
 		const device = await open(ada);
-		expect(device.look.members.filter((member) => member.name === 'Justin ONeill')).toHaveLength(1);
-		device.look.patch('team', 'Justin ONeill', { role: 'manager' });
+		expect(device.rows.members.filter((member) => member.name === 'Justin ONeill')).toHaveLength(1);
+		device.rows.patch('team', 'Justin ONeill', { role: 'manager' });
 		expect(await save(device, ada)).toMatchObject({
 			isSaved: false,
 			reason: 'The Super admin is always an Admin.'
 		});
-		expect((await open(owner)).look.me?.name).toBe('Justin ONeill');
+		expect((await open(owner)).rows.me?.name).toBe('Justin ONeill');
 	});
 });

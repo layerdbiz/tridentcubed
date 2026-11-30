@@ -14,6 +14,7 @@
 		toPresenceText,
 		faceOf,
 		getLook,
+		getRows,
 		type PresenceType,
 		type TeamMemberType
 	} from '#lib';
@@ -33,6 +34,7 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	const TEXT_TONES: Record<PresenceType, string> = {
 		online: 'text-success-700',
@@ -53,7 +55,7 @@
 	}
 </script>
 
-{#each onlineOf(look.members, now) as member (member.name)}
+{#each onlineOf(rows.members, now) as member (member.name)}
 	{@const presence = presenceOf(member.name, now)}
 	{@const text = toPresenceText(member, now)}
 	{@const icons = toDeviceIcons(member.device, member.deviceName ?? '')}

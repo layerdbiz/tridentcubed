@@ -9,6 +9,7 @@ import type { ChartKindType, RangeType } from '#lib/dashboard/dashboard.chart.js
 import { PAGES, type DatasetType } from './look.data';
 import type { LookState, ScreenType, TabType, ViewType } from './look.state.svelte';
 import type { PageType } from './look.records';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 
 // An address's search, as the browser or Kit's read-only page.url hands it over.
 type AddressType = Pick<URLSearchParams, 'get' | 'has'>;
@@ -17,11 +18,11 @@ const SCREENS: ScreenType[] = ['dashboard', 'workspace', 'record', 'settings', '
 
 // Puts the address's place on screen. Anything it names that is not there (an old link, a deleted project or
 // record) opens the dashboard instead.
-export function openAddress(look: LookState, params: AddressType) {
+export function openAddress(look: LookState, rows: RowsState, params: AddressType) {
 	look.tab = (params.get('tab') as TabType) ?? 'page';
 	look.view = (params.get('view') as ViewType) ?? 'table';
 	const asked = params.get('project');
-	const hasProject = look.projects.some((project) => project.id === asked);
+	const hasProject = rows.projects.some((project) => project.id === asked);
 	if (asked && hasProject) look.open(asked, look.tab);
 	const screen = params.get('screen') as ScreenType;
 	look.screen = SCREENS.includes(screen) ? screen : 'dashboard';
@@ -32,7 +33,7 @@ export function openAddress(look: LookState, params: AddressType) {
 	look.pageAsked = look.screen === 'workspace' ? toPageNumber(params.get('page')) : 0;
 	const panel = params.get('panel');
 	// A project's panels load after it opens (#186): the panel asked for is kept until they arrive.
-	const isWaiting = Boolean(asked && hasProject && !look.isLoaded(asked));
+	const isWaiting = Boolean(asked && hasProject && !rows.isLoaded(asked));
 	if (panel && (isWaiting || look.panels.some((item) => item.id === panel))) look.panelId = panel;
 	// Old links said ?set=clients (Customers since run 11); anything unknown stays on Projects.
 	const set = params.get('set')?.replace('clients', 'customers') as DatasetType | undefined;
@@ -42,7 +43,7 @@ export function openAddress(look: LookState, params: AddressType) {
 	if (look.screen === 'record') {
 		const page = recordPage as PageType;
 		const key = recordKey.join(':');
-		if (PAGES.slice(1).includes(page) && look.has(page, key)) look.openRecord(page, key, look.tab);
+		if (PAGES.slice(1).includes(page) && rows.has(page, key)) look.openRecord(page, key, look.tab);
 		else look.screen = 'dashboard';
 	}
 	// The attachment open in the photo editor: its group opens it again once it is drawn (photo-panel.svelte).

@@ -14,7 +14,7 @@ import {
 } from '../look.data';
 import { ORGANIZATION, type OrganizationType } from '#lib/start/organization.js';
 import { knowPlaces } from '../look.location';
-import type { LookState } from '../look.state.svelte';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import type { MapPlaceType } from '#lib/map/map.data.js';
 import type { MenuPinType } from '#lib/menu/menu.pins.js';
 import type { SeenType } from '../look.seen';
@@ -65,9 +65,9 @@ function toOrganizationRows(organization: OrganizationType): RowType[] {
 }
 
 /** The lists' part of the screens' state as rows. A record with no id yet is not one the server knows. */
-export function toListRows(look: LookState): RowType[] {
+export function toListRows(state: RowsState): RowType[] {
 	const rows: RowType[] = [];
-	for (const transport of look.transports)
+	for (const transport of state.transports)
 		if (transport.id)
 			rows.push({
 				table: 'transport',
@@ -80,7 +80,7 @@ export function toListRows(look: LookState): RowType[] {
 					particulars: toParticulars(transport.mode, transport.details)
 				}
 			});
-	for (const facility of look.facilities)
+	for (const facility of state.facilities)
 		if (facility.id)
 			rows.push({
 				table: 'facility',
@@ -95,7 +95,7 @@ export function toListRows(look: LookState): RowType[] {
 					email: facility.email ?? ''
 				}
 			});
-	for (const place of look.places)
+	for (const place of state.places)
 		if (place.id)
 			rows.push({
 				table: 'place',
@@ -108,14 +108,14 @@ export function toListRows(look: LookState): RowType[] {
 					parts: place.parts ?? null
 				}
 			});
-	rows.push(...toOrganizationRows(look.organization));
-	for (const pin of look.pins)
+	rows.push(...toOrganizationRows(state.organization));
+	for (const pin of state.pins)
 		rows.push({
 			table: 'pinned',
 			id: pin.id,
 			values: { page: pin.page, recordId: pin.recordId, pinnedAt: pin.at }
 		});
-	for (const each of look.seen)
+	for (const each of state.seen)
 		rows.push({ table: 'seen', id: each.id, values: { line: each.line, seenAt: each.at } });
 	return rows;
 }
@@ -237,37 +237,37 @@ function toHelp(rows: SavedRowType[]): Record<string, string> {
 }
 
 /** The server's rows of the lists into the screens' state, in place of what it held for them. */
-export function takeListRows(look: LookState, rows: SavedRowType[]) {
+export function takeListRows(state: RowsState, rows: SavedRowType[]) {
 	const transports = rows.filter((row) => row.table === 'transport');
 	const facilities = rows.filter((row) => row.table === 'facility');
-	look.transports = transports.filter((row) => !row.deletedAt).map(toTransport);
-	look.trashed.transports = transports.filter((row) => row.deletedAt).map(toTransport);
-	look.facilities = facilities.filter((row) => !row.deletedAt).map(toFacility);
-	look.trashed.facilities = facilities.filter((row) => row.deletedAt).map(toFacility);
-	look.places = rows.filter((row) => row.table === 'place' && !row.deletedAt).map(toPlace);
-	knowPlaces(look.places);
-	look.organization = toOrganization(rows);
-	look.help = toHelp(rows);
-	look.pins = toPins(rows);
-	look.seen = toSeen(rows);
+	state.transports = transports.filter((row) => !row.deletedAt).map(toTransport);
+	state.trashed.transports = transports.filter((row) => row.deletedAt).map(toTransport);
+	state.facilities = facilities.filter((row) => !row.deletedAt).map(toFacility);
+	state.trashed.facilities = facilities.filter((row) => row.deletedAt).map(toFacility);
+	state.places = rows.filter((row) => row.table === 'place' && !row.deletedAt).map(toPlace);
+	knowPlaces(state.places);
+	state.organization = toOrganization(rows);
+	state.help = toHelp(rows);
+	state.pins = toPins(rows);
+	state.seen = toSeen(rows);
 }
 
 /** A Transport Mode's id from the name the screens use, in the Trash or not (#188: a stop's transport). */
-export function toTransportId(look: LookState, name: string) {
-	return toRecordId(look.transports, look.trashed.transports, name);
+export function toTransportId(state: RowsState, name: string) {
+	return toRecordId(state.transports, state.trashed.transports, name);
 }
 
 /** The name the screens use for a Transport Mode's id, in the Trash or not. */
-export function toTransportName(look: LookState, id: string) {
-	return toRecordName(look.transports, look.trashed.transports, id);
+export function toTransportName(state: RowsState, id: string) {
+	return toRecordName(state.transports, state.trashed.transports, id);
 }
 
 /** A Facility's id from the name the screens use, in the Trash or not (#188: a stop's facility). */
-export function toFacilityId(look: LookState, name: string) {
-	return toRecordId(look.facilities, look.trashed.facilities, name);
+export function toFacilityId(state: RowsState, name: string) {
+	return toRecordId(state.facilities, state.trashed.facilities, name);
 }
 
 /** The name the screens use for a Facility's id, in the Trash or not. */
-export function toFacilityName(look: LookState, id: string) {
-	return toRecordName(look.facilities, look.trashed.facilities, id);
+export function toFacilityName(state: RowsState, id: string) {
+	return toRecordName(state.facilities, state.trashed.facilities, id);
 }

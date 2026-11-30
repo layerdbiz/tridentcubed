@@ -9,19 +9,20 @@
 	// (Justin, 2026-11-27): the whole screen on a phone, with no grab handle and nothing of the page behind it showing,
 	// a 36rem box from md up, the search field staying put while the results scroll.
 	import { Avatar, Button, Chip, Dialog } from '@layerd/ui';
-	import { PAGE_ICONS, STATUS, getLook, logoOf, openItem, RecordMark } from '#lib';
+	import { PAGE_ICONS, STATUS, getLook, getRows, logoOf, openItem, RecordMark } from '#lib';
 	import { searchOf, type SearchRowType } from './menu.search';
 
 	let { onclose }: { onclose: () => void } = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	let query = $state('');
 	let active = $state(0);
 	let list: HTMLElement | undefined = $state();
-	const groups = $derived(searchOf(look, query));
+	const groups = $derived(searchOf(rows, query));
 	// Every row in the order shown, so the arrow keys run on from one group into the next.
-	const rows = $derived(groups.flatMap((group) => group.rows));
+	const results = $derived(groups.flatMap((group) => group.rows));
 	// Where each group's rows start among them all.
 	const starts = $derived(
 		groups.map((_, index) =>
@@ -31,19 +32,19 @@
 
 	function open(row: SearchRowType) {
 		onclose();
-		openItem(look, row);
+		openItem(look, rows, row);
 	}
 
 	function move(by: number) {
-		if (rows.length === 0) return;
-		active = (active + by + rows.length) % rows.length;
+		if (results.length === 0) return;
+		active = (active + by + results.length) % results.length;
 		list?.querySelector(`#search-result-${active}`)?.scrollIntoView({ block: 'nearest' });
 	}
 
 	function onkeydown(event: KeyboardEvent) {
 		if (event.key === 'ArrowDown') move(1);
 		else if (event.key === 'ArrowUp') move(-1);
-		else if (event.key === 'Enter' && rows[active]) open(rows[active]);
+		else if (event.key === 'Enter' && results[active]) open(results[active]);
 		else return;
 		event.preventDefault();
 	}
@@ -68,7 +69,7 @@
 				placeholder="Search"
 				aria-label="Search"
 				aria-controls="search-results"
-				aria-activedescendant={rows[active] ? `search-result-${active}` : undefined}
+				aria-activedescendant={results[active] ? `search-result-${active}` : undefined}
 				autocomplete="off"
 				enterkeyhint="search"
 				autofocus

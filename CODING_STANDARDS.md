@@ -46,6 +46,17 @@ charts' chart package) is loaded only when the piece that needs it is
 drawn, with a dynamic `import()`, on the dev server as well as in the
 built app.
 
+## Generated barrels are never edited by hand
+
+Justin's rule, 2026-11-29 (#497): never edit an `index.ts` or `index.js`
+that the barrels generator writes (every `src/lib/index.ts` and the UI
+package's sub-barrels), because whatever is edited there is overwritten.
+Run `pnpm barrels` and commit what it writes. When a barrel is not written,
+leaves out a file it should export, exports one it should not, or exports in
+the wrong order, the fix goes in the barrel script
+(`packages/tools/src/generators/barrels.ts`), never in the barrel. A plan
+shows a barrel as regenerated, never with the pencil (✏️).
+
 ## Changing a component that is used
 
 Justin's rule, 2026-11-29: before changing a component other screens or

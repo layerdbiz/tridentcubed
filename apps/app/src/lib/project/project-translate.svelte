@@ -10,7 +10,7 @@
 	// each English first; names and words in capitals keep their spelling; where the browser has no translator
 	// (phones, Safari, Firefox) the English is typed here, or the project is opened in Chrome or Edge on a computer.
 	import { Accordion, Button, Dialog, Icon, Textarea } from '@layerd/ui';
-	import { WindowHead, getLook, toCountLabel } from '#lib';
+	import { WindowHead, getLook, getRows, toCountLabel } from '#lib';
 	import {
 		englishBySource,
 		isSpanish,
@@ -32,10 +32,11 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
 
 	// The project's panels as they are now: opening a project loads them again, in new objects, after the sheet has
 	// opened, so nothing here holds on to the first ones.
-	const panels = $derived(look.workspaces[projectId] ?? []);
+	const panels = $derived(rows.workspaces[projectId] ?? []);
 
 	// One text of the report: as typed, where it is, its English, and what the translator gave for it, if anything.
 	type LineType = {
@@ -132,7 +133,7 @@
 			autocapitalize="sentences"
 			spellcheck
 			bind:value={item.english}
-			help={look.helpOf('translate.english')}
+			help={rows.helpOf('translate.english')}
 		/>
 		{#if isFromTranslator(item)}
 			<p

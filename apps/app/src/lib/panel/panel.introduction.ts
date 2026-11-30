@@ -23,7 +23,8 @@ export type IntroductionType = {
 	transport: string;
 };
 
-/** What the sentence reads from: the open project, its panels and the organization (a `LookState` is one). */
+/** What the sentence reads from: the open project and its panels (the look state's) and the organization (the rows
+ * state's). */
 export type IntroductionSourceType = {
 	organization: Pick<OrganizationType, 'name'>;
 	project: Pick<ProjectType, 'location' | 'day' | 'created'>;

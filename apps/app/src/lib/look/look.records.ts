@@ -23,6 +23,7 @@ import {
 } from './look.data';
 import { cityStateOf } from './look.location';
 import type { LookState } from './look.state.svelte';
+import type { RowsState } from '#lib/rows/rows.state.svelte.js';
 import { labelsOf as labelsOfMember, SEEDED, type TeamMemberType } from './look.team';
 
 export type PageType = Exclude<DatasetType, 'projects'>;
@@ -283,8 +284,8 @@ export function isOpen(project: ProjectType) {
 }
 
 // A customer as this browser knows it: edited or added here, else from the customer pack.
-export function customerOf(look: LookState, name: string): ClientType {
-	return look.added.find((customer) => customer.name === name) ?? clientOf(name);
+export function customerOf(rows: RowsState, name: string): ClientType {
+	return rows.added.find((customer) => customer.name === name) ?? clientOf(name);
 }
 
 // Where a customer is, for the pin beside its name on the report (#238): its own location, as its city and state
@@ -294,8 +295,8 @@ export function locationOf(customer: ClientType) {
 }
 
 /** The contacts the Project panel's Contact field offers: the picked customer's that have a name. */
-export function contactsOf(look: LookState, customer: string) {
-	return customer ? (customerOf(look, customer).contacts ?? []).filter((item) => item.name) : [];
+export function contactsOf(rows: RowsState, customer: string) {
+	return customer ? (customerOf(rows, customer).contacts ?? []).filter((item) => item.name) : [];
 }
 
 // "Stevedore, Terminal" is two types.
@@ -307,15 +308,15 @@ export function typesOf(kind: string) {
 		.map((word) => word[0].toUpperCase() + word.slice(1));
 }
 
-function cityOf(look: LookState, facility: string) {
-	return look.facilities.find((item) => item.name === facility)?.city ?? '';
+function cityOf(rows: RowsState, facility: string) {
+	return rows.facilities.find((item) => item.name === facility)?.city ?? '';
 }
 
 // Where a transport was last: the city of the newest project's last stop on it.
-function lastSeenOf(look: LookState, name: string) {
-	for (const project of look.projects) {
+function lastSeenOf(rows: RowsState, name: string) {
+	for (const project of rows.projects) {
 		const stop = project.stops.findLast((item) => item.transport === name);
-		if (stop?.facility) return cityOf(look, stop.facility);
+		if (stop?.facility) return cityOf(rows, stop.facility);
 	}
 	return '';
 }
@@ -334,11 +335,11 @@ function counts(theirs: ProjectType[]) {
 	};
 }
 
-function baseRecordsOf(look: LookState, page: PageType): Omit<RecordType, 'tone'>[] {
+function baseRecordsOf(rows: RowsState, page: PageType): Omit<RecordType, 'tone'>[] {
 	if (page === 'customers')
-		return look.customers.map((name) => {
-			const info = customerOf(look, name);
-			const theirs = look.projects.filter((project) => project.client === name);
+		return rows.customers.map((name) => {
+			const info = customerOf(rows, name);
+			const theirs = rows.projects.filter((project) => project.client === name);
 			return {
 				page,
 				key: name,
@@ -354,7 +355,7 @@ function baseRecordsOf(look: LookState, page: PageType): Omit<RecordType, 'tone'
 			};
 		});
 	if (page === 'team')
-		return look.members.map((member) => ({
+		return rows.members.map((member) => ({
 			page,
 			key: member.name,
 			labels: labelsOfMember(member),
@@ -362,24 +363,24 @@ function baseRecordsOf(look: LookState, page: PageType): Omit<RecordType, 'tone'
 			location: member.location,
 			icon: '',
 			...stamps(member),
-			...counts(look.projects.filter((project) => project.team.includes(member.name))),
+			...counts(rows.projects.filter((project) => project.team.includes(member.name))),
 			people: [],
 			member
 		}));
 	if (page === 'transport')
-		return look.transports.map((transport) => ({
+		return rows.transports.map((transport) => ({
 			page,
 			key: transport.name,
 			labels: [transport.type],
 			sub: transport.mode,
-			location: lastSeenOf(look, transport.name),
+			location: lastSeenOf(rows, transport.name),
 			icon: MODE_ICONS[transport.mode] ?? PAGE_ICONS.transport,
 			photo: transport.photo,
 			...stamps(transport),
-			...counts(look.projects.filter((project) => transportsOf(project).includes(transport.name))),
+			...counts(rows.projects.filter((project) => transportsOf(project).includes(transport.name))),
 			people: []
 		}));
-	return look.facilities.map((facility) => ({
+	return rows.facilities.map((facility) => ({
 		page,
 		key: facility.name,
 		labels: [facility.kind],
@@ -388,28 +389,28 @@ function baseRecordsOf(look: LookState, page: PageType): Omit<RecordType, 'tone'
 		icon: FACILITY_ICONS[facility.kind],
 		photo: facility.photo,
 		...stamps(facility),
-		...counts(look.projects.filter((project) => facilitiesOf(project).includes(facility.name))),
+		...counts(rows.projects.filter((project) => facilitiesOf(project).includes(facility.name))),
 		people: []
 	}));
 }
 
-export function recordsOf(look: LookState, page: PageType): RecordType[] {
-	const columns = lookColumnsOf(look, page);
-	return baseRecordsOf(look, page).map((record) => ({
+export function recordsOf(rows: RowsState, page: PageType): RecordType[] {
+	const columns = lookColumnsOf(rows, page);
+	return baseRecordsOf(rows, page).map((record) => ({
 		...record,
 		tone: (columns.find((column) => column.label === (record.labels[0] ?? OTHER)) ?? columns[0])
 			.tone
 	}));
 }
 
-export function recordOf(look: LookState, page: PageType, key: string) {
-	return recordsOf(look, page).find((record) => record.key === key);
+export function recordOf(rows: RowsState, page: PageType, key: string) {
+	return recordsOf(rows, page).find((record) => record.key === key);
 }
 
 // A page's labels in order: the fixed ones, then any typed in here, then Other when something has none.
-export function labelsFor(look: LookState, page: DatasetType): string[] {
+export function labelsFor(rows: RowsState, page: DatasetType): string[] {
 	if (page === 'projects') return STATES;
-	const records = baseRecordsOf(look, page);
+	const records = baseRecordsOf(rows, page);
 	const extra = [...new Set(records.flatMap((record) => record.labels))]
 		.filter((label) => !LABELS[page].includes(label))
 		.sort();
@@ -423,8 +424,8 @@ export function labelsFor(look: LookState, page: DatasetType): string[] {
 export type LookColumnType = { label: string; tone: ToneType };
 
 // One colour per label, the same on the board, the filter and the pie.
-export function lookColumnsOf(look: LookState, page: DatasetType): LookColumnType[] {
-	return labelsFor(look, page).map((label, index) => ({
+export function lookColumnsOf(rows: RowsState, page: DatasetType): LookColumnType[] {
+	return labelsFor(rows, page).map((label, index) => ({
 		label,
 		tone: TONES[
 			page === 'projects'
@@ -440,43 +441,43 @@ export function hasLabel(record: RecordType, label: string) {
 	return label === OTHER ? !record.labels.length : record.labels.includes(label);
 }
 
-export function shownProjects(look: LookState, filter: string) {
+export function shownProjects(rows: RowsState, filter: string) {
 	return filter === 'All'
-		? look.projects
-		: look.projects.filter((project) => project.status === filter);
+		? rows.projects
+		: rows.projects.filter((project) => project.status === filter);
 }
 
-export function shownRecords(look: LookState, page: PageType, filter: string) {
-	const records = recordsOf(look, page);
+export function shownRecords(rows: RowsState, page: PageType, filter: string) {
+	const records = recordsOf(rows, page);
 	return filter === 'All' ? records : records.filter((record) => hasLabel(record, filter));
 }
 
 // How many a page has, or how many carry one label: the card, the chart and the list all use this.
-export function countOf(look: LookState, page: DatasetType, filter = 'All') {
+export function countOf(rows: RowsState, page: DatasetType, filter = 'All') {
 	return page === 'projects'
-		? shownProjects(look, filter).length
-		: shownRecords(look, page, filter).length;
+		? shownProjects(rows, filter).length
+		: shownRecords(rows, page, filter).length;
 }
 
 // When each thing a page shows was made: what its chart counts back through time (run 16). No made-up history.
-export function createdOf(look: LookState, page: DatasetType, filter = 'All') {
+export function createdOf(rows: RowsState, page: DatasetType, filter = 'All') {
 	return page === 'projects'
-		? shownProjects(look, filter).map((project) => project.created)
-		: shownRecords(look, page, filter).map((record) => record.created);
+		? shownProjects(rows, filter).map((project) => project.created)
+		: shownRecords(rows, page, filter).map((record) => record.created);
 }
 
 // Recent, for the bell and the menu: the eight things changed last, of any page, newest first, read from their own
 // stamps. Something never changed since it was made says Added.
-export function recentOf(look: LookState): RecentType[] {
+export function recentOf(rows: RowsState): RecentType[] {
 	const records = (['customers', 'team', 'transport', 'facilities'] as const).flatMap((page) =>
-		recordsOf(look, page).map((record) => ({
+		recordsOf(rows, page).map((record) => ({
 			page,
 			name: record.key,
 			created: record.created,
 			updated: record.updated
 		}))
 	);
-	const projects = look.projects.map((project) => ({
+	const projects = rows.projects.map((project) => ({
 		page: 'projects' as const,
 		name: project.title,
 		id: project.id,
@@ -493,20 +494,24 @@ export function recentOf(look: LookState): RecentType[] {
 }
 
 /** Opens what a Recents, Pinned or search row is about (#345, #346), or says it has gone. */
-export function openItem(look: LookState, item: Pick<RecentType, 'page' | 'name' | 'id'>) {
+export function openItem(
+	look: LookState,
+	rows: RowsState,
+	item: Pick<RecentType, 'page' | 'name' | 'id'>
+) {
 	if (item.page === 'projects') {
-		if (look.projects.some((project) => project.id === item.id)) look.open(item.id!);
-	} else if (look.has(item.page, item.name)) look.openRecord(item.page, item.name);
+		if (rows.projects.some((project) => project.id === item.id)) look.open(item.id!);
+	} else if (rows.has(item.page, item.name)) look.openRecord(item.page, item.name);
 	else look.say(`${item.name} is no longer there`);
 }
 
 /** The colour of a row's icon: its project's state, or its record's first label, as in the lists (2026-11-10). */
-export function toneOfItem(look: LookState, item: RecentType) {
+export function toneOfItem(rows: RowsState, item: RecentType) {
 	if (item.page === 'projects') {
-		const project = look.projects.find((one) => one.id === item.id);
+		const project = rows.projects.find((one) => one.id === item.id);
 		return project ? STATUS[project.status].tone : 'text-base-400';
 	}
-	return recordOf(look, item.page, item.name)?.tone.text ?? 'text-base-400';
+	return recordOf(rows, item.page, item.name)?.tone.text ?? 'text-base-400';
 }
 
 // The picture at the top of a record's Page (run 13): the Website's own service photos, picked by what the record
@@ -555,8 +560,8 @@ export function photosOf(record: RecordType) {
 
 // The photos of a project's switched-on photo panels, every one, in order: what the sliders on its page and its
 // card show. How many of them are fetched at a time is the slider's business (photo.slides.svelte.ts), not a limit here.
-export function projectPhotosOf(look: LookState, project: ProjectType) {
-	return (look.workspaces[project.id] ?? [])
+export function projectPhotosOf(rows: RowsState, project: ProjectType) {
+	return (rows.workspaces[project.id] ?? [])
 		.filter((panel) => panel.kind === 'photos' && panel.isEnabled)
 		.flatMap((panel) => panel.groups.flatMap((group) => group.photos));
 }

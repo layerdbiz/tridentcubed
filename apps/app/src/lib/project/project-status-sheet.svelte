@@ -5,11 +5,12 @@
 	// ⋮ menu keeps its shortcuts (Mark Sent, Mark Complete); this is for everything else, such as back to Review or on
 	// to Archived.
 	import { Dialog, ListRow } from '@layerd/ui';
-	import { STATUS, getLook, STATES } from '#lib';
+	import { STATUS, getLook, getRows, STATES } from '#lib';
 
 	const look = getLook();
+	const rows = getRows();
 
-	const project = $derived(look.projects.find((item) => item.id === look.statusFor));
+	const project = $derived(rows.projects.find((item) => item.id === look.statusFor));
 </script>
 
 {#if project}
@@ -30,7 +31,7 @@
 						: 'text-base-600 hover:bg-secondary/[0.04]'}"
 					aria-pressed={isOn}
 					onclick={() => {
-						look.setStatus(project, status);
+						rows.setStatus(project, status);
 						look.statusFor = undefined;
 					}}
 					label={status}

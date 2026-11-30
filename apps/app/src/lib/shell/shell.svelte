@@ -25,6 +25,7 @@
 		PAGES,
 		faceOf,
 		getLook,
+		getRows,
 		recordOf,
 		PIN_SIZES,
 		type ClosenessType,
@@ -60,6 +61,7 @@
 	import BarC from './shell-bar.svelte';
 
 	const look = getLook();
+	const rows = getRows();
 	const loading = getLoadingScreen();
 	const letGoOfList = loading.hold();
 	// The first list is on screen: the map may start.
@@ -79,7 +81,7 @@
 	let isBellOpen = $state(false);
 	// The bell's Notifications (#403): read as the app opens, each time the bell opens, and every few minutes; the
 	// bell counts the lines not seen yet. A phone shows them on a page of their own over the menu.
-	const notifications = new NotificationsState(() => look, whatsNew);
+	const notifications = new NotificationsState(() => rows, whatsNew);
 	let isBellPage = $state(false);
 	$effect(() => {
 		loading.holdUntil(notifications.read());
@@ -110,7 +112,7 @@
 		return `calc(${side}px + (100vw - ${side}px) / 2)`;
 	}
 	const record = $derived(
-		look.record ? recordOf(look, look.record.page, look.record.key) : undefined
+		look.record ? recordOf(rows, look.record.page, look.record.key) : undefined
 	);
 
 	const isSelecting = $derived(look.isSelecting);
@@ -398,7 +400,7 @@
      part between the header and the cards. -->
 {#snippet mapBackdrop()}
 	<WorldMap
-		pins={pinsOf(look, look.dataset, look.filter)}
+		pins={pinsOf(rows, look.dataset, look.filter)}
 		isSpread
 		closeness={(isWide ? 1 : sheetRest) as ClosenessType}
 		refit={sheetMoves}
@@ -538,7 +540,7 @@
 									<span
 										class="flex rounded-full transition {isOpen ? 'ring-2 ring-primary/50' : ''}"
 										><Avatar
-											{...faceOf(look.me?.name ?? '')}
+											{...faceOf(rows.me?.name ?? '')}
 											size={40}
 											ring="ring-2 ring-surface"
 										/></span

@@ -13,6 +13,8 @@ import { toState } from '../../../test-state.svelte';
 import DashboardList from './dashboard-views.svelte';
 import {
 	withLook,
+	withRows,
+	type RowsState,
 	type DatasetType,
 	type FacilityType,
 	type LookState,
@@ -72,8 +74,11 @@ async function settle() {
 	}
 }
 
-// The app's state as far as a list reads it, in its list view: Customers unless told.
-function createLook(customers = CUSTOMERS, more: Partial<LookState> = {}) {
+// The app's two states as far as a list reads them, as one stand-in for both: where the User is (the look state) and
+// the lists (the rows state), in the list view, Customers unless told.
+type StandInType = LookState & RowsState;
+
+function createLook(customers = CUSTOMERS, more: Partial<StandInType> = {}) {
 	return toState({
 		dataset: 'customers',
 		filter: 'All',
@@ -90,7 +95,7 @@ function createLook(customers = CUSTOMERS, more: Partial<LookState> = {}) {
 		openRecord,
 		progressOf: () => 0,
 		...more
-	}) as unknown as LookState;
+	}) as unknown as StandInType;
 }
 
 const DAY = '2026-11-29T09:00:00.000Z';
@@ -140,7 +145,7 @@ const LISTS = {
 	team: { members: MANY.map(toMember) },
 	transport: { transports: MANY.map(toTransport) },
 	facilities: { facilities: MANY.map(toFacility) }
-} satisfies Partial<Record<DatasetType, Partial<LookState>>>;
+} satisfies Partial<Record<DatasetType, Partial<RowsState>>>;
 
 // Each list's row height with its line, on a phone and in the desktop's table, as the app gives them.
 const ROW_HEIGHTS: Record<keyof typeof LISTS, { phone: number; desktop: number }> = {
@@ -159,8 +164,14 @@ async function resizeTo(width: number) {
 	await settle();
 }
 
-async function draw(customers = CUSTOMERS, more: Partial<LookState> = {}) {
-	render(withLook(DashboardList, () => createLook(customers, more)));
+async function draw(customers = CUSTOMERS, more: Partial<StandInType> = {}) {
+	const standIn = createLook(customers, more);
+	render(
+		withRows(
+			withLook(DashboardList, () => standIn),
+			() => standIn
+		)
+	);
 	await settle();
 }
 
