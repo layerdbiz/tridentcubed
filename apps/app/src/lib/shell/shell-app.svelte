@@ -185,15 +185,15 @@
 
 	// What is on screen goes into the address. Opening another screen, project or record is a new history entry, so
 	// the back button returns to the one before; a tab, view or panel change replaces the entry it is on, and so does
-	// another list (#498), a swipe or a menu pick. The list is already on screen when its route is gone to: Kit only
-	// follows, since the app's layout draws every list, and the scroll and focus stay where they are.
+	// another list (#498), a swipe or a menu pick. Every change is a shallow one, another list's path too: the app's
+	// layout already draws every list, so Kit's router has nothing to do, and running it made the swipe from Projects
+	// to Customers slower on a phone (#498's speed check). A reload or a link opens the list's own route.
 	$effect(() => {
 		const url = toAddress(look, new URL(location.href));
 		if (url.href === location.href) return;
 		const isNewPlace =
 			lookPlaceOf(url.searchParams) !== lookPlaceOf(new URLSearchParams(location.search));
-		const isSameRoute = url.pathname === location.pathname;
-		goto(url, { shallow: isSameRoute, replace: !isNewPlace, reset: false });
+		goto(url, { shallow: true, replace: !isNewPlace });
 	});
 
 	// The back and forward buttons: the browser has already moved to the address, so its place goes back on screen.
