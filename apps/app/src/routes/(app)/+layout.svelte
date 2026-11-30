@@ -9,7 +9,7 @@
 	// here, in the signed-in app only, so it never shows on the login page. It opens once the app is on screen, when a
 	// release is new to this device, and the moment a newer version is out: its button is the one way to update
 	// (Justin, 2026-11-27: no "New version, tap to update" note).
-	// The Loading screen (#486, library) covers all of it while the app starts and stays until the first screen is
+	// The Loading screen (#486, lib/components) covers all of it while the app starts and stays until the first screen is
 	// whole: this layout holds it until the lists, who is signed in and the release history are here, and each piece
 	// on the first screen holds it until it is whole (the shell's list, the map, a project's rows). It then fades out
 	// once, and What's New may open only after it.
@@ -25,16 +25,13 @@
 		FOLD_LOOK,
 		LookState,
 		setLook,
-		openAddress
-	} from '#lib';
-	import {
-		Button,
-		Icon,
+		openAddress,
 		LoadingScreen,
 		LoadingScreenState,
-		mq,
-		setLoadingScreen
-	} from '@layerd/ui';
+		setLoadingScreen,
+		Spinner
+	} from '#lib';
+	import { Button, mq } from '@layerd/ui';
 
 	let { children } = $props();
 
@@ -104,10 +101,7 @@
 			role="status"
 			aria-label="Loading"
 		>
-			<Icon
-				icon="icon-[svg-spinners--ring-resize]"
-				class="size-8 text-base-400"
-			/>
+			<Spinner class="size-8" />
 		</div>
 	{/if}
 {:then}

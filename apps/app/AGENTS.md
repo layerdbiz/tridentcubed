@@ -51,8 +51,8 @@ src/routes/(app)/              the signed-in app, drawn on the device (ssr off i
                                +layout.svelte makes the one rows state, with its sync loop, and the one look
                                state, and starts them (#460, #497), and every piece inside reads them
                                (`getRows()`, `getLook()`; the loop is `getRows().sync`); it also
-                               makes the library's Loading screen (#486), which a piece on the first screen holds
-                               until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows)
+                               makes the Loading screen (#486, lib/components/), which a piece on the first screen
+                               holds until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows)
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
 src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture itself, kept
                                on the device for good, or anything else on to a signed link (#481)
@@ -92,6 +92,11 @@ src/lib/look/                  the look state every signed-in screen reads (look
 src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+page.svelte
                                draws and which keeps the look state and the rows state's sync loop going; the shell around
                                every screen (shell.svelte), its bar, the add and save sheets and the confirm
+src/lib/components/            the app's own reusable pieces, in the library's tiers (Justin, 2026-11-30): atoms/,
+                               molecules/, organisms/, each piece in a same-name folder, built on the library's
+                               base Component, its test beside it; the Spinner (atoms/spinner, the one turning
+                               picture every place shares, spinner.gif) and the Loading screen
+                               (molecules/loading-screen)
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with

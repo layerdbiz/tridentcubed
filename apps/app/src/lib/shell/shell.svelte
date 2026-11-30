@@ -19,7 +19,7 @@
 	// the menu's cog or Admin, and slides in like a record.
 	// #486: the Loading screen waits for the first list to be drawn and for the bell's number. The map starts only once
 	// the list is drawn, so its code and its work never hold the list up; it then holds the Loading screen itself.
-	import { afterPaint, Avatar, Badge, Button, getLoadingScreen, mq, Popover } from '@layerd/ui';
+	import { afterPaint, Avatar, Badge, Button, mq, Popover } from '@layerd/ui';
 	import {
 		whatsNew,
 		PAGES,
@@ -50,7 +50,8 @@
 		DashboardStats as StatCards,
 		MenuAccount as AccountMenu,
 		MenuSearch as SearchPopup,
-		MenuSidebar as Sidebar
+		MenuSidebar as Sidebar,
+		getLoadingScreen
 	} from '#lib';
 	import { onMount } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
