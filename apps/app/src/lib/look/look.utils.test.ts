@@ -4,7 +4,7 @@ import { toReportAddress } from '#lib';
 import { draftOf, draftPanel } from './look.data';
 import { LookState } from './look.state.svelte';
 import { RowsState } from '#lib/rows/rows.state.svelte.js';
-import { openAddress, lookPlaceOf, toAddress } from './look.utils';
+import { openAddress, lookPlaceOf, lookRouteOf, toAddress } from './look.utils';
 import type { TeamMemberType } from './look.team';
 
 const HOME = 'https://dev.app.tridentcubed.com/';
@@ -42,12 +42,60 @@ describe('the address', () => {
 		look.tab = 'preview';
 		const timelog = look.panels.find((panel) => panel.kind === 'timelog')?.id ?? '';
 		look.panelId = timelog;
-		const next = reload(rows, toAddress(look, new URL(HOME)));
+		const address = toAddress(look, new URL(HOME));
+		expect(address.pathname).toBe(`/projects/${look.projectId}/preview`);
+		expect(Object.fromEntries(address.searchParams)).toEqual({ panel: timelog });
+		const next = reload(rows, address);
 		expect(next.screen).toBe('workspace');
 		expect(next.projectId).toBe(look.projectId);
 		expect(next.project?.title).toBe('Hatch survey');
 		expect(next.tab).toBe('preview');
 		expect(next.panelId).toBe(timelog);
+	});
+
+	// Each project tab has its own address (#499, root CODING_STANDARDS.md "Every screen is its own route").
+	it('names a project’s Page, Edit and Preview in its path, and a reload lands on that tab', () => {
+		const { rows, look } = withProject();
+		for (const [tab, path] of [
+			['page', `/projects/${look.projectId}`],
+			['edit', `/projects/${look.projectId}/edit`],
+			['preview', `/projects/${look.projectId}/preview`]
+		] as const) {
+			look.tab = tab;
+			const address = toAddress(look, at('/customers', 'view=board'));
+			expect(address.href).toBe(at(path).href);
+			const next = reload(rows, address);
+			expect([next.screen, next.projectId, next.tab]).toEqual(['workspace', look.projectId, tab]);
+		}
+	});
+
+	it('opens Projects for a project that is not there, whatever its tab', () => {
+		for (const path of ['/projects/gone', '/projects/gone/edit', '/projects/gone/preview']) {
+			const rows = new RowsState();
+			const look = new LookState(rows);
+			openAddress(look, rows, at(path, 'panel=items&page=5'));
+			expect([look.screen, look.dataset, look.pageAsked]).toEqual(['dashboard', 'projects', 0]);
+			expect(toAddress(look, at(path, 'panel=items&page=5')).href).toBe(at('/projects').href);
+		}
+	});
+
+	it('leaves the list under a project as it was set, since a project’s address does not name it', () => {
+		const { rows, look } = withProject();
+		look.pick('customers');
+		look.view = 'board';
+		openAddress(look, rows, at(`/projects/${look.projectId}/edit`));
+		expect([look.screen, look.view]).toEqual(['workspace', 'board']);
+	});
+
+	it('builds a project’s address from its route, so a tab it has no address for fails the type check', () => {
+		expect(resolve('/(app)/projects/[project]/[[tab=tab]]', { project: 'p1', tab: 'edit' })).toBe(
+			'/projects/p1/edit'
+		);
+		expect(resolve('/(app)/projects/[project]/[[tab=tab]]', { project: 'p1' })).toBe(
+			'/projects/p1'
+		);
+		// @ts-expect-error: the Page has no tab in its address, so this link does not type-check.
+		resolve('/(app)/projects/[project]/[[tab=tab]]', { project: 'p1', tab: 'page' });
 	});
 
 	it('reopens the photo editor on the same attachment, and forgets it once the editor shuts', () => {
@@ -273,18 +321,45 @@ describe('the address', () => {
 		resolve('/(app)/[[list=list]]', { list: 'custmers' });
 	});
 
-	it('names a new place for another screen, project or record, and the same place for a tab or view', () => {
-		const place = (search: string) => lookPlaceOf(new URLSearchParams(search));
-		expect(place('')).toBe(place('screen=dashboard&set=team&view=board'));
-		expect(place('screen=workspace&project=a&tab=page')).toBe(
-			place('screen=workspace&project=a&tab=edit&panel=items')
-		);
-		expect(place('screen=workspace&project=a')).not.toBe(place('screen=workspace&project=b'));
-		expect(place('screen=record&record=team:Ian%20Derda')).not.toBe(
-			place('screen=record&record=customers:KOGA')
-		);
-		expect(place('screen=dashboard&project=a')).not.toBe(place('screen=workspace&project=a'));
-		expect(place('screen=settings')).not.toBe(place('screen=dashboard'));
+	it('names a new place for another screen, project or record, and the same place for a tab, panel or list', () => {
+		const { rows, look } = withProject();
+		const first = look.projectId;
+		const project = lookPlaceOf(look);
+		look.tab = 'preview';
+		look.panelId = look.panels[0]?.id ?? '';
+		expect(lookPlaceOf(look)).toBe(project);
+		// A second project, which opens as it is made.
+		look.create(draftPanel(rows.organization.name, 'Tom Reyes'));
+		expect(look.projectId).not.toBe(first);
+		expect(lookPlaceOf(look)).not.toBe(project);
+		look.home();
+		const dashboard = lookPlaceOf(look);
+		expect(dashboard).not.toBe(project);
+		look.pick('team');
+		look.view = 'board';
+		expect(lookPlaceOf(look)).toBe(dashboard);
+		look.openSettings();
+		expect(lookPlaceOf(look)).not.toBe(dashboard);
+		rows.customers = ['KOGA'];
+		look.openRecord('customers', 'KOGA');
+		const koga = lookPlaceOf(look);
+		look.tab = 'edit';
+		expect(lookPlaceOf(look)).toBe(koga);
+		rows.customers = ['KOGA', 'Fairway'];
+		look.openRecord('customers', 'Fairway');
+		expect(lookPlaceOf(look)).not.toBe(koga);
+	});
+
+	// Which route draws an address: the lists' one route, or a project's own, which opens that project (#499).
+	it('names one route for every list, and each project its own whatever its tab', () => {
+		const lists = lookRouteOf('/');
+		for (const path of ['/projects', '/customers', '/team', '/transport', '/facilities'])
+			expect(lookRouteOf(path)).toBe(lists);
+		const p1 = lookRouteOf('/projects/p1');
+		expect(p1).not.toBe(lists);
+		expect(lookRouteOf('/projects/p1/edit')).toBe(p1);
+		expect(lookRouteOf('/projects/p1/preview')).toBe(p1);
+		expect(lookRouteOf('/projects/p2/edit')).not.toBe(p1);
 	});
 
 	it('carries no prototype selector picks', () => {
