@@ -171,4 +171,20 @@ describe('the Activity Log', () => {
 		await scrollTo(0);
 		expect(first().getAttribute('aria-expanded')).toBe('true');
 	});
+
+	it('shuts the open group when Group is turned off and on, as before', async () => {
+		await draw(true);
+
+		const first = () => document.querySelector('.accordion-head') as HTMLElement;
+		await fireEvent.click(first());
+		await settle();
+		expect(first().getAttribute('aria-expanded')).toBe('true');
+
+		const group = screen.getByRole('button', { name: 'Group', hidden: true });
+		await fireEvent.click(group);
+		await settle();
+		await fireEvent.click(group);
+		await settle();
+		expect(document.querySelectorAll('.accordion-head[aria-expanded="true"]')).toHaveLength(0);
+	});
 });

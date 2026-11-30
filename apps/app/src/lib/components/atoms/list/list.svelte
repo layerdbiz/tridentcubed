@@ -100,7 +100,8 @@
 	// whichever way it goes.
 	let virtual = $state<VirtualizerHandle>();
 	let kept = $state<number[]>();
-	// How far the box is scrolled, kept only while there are headings: the one that sticks is worked out from it.
+	// How far the box is scrolled, followed always, so the heading that sticks is right the moment headings come in:
+	// a list without them given some, as the Log's Projects tab turning into All.
 	let scrolled = $state(0);
 
 	const isTable = $derived(variant === 'table');
@@ -172,7 +173,7 @@
 		resize.observe(found);
 		resize.observe(node);
 		function follow() {
-			if (headings.length) scrolled = found!.scrollTop;
+			scrolled = found!.scrollTop;
 		}
 		found.addEventListener('scroll', keep, { passive: true });
 		found.addEventListener('scroll', follow, { passive: true });

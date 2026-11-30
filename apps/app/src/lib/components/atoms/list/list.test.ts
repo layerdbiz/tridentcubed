@@ -256,6 +256,18 @@ describe('List', () => {
 		expect(rows[1].style.position).not.toBe('sticky');
 	});
 
+	it('sticks the right heading when headings come in after a scroll without them', async () => {
+		// A list with no headings (a Log's Projects tab) scrolled 5,600 down, then given headings (its All tab).
+		const view = await draw();
+		await scrollTo(5600);
+		await view.rerender({ isHeading: (item: string) => item.startsWith('Heading'), items: HEADED });
+		await settle();
+
+		const rows = screen.getAllByRole('listitem', { hidden: true });
+		const stuck = rows.filter((each) => each.style.position === 'sticky');
+		expect(stuck.map((each) => each.textContent)).toEqual(['Heading 5']);
+	});
+
 	it('sticks nothing without headings', async () => {
 		await draw();
 		await scrollTo(5600);

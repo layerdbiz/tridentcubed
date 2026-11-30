@@ -57,7 +57,7 @@
 	//
 	// Only the rows on screen and one screen more each way are built (#485), through the app's List, as every
 	// dashboard list does: a day's heading, a line, a group are each one row of it. The group open in the list is kept
-	// here (`opened`), so it is still open when it comes back on screen after scrolling far enough away to be let go.
+	// here (`openId`), so it is still open when it comes back on screen after scrolling far enough away to be let go.
 	import {
 		Accordion,
 		Avatar,
@@ -321,7 +321,8 @@
 	);
 	// A row's height, a line's or a shut group's, before it is measured.
 	const ROW_HEIGHT = 62;
-	function withHeadings<T extends { id: string; at: string }>(
+	// A day's rows under its heading, day by day.
+	function toHeadedRows<T extends { id: string; at: string }>(
 		list: T[],
 		toRow: (item: T) => ActivityRowType
 	): ActivityRowType[] {
@@ -331,17 +332,22 @@
 		]);
 	}
 	const listed = $derived.by<ActivityRowType[]>(() => {
-		const as = `${view}${isGrouped ? '-grouped' : ''}`;
+		const prefix = `${view}${isGrouped ? '-grouped' : ''}`;
 		if (view === 'all' && !isGrouped)
-			return withHeadings(flat, (item) => ({ id: `${as}-${item.id}`, item }));
+			return toHeadedRows(flat, (item) => ({ id: `${prefix}-${item.id}`, item }));
 		if (view === 'all')
-			return withHeadings(grouped, (group) => ({ id: `${as}-${group.id}`, group }));
+			return toHeadedRows(grouped, (group) => ({ id: `${prefix}-${group.id}`, group }));
 		if (view === 'projects')
-			return projects.map((project) => ({ id: `${as}-${project.id}`, project }));
-		return people.map((person) => ({ id: `${as}-${person.userId ?? person.who}`, person }));
+			return projects.map((project) => ({ id: `${prefix}-${project.id}`, project }));
+		return people.map((person) => ({ id: `${prefix}-${person.userId ?? person.who}`, person }));
 	});
-	// The group open in this list, by its row's id; one at a time.
-	let opened = $state('');
+	// The id of the group open in this list, by its row; one at a time. Another sort, or Group turned off or on, shuts
+	// it, as when each drew its own groups anew.
+	let openId = $derived.by<string | undefined>(() => {
+		void view;
+		void isGrouped;
+		return undefined;
+	});
 
 	// The filters' choices, from every row, not only those shown.
 	const personOptions = $derived<MenuOptionType[]>([
@@ -766,10 +772,10 @@
 	<div class="py-[3px]">
 		<Accordion
 			group={panels}
-			open={opened === id}
+			open={openId === id}
 			ontoggle={(isOpen) => {
-				if (isOpen) opened = id;
-				else if (opened === id) opened = '';
+				if (isOpen) openId = id;
+				else if (openId === id) openId = undefined;
 			}}
 			snap
 			icon="icon-[mdi--chevron-down] text-base-400"
