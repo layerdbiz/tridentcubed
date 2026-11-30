@@ -25,8 +25,10 @@
 	// drawing shows rows filling in, never an empty hole. Each built row covers the lines behind it. The line and the
 	// cover are the theme's, and a place sets its own with `--list-line` and `--list-cover`.
 	//
-	// It is the base component, and its look is set from outside (Justin, 2026-11-26): `color`, `appearance`, `size`,
-	// their shorthands and `class` land on its box. The rows on screen are worked out by virtua.
+	// It is the app's own piece since 2026-11-30, moved out of the library on Justin's word (the library is left as it
+	// is: app pieces live in lib/components). It starts from the library's base component, and its look is set from
+	// outside (Justin, 2026-11-26): `color`, `appearance`, `size`, their shorthands and `class` land on its box. The
+	// rows on screen are worked out by virtua.
 	import type { Snippet } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { Virtualizer, type VirtualizerHandle } from 'virtua/svelte';

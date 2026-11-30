@@ -191,3 +191,7 @@ export * from "./update/update.utils.ts";
 export * from "./video/video.utils.ts";
 export { default as WhatsNew } from "./releases/whats-new.svelte";
 export { default as WindowHead } from "./releases/window-head.svelte";
+
+/* COMPONENTS */
+// atoms
+export { default as List, type ListProps } from "./components/atoms/list/list.svelte";

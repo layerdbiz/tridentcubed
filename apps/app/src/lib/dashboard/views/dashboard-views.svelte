@@ -8,10 +8,11 @@
 	// and fade out at the bottom of the sheet.
 	import { flip } from 'svelte/animate';
 	import Board from './dashboard-board.svelte';
-	import { List, mq, Scroller, Stack } from '@layerd/ui';
+	import { mq, Scroller, Stack } from '@layerd/ui';
 	import {
 		facesOf,
 		logoOf,
+		List,
 		DATASETS,
 		type DatasetType,
 		type ProjectType,
@@ -60,10 +61,10 @@
 	// The desktop table's side room in each cell, 4/7 of the cell's text size: the library's text styles gave it to
 	// every table cell in the app until they were limited to `.prose` (#371). A cell's own pl- or pr- wins over it.
 	const CELL_PADDING = 'px-[0.5714286em]';
-	// Every list builds only the rows on screen and one screen more each way, through the library's List: Customers
-	// first (#484), then the rest (#485). Each list's row height with its line, on a phone and in the desktop's table,
-	// and the table's columns: the widths the table gave them by itself at 1440 wide while it still built every row,
-	// shared the same way at other widths. On a narrower window a column keeps the room its words or pictures need
+	// Every list builds only the rows on screen and one screen more each way, through the List (the app's own since
+	// 2026-11-30, components/atoms/list): Customers first (#484), then the rest (#485). Each list's row height with
+	// its line, on a phone and in the desktop's table, and the table's columns: the widths the table gave them by
+	// itself at 1440 wide while it still built every row, shared the same way at other widths. On a narrower window a column keeps the room its words or pictures need
 	// at the least, as the old table did, so nothing runs over the next column; a project's Route and Progress keep
 	// their whole width, up to the old table's, before its name is given more (#485).
 	const ROW_HEIGHT: Record<DatasetType, { phone: number; desktop: number }> = {
