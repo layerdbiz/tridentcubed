@@ -76,10 +76,12 @@ function isCovered(node: Element) {
 }
 
 // The photos a person will see the moment it lifts: the ones the browser shows in the window, not cut off by a part
-// that scrolls (a lazy photo there is never fetched, so it never decodes), and not under another screen.
+// that scrolls (a lazy photo there is never fetched, so it never decodes), not under another screen, and not a
+// spinner on a Loading screen: its own, or the page's before the app started (src/app.html).
 function photosInView(): Promise<HTMLImageElement[]> {
 	const photos = [...document.images].filter(
-		(image) => image.getAttribute('src') && !isCovered(image)
+		(image) =>
+			image.getAttribute('src') && !isCovered(image) && !image.closest('[data-loading-screen]')
 	);
 	if (!photos.length) return Promise.resolve([]);
 	return new Promise((resolve) => {

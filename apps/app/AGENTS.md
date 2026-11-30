@@ -94,7 +94,9 @@ src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelt
                                every screen (shell.svelte), its bar, the add and save sheets and the confirm
 src/lib/components/            the app's own reusable pieces, in the library's tiers (Justin, 2026-11-30): atoms/,
                                molecules/, organisms/, each piece in a same-name folder, built on the library's
-                               base Component, its test beside it; the Loading screen (molecules/loading-screen)
+                               base Component, its test beside it; the Spinner (atoms/spinner, the one turning
+                               picture every place shares, spinner.gif) and the Loading screen
+                               (molecules/loading-screen)
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with

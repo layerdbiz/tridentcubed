@@ -28,9 +28,10 @@
 		openAddress,
 		LoadingScreen,
 		LoadingScreenState,
-		setLoadingScreen
+		setLoadingScreen,
+		Spinner
 	} from '#lib';
-	import { Button, Icon, mq } from '@layerd/ui';
+	import { Button, mq } from '@layerd/ui';
 
 	let { children } = $props();
 
@@ -100,10 +101,7 @@
 			role="status"
 			aria-label="Loading"
 		>
-			<Icon
-				icon="icon-[svg-spinners--ring-resize]"
-				class="size-8 text-base-400"
-			/>
+			<Spinner class="size-8" />
 		</div>
 	{/if}
 {:then}
