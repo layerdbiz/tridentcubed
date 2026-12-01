@@ -227,7 +227,15 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 		]
 	},
 	'1.2.1': {
-		features: [],
+		features: [
+			{
+				title: 'Smaller updates',
+				points: [
+					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',
+					'What the app needs to show a PDF downloads the first time you open one, then stays on your phone.'
+				]
+			}
+		],
 		fixes: [
 			{
 				title: 'Right version on sign-in',
