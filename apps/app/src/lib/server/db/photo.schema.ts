@@ -94,7 +94,10 @@ export const photo = pgTable(
 		 * none. The file never changes.
 		 */
 		edit: jsonb('edit').$type<Record<string, unknown>>(),
-		/** #295: popped out of its stage's pages onto its own, this many to a page; 0 stays in the stage's pages. */
+		/**
+		 * #295, #585: any number but 0 is popped out, onto pages after its stage's: saved as 1, and a 2 or 4 saved before
+		 * reads the same. 0 stays in the stage's pages.
+		 */
 		ownLayout: integer('own_layout').default(0).notNull()
 	},
 	(table) => [index('photo_project_idx').on(table.projectId), organizationPolicy('photo')]

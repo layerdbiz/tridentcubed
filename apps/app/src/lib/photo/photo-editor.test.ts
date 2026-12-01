@@ -1,13 +1,13 @@
 // The photo pop-up's More (#376): the library's menu, holding a red Delete. Delete still asks first, and only a yes
 // takes the photo out of its group. Escape with the menu open shuts the menu and leaves the pop-up open.
 // Its Details (#343): when and where the photo was taken, and every metadata field the original had, to copy out.
-// Its editor (#295): a back arrow until something changes, then the X and the ✓; undo and redo; Pop out; Original
-// back to the whole picture; a PDF with All pages on as its pages stacked in the picture and the page on screen
-// alone on the strip, with it off its pages side by side there; a change going to every page or to that one; Open in
-// the ⋮.
+// Its editor (#295): a back arrow until something changes, then the X and the ✓; undo and redo; Original back to the
+// whole picture; a PDF with All pages on as its pages stacked in the picture and the page on screen alone on the
+// strip, with it off its pages side by side there; a change going to every page or to that one; Open in the ⋮. Pop
+// out is a switch beside All pages, each with its ?, and out of the ⋮ (#585).
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
-import { type GroupType, withLook, type LookState } from '#lib';
+import { type GroupType, withLook, withRows, type LookState, type RowsState } from '#lib';
 import PhotoPopup from './photo-editor.svelte';
 
 const FILE_ID = '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b';
@@ -52,7 +52,24 @@ const PDF = {
 	pageCount: 3
 };
 
+const HELP: Record<string, string> = {
+	'photo.allPages': 'On, a change goes to every page.',
+	'photo.popOut': 'On, it prints on pages after the group’s.'
+};
+
 type QuestionType = { title: string; note?: string; onyes: () => void };
+
+// The editor as the app draws it, in its look and rows states; the rows give only the Help texts.
+function draw(look: LookState, props: Record<string, unknown>) {
+	const rows = { helpOf: (key: string) => HELP[key] ?? '' } as unknown as RowsState;
+	render(
+		withRows(
+			withLook(PhotoPopup, () => look),
+			() => rows
+		),
+		{ props: props as never }
+	);
+}
 
 function show(photos?: unknown[], id = 'a', layout: Record<string, unknown> = {}) {
 	const questions: QuestionType[] = [];
@@ -70,12 +87,7 @@ function show(photos?: unknown[], id = 'a', layout: Record<string, unknown> = {}
 	} as unknown as GroupType;
 	const onsave = vi.fn();
 	const onclose = vi.fn();
-	render(
-		withLook(PhotoPopup, () => look),
-		{
-			props: { group, id, word: 'stage', onsave, onclose }
-		}
-	);
+	draw(look, { group, id, word: 'stage', onsave, onclose });
 	return { look, group, questions, onsave, onclose };
 }
 
@@ -125,12 +137,7 @@ describe("the photo pop-up's Details", () => {
 		const group = {
 			photos: [{ id: 'a', src: `/files/${FILE_ID}`, description: '' }]
 		} as unknown as GroupType;
-		render(
-			withLook(PhotoPopup, () => look),
-			{
-				props: { group, id: 'a', word: 'stage', onsave: vi.fn(), onclose: vi.fn() }
-			}
-		);
+		draw(look, { group, id: 'a', word: 'stage', onsave: vi.fn(), onclose: vi.fn() });
 	}
 
 	it('say where it was taken, with a map of the place', async () => {
@@ -217,13 +224,39 @@ describe("the photo pop-up's editor", () => {
 		expect(group.photos[0].edit).toBeUndefined();
 	});
 
-	it('pops one out onto pages of its own, two to a page', async () => {
+	it('pops one out with the switch beside All pages, and saves it as on', async () => {
 		const { group } = show();
-		await openMore();
-		await fireEvent.click(screen.getByRole('option', { name: /Pop out, 2 per page/ }));
+		const popOut = screen.getByRole('switch', { name: 'Pop out' });
+		expect(popOut.getAttribute('aria-checked')).toBe('false');
+		await fireEvent.click(popOut);
+		expect(popOut.getAttribute('aria-checked')).toBe('true');
 		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
 
-		expect(group.photos.map((photo) => photo.ownLayout)).toEqual([2, undefined]);
+		expect(group.photos.map((photo) => photo.ownLayout)).toEqual([1, undefined]);
+	});
+
+	it('reads a pop out saved with 2 to a page as on, and turns it off', async () => {
+		const { group } = show([{ id: 'a', src: '/a.webp', description: '', ownLayout: 2 }]);
+		const popOut = screen.getByRole('switch', { name: 'Pop out' });
+		expect(popOut.getAttribute('aria-checked')).toBe('true');
+		await fireEvent.click(popOut);
+		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+		expect(group.photos[0].ownLayout).toBeUndefined();
+	});
+
+	it('keeps Pop out out of the ⋮', async () => {
+		show();
+		const more = await openMore();
+		expect(within(more).queryByRole('option', { name: /Pop out|Back with/ })).toBeNull();
+	});
+
+	it('gives All pages and Pop out a ? each', async () => {
+		show([PDF], 'p');
+		for (const name of ['All pages', 'Pop out']) {
+			expect(screen.getByRole('switch', { name })).toBeTruthy();
+			expect(screen.getByRole('button', { name: `What goes in ${name}?` })).toBeTruthy();
+		}
 	});
 
 	it('crops to the whole picture again on Original', async () => {

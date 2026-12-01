@@ -102,7 +102,7 @@ export type PhotoType = {
 	edit?: EditType;
 	/** #295: a PDF whose pages were edited one by one: each page's own edit, by its number from 1. */
 	pageEdits?: Record<string, EditType>;
-	/** #295: popped out onto pages of its own, this many to a page; none stays in its stage's pages. */
+	/** #295, #585: popped out onto pages after its stage's (1, or a 2 or 4 saved before); none stays in them. */
 	ownLayout?: PageLayoutType;
 };
 // One row of the Items panel: how many and what (Justin's run 9 note 24), the way the sample reports list cargo

@@ -87,13 +87,16 @@ describe('stagePagesOf', () => {
 		).toEqual([100, 20]);
 	});
 
-	it('gives an attachment popped out its own pages, with its own per page, between the others', () => {
+	// #585 (Justin, 2026-12-01: "group those PDFs together on the next page, but I still want the controls in the edit
+	// panel to be able to change their layout"): Pop out is on or off, and the stage's own controls lay it out.
+	it('moves everything popped out together onto pages after the others, laid out by the stage’s Per page', () => {
 		const stage = {
-			layout: 4,
+			layout: 2,
 			photos: [
 				{ id: 'a' },
+				{ id: 'plan', kind: 'pdf' as const, pageCount: 3, ownLayout: 1 },
 				{ id: 'b' },
-				{ id: 'plan', kind: 'pdf' as const, pageCount: 3, ownLayout: 2 },
+				{ id: 'clip', kind: 'video' as const, ownLayout: 1 },
 				{ id: 'c' }
 			]
 		};
@@ -101,9 +104,29 @@ describe('stagePagesOf', () => {
 			stagePagesOf(stage).map((page) => [page.mode, page.spots.map((spot) => spot.key)])
 		).toEqual([
 			['grid', ['a:1', 'b:1']],
-			['alone', ['plan:1', 'plan:2']],
-			['alone', ['plan:3']],
-			['grid', ['c:1']]
+			['grid', ['c:1']],
+			['grid', ['plan:1', 'plan:2']],
+			['grid', ['plan:3', 'clip:1']]
+		]);
+	});
+
+	it('reads a pop out saved with 2 or 4 to a page as popped out, under the stage’s own Per page', () => {
+		const stage = {
+			layout: 4,
+			photos: [{ id: 'a' }, { id: 'plan', kind: 'pdf' as const, pageCount: 9, ownLayout: 2 }]
+		};
+		expect(stagePagesOf(stage).map((page) => page.spots.length)).toEqual([1, 4, 4, 1]);
+	});
+
+	it('lays everything popped out on one page under All', () => {
+		const stage = {
+			layout: 4,
+			isAuto: true,
+			photos: [{ id: 'a' }, { id: 'plan', kind: 'pdf' as const, pageCount: 9, ownLayout: 4 }]
+		};
+		expect(stagePagesOf(stage).map((page) => [page.mode, page.spots.length])).toEqual([
+			['auto', 1],
+			['auto', 9]
 		]);
 	});
 
