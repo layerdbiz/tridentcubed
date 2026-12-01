@@ -226,8 +226,16 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			}
 		]
 	},
-	'1.2.1': {
-		features: [],
+	'1.3.0': {
+		features: [
+			{
+				title: 'Lists fly past',
+				points: [
+					'Tap a list far away, like Facilities while on Projects, and the lists in between slide past on the way.',
+					'Swipe to the next list and it slides in already filled in.'
+				]
+			}
+		],
 		fixes: [
 			{
 				title: 'Right version on sign-in',
