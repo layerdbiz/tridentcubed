@@ -16,7 +16,10 @@
 	// which holds still while they are down, and the mouse wheel zooms around the pointer (#537,
 	// photo.pinch.svelte.ts); let go, the view eases back out to the whole photo. At the top, in its true middle,
 	// Rotate and Flip, then All pages for a PDF of more than one page (on, a change goes to every page; off, to the
-	// page on screen); right under the picture, always in the same spot, where it is among the stage's ("2 of 6"),
+	// page on screen) and Pop out beside it, each switch with its ? (#585, Justin, 2026-12-01: "another toggle switch
+	// right next to the all pages ... remove that from the 3-dot menu"): on, the attachment leaves the stage's pages
+	// for pages after them, with everything else popped out, under the stage's own Per page; one saved with 2 or 4 to
+	// a page from before reads as on; right under the picture, always in the same spot, where it is among the stage's ("2 of 6"),
 	// back and next on each side of it; a back arrow on the left until something changes, then the X (leave without
 	// saving);
 	// on the right the i, the ⋮ and, once something changes, the ✓ (keep every change and close). With All pages on,
@@ -29,8 +32,7 @@
 	// one row: the stage's when it sets one, Free, Original (the whole picture), 16:9, 9:16, 1:1, 4:3; the straighten
 	// dial, undo and redo either side of it once there is something to step to; and the tools, Crop, Text and Reset
 	// in the middle, Reset always there and dimmed until something changes. The ⋮ holds Open the PDF or Play the
-	// video, Pop out (on pages of its own, 1, 2 or 4 to a page) and Delete, which asks first and moves on to the next
-	// one. Nothing is made of the picture: what is changed is kept as numbers (photo.edit.ts), and the report draws the
+	// video and Delete, which asks first and moves on to the next one. Nothing is made of the picture: what is changed is kept as numbers (photo.edit.ts), and the report draws the
 	// picture with them.
 	// #354 (Justin, 2026-11-27): the Email Signature's photo and banners open here too, "that same photo editor", with
 	// only what a picture alone needs (`isPictureOnly`): no Text, no Pop out and no Details, Delete still in the ⋮. A
@@ -67,6 +69,7 @@
 		type GroupType,
 		type PhotoType,
 		getLook,
+		getRows,
 		type CropRatioType
 	} from '#lib';
 	import {
@@ -94,7 +97,7 @@
 	} from './photo.edit';
 	import { PhotoPinch } from './photo.pinch.svelte';
 	import { pictureAspectOf } from './photo.shapes';
-	import { Button, Menu, mq, type MenuOptionType } from '@layerd/ui';
+	import { Button, Help, Menu, mq, type MenuOptionType } from '@layerd/ui';
 
 	let {
 		group,
@@ -130,6 +133,8 @@
 	} = $props();
 
 	const look = getLook();
+	const rows = getRows();
+	const uid = $props.id();
 
 	// Room kept round the picture for the frame's grips; the room between attachments as the picture slides on; how
 	// far the dial's lines are apart, a degree to each.
@@ -198,7 +203,7 @@
 	// The edit on screen: the PDF page's own, or the attachment's.
 	const current = $derived<EditType>(mine ? (isPdf ? (mine.pages[pageAt] ?? {}) : mine.edit) : {});
 	// The attachment with what is changed so far, for what the stage gives its frame.
-	const placed = $derived(photo && mine ? { kind: photo.kind, ownLayout: mine.ownLayout } : {});
+	const placed = $derived({ kind: photo?.kind });
 	const aspect = $derived(photo ? pictureAspectOf(photo, pageAt + 1) : 4 / 3);
 	const locked = $derived(lockedAspectOf(group, placed, current, aspect));
 	const stageAspect = $derived(stageAspectOf(group, placed));
@@ -343,10 +348,11 @@
 		});
 	}
 
-	function setOwnLayout(layout: number) {
-		if (!mine || mine.ownLayout === layout) return;
+	// Pop out on or off (#585): on is saved as 1, and one saved with 2 or 4 to a page stays as it is until it is turned.
+	function togglePopOut() {
+		if (!mine) return;
 		remember();
-		mine.ownLayout = layout;
+		mine.ownLayout = mine.ownLayout ? 0 : 1;
 	}
 
 	// The ✓: every attachment changed takes its changes, then the pop-up closes. One left as it came is not
@@ -793,34 +799,6 @@
 		isPictureOnly
 			? deletes
 			: [
-					{
-						id: 'own-1',
-						label: 'Pop out',
-						note: 'On a page of its own',
-						icon: 'icon-[mdi--arrow-expand]'
-					},
-					{
-						id: 'own-2',
-						label: 'Pop out, 2 per page',
-						note: 'Its own pages, 2 to each',
-						icon: 'icon-[mdi--view-agenda-outline]'
-					},
-					{
-						id: 'own-4',
-						label: 'Pop out, 4 per page',
-						note: 'Its own pages, 4 to each',
-						icon: 'icon-[mdi--view-grid-outline]'
-					},
-					...(mine?.ownLayout
-						? [
-								{
-									id: 'own-0',
-									label: `Back with the ${word}`,
-									note: 'On its pages with the others',
-									icon: 'icon-[mdi--arrow-collapse]'
-								}
-							]
-						: []),
 					// The PDF or the video itself, in a new tab (#327), kept here out of the way of the tools.
 					...(openLink
 						? [
@@ -836,7 +814,6 @@
 	function pickMore(choice: string) {
 		if (choice === 'delete') askDelete();
 		else if (choice === 'open' && openLink) window.open(openLink, '_blank', 'noopener');
-		else if (choice.startsWith('own-')) setOwnLayout(Number(choice.slice(4)));
 	}
 
 	// Its list opens from More's right edge on a phone and its left edge on a wider screen.
@@ -857,6 +834,38 @@
 </script>
 
 <svelte:window {onkeydown} />
+
+<!-- A switch at the top, All pages or Pop out: its name, its ?, then the switch, which a tap on the name flips too. -->
+{#snippet topSwitch(name: string, key: string, isOn: boolean, title: string, flip: () => void)}
+	<div
+		class="flex shrink-0 items-center gap-1.5 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-neutral-300"
+		data-top-switch={key}
+	>
+		<label
+			for="{uid}-{key}"
+			class="cursor-pointer whitespace-nowrap">{name}</label
+		>{#if rows.helpOf(`photo.${key}`)}<Help
+				label={name}
+				text={rows.helpOf(`photo.${key}`)}
+				class="text-neutral-500 hover:text-on-shade"
+			/>{/if}<button
+			id="{uid}-{key}"
+			type="button"
+			class="relative h-5 w-[34px] shrink-0 rounded-full transition before:absolute before:-inset-2 before:content-[''] {isOn
+				? 'bg-primary'
+				: 'bg-on-shade/25'}"
+			role="switch"
+			aria-checked={isOn}
+			{title}
+			onclick={flip}
+			><span
+				class="absolute top-0.5 size-4 rounded-full bg-surface shadow transition-all {isOn
+					? 'left-4'
+					: 'left-0.5'}"
+			></span></button
+		>
+	</div>
+{/snippet}
 
 <div
 	popover="manual"
@@ -922,27 +931,24 @@
 					>
 				{/if}
 				{#if isPdf && pageCount > 1}
-					<button
-						type="button"
-						class="flex shrink-0 items-center gap-2 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-neutral-300"
-						role="switch"
-						aria-checked={isAllPages}
-						title={isAllPages
-							? 'A change goes to every page'
-							: 'A change goes to the page on screen'}
-						data-all-pages
-						onclick={() => (isAllPages = !isAllPages)}
-						>All pages<span
-							class="relative h-5 w-[34px] rounded-full transition {isAllPages
-								? 'bg-primary'
-								: 'bg-on-shade/25'}"
-							><span
-								class="absolute top-0.5 size-4 rounded-full bg-surface shadow transition-all {isAllPages
-									? 'left-4'
-									: 'left-0.5'}"
-							></span></span
-						></button
-					>
+					{@render topSwitch(
+						'All pages',
+						'allPages',
+						isAllPages,
+						isAllPages ? 'A change goes to every page' : 'A change goes to the page on screen',
+						() => (isAllPages = !isAllPages)
+					)}
+				{/if}
+				{#if mine && !isPictureOnly}
+					{@render topSwitch(
+						'Pop out',
+						'popOut',
+						Boolean(mine.ownLayout),
+						mine.ownLayout
+							? `On pages after the ${word}’s`
+							: `On the ${word}’s pages with the others`,
+						togglePopOut
+					)}
 				{/if}
 			</div>
 			<div class="col-start-2 row-start-1 flex items-center gap-1 justify-self-end md:col-start-3">
@@ -966,7 +972,7 @@
 				>
 					<Menu
 						label="More"
-						value={mine?.ownLayout ? `own-${mine.ownLayout}` : ''}
+						value=""
 						options={MORE}
 						align={isWide ? 'left' : 'right'}
 						button={(_, isOpen) => ({

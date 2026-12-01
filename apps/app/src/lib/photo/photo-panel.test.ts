@@ -1,9 +1,9 @@
 // The photo panel (photo-panel.svelte): a copied link to the photo editor opens the editor on the attachment it names,
 // in the copy of the panel on screen only (a panel is drawn twice, for the phone and the desk), and a tile whose
-// picture was edited wears a mark saying how (Justin, 2026-11-28).
+// picture was edited wears a mark saying how (Justin, 2026-11-28), and one popped out a mark of its own (#585).
 import { render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
-import { type GroupType, withLook, type LookState } from '#lib';
+import { type GroupType, withLook, withRows, type LookState, type RowsState } from '#lib';
 import PhotoPanel from './photo-panel.svelte';
 
 vi.mock('#lib/files/files.state.svelte.js', () => ({
@@ -20,8 +20,12 @@ function show(editingId = '', photos?: unknown[]) {
 			{ id: 'b', src: '/b.webp', description: '' }
 		]
 	} as unknown as GroupType;
+	const rows = { helpOf: () => '' } as unknown as RowsState;
 	render(
-		withLook(PhotoPanel, () => look),
+		withRows(
+			withLook(PhotoPanel, () => look),
+			() => rows
+		),
 		{
 			props: {
 				group,
@@ -67,5 +71,20 @@ describe('the photo panel', () => {
 			mark.getAttribute('aria-label')
 		);
 		expect(marks).toEqual(['Edited: cropped and turned']);
+	});
+
+	it('marks a tile popped out, one saved with 2 to a page too (#585)', () => {
+		show('', [
+			{ id: 'a', src: '/a.webp', description: '', ownLayout: 1 },
+			{ id: 'b', src: '/b.webp', description: '' },
+			{ id: 'c', src: '/c.webp', description: '', ownLayout: 2 }
+		]);
+		const marks = [...document.querySelectorAll('[data-popped-out]')].map((mark) =>
+			mark.getAttribute('aria-label')
+		);
+		expect(marks).toEqual([
+			'Popped out: prints on pages after the others',
+			'Popped out: prints on pages after the others'
+		]);
 	});
 });

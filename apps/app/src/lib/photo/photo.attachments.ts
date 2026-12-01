@@ -10,8 +10,9 @@
 // across) or down then across (Vertical: 2 one over the other, 6 three down); a picked grid keeps its columns and rows
 // and only takes the order. Auto turns each page whichever way crops its pictures the least, so landscape photos stack
 // and portrait ones sit side by side (under Fit: whichever way shows them biggest).
-// A PDF's pages always print whole. An attachment popped out leaves the stage's pages for pages of its own, with its
-// own per page (1: alone on its page).
+// A PDF's pages always print whole. Pop out is on or off (#585; Justin, 2026-12-01: "group those PDFs together on
+// the next page, but I still want the controls in the edit panel to be able to change their layout"): everything
+// popped out leaves the stage's pages for pages of its own right after them, laid out by the stage's own controls.
 //
 // An edit is kept as numbers and never changes the file: quarter turns, a mirror, a straighten in degrees, and the
 // frame, the part of the picture that prints, in parts of the picture once it is turned. The crop frame grows and
@@ -51,9 +52,17 @@ export type EditedType = {
 	edit?: EditType;
 	/** A PDF whose pages were edited one by one: each page's own edit, by its number from 1. */
 	pageEdits?: Record<string, EditType>;
-	/** Popped out, on pages of its own with this many to a page; none (or 0) keeps it in the stage's pages. */
+	/**
+	 * Popped out, on the pages after the stage's others (#585): any number but 0 (before #585 it also said how many to
+	 * a page, which the stage's Per page now decides); none or 0 keeps it in the stage's pages.
+	 */
 	ownLayout?: number;
 };
+
+/** Whether an attachment is popped out (#585): a pop out saved with 2 or 4 to a page counts as one too. */
+export function isPoppedOut(photo: unknown) {
+	return Boolean((photo as EditedType | undefined)?.ownLayout);
+}
 
 export const PHOTO_RATIOS: { id: RatioType; label: string }[] = [
 	{ id: 'free', label: 'Free' },
@@ -202,14 +211,15 @@ export function perPageLabelOf(stage: StageLayoutType) {
  */
 export type AttachmentPageType<T> = {
 	spots: SpotType<T>[];
-	mode: 'grid' | 'auto' | 'alone';
+	mode: 'grid' | 'auto';
 	grid: PageGridType;
 	isPicked?: boolean;
 };
 
 /**
- * A stage's spots dealt into report pages: a grid's worth to each (All up to 100), and an attachment popped out on
- * pages of its own between them, with its own per page. A stage with nothing yet still has its one page.
+ * A stage's spots dealt into report pages: a grid's worth to each (All up to 100), first the spots that stay with
+ * the stage, then everything popped out together on pages of its own (#585), dealt the same way. A stage with
+ * nothing yet still has its one page.
  */
 export function stagePagesOf<T>(
 	stage: StageLayoutType & { photos: readonly T[] }
@@ -219,32 +229,13 @@ export function stagePagesOf<T>(
 	const mode = stage.isAuto ? 'auto' : 'grid';
 	const size = stage.isAuto ? AUTO_MOST : grid.columns * grid.rows;
 	const isPicked = Boolean(stage.grid) || undefined;
-	let run: SpotType<T>[] = [];
-	function flush() {
-		for (let at = 0; at < run.length; at += size)
-			pages.push({ spots: run.slice(at, at + size), mode, grid, isPicked });
-		run = [];
+	function deal(spots: SpotType<T>[]) {
+		for (let at = 0; at < spots.length; at += size)
+			pages.push({ spots: spots.slice(at, at + size), mode, grid, isPicked });
 	}
 	const spots = spotsOf(stage.photos);
-	for (const spot of spots) {
-		const own = (spot.photo as EditedType | undefined)?.ownLayout;
-		if (!own) {
-			run.push(spot);
-			continue;
-		}
-		// Popped out: its spots start their own pages, its per page's worth to each.
-		if (spot.page === 1) flush();
-		const ownGrid = PRESETS[own as PageLayoutType] ?? PRESETS[1];
-		const last = pages.at(-1);
-		const isSameRun =
-			spot.page > 1 &&
-			last?.mode === 'alone' &&
-			last.spots.at(-1)?.photo === spot.photo &&
-			last.spots.length < ownGrid.columns * ownGrid.rows;
-		if (isSameRun) last.spots.push(spot);
-		else pages.push({ spots: [spot], mode: 'alone', grid: ownGrid });
-	}
-	flush();
+	deal(spots.filter((spot) => !isPoppedOut(spot.photo)));
+	deal(spots.filter((spot) => isPoppedOut(spot.photo)));
 	if (!pages.length) pages.push({ spots: [], mode, grid, isPicked });
 	return pages;
 }
@@ -281,16 +272,16 @@ export function cellAspectOf(grid: PageGridType, room = ROOM) {
  * The shape the crop frame keeps (width over height), or none when it takes any shape: the ratio picked for the
  * attachment itself, Free included, else what the stage gives it (its Ratio under Fit, the shape of its spots under
  * Fill). The stage's shape is where an attachment starts, never a lock (Justin, 2026-11-27). A PDF's pages print
- * whole and an attachment popped out keeps its own shape, so neither takes the stage's.
+ * whole, so they never take the stage's; one popped out is laid out by the stage's controls (#585) and takes it.
  */
 export function lockedAspectOf(
 	stage: StageLayoutType,
-	photo: Pick<EditedType, 'kind' | 'ownLayout'>,
+	photo: Pick<EditedType, 'kind'>,
 	edit: EditType,
 	pictureAspect: number
 ): number | undefined {
 	if (edit.ratio) return keptAspectOf(edit, pictureAspect);
-	if (photo.kind === 'pdf' || photo.ownLayout) return undefined;
+	if (photo.kind === 'pdf') return undefined;
 	if (fitOf(stage) === 'fit' && ratioOf(stage) !== 'free') return RATIO_VALUES[ratioOf(stage)];
 	const laid = laidGridOf(stage);
 	if (fitOf(stage) === 'fill' && !stage.isAuto && laid) return cellAspectOf(laid);
@@ -309,10 +300,7 @@ function isPdfSpot<T>(spot: SpotType<T>) {
 }
 
 /** The stage's own frame shape, when it sets one: the editor names it in place of the ratio buttons. */
-export function stageAspectOf(
-	stage: StageLayoutType,
-	photo: Pick<EditedType, 'kind' | 'ownLayout'>
-) {
+export function stageAspectOf(stage: StageLayoutType, photo: Pick<EditedType, 'kind'>) {
 	return lockedAspectOf(stage, photo, {}, 1);
 }
 
@@ -344,7 +332,7 @@ export function photoPlaceOf<T>(
 	const { spots } = page;
 	if (!spots.length || width <= 0 || height <= 0) return [];
 	const ratio = ratioOf(stage);
-	const isFree = ratio === 'free' || page.mode === 'alone';
+	const isFree = ratio === 'free';
 	const own = spots.map((spot) => aspectOf(spot));
 	// Under Fit a set Ratio is every spot's shape, but a PDF's page keeps its own, as it prints whole, and so does an
 	// attachment given a shape of its own.
@@ -353,7 +341,7 @@ export function photoPlaceOf<T>(
 			? own[at]
 			: RATIO_VALUES[ratio]
 	);
-	const laid = { page, isFill: fitOf(stage) === 'fill' && page.mode !== 'alone', isFree };
+	const laid = { page, isFill: fitOf(stage) === 'fill', isFree };
 	// A per-page button's grid lies wider than tall across; down is the same grid turned, run down its columns.
 	const grid = page.isPicked || page.mode === 'auto' ? page.grid : wideOf(page.grid);
 	const across = () => laidAcross(laid, grid, own, shaped, width, height);
@@ -400,7 +388,6 @@ function laidAcross<T>(
 ): PlacedType<T>[] {
 	const { page, isFill, isFree } = laid;
 	const { spots } = page;
-	if (page.mode === 'alone') return fitGrid(spots, own, grid, true, width, height);
 	if (isFill) {
 		const filled =
 			page.mode === 'auto'

@@ -191,6 +191,16 @@ export const HELP: readonly HelpType[] = [
 		text: 'The shape every attachment keeps on the page under Fit. Free keeps each one’s own shape.'
 	},
 	{
+		key: 'photo.allPages',
+		label: 'All pages',
+		text: 'On, a change goes to every page of the PDF. Off, it goes only to the page on screen.'
+	},
+	{
+		key: 'photo.popOut',
+		label: 'Pop out',
+		text: 'On, it leaves its group’s pages and prints on pages right after them, with everything else popped out. The group’s Per page still lays them out.'
+	},
+	{
 		key: 'selection.description',
 		label: 'Description',
 		text: 'One description for every photo you selected. It takes the place of what each one had and prints with each photo in the report.'

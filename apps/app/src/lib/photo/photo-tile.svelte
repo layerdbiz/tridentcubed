@@ -3,7 +3,7 @@
 	// that edits a photo shows the same one (Justin, 2026-11-27, of the Email Signature: "this photo panel here, it
 	// should be the same thing that we have in the project edit panels"). A tap opens it in the photo editor; its ⋮
 	// holds what can be done to it. It shows its edit (turned, flipped, straightened and cropped) with a mark that says
-	// so, what kind of attachment it is, its description's icon, whether it is selected, and an upload on its way,
+	// so, a mark when it is popped out (#585), what kind of attachment it is, its description's icon, whether it is selected, and an upload on its way,
 	// converting or failed.
 	// The caller's box round it gives its place in a sortable list and its shape: square in a photo group, a circle
 	// (`isRound`) for a signature's photo, a banner's own shape. A circle can sit in a square frame (`isFramed`, Justin,
@@ -21,7 +21,7 @@
 		toEditWords,
 		type PhotoType
 	} from '#lib';
-	import { editOf } from './photo.attachments';
+	import { editOf, isPoppedOut } from './photo.attachments';
 	import type { uploadOf } from './photo.drop';
 
 	let {
@@ -82,6 +82,10 @@
 	const editedLabel = $derived(
 		edited.length ? `Edited: ${LIST.format(edited.map((word) => word.toLowerCase()))}` : ''
 	);
+
+	// The marks in the top left: edited, popped out.
+	const MARK = 'flex size-6 items-center justify-center rounded-full bg-shade/65 text-on-shade';
+	const POPPED_OUT = 'Popped out: prints on pages after the others';
 </script>
 
 <button
@@ -127,14 +131,26 @@
 			class="pointer-events-none absolute top-0 right-0 size-12 bg-[radial-gradient(circle_at_top_right,rgb(0_0_0/0.45),transparent_70%)]"
 		></span>
 	{/if}
-	<!-- Its picture was edited: a small mark in the top left, saying how. -->
-	{#if editedLabel}
-		<span
-			class="pointer-events-none absolute top-1 left-1 flex size-6 items-center justify-center rounded-full bg-shade/65 text-on-shade"
-			title={editedLabel}
-			aria-label={editedLabel}
-			data-edited><span class="icon-[mdi--crop-rotate] size-3.5"></span></span
-		>
+	<!-- Its picture was edited, and it is popped out (#585): small marks in the top left, saying so. -->
+	{#if editedLabel || isPoppedOut(photo)}
+		<span class="pointer-events-none absolute top-1 left-1 flex gap-1">
+			{#if editedLabel}
+				<span
+					class={MARK}
+					title={editedLabel}
+					aria-label={editedLabel}
+					data-edited><span class="icon-[mdi--crop-rotate] size-3.5"></span></span
+				>
+			{/if}
+			{#if isPoppedOut(photo)}
+				<span
+					class={MARK}
+					title={POPPED_OUT}
+					aria-label={POPPED_OUT}
+					data-popped-out><span class="icon-[mdi--arrow-expand] size-3.5"></span></span
+				>
+			{/if}
+		</span>
 	{/if}
 	{#if photo.description && hasNote}
 		<span

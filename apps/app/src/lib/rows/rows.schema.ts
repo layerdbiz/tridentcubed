@@ -362,7 +362,8 @@ export const TABLES = {
 			edit: v.nullable(
 				v.object({ ...EDIT, pages: v.optional(v.record(v.string(), v.object(EDIT))) })
 			),
-			// #295: popped out onto pages of its own, this many to a page; 0 stays in its stage's pages.
+			// #295, #585: any number but 0 is popped out, onto pages after its stage's (saved as 1; a 2 or 4 from before
+			// reads the same); 0 stays in its stage's pages.
 			ownLayout: v.picklist([0, ...LAYOUTS])
 		}
 	},

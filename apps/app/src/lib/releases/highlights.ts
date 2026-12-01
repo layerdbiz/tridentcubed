@@ -236,6 +236,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'Simpler Pop out',
+				points: [
+					'Pop out is now a switch at the top of the photo editor, beside All pages.',
+					'Everything popped out in a group prints together on the pages right after it, laid out by the group’s Per page.',
+					'PDF pages in the report have a light grey edge, so they stand out from the white page.'
+				]
+			},
+			{
 				title: 'Lists fly past',
 				points: [
 					'Tap a list far away, like Facilities while on Projects, and the lists in between slide past on the way.',

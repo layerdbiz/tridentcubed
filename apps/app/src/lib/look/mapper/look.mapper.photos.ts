@@ -88,7 +88,7 @@ function attachmentOf(values: RowType['values']): Partial<PhotoType> {
 	return {};
 }
 
-// #295: popped out, this many to its own pages; nothing for one in its stage's pages.
+// #295, #585: popped out (1, or a 2 or 4 saved before, which reads the same); nothing for one in its stage's pages.
 function ownLayoutOf(values: RowType['values']): Pick<PhotoType, 'ownLayout'> {
 	const own = LAYOUTS.find((layout) => layout === values.ownLayout);
 	return own ? { ownLayout: own } : {};
