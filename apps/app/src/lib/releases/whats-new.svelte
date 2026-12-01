@@ -35,13 +35,13 @@
 	// @ and smaller, so the day leads (2026-11-29 @10:30pm), and its list ends with its Sources (change-list.svelte,
 	// Justin, 2026-11-30); the release notes and dev.app have neither.
 	//
-	// It opens by itself (releases.state.svelte.ts): on opening the app on something new, and the moment a new version
-	// is out, the one way the app offers it (Justin, 2026-11-27: no "New version, tap to update" note anywhere). With a
+	// It opens by itself (releases.state.svelte.ts): on opening the app on something new, and the moment the app learns
+	// a new version is out, the one way the app offers it (Justin, 2026-11-27: no "New version, tap to update" note anywhere). With a
 	// newer version out, the button reloads onto it (update.state.svelte.ts): never while a change is Saving or Not
 	// saved, and then the button says it waits. With a newer version out, the X, a tap outside and Escape do the same,
 	// so nobody stays on an old version (Justin, 2026-11-26, #401); a reload that still brings an older page takes the
 	// last resort once (rescue.ts): the service worker and its files are cleared and the page loads again.
-	import { onMount, untrack } from 'svelte';
+	import { untrack } from 'svelte';
 	import { prefersReducedMotion } from 'svelte/motion';
 	import { fly } from 'svelte/transition';
 	import { updated } from '$app/state';
@@ -70,7 +70,7 @@
 	} from '@layerd/ui';
 	import type { Attachment } from 'svelte/attachments';
 	import ChangeList from './change-list.svelte';
-	import { CHECK_EVERY, KIND_COLORS, KIND_ICONS } from './releases.constants';
+	import { KIND_COLORS, KIND_ICONS } from './releases.constants';
 	import { whatsNew } from './releases.state.svelte';
 	import { toReleaseGlow, toTag } from './releases.utils';
 	import { toBatchTallies, type HistoryBatchType } from './history.utils';
@@ -362,19 +362,9 @@
 		switching: 'Updating…'
 	};
 
-	onMount(() => {
-		// Asks about once a minute while the app is in view: SvelteKit's own check until it finds a new version,
-		// then the newest history, so one more landing joins the list.
-		const asking = setInterval(() => {
-			if (document.hidden) return;
-			if (updated.current) void whatsNew.check();
-			else void updated.check();
-		}, CHECK_EVERY);
-		return () => clearInterval(asking);
-	});
-
 	// SvelteKit's version check found a new version: what it brought. Its download starts quietly. Once per new
-	// version: the answers must not run this again, or it asks without end (#401).
+	// version: the answers must not run this again, or it asks without end (#401). Nothing here asks on a timer (#572,
+	// Justin, 2026-12-01): SvelteKit checks as the app opens, whenever it comes back into view, and once an hour.
 	$effect(() => {
 		if (!updated.current) return;
 		untrack(() => {

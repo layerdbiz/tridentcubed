@@ -55,6 +55,7 @@ async function settle() {
 }
 
 afterEach(() => {
+	vi.useRealTimers();
 	vi.unstubAllGlobals();
 	worker.downloads = 0;
 });
@@ -69,6 +70,32 @@ describe("What's New when a new version is out", () => {
 
 		expect(asked.mock.calls.filter(([path]) => path === HISTORY_PATH)).toHaveLength(1);
 		expect(worker.downloads).toBe(1);
+	});
+
+	// #572 (Justin, 2026-12-01: checking every few minutes "is kind of wasteful"): SvelteKit's own check says when a
+	// new version is out, as the app opens, comes back into view and once an hour; nothing here asks on a timer.
+	it('asks nothing on a timer: an app left open for hours reads the history once', async () => {
+		vi.useFakeTimers({ toFake: ['setInterval', 'clearInterval'] });
+		const asked = vi.fn(async (_path: string, _init?: RequestInit) => Response.json(HISTORY));
+		vi.stubGlobal('fetch', asked);
+
+		render(WhatsNew, { props: { save: { state: 'saved' } } });
+		await settle();
+		vi.advanceTimersByTime(3 * 60 * 60_000);
+		await settle();
+
+		expect(asked.mock.calls.filter(([path]) => path === HISTORY_PATH)).toHaveLength(1);
+	});
+
+	it('asks for the history so that one already on the device is not downloaded again', async () => {
+		const asked = vi.fn(async (_path: string, _init?: RequestInit) => Response.json(HISTORY));
+		vi.stubGlobal('fetch', asked);
+
+		render(WhatsNew, { props: { save: { state: 'saved' } } });
+		await settle();
+
+		const [, init] = asked.mock.calls.find(([path]) => path === HISTORY_PATH) ?? [];
+		expect(init?.cache).toBe('no-cache');
 	});
 });
 
