@@ -73,6 +73,15 @@ describe('the photo panel', () => {
 		expect(marks).toEqual(['Edited: cropped and turned']);
 	});
 
+	it('shows what kind each tile is by its icon, a PDF’s with its page count and no words (#585)', () => {
+		show('', [
+			{ id: 'a', src: '/a.webp', description: '' },
+			{ id: 'p', src: '/p.webp', description: '', kind: 'pdf', source: '/files/plan', pageCount: 3 }
+		]);
+		expect(screen.getByLabelText('Photo').textContent).toBe('');
+		expect(screen.getByLabelText('PDF, 3 pages').textContent).toBe('3');
+	});
+
 	it('marks a tile popped out, one saved with 2 to a page too (#585)', () => {
 		show('', [
 			{ id: 'a', src: '/a.webp', description: '', ownLayout: 1 },

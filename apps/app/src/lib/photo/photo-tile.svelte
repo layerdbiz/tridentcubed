@@ -3,8 +3,8 @@
 	// that edits a photo shows the same one (Justin, 2026-11-27, of the Email Signature: "this photo panel here, it
 	// should be the same thing that we have in the project edit panels"). A tap opens it in the photo editor; its ⋮
 	// holds what can be done to it. It shows its edit (turned, flipped, straightened and cropped) with a mark that says
-	// so, a mark when it is popped out (#585), what kind of attachment it is, its description's icon, whether it is selected, and an upload on its way,
-	// converting or failed.
+	// so, a mark when it is popped out (#585), what kind of attachment it is, its description's icon, whether it is
+	// selected, and an upload on its way, converting or failed.
 	// The caller's box round it gives its place in a sortable list and its shape: square in a photo group, a circle
 	// (`isRound`) for a signature's photo, a banner's own shape. A circle can sit in a square frame (`isFramed`, Justin,
 	// 2026-11-28: "give these a light background color ... so we could see the actual size of it"), padded so its ⋮
@@ -83,8 +83,9 @@
 		edited.length ? `Edited: ${LIST.format(edited.map((word) => word.toLowerCase()))}` : ''
 	);
 
-	// The marks in the top left: edited, popped out.
-	const MARK = 'flex size-6 items-center justify-center rounded-full bg-shade/65 text-on-shade';
+	// The marks in the top left, edited and popped out, one under the other: a blue icon alone, its shadow keeping it
+	// clear on a pale or a blue photo (Justin, 2026-12-01: "just the icon without a background ... maybe make it blue").
+	const MARK = 'size-[18px] text-primary-400 drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]';
 	const POPPED_OUT = 'Popped out: prints on pages after the others';
 </script>
 
@@ -131,24 +132,24 @@
 			class="pointer-events-none absolute top-0 right-0 size-12 bg-[radial-gradient(circle_at_top_right,rgb(0_0_0/0.45),transparent_70%)]"
 		></span>
 	{/if}
-	<!-- Its picture was edited, and it is popped out (#585): small marks in the top left, saying so. -->
+	<!-- Its picture was edited, and it is popped out (#585): small marks in the top left, one under the other. -->
 	{#if editedLabel || isPoppedOut(photo)}
-		<span class="pointer-events-none absolute top-1 left-1 flex gap-1">
+		<span class="pointer-events-none absolute top-1.5 left-1.5 flex flex-col gap-1">
 			{#if editedLabel}
 				<span
-					class={MARK}
+					class="icon-[mdi--crop-rotate] {MARK}"
 					title={editedLabel}
 					aria-label={editedLabel}
-					data-edited><span class="icon-[mdi--crop-rotate] size-3.5"></span></span
-				>
+					data-edited
+				></span>
 			{/if}
 			{#if isPoppedOut(photo)}
 				<span
-					class={MARK}
+					class="icon-[mdi--arrow-expand] {MARK}"
 					title={POPPED_OUT}
 					aria-label={POPPED_OUT}
-					data-popped-out><span class="icon-[mdi--arrow-expand] size-3.5"></span></span
-				>
+					data-popped-out
+				></span>
 			{/if}
 		</span>
 	{/if}
@@ -160,7 +161,8 @@
 	{/if}
 	<!-- #327: what kind of attachment it is, on every tile (Justin, 2026-11-25): a photo by its icon, a PDF
 	     with its pages, a video with its length. #349: a photo by the type it arrived as (HEIC, JPEG,
-	     PNG), read from its name while it is on its way. -->
+	     PNG), read from its name while it is on its way. #585 (Justin, 2026-12-01: "I just want to show the icon"): no
+	     words on it, a PDF's icon with its page count; the type and the pages are in its name for a mouse's hover. -->
 	{#if photo.src && hasBadge}
 		{@const kind = photo.kind ?? 'photo'}
 		{@const arrived =
@@ -170,20 +172,23 @@
 							(upload ? toPictureType({ name: upload.name, type: '' }) : '')
 					)
 				: ''}
-		{@const label = arrived ? `${arrived} photo` : ATTACHMENT_NAMES[kind]}
+		{@const pages = photo.pageCount ?? 1}
+		{@const count =
+			kind === 'pdf' ? String(pages) : kind === 'video' ? toLengthLabel(photo.duration) : ''}
+		{@const label =
+			kind === 'pdf'
+				? `PDF, ${pages} ${pages === 1 ? 'page' : 'pages'}`
+				: arrived
+					? `${arrived} photo`
+					: ATTACHMENT_NAMES[kind]}
 		<span
-			class="pointer-events-none absolute right-1 bottom-1 flex items-center gap-0.5 rounded-md bg-shade/65 py-0.5 text-[10px] leading-none font-semibold text-on-shade tabular-nums {kind ===
-				'photo' && !arrived
-				? 'px-0.5'
-				: 'pr-1.5 pl-1'}"
+			class="pointer-events-none absolute right-1 bottom-1 flex items-center gap-0.5 rounded-md bg-shade/65 py-0.5 text-[10px] leading-none font-semibold text-on-shade tabular-nums {count
+				? 'pr-1.5 pl-1'
+				: 'px-0.5'}"
 			title={label}
 			aria-label={label}
 			><span class="{ATTACHMENT_ICONS[kind]} size-3.5 {kind === 'pdf' ? 'text-label-red-400' : ''}"
-			></span>{kind === 'pdf'
-				? `${photo.pageCount ?? 1} ${photo.pageCount === 1 ? 'page' : 'pages'}`
-				: kind === 'video'
-					? toLengthLabel(photo.duration) || 'Video'
-					: arrived}</span
+			></span>{count}</span
 		>
 	{/if}
 	<!-- #402: a selected photo wears a blue border (UI glossary "Selection bar"). -->

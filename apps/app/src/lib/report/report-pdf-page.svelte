@@ -9,6 +9,11 @@
 	// filling its spot, and prints as that picture: the download puts the PDF's own page only where the page is as it
 	// came. A shape picked that leaves the whole page in (Original) changes nothing, so the page prints as it came
 	// (Justin, 2026-11-28: the pages went blank after Original).
+	//
+	// #585 (Justin, 2026-12-01): the page wears a little grey padding and a grey border round it, always the page's own
+	// shape as it prints, cut or turned too, so a white page stands apart from the white report; the rest of its spot
+	// shows nothing. The page sits as big as it fits in the middle of its spot (CSS container units), and the box the
+	// download puts the PDF's own page in is the page alone, inside the frame, so the download keeps the frame.
 	import {
 		PhotoPicture as Picture,
 		isWholeFrame,
@@ -25,6 +30,7 @@
 		picture = '',
 		edit = undefined,
 		frame = undefined,
+		aspect = undefined,
 		class: className = '',
 		style = ''
 	}: {
@@ -38,6 +44,8 @@
 		edit?: EditType;
 		/** The frame that prints, when the stage keeps it to a shape. */
 		frame?: FrameType;
+		/** The page's shape as it prints, its width over its height, cut or turned; none takes the page's own. */
+		aspect?: number;
 		class?: string;
 		style?: string;
 	} = $props();
@@ -47,7 +55,12 @@
 			edit && (edit.turns || edit.isFlipped || edit.tilt || !isWholeFrame(frame ?? edit.frame))
 		)
 	);
+	// A page's shape until its own is read, and the frame's padding and border on each side, in the report's pixels.
+	const A4 = 595 / 842;
+	const EDGE = 4;
+
 	const pageShape = $derived(source ? pageShapeOf(source, page) : undefined);
+	const shape = $derived(aspect ?? (pageShape ? pageShape.width / pageShape.height : A4));
 
 	let width = $state(0);
 	let drawn = $state('');
@@ -73,39 +86,50 @@
 </script>
 
 <div
-	class="relative overflow-hidden bg-neutral-200 {className}"
+	class="@container-size relative flex items-center justify-center {className}"
 	{style}
-	data-pdf={(!isEdited && source) || undefined}
-	data-pdf-page={page}
-	bind:clientWidth={width}
 >
-	{#if shown && isEdited && edit}
-		<Picture
-			src={shown}
-			alt="Page {page}"
-			{edit}
-			{frame}
-			fit="fit"
-			aspect={pageShape ? pageShape.width / pageShape.height : undefined}
-			class="size-full bg-surface"
-		/>
-	{:else if shown}
-		<img
-			src={shown}
-			alt="Page {page}"
-			draggable="false"
-			class="absolute inset-0 size-full object-contain"
-			data-pdf-picture
-		/>
-	{:else}
-		<span
-			class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[9px] text-base-400"
+	<div
+		class="shrink-0 rounded-[3px] border border-base-300 bg-base-100 p-[3px]"
+		style="width: min(100cqw, calc((100cqh - {EDGE * 2}px) * {shape} + {EDGE * 2}px))"
+		data-pdf-frame
+	>
+		<div
+			class="relative w-full overflow-hidden bg-surface"
+			style="aspect-ratio: {shape}"
+			data-pdf={(!isEdited && source) || undefined}
+			data-pdf-page={page}
+			bind:clientWidth={width}
 		>
-			<span
-				class="{isFailed
-					? 'icon-[mdi--file-alert-outline]'
-					: 'icon-[mdi--file-pdf-box]'} size-6 text-neutral-500"
-			></span>{isFailed ? 'Page could not be shown' : `Page ${page}`}
-		</span>
-	{/if}
+			{#if shown && isEdited && edit}
+				<Picture
+					src={shown}
+					alt="Page {page}"
+					{edit}
+					{frame}
+					fit="fit"
+					aspect={pageShape ? pageShape.width / pageShape.height : undefined}
+					class="size-full bg-surface"
+				/>
+			{:else if shown}
+				<img
+					src={shown}
+					alt="Page {page}"
+					draggable="false"
+					class="absolute inset-0 size-full object-contain"
+					data-pdf-picture
+				/>
+			{:else}
+				<span
+					class="absolute inset-0 flex flex-col items-center justify-center gap-1 text-[9px] text-base-400"
+				>
+					<span
+						class="{isFailed
+							? 'icon-[mdi--file-alert-outline]'
+							: 'icon-[mdi--file-pdf-box]'} size-6 text-neutral-500"
+					></span>{isFailed ? 'Page could not be shown' : `Page ${page}`}
+				</span>
+			{/if}
+		</div>
+	</div>
 </div>

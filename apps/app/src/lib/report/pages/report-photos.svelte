@@ -4,8 +4,8 @@
 	// Ratio. Each photo or video is drawn as its edit makes it (lib/photo/photo-picture.svelte), a PDF's page
 	// whole (report-pdf-page.svelte), a video as its Thumbnail with a play button and its length, linking to the video in the
 	// app. Every spot wears what kind of attachment it holds on the Preview only (#327); a description prints over the
-	// foot of its photo's first spot, and a PDF's page has a light grey edge (#585). Spots are placed in the page's own
-	// pixels, so the download prints them the same.
+	// foot of its photo's first spot, and a PDF's page sits in a thin grey frame of its own shape (#585). Spots are
+	// placed in the page's own pixels, so the download prints them the same.
 	import {
 		ReportPdfPage as PdfPage,
 		PhotoPicture as Picture,
@@ -40,11 +40,6 @@
 		photoPlaceOf(page, group, (spot) => spotAspectOf(group, spot), width, height)
 	);
 
-	// #585: a PDF's page wears a light grey edge, so a white page stands apart from the white report (Justin,
-	// 2026-12-01). It is drawn just outside the spot, where the download's own PDF page, put in the spot, leaves it
-	// showing, so the PDF prints with it too.
-	const PDF_EDGE = 'outline-1 outline-base-300';
-
 	// What a video's thumbnail opens (#327): the video played in the app this report was made in.
 	function videoLinkOf(source: string | undefined) {
 		return toVideoLink(document.location.origin, source ?? '') || undefined;
@@ -65,7 +60,7 @@
 		{@const arrived =
 			kind === 'photo' ? toTypeLabel(fileDetailsOf(photo.src)?.original.type ?? '') : ''}
 		<figure
-			class="absolute m-0 overflow-hidden rounded {kind === 'pdf' ? PDF_EDGE : ''}"
+			class="absolute m-0 overflow-hidden rounded"
 			style="left: {x}px; top: {y}px; width: {w}px; height: {h}px"
 		>
 			{#if kind === 'pdf'}
@@ -75,6 +70,7 @@
 					picture={photo.src}
 					edit={drawn.edit}
 					frame={drawn.frame}
+					aspect={spotAspectOf(group, spot)}
 					class="size-full"
 				/>
 			{:else if kind === 'video'}

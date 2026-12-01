@@ -192,12 +192,12 @@ export const HELP: readonly HelpType[] = [
 	},
 	{
 		key: 'photo.allPages',
-		label: 'All pages',
+		label: 'All',
 		text: 'On, a change goes to every page of the PDF. Off, it goes only to the page on screen.'
 	},
 	{
 		key: 'photo.popOut',
-		label: 'Pop out',
+		label: 'Popout',
 		text: 'On, it leaves its group’s pages and prints on pages right after them, with everything else popped out. The group’s Per page still lays them out.'
 	},
 	{
