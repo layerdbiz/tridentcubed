@@ -826,7 +826,7 @@
 	// Rotate and Flip at the top look as they did under the strip, the icon over its word (Justin, 2026-11-27: "just
 	// like this at the top. And not buttons").
 	const topClass =
-		'flex w-[52px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10.5px] leading-none font-semibold transition';
+		'flex w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10.5px] leading-none font-semibold transition';
 	const optionClass =
 		'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10.5px] leading-none font-semibold transition md:flex-none md:px-3';
 	const toolClass =
@@ -838,7 +838,7 @@
 <!-- A switch at the top, All pages or Pop out: its name, its ?, then the switch, which a tap on the name flips too. -->
 {#snippet topSwitch(name: string, key: string, isOn: boolean, title: string, flip: () => void)}
 	<div
-		class="flex shrink-0 items-center gap-1.5 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-neutral-300"
+		class="flex shrink-0 items-center gap-1 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-2.5 text-[11px] font-semibold text-neutral-300"
 		data-top-switch={key}
 	>
 		<label
@@ -890,8 +890,9 @@
 		transition:fade={{ duration: 180 }}
 	>
 		<!-- The top, its middle truly in the middle whatever is on either side (Justin, 2026-11-27): back, or the X once
-		     something changed; Rotate and Flip, then All pages for a PDF or where it is; the i, the ⋮, and the ✓ once
-		     something changed. On a phone the middle has a row of its own under the rest. -->
+		     something changed; Rotate and Flip, then All pages for a PDF and Pop out (#585); the i, the ⋮, and the ✓
+		     once something changed. On a phone the middle has a row of its own under the rest, which fits a phone 360
+		     wide and wraps on a narrower one. -->
 		<div
 			class="box-content grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-1 px-2 pt-[env(safe-area-inset-top)] pb-1 md:h-16 md:grid-cols-[1fr_auto_1fr] md:px-2.5 md:pt-0 md:pb-0"
 		>
@@ -908,7 +909,7 @@
 				/>
 			</div>
 			<div
-				class="col-span-2 row-start-2 flex min-w-0 items-center justify-center gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1"
+				class="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-1.5 md:col-span-1 md:col-start-2 md:row-start-1"
 				data-editor-middle
 			>
 				{#if mine}
