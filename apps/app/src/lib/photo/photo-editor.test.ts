@@ -4,7 +4,7 @@
 // Its editor (#295): a back arrow until something changes, then the X and the ✓; undo and redo; Original back to the
 // whole picture; a PDF with All pages on as its pages stacked in the picture and the page on screen alone on the
 // strip, with it off its pages side by side there; a change going to every page or to that one; Open in the ⋮. Pop
-// out is a switch beside All pages, each with its ?, and out of the ⋮ (#585).
+// out is a switch beside All (All pages) under the picture, each with its ?, and out of the ⋮ (#585).
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { type GroupType, withLook, withRows, type LookState, type RowsState } from '#lib';
@@ -224,9 +224,9 @@ describe("the photo pop-up's editor", () => {
 		expect(group.photos[0].edit).toBeUndefined();
 	});
 
-	it('pops one out with the switch beside All pages, and saves it as on', async () => {
+	it('pops one out with the switch beside All, and saves it as on', async () => {
 		const { group } = show();
-		const popOut = screen.getByRole('switch', { name: 'Pop out' });
+		const popOut = screen.getByRole('switch', { name: 'Popout' });
 		expect(popOut.getAttribute('aria-checked')).toBe('false');
 		await fireEvent.click(popOut);
 		expect(popOut.getAttribute('aria-checked')).toBe('true');
@@ -237,7 +237,7 @@ describe("the photo pop-up's editor", () => {
 
 	it('reads a pop out saved with 2 to a page as on, and turns it off', async () => {
 		const { group } = show([{ id: 'a', src: '/a.webp', description: '', ownLayout: 2 }]);
-		const popOut = screen.getByRole('switch', { name: 'Pop out' });
+		const popOut = screen.getByRole('switch', { name: 'Popout' });
 		expect(popOut.getAttribute('aria-checked')).toBe('true');
 		await fireEvent.click(popOut);
 		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
@@ -245,16 +245,17 @@ describe("the photo pop-up's editor", () => {
 		expect(group.photos[0].ownLayout).toBeUndefined();
 	});
 
-	it('keeps Pop out out of the ⋮', async () => {
+	it('keeps Popout out of the ⋮', async () => {
 		show();
 		const more = await openMore();
-		expect(within(more).queryByRole('option', { name: /Pop out|Back with/ })).toBeNull();
+		expect(within(more).queryByRole('option', { name: /Popout|Back with/ })).toBeNull();
 	});
 
-	it('gives All pages and Pop out a ? each', async () => {
+	it('gives All and Popout a ? each, under the picture', async () => {
 		show([PDF], 'p');
-		for (const name of ['All pages', 'Pop out']) {
-			expect(screen.getByRole('switch', { name })).toBeTruthy();
+		const switches = document.querySelector('[data-editor-switches]') as HTMLElement;
+		for (const name of ['All', 'Popout']) {
+			expect(within(switches).getByRole('switch', { name })).toBeTruthy();
 			expect(screen.getByRole('button', { name: `What goes in ${name}?` })).toBeTruthy();
 		}
 	});
@@ -285,7 +286,7 @@ describe("the photo pop-up's editor", () => {
 
 	it('lays a PDF’s pages side by side on the strip with All pages off, steps through them, and changes that page only', async () => {
 		const { group } = show([PDF, { id: 'a', src: '/a.webp', description: '' }], 'p');
-		await fireEvent.click(screen.getByRole('switch', { name: /All pages/ }));
+		await fireEvent.click(screen.getByRole('switch', { name: 'All' }));
 		const strip = screen.getByRole('group', { name: 'PDF, 3 pages' });
 		const onScreen = () =>
 			within(strip)

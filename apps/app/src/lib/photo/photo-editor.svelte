@@ -15,15 +15,14 @@
 	// `draggedFrame`); dragging inside it moves it. Two fingers zoom the photo in and out and slide it under the frame,
 	// which holds still while they are down, and the mouse wheel zooms around the pointer (#537,
 	// photo.pinch.svelte.ts); let go, the view eases back out to the whole photo. At the top, in its true middle,
-	// Rotate and Flip, then All pages for a PDF of more than one page (on, a change goes to every page; off, to the
-	// page on screen) and Pop out beside it, each switch with its ? (#585, Justin, 2026-12-01: "another toggle switch
-	// right next to the all pages ... remove that from the 3-dot menu"): on, the attachment leaves the stage's pages
-	// for pages after them, with everything else popped out, under the stage's own Per page; one saved with 2 or 4 to
-	// a page from before reads as on; right under the picture, always in the same spot, where it is among the stage's ("2 of 6"),
-	// back and next on each side of it; a back arrow on the left until something changes, then the X (leave without
-	// saving);
-	// on the right the i, the ⋮ and, once something changes, the ✓ (keep every change and close). With All pages on,
-	// the picture is the PDF's pages stacked as selected photos are (#402), the page on screen on top in blue and the
+	// Rotate and Flip; a back arrow on the left until something changes, then the X (leave without saving); on the
+	// right the i, the ⋮ and, once something changes, the ✓ (keep every change and close). Right under the picture,
+	// two switches with their ? (#585, Justin, 2026-12-01: "right below the PDF pages and right above the page
+	// numbers"): All, for a PDF of more than one page (All pages: on, a change goes to every page; off, to the page on
+	// screen), and Popout: on, the attachment leaves the stage's pages for pages after them, with everything else
+	// popped out, under the stage's own Per page; one saved with 2 or 4 to a page from before reads as on. Under them,
+	// always in the same spot, where it is among the stage's ("2 of 6"), back and next on each side of it. With All
+	// pages on, the picture is the PDF's pages stacked as selected photos are (#402), the page on screen on top in blue and the
 	// next ones peeking out under it, a tap on one bringing it up (Justin, 2026-11-28: "make the display of it do the
 	// stacking"). Under the picture the stage's attachments on a strip, in the middle. A PDF there, with All pages
 	// on, is the page on screen alone with how many there are; with All pages off it is one box of its pages side by
@@ -35,7 +34,7 @@
 	// video and Delete, which asks first and moves on to the next one. Nothing is made of the picture: what is changed is kept as numbers (photo.edit.ts), and the report draws the
 	// picture with them.
 	// #354 (Justin, 2026-11-27): the Email Signature's photo and banners open here too, "that same photo editor", with
-	// only what a picture alone needs (`isPictureOnly`): no Text, no Pop out and no Details, Delete still in the ⋮. A
+	// only what a picture alone needs (`isPictureOnly`): no Text, no Popout and no Details, Delete still in the ⋮. A
 	// signature's photo shows its circle over the crop (`isRound`).
 	// #343: the i at the top opens the Details under the picture: the file as it arrived beside the file the app kept
 	// (type, size, pixel size), how much smaller it got, and whether its metadata came across. They follow the
@@ -348,7 +347,7 @@
 		});
 	}
 
-	// Pop out on or off (#585): on is saved as 1, and one saved with 2 or 4 to a page stays as it is until it is turned.
+	// Popout on or off (#585): on is saved as 1, and one saved with 2 or 4 to a page stays as it is until it is turned.
 	function togglePopOut() {
 		if (!mine) return;
 		remember();
@@ -826,7 +825,7 @@
 	// Rotate and Flip at the top look as they did under the strip, the icon over its word (Justin, 2026-11-27: "just
 	// like this at the top. And not buttons").
 	const topClass =
-		'flex w-12 shrink-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10.5px] leading-none font-semibold transition';
+		'flex w-[52px] shrink-0 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10.5px] leading-none font-semibold transition';
 	const optionClass =
 		'flex min-w-0 flex-1 flex-col items-center justify-center gap-1 rounded-xl py-1.5 text-[10.5px] leading-none font-semibold transition md:flex-none md:px-3';
 	const toolClass =
@@ -835,11 +834,11 @@
 
 <svelte:window {onkeydown} />
 
-<!-- A switch at the top, All pages or Pop out: its name, its ?, then the switch, which a tap on the name flips too. -->
-{#snippet topSwitch(name: string, key: string, isOn: boolean, title: string, flip: () => void)}
+<!-- A switch under the picture, All or Popout: its name, its ?, then the switch, which a tap on the name flips too. -->
+{#snippet pillSwitch(name: string, key: string, isOn: boolean, title: string, flip: () => void)}
 	<div
-		class="flex shrink-0 items-center gap-1 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-2.5 text-[11px] font-semibold text-neutral-300"
-		data-top-switch={key}
+		class="flex shrink-0 items-center gap-1.5 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-neutral-300"
+		data-switch={key}
 	>
 		<label
 			for="{uid}-{key}"
@@ -890,9 +889,8 @@
 		transition:fade={{ duration: 180 }}
 	>
 		<!-- The top, its middle truly in the middle whatever is on either side (Justin, 2026-11-27): back, or the X once
-		     something changed; Rotate and Flip, then All pages for a PDF and Pop out (#585); the i, the ⋮, and the ✓
-		     once something changed. On a phone the middle has a row of its own under the rest, which fits a phone 360
-		     wide and wraps on a narrower one. -->
+		     something changed; Rotate and Flip; the i, the ⋮, and the ✓ once something changed. On a phone the middle
+		     has a row of its own under the rest. -->
 		<div
 			class="box-content grid shrink-0 grid-cols-[1fr_auto] items-center gap-x-1 px-2 pt-[env(safe-area-inset-top)] pb-1 md:h-16 md:grid-cols-[1fr_auto_1fr] md:px-2.5 md:pt-0 md:pb-0"
 		>
@@ -909,7 +907,7 @@
 				/>
 			</div>
 			<div
-				class="col-span-2 row-start-2 flex min-w-0 flex-wrap items-center justify-center gap-x-1 gap-y-1.5 md:col-span-1 md:col-start-2 md:row-start-1"
+				class="col-span-2 row-start-2 flex min-w-0 items-center justify-center gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1"
 				data-editor-middle
 			>
 				{#if mine}
@@ -930,26 +928,6 @@
 						><span class="icon-[mdi--flip-horizontal] size-5 {current.isFlipped ? PICKED : ''}"
 						></span>Flip</button
 					>
-				{/if}
-				{#if isPdf && pageCount > 1}
-					{@render topSwitch(
-						'All pages',
-						'allPages',
-						isAllPages,
-						isAllPages ? 'A change goes to every page' : 'A change goes to the page on screen',
-						() => (isAllPages = !isAllPages)
-					)}
-				{/if}
-				{#if mine && !isPictureOnly}
-					{@render topSwitch(
-						'Pop out',
-						'popOut',
-						Boolean(mine.ownLayout),
-						mine.ownLayout
-							? `On pages after the ${word}’s`
-							: `On the ${word}’s pages with the others`,
-						togglePopOut
-					)}
 				{/if}
 			</div>
 			<div class="col-start-2 row-start-1 flex items-center gap-1 justify-self-end md:col-start-3">
@@ -1230,6 +1208,37 @@
 				{/if}
 			</div>
 		</div>
+
+		<!-- #585: right under the picture, All for a PDF of more than one page and Popout (Justin, 2026-12-01: "right
+		     below the PDF pages and right above the page numbers"). The row keeps its height for every attachment, so
+		     nothing moves going from a photo to a PDF. -->
+		{#if !isPictureOnly}
+			<div
+				class="flex h-11 shrink-0 items-center justify-center gap-2"
+				data-editor-switches
+			>
+				{#if isPdf && pageCount > 1}
+					{@render pillSwitch(
+						'All',
+						'allPages',
+						isAllPages,
+						isAllPages ? 'A change goes to every page' : 'A change goes to the page on screen',
+						() => (isAllPages = !isAllPages)
+					)}
+				{/if}
+				{#if mine}
+					{@render pillSwitch(
+						'Popout',
+						'popOut',
+						Boolean(mine.ownLayout),
+						mine.ownLayout
+							? `On pages after the ${word}’s`
+							: `On the ${word}’s pages with the others`,
+						togglePopOut
+					)}
+				{/if}
+			</div>
+		{/if}
 
 		<!-- Right under the picture, where it is among the stage's attachments ("2 of 6"), always in the same spot however
 		     big the picture (Justin, 2026-11-28), back and next on each side of it, each dimmed where there is none
