@@ -10,24 +10,32 @@
 // Which version answers (#401): the install asks for its files from the deployment it was built in, and a page load
 // asks the newest one, whatever Vercel's version cookie says. Navigation preload is turned off: the page is asked
 // for here, and the browser's own request would only ask a second time.
-import { version } from '$app/env';
+//
+// Each file downloaded once (#571): the install copies every built file an older version's store holds, and the PDF
+// reader's files live in the lasting store, kept the first time a PDF needs each and left there by every update.
 import { immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
 import { DEPLOYMENT_ID } from '#lib/update/update.constants.js';
 import {
+	LASTING_STORE,
 	answer,
 	fill,
 	isTakeOver,
 	toFiles,
 	toKept,
+	toLasting,
 	toNewestPage,
 	toOld,
 	toOwnFiles,
-	toStoreName
+	toStale,
+	toStoreName,
+	toVersion
 } from './service-worker.utils';
 
-const STORE = toStoreName(version);
+const VERSION = toVersion(immutable);
+const STORE = toStoreName(VERSION);
 const KEPT = toKept(immutable);
+const LASTING = toLasting(immutable);
 // Turned on by the versions before #401; not in every browser.
 const PRELOAD = self.registration.navigationPreload as NavigationPreloadManager | undefined;
 
@@ -35,6 +43,8 @@ async function install() {
 	const cache = await caches.open(STORE);
 	await fill(
 		{
+			// Any store: a built file's name is its content, so whichever version holds it holds the same file.
+			find: (path) => caches.match(path, { ignoreVary: true }),
 			get: (path) => fetch(path, toOwnFiles(DEPLOYMENT_ID)),
 			put: (path, response) => cache.put(path, response)
 		},
@@ -43,13 +53,26 @@ async function install() {
 }
 
 async function removeOld() {
-	const old = toOld(await caches.keys(), version);
+	const old = toOld(await caches.keys(), VERSION);
 	await Promise.all(old.map((name) => caches.delete(name)));
+	const lasting = await caches.open(LASTING_STORE);
+	const held = (await lasting.keys()).map(({ url }) => new URL(url).pathname);
+	await Promise.all(toStale(held, LASTING).map((path) => lasting.delete(path)));
 }
 
 async function read(path: string) {
 	const cache = await caches.open(STORE);
 	return cache.match(path, { ignoreVary: true });
+}
+
+async function readLasting(path: string) {
+	const cache = await caches.open(LASTING_STORE);
+	return cache.match(path, { ignoreVary: true });
+}
+
+async function keepLasting(path: string, response: Response) {
+	const cache = await caches.open(LASTING_STORE);
+	await cache.put(path, response);
 }
 
 self.addEventListener('install', (event) => event.waitUntil(install()));
@@ -66,7 +89,10 @@ self.addEventListener('fetch', (event) => {
 	const answered = answer(event.request, {
 		origin: self.location.origin,
 		kept: KEPT,
+		lasting: LASTING,
 		read,
+		readLasting,
+		keepLasting,
 		ask: () => fetch(event.request),
 		askPage: () => fetch(toNewestPage(event.request, DEPLOYMENT_ID))
 	});

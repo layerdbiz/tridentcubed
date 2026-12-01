@@ -1,35 +1,64 @@
 // What the service worker does with a request (#201): a kept file (a built file of this version, or one of the
 // named static files) comes from the device, a page load goes to the newest version (#401) and gets the Needs
-// Internet screen only when the network fails, and everything else is left alone. Also what it stores when it
-// installs and where it asks for it, what it removes when a new version takes over, and the one message that lets a
-// waiting version take over an open app (#202).
+// Internet screen only when the network fails, and everything else is left alone. The PDF reader's files are kept the
+// first time a page asks for one, in a store no update empties (#571). Also what it stores when it installs, where it
+// gets it (a built file an older version holds is copied, #571), what it removes when a new version takes over, and
+// the one message that lets a waiting version take over an open app (#202).
 import { describe, expect, it } from 'vite-plus/test';
 import { KEPT_STATIC, LOGO, OFFLINE_PATH } from '#lib/install/install.constants.js';
+import { LIBRARY_FILES } from '#lib/pdf/pdf.constants.js';
 import { DEPLOYMENT_HEADER, TAKE_OVER } from '#lib/update/update.constants.js';
 import {
 	type AskedType,
+	LASTING_STORE,
 	answer,
 	fill,
 	isTakeOver,
 	toFiles,
 	toKept,
+	toLasting,
 	toNewestPage,
 	toOld,
-	toOwnFiles
+	toOwnFiles,
+	toStale,
+	toVersion
 } from './service-worker.utils';
 
 const ORIGIN = 'https://app.tridentcubed.com';
 const BUILT = '/_app/immutable/chunks/app.abc123.js';
-const KEPT = toKept([{ path: BUILT.slice(1) }, { path: '_app/immutable/assets/app.def456.css' }]);
+// The PDF reader's files as the build names them: pdfjs-dist's names with a hash before the extension.
+const READER = [
+	'/_app/immutable/assets/UniJIS-UCS2-H.Ab12cd.bcmap',
+	'/_app/immutable/assets/FoxitSerif.Ef34gh.pfb',
+	'/_app/immutable/assets/LiberationSans-Bold.Ij56kl.ttf',
+	'/_app/immutable/assets/openjpeg.Mn78op.wasm',
+	'/_app/immutable/assets/pdf.worker.min.Qr90st.mjs'
+];
+const MAP = READER[0];
+const BUILT_LIST = [BUILT, '/_app/immutable/assets/app.def456.css', ...READER].map((path) => ({
+	path: path.slice(1)
+}));
+const KEPT = toKept(BUILT_LIST);
+const LASTING = toLasting(BUILT_LIST);
 const NO_SIGNAL = new TypeError('Failed to fetch');
 
-/** A device holding the files it should, in front of a network that answers, or fails when `isCut`. */
-function device({ isCut = false, stored = [...KEPT, OFFLINE_PATH] } = {}) {
+/**
+ * A device holding the files it should, and in its lasting store the PDF reader's files in `lasting`, in front of a
+ * network that answers, or fails when `isCut` or answers `status`.
+ */
+function device({
+	isCut = false,
+	stored = [...KEPT, OFFLINE_PATH],
+	lasting = [] as string[],
+	status = 200,
+	isFull = false
+} = {}) {
 	const asked: string[] = [];
 	const read: string[] = [];
 	return {
 		asked,
 		read,
+		lasting,
 		answer(request: Partial<AskedType> & { url: string }) {
 			const full = { method: 'GET', mode: 'cors' as RequestMode, ...request };
 			return answer(
@@ -37,14 +66,24 @@ function device({ isCut = false, stored = [...KEPT, OFFLINE_PATH] } = {}) {
 				{
 					origin: ORIGIN,
 					kept: KEPT,
+					lasting: LASTING,
 					read: async (path) => {
 						read.push(path);
 						return stored.includes(path) ? new Response(`device:${path}`) : undefined;
 					},
+					readLasting: async (path) => {
+						read.push(path);
+						return lasting.includes(path) ? new Response(`device:${path}`) : undefined;
+					},
+					keepLasting: async (path, response) => {
+						if (isFull) throw new DOMException('Full', 'QuotaExceededError');
+						await response.text();
+						lasting.push(path);
+					},
 					ask: async () => {
 						asked.push(full.url);
 						if (isCut) throw NO_SIGNAL;
-						return new Response(`network:${full.url}`);
+						return new Response(`network:${full.url}`, { status });
 					},
 					// The page asked of the newest version, whatever version the browser is kept on.
 					askPage: async () => {
@@ -60,12 +99,21 @@ function device({ isCut = false, stored = [...KEPT, OFFLINE_PATH] } = {}) {
 
 const MISSING = new Response('Not found', { status: 404 });
 
-/** A store that records what was put in it, filled from a server answering as `serve` says. */
-function shelve(serve: (path: string) => Response) {
+/**
+ * A store that records what was put in it, filled from what older versions hold (`held`) and from a server answering
+ * as `serve` says, which records what it was asked for.
+ */
+function shelve(serve: (path: string) => Response, held: string[] = []) {
 	const kept: string[] = [];
+	const asked: string[] = [];
 	return {
 		kept,
-		get: async (path: string) => serve(path),
+		asked,
+		find: async (path: string) => (held.includes(path) ? new Response(`held:${path}`) : undefined),
+		get: async (path: string) => {
+			asked.push(path);
+			return serve(path);
+		},
 		put: async (path: string) => void kept.push(path)
 	};
 }
@@ -128,7 +176,10 @@ describe('the service worker’s rule', () => {
 			{
 				origin: ORIGIN,
 				kept: KEPT,
+				lasting: LASTING,
 				read: async () => new Response('screen'),
+				readLasting: async () => undefined,
+				keepLasting: async () => undefined,
 				ask: async () => new Response('down', { status: 503 }),
 				askPage: async () => new Response('down', { status: 503 })
 			}
@@ -184,6 +235,35 @@ describe('the service worker’s rule', () => {
 		expect(phone.asked).toEqual([]);
 	});
 
+	it('keeps a PDF reader file the first time a page asks for it, then answers it from the device', async () => {
+		const phone = device();
+
+		expect(await text(phone.answer({ url: MAP }))).toBe(`network:${MAP}`);
+		expect(phone.lasting).toEqual([MAP]);
+		expect(await text(phone.answer({ url: MAP }))).toBe(`device:${MAP}`);
+		expect(phone.asked).toEqual([MAP]);
+	});
+
+	it('answers a kept PDF reader file with no network', async () => {
+		const phone = device({ isCut: true, lasting: [MAP] });
+
+		expect(await text(phone.answer({ url: MAP }))).toBe(`device:${MAP}`);
+		expect(phone.asked).toEqual([]);
+	});
+
+	it('never keeps a PDF reader file the server did not send', async () => {
+		const phone = device({ status: 404 });
+
+		expect((await phone.answer({ url: MAP }))?.status).toBe(404);
+		expect(phone.lasting).toEqual([]);
+	});
+
+	it('still answers a PDF reader file when the device has no room to keep it', async () => {
+		const phone = device({ isFull: true });
+
+		expect(await text(phone.answer({ url: MAP }))).toBe(`network:${MAP}`);
+	});
+
 	it('never answers a request to another site', () => {
 		const phone = device({ isCut: true });
 
@@ -233,16 +313,62 @@ describe('which version the service worker asks', () => {
 
 describe('what the service worker stores', () => {
 	it('is this version’s built files, the Needs Internet screen and the named static files only', () => {
-		const built = [{ path: BUILT.slice(1) }, { path: '_app/immutable/assets/app.def456.css' }];
-
-		expect(toFiles(built)).toEqual({
+		expect(toFiles(BUILT_LIST)).toEqual({
 			needed: [BUILT, '/_app/immutable/assets/app.def456.css', OFFLINE_PATH],
 			wanted: KEPT_STATIC
 		});
-		expect([...toKept(built)].sort()).toEqual(
+		expect([...KEPT].sort()).toEqual(
 			[BUILT, '/_app/immutable/assets/app.def456.css', ...KEPT_STATIC].sort()
 		);
-		expect(toKept(built).has(OFFLINE_PATH)).toBe(false);
+		expect(KEPT.has(OFFLINE_PATH)).toBe(false);
+	});
+
+	it('leaves the PDF reader’s files out, to keep each the first time a PDF needs it', () => {
+		expect([...LASTING].sort()).toEqual([...READER].sort());
+		for (const path of READER) expect(KEPT.has(path)).toBe(false);
+	});
+
+	it('knows every file the PDF reader reads', () => {
+		// pdf.constants.ts lists the decoders, fonts and character maps; pdf.utils.ts brings in the worker.
+		const names = [...Object.values(LIBRARY_FILES), 'pdf.worker.min.mjs'].map((address) =>
+			address.slice(address.lastIndexOf('/') + 1).replace(/(\.[^.]+)$/, '.Hash12$1')
+		);
+		const built = names.map((name) => ({ path: `_app/immutable/assets/${name}` }));
+
+		expect(names.length).toBeGreaterThan(50);
+		expect(toLasting(built).size).toBe(names.length);
+		expect(toFiles(built).needed).toEqual([OFFLINE_PATH]);
+	});
+
+	it('copies every built file an older version holds, asking the network for none of them', async () => {
+		const files = toFiles(BUILT_LIST);
+		const shelf = shelve((path) => new Response(path), files.needed);
+
+		await fill(shelf, files);
+
+		expect(shelf.kept.sort()).toEqual([...files.needed, ...KEPT_STATIC].sort());
+		expect(shelf.asked.filter((path) => path.startsWith('/_app/'))).toEqual([]);
+	});
+
+	it('asks the network once for each built file no older version holds', async () => {
+		const files = toFiles(BUILT_LIST);
+		const shelf = shelve((path) => new Response(path), [BUILT]);
+
+		await fill(shelf, files);
+
+		expect(shelf.asked.filter((path) => path.startsWith('/_app/'))).toEqual([
+			'/_app/immutable/assets/app.def456.css'
+		]);
+	});
+
+	it('always asks for the Needs Internet screen and the named static files, whose names never change', async () => {
+		const files = toFiles(BUILT_LIST);
+		const shelf = shelve((path) => new Response(path), [OFFLINE_PATH, ...KEPT_STATIC]);
+
+		await fill(shelf, files);
+
+		expect(shelf.asked).toContain(OFFLINE_PATH);
+		for (const path of KEPT_STATIC) expect(shelf.asked).toContain(path);
 	});
 
 	it('installs when a named static file is missing, keeping the rest', async () => {
@@ -287,12 +413,40 @@ describe('what the service worker stores', () => {
 	});
 });
 
+describe('a version’s name', () => {
+	it('is the same for the same built files, and another when any file changes', () => {
+		const changed = BUILT_LIST.map(({ path }) => ({ path: path.replace('abc123', 'abc124') }));
+
+		expect(toVersion([...BUILT_LIST])).toBe(toVersion(BUILT_LIST));
+		expect(toVersion(changed)).not.toBe(toVersion(BUILT_LIST));
+		expect(toVersion(BUILT_LIST.slice(1))).not.toBe(toVersion(BUILT_LIST));
+		expect(toVersion(BUILT_LIST)).not.toContain('undefined');
+	});
+});
+
 describe('old versions’ stored files', () => {
 	it('are the app’s other stores, never the current one or a store that is not the app’s', () => {
 		const names = ['trident-files-1', 'trident-files-2', 'trident-files-3', 'someone-elses'];
 
 		expect(toOld(names, '3')).toEqual(['trident-files-1', 'trident-files-2']);
 		expect(toOld(['trident-files-3'], '3')).toEqual([]);
+	});
+
+	it('never include the PDF reader’s lasting store', () => {
+		expect(toOld(['trident-files-1', LASTING_STORE], '2')).toEqual(['trident-files-1']);
+	});
+
+	it('include the one store every version shared before #571', () => {
+		expect(toOld(['trident-files-undefined'], toVersion(BUILT_LIST))).toEqual([
+			'trident-files-undefined'
+		]);
+	});
+
+	it('leave in the lasting store only the PDF reader files this version reads', () => {
+		const gone = '/_app/immutable/assets/UniJIS-UCS2-H.Old999.bcmap';
+
+		expect(toStale([MAP, gone], LASTING)).toEqual([gone]);
+		expect(toStale([...READER], LASTING)).toEqual([]);
 	});
 });
 

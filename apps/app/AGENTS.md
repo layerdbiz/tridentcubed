@@ -479,9 +479,9 @@ src/lib/update/                    the update rule What's New's button follows, 
 ```
 
 - **Data always comes from the server.** The service worker never stores
-  or answers data. It answers this version's built files and the named
-  static files (`KEPT_STATIC`) from the device, and gives a page request
-  that fails the Needs Internet screen. Every
+  or answers data. It answers this version's built files, the named
+  static files (`KEPT_STATIC`) and the PDF reader's files from the device,
+  and gives a page request that fails the Needs Internet screen. Every
   other request goes to the network untouched: remote functions, server
   routes, file addresses and anything that is not a plain read. That rule
   is the one tested function beside `index.ts`; change what a request gets
@@ -491,6 +491,18 @@ src/lib/update/                    the update rule What's New's button follows, 
   nothing else. Every app serves the same static folder
   (`packages/ui/static`, 99 MB with the Website's videos and photos), so a
   static file the installed app needs is added to `KEPT_STATIC` by name.
+- **Each file is downloaded once (#571, Justin, 2026-12-01: "we should
+  not be re-downloading everything").** A built file's name changes
+  whenever the file does, so an install copies every built file an older
+  version's store holds and asks the network only for new names; the
+  Needs Internet screen and `KEPT_STATIC` keep their names when they
+  change, so they are always asked for. The PDF reader's files (character
+  maps, fonts, decoders and its worker: 53 files, 4.1 MB only a PDF needs) are
+  left out of the install: each is kept the first time a page asks for
+  it, in the lasting store (`trident-lasting`), which no update empties;
+  a new version removes from it only the files it no longer reads. They
+  are named in `service-worker.utils.ts` by pdfjs-dist's names, and its
+  test fails when `lib/pdf/pdf.constants.ts` lists one it misses.
 - **The app answers the manifest; it is not a static file.** A file in the
   shared static folder would be the Website's manifest too. The name
   follows the address the manifest was asked on: `app.tridentcubed.com`
