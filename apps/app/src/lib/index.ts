@@ -182,6 +182,7 @@ export { default as ShellBar } from "./shell/shell-bar.svelte";
 export { default as ShellConfirm } from "./shell/shell-confirm.svelte";
 export { default as ShellSave } from "./shell/shell-save.svelte";
 export * from "./shell/shell.hold.ts";
+export * from "./shell/shell.utils.ts";
 export { default as SignatureCanvas } from "./signature/signature-canvas.svelte";
 export { default as SignatureEdit } from "./signature/signature-edit.svelte";
 export * from "./signature/signature.constants.ts";

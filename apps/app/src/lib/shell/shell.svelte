@@ -52,9 +52,12 @@
 		MenuAccount as AccountMenu,
 		MenuSearch as SearchPopup,
 		MenuSidebar as Sidebar,
-		getLoadingScreen
+		getLoadingScreen,
+		toShellFlightMs,
+		toShellStrip,
+		type DatasetType
 	} from '#lib';
-	import { onMount } from 'svelte';
+	import { onMount, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { cubicOut } from 'svelte/easing';
 	import { fade, fly, scale } from 'svelte/transition';
@@ -82,32 +85,6 @@
 	let sheetMoves = $state(0);
 	let isBellOpen = $state(false);
 
-	// The map takes a list's pins once that list has slid in (#561). Making them, and moving the map to fit them, the
-	// moment a swipe let go held the list still where the finger left it, so the map keeps the pins it has until the
-	// slide is over: SLIDE_MS, the longer of the two slides (slideIn), counted from the first frame after the change,
-	// when the slide has begun. Counted from the change itself, a slow phone still drew the new list and began the
-	// slide when the map started on its pins.
-	const SLIDE_MS = 320;
-	let mapSet = $state(look.dataset);
-	$effect(() => {
-		const dataset = look.dataset;
-		if (dataset === mapSet) return;
-		let waiting: ReturnType<typeof setTimeout> | undefined;
-		let isGone = false;
-		void afterPaint().then(() => {
-			if (!isGone) waiting = setTimeout(() => (mapSet = dataset), SLIDE_MS);
-		});
-		return () => {
-			isGone = true;
-			clearTimeout(waiting);
-		};
-	});
-	// The same pins, not new ones, while the list slides, so the map does nothing until then.
-	let mapPinsKept: DashboardPinType[] = [];
-	const mapPins = $derived.by(() => {
-		if (mapSet === look.dataset) mapPinsKept = pinsOf(rows, look.dataset, look.filter);
-		return mapPinsKept;
-	});
 	// The bell's Notifications (#403): read as the app opens, each time the bell opens, and every few minutes; the
 	// bell counts the lines not seen yet. A phone shows them on a page of their own over the menu.
 	const notifications = new NotificationsState(() => rows, whatsNew);
@@ -226,36 +203,91 @@
 	// strips and the board scroll sideways themselves (data-swipe-ignore), and the heading row drags the sheet.
 	let swipeX = $state(0);
 	let isSwiping = $state(false);
-	// How far the pages still have to slide when a swipe lets go; 0 when a page is picked by a tap (a whole width).
-	let flight = $state(0);
-	// Where the finger left the page it was dragging, so that page goes on out from there. It used to start again
-	// from the middle and stop short, so it showed behind the coming page for a moment (Justin, 2026-11-16).
-	let leftAt = 0;
 	let swipe = { x: 0, y: 0, t: 0, id: -1, isOn: false, isDragged: false };
 	let pagerWidth = $state(0);
 	const neighbour = $derived(
 		swipeX ? PAGES[PAGES.indexOf(look.dataset) + (swipeX < 0 ? 1 : -1)] : undefined
 	);
-	// The coming page slides in from its side, from where the swipe left it; the page going slides out the other way.
-	function slideIn(node: HTMLElement) {
-		const width = node.clientWidth || pagerWidth;
-		const x = look.slide * (flight || width);
-		return {
-			duration: flight ? 240 : SLIDE_MS,
-			css: (t: number) => `transform: translateX(${(1 - cubicOut(t)) * x}px)`
-		};
-	}
 
-	// An outro's t runs from 1 down to 0, so the page going starts where it is and ends a width away. Run 13 had this
-	// backwards: the page going jumped a width away and slid back over the coming one (run 14, note 4).
-	function slideOut(node: HTMLElement) {
+	// The five lists side by side in one strip (#578, Justin, 2026-11-30): a change of list moves the whole strip, so a
+	// tap on a list far away flies past every list on the way (shell.utils.ts). `landed` is the list the strip last came
+	// to rest on; it catches up once a flight is over, counted from the first frame after the change, when the flight
+	// has begun (#561: counted from the change itself, a slow phone was still drawing when the time ran out).
+	let landed = $state(look.dataset);
+	// The rest of a swipe, once it lets go, takes the strip's own time: a quarter of a second, from where the finger
+	// left it (Justin, 2026-11-16).
+	const SWIPE_MS = 240;
+	// cubicOut, as CSS: the strip's lists and one drawn as it moves (`arrive`) keep pace.
+	const EASE_OUT = 'cubic-bezier(0.33, 1, 0.68, 1)';
+	let isSwipeFlight = $state(false);
+	const flightMs = $derived(isSwipeFlight ? SWIPE_MS : toShellFlightMs(landed, look.dataset));
+	$effect(() => {
+		const on = look.dataset;
+		if (on === landed) return;
+		const ms = untrack(() => flightMs);
+		let waiting: ReturnType<typeof setTimeout> | undefined;
+		let isGone = false;
+		void afterPaint().then(() => {
+			if (isGone) return;
+			waiting = setTimeout(() => {
+				landed = on;
+				isSwipeFlight = false;
+			}, ms);
+		});
+		return () => {
+			isGone = true;
+			clearTimeout(waiting);
+		};
+	});
+	// How many of the other four lists are drawn: none until the first screen is up, then one more each time the strip
+	// stands still, nearest first, so drawing them never holds up the first screen or a flight. A project, a record or
+	// Settings drops them once it has slid in over the Dashboard, which stays drawn under it: there, every change
+	// would work out five lists. Coming back draws them again, once the Dashboard is uncovered: drawn as it slid back,
+	// they held up the slide.
+	const STRIP_WAIT_MS = 150;
+	// A project, a record or Settings slides over the Dashboard, or off it, in 320 ms.
+	const SCREEN_SLIDE_MS = 400;
+	let ready = $state(0);
+	$effect(() => {
+		if (look.screen !== 'dashboard') {
+			const dropping = setTimeout(() => (ready = 0), SCREEN_SLIDE_MS);
+			return () => clearTimeout(dropping);
+		}
+		const isStill = landed === look.dataset && !isSwiping;
+		if (!loading.isLifted || !isStill || ready >= PAGES.length - 1) return;
+		let waiting: ReturnType<typeof setTimeout> | undefined;
+		let isGone = false;
+		void afterPaint().then(() => {
+			if (isGone) return;
+			waiting = setTimeout(() => (ready += 1), ready ? STRIP_WAIT_MS : SCREEN_SLIDE_MS);
+		});
+		return () => {
+			isGone = true;
+			clearTimeout(waiting);
+		};
+	});
+	const strip = $derived(toShellStrip({ on: look.dataset, landed, ready, peek: neighbour }));
+	// A list drawn just as the strip moves, one it had not drawn yet, starts where it would have stood and flies with the
+	// rest. One already drawn is moved by its own transition (`flightMs`); one drawn while the strip stands still is in
+	// place already.
+	function arrive(node: HTMLElement, page: DatasetType) {
 		const width = node.clientWidth || pagerWidth;
-		const [from, to] = [leftAt, -look.slide * width];
+		const from = (PAGES.indexOf(page) - PAGES.indexOf(landed)) * width;
+		const to = (PAGES.indexOf(page) - PAGES.indexOf(look.dataset)) * width;
+		if (from === to) return { duration: 0 };
 		return {
-			duration: flight ? 240 : SLIDE_MS,
-			css: (t: number) => `transform: translateX(${from + cubicOut(1 - t) * (to - from)}px)`
+			duration: flightMs,
+			css: (t: number) => `transform: translateX(${from + (to - from) * cubicOut(t)}px)`
 		};
 	}
+	// The map takes a list's pins once the strip has landed on it (#561). Making them, and moving the map to fit them,
+	// the moment a swipe let go held the list still where the finger left it, so the map keeps the pins it has until
+	// then.
+	let mapPinsKept: DashboardPinType[] = [];
+	const mapPins = $derived.by(() => {
+		if (landed === look.dataset) mapPinsKept = pinsOf(rows, look.dataset, look.filter);
+		return mapPinsKept;
+	});
 
 	const pageSwipe: Attachment<HTMLElement> = (node) => {
 		function down(event: PointerEvent) {
@@ -296,13 +328,9 @@
 			const speed = dx / Math.max(1, event.timeStamp - swipe.t);
 			const next = PAGES.indexOf(look.dataset) + (dx < 0 ? 1 : -1);
 			const isFar = Math.abs(dx) > node.clientWidth / 4 || Math.abs(speed) > 0.5;
+			// The strip goes on from where the finger left it: its transition starts from there.
 			if (event.type === 'pointerup' && isFar && next >= 0 && next < PAGES.length) {
-				flight = node.clientWidth - Math.abs(swipeX);
-				leftAt = swipeX;
-				setTimeout(() => {
-					flight = 0;
-					leftAt = 0;
-				}, 400);
+				isSwipeFlight = true;
 				look.pick(PAGES[next]);
 			}
 			swipeX = 0;
@@ -591,8 +619,8 @@
 						</div>
 					{/if}
 				{/snippet}
-				<!-- One page at a time; on a change the new one slides in from its side and the old one out the other. The
-				     four menus sit over the pages' heading row and never move. -->
+				<!-- The lists side by side in one strip (#578); on a change the whole strip slides, through every list on
+				     the way. The four menus sit over the pages' heading row and never move. -->
 				<div class="{COLUMN} relative flex min-h-0 flex-1 flex-col px-2.5 md:px-0 md:pt-4">
 					<!-- White behind the menus, fading in from the left, so a title sliding under them goes out of sight. On a
 					     desktop they sit lower, on the line of the heading (Justin, 2026-11-16). -->
@@ -606,28 +634,19 @@
 						bind:clientWidth={pagerWidth}
 						{@attach pageSwipe}
 					>
-						{#key look.dataset}
+						<!-- Only the list on show is reached: the others are out of sight, or flying past. -->
+						{#each strip as { page, place, isOn } (page)}
 							<div
-								class="min-h-0 [grid-area:1/1] {isSwiping
-									? ''
-									: 'transition-transform duration-300 ease-out'}"
-								style:transform={swipeX ? `translateX(${swipeX}px)` : undefined}
-								in:slideIn
-								out:slideOut
+								class="min-h-0 [grid-area:1/1] {isOn ? '' : 'pointer-events-none'}"
+								style:transform="translateX(calc({place * 100}% + {swipeX}px))"
+								style:transition={isSwiping ? 'none' : `transform ${flightMs}ms ${EASE_OUT}`}
+								inert={!isOn}
+								aria-hidden={isOn ? undefined : 'true'}
+								in:arrive={page}
 							>
-								<DashboardList />
+								<DashboardList page={isOn ? undefined : page} />
 							</div>
-						{/key}
-						{#if neighbour}
-							<div
-								class="pointer-events-none min-h-0 [grid-area:1/1]"
-								style:transform="translateX(calc({swipeX}px {swipeX < 0 ? '+' : '-'} 100%))"
-								inert
-								aria-hidden="true"
-							>
-								<DashboardList page={neighbour} />
-							</div>
-						{/if}
+						{/each}
 					</div>
 				</div>
 			</Split>
