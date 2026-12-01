@@ -229,6 +229,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 	'1.3.0': {
 		features: [
 			{
+				title: 'Smaller updates',
+				points: [
+					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',
+					'What the app needs to show a PDF downloads the first time you open one, then stays on your phone.'
+				]
+			},
+			{
 				title: 'Lists fly past',
 				points: [
 					'Tap a list far away, like Facilities while on Projects, and the lists in between slide past on the way.',

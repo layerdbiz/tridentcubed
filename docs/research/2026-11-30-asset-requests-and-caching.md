@@ -137,8 +137,14 @@ What this needs from roles and permissions (#67, the roles table in the "GRILLIN
    same day.
 3. App files: download only what changed. The service worker carries unchanged files over from the last version and
    leaves the PDF reading files out of the install; they arrive the first time a PDF needs them and stay across
-   updates. Check for a new version every five minutes and when the app comes back into view; read the history once
-   per new version.
+   updates. No timer asks for a new version: SvelteKit's own check runs when the app opens, when it comes back into
+   view and once an hour, and the history is downloaded once per new version. Later, a new build can tell open apps
+   itself over the live-updates connection.
+
+**Picked: A** (Justin, 2026-12-01, after asking for no timer and no re-downloading). Spec #570 "Download each file
+once and keep it"; built first: #571 (an update downloads only the files that changed; the PDF reading files kept on
+first use; each version's store named from its own files, since SvelteKit's `version` read as `undefined` in the
+service worker and every version had shared one store) and #572 (no timer).
 4. Private files: `/files/<id>` stays the only door. PDFs and videos are kept on the device under that address like
    photos, and the door asks the roles rule once it exists.
 

@@ -36,6 +36,3 @@ export const KIND_ICONS = {
 
 /** Where the branch's history is, written when the app is built (routes/api/history.json). */
 export const HISTORY_PATH = '/api/history.json';
-
-/** How often an open app asks whether a new version is out, in milliseconds. */
-export const CHECK_EVERY = 60_000;

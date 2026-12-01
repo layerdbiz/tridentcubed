@@ -3,6 +3,11 @@
 // lets it take over an open app (#202). It keeps files, never data: remote functions, server routes, file
 // addresses and anything that is not a plain read are left alone.
 //
+// Each file downloaded once (#571, Justin, 2026-12-01: "we should not be re-downloading everything"). A built file's
+// name changes whenever the file does, so an install copies every built file an older version already holds and asks
+// the network only for the new names. The PDF reader's files (53 of them, 4.1 MB) are left out of the install: only a
+// PDF needs them, so each is kept the first time a page asks for it, in a store no update empties.
+//
 // Which version answers (#401). Vercel keeps an open app on the deployment it started with, by a cookie (Skew
 // Protection). A browser whose cookie names an older deployment reaches that one with every request Vercel does not
 // count as a page load: the new version's files came back "not found", so it never installed, and Reload brought
@@ -19,8 +24,14 @@ export type DeviceType = {
 	origin: string;
 	/** The paths answered from the device (`toKept`). */
 	kept: ReadonlySet<string>;
+	/** The paths kept the first time they are asked for, in the lasting store (`toLasting`). */
+	lasting: ReadonlySet<string>;
 	/** Reads a stored answer by its path. */
 	read: (path: string) => Promise<Response | undefined>;
+	/** Reads an answer from the lasting store by its path. */
+	readLasting: (path: string) => Promise<Response | undefined>;
+	/** Puts an answer in the lasting store. */
+	keepLasting: (path: string, response: Response) => Promise<unknown>;
 	/** Sends the request on to the network as it came. */
 	ask: () => Promise<Response>;
 	/** Asks the newest version for the page (`toNewestPage`). */
@@ -39,11 +50,33 @@ type BuiltType = { path: string };
 
 /** Where the install step gets a file and where it puts it. */
 export type ShelfType = {
+	/** What an older version holds under that path, if anything. */
+	find: (path: string) => Promise<Response | undefined>;
+	/** Asks the network. */
 	get: (path: string) => Promise<Response>;
 	put: (path: string, response: Response) => Promise<unknown>;
 };
 
 const STORE_PREFIX = 'trident-files-';
+
+/** The store holding the PDF reader's files, which no update empties: its name does not start with the prefix. */
+export const LASTING_STORE = 'trident-lasting';
+
+// Where the build puts its files, each named for what it holds: a file there never changes under its name.
+const BUILT_PREFIX = '/_app/immutable/';
+
+// The PDF reader's files, by pdfjs-dist's names (lib/pdf/pdf.constants.ts and the worker pdf.utils.ts brings in):
+// the character maps and the fonts by their kind, the decoders and the worker by name. The build adds a hash before
+// the extension.
+const READER_KINDS = ['.bcmap', '.pfb'];
+const READER_NAMES = [
+	'LiberationSans-',
+	'jbig2.',
+	'openjpeg.',
+	'qcms_bg.',
+	'quickjs-eval.',
+	'pdf.worker.'
+];
 
 // Addresses a browser can open like a page that are not pages: remote functions and the built files (/_app),
 // server routes (/api, the manifest), file addresses (/files, /local-files) and the starting files (/start).
@@ -53,8 +86,35 @@ function isPage(path: string) {
 	return path !== MANIFEST_PATH && !NOT_PAGES.some((prefix) => path.startsWith(prefix));
 }
 
+function isReader(path: string) {
+	const name = path.slice(path.lastIndexOf('/') + 1);
+	return (
+		READER_KINDS.some((kind) => name.endsWith(kind)) ||
+		READER_NAMES.some((start) => name.startsWith(start))
+	);
+}
+
 function toPaths(built: BuiltType[]) {
 	return built.map(({ path }) => `/${path}`);
+}
+
+// This version's built files the install stores: all but the PDF reader's.
+function toInstalled(built: BuiltType[]) {
+	return toPaths(built).filter((path) => !isReader(path));
+}
+
+/**
+ * This build's version, made from its built files' names (#571). A built file's name changes with the file, so the
+ * same files give the same version and any change gives another. SvelteKit's own `version` (`$app/env`) reads the
+ * page's payload, which a service worker never gets: in a worker it was `undefined` (kit 3.4.1), so every version
+ * shared one store, `trident-files-undefined`, and no old file was ever removed.
+ */
+export function toVersion(built: BuiltType[]) {
+	let hash = 5381;
+	for (const path of toPaths(built)) {
+		for (let at = 0; at < path.length; at += 1) hash = Math.imul(hash, 33) ^ path.charCodeAt(at);
+	}
+	return `${built.length}-${(hash >>> 0).toString(36)}`;
 }
 
 /** The name of the store holding one version's files. */
@@ -62,21 +122,41 @@ export function toStoreName(version: string) {
 	return `${STORE_PREFIX}${version}`;
 }
 
-/** What the install step stores: this version's built files, the Needs Internet screen and the named static files. */
+/**
+ * What the install step stores: this version's built files but the PDF reader's, the Needs Internet screen and the
+ * named static files.
+ */
 export function toFiles(built: BuiltType[]): FilesType {
-	return { needed: [...toPaths(built), OFFLINE_PATH], wanted: KEPT_STATIC };
+	return { needed: [...toInstalled(built), OFFLINE_PATH], wanted: KEPT_STATIC };
 }
 
-/** The paths answered from the device: this version's built files and the named static files. */
+/** The paths answered from the device: this version's built files but the PDF reader's, and the named static files. */
 export function toKept(built: BuiltType[]): ReadonlySet<string> {
-	return new Set([...toPaths(built), ...KEPT_STATIC]);
+	return new Set([...toInstalled(built), ...KEPT_STATIC]);
 }
 
-// Only the file itself is kept. A server may send an address it has no file for on to another page (a sign-in
-// guard does, to its login page): that page must never be kept under the file's name.
-async function keep(path: string, { get, put }: ShelfType) {
-	const response = await get(path);
-	if (!response.ok || response.redirected) throw new Error(`Could not store ${path}`);
+/** The PDF reader's files, kept in the lasting store the first time a page asks for each. */
+export function toLasting(built: BuiltType[]): ReadonlySet<string> {
+	return new Set(toPaths(built).filter(isReader));
+}
+
+/** What the lasting store holds that this version no longer reads, removed when it takes over. */
+export function toStale(paths: string[], lasting: ReadonlySet<string>) {
+	return paths.filter((path) => !lasting.has(path));
+}
+
+// Only a file is kept, never what the server sent instead. A server may send an address it has no file for on to
+// another page (a sign-in guard does, to its login page): that page must never be kept under the file's name.
+function isFile(response: Response) {
+	return response.ok && !response.redirected;
+}
+
+// A built file an older version holds is the same file: it is copied, not asked for again. The Needs Internet screen
+// and the named static files keep their names when they change, so they are always asked for.
+async function keep(path: string, { find, get, put }: ShelfType) {
+	const held = path.startsWith(BUILT_PREFIX) ? await find(path) : undefined;
+	const response = held ?? (await get(path));
+	if (!isFile(response)) throw new Error(`Could not store ${path}`);
 	await put(path, response);
 }
 
@@ -124,6 +204,15 @@ async function fromDevice(path: string, { read, ask }: DeviceType) {
 	return (await read(path)) ?? ask();
 }
 
+// A device with no room to keep one still gets its answer.
+async function fromLasting(path: string, { readLasting, keepLasting, ask }: DeviceType) {
+	const kept = await readLasting(path);
+	if (kept) return kept;
+	const response = await ask();
+	if (isFile(response)) await keepLasting(path, response.clone()).catch(() => undefined);
+	return response;
+}
+
 async function fromNetwork({ askPage, read }: DeviceType) {
 	try {
 		return await askPage();
@@ -135,16 +224,17 @@ async function fromNetwork({ askPage, read }: DeviceType) {
 }
 
 /**
- * Where a request's answer comes from. A kept file comes from the device; a page load goes to the newest version and
- * gets the Needs Internet screen only when the network fails. `undefined` leaves the request alone: the browser
- * sends it as if there were no service worker, and so does a page load of an address that is not a page (a sign-in
- * callback, a download).
+ * Where a request's answer comes from. A kept file comes from the device; a PDF reader's file comes from the lasting
+ * store, or from the network and is kept there; a page load goes to the newest version and gets the Needs Internet
+ * screen only when the network fails. `undefined` leaves the request alone: the browser sends it as if there were no
+ * service worker, and so does a page load of an address that is not a page (a sign-in callback, a download).
  */
 export function answer(asked: AskedType, device: DeviceType): Promise<Response> | undefined {
 	if (asked.method !== 'GET') return undefined;
 	const url = new URL(asked.url);
 	if (url.origin !== device.origin) return undefined;
 	if (device.kept.has(url.pathname)) return fromDevice(url.pathname, device);
+	if (device.lasting.has(url.pathname)) return fromLasting(url.pathname, device);
 	if (asked.mode !== 'navigate' || !isPage(url.pathname)) return undefined;
 	return fromNetwork(device);
 }
