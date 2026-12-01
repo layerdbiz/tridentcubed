@@ -184,10 +184,12 @@ const browserStore: SeenStoreType = {
 };
 
 // Without cookies: Vercel keeps an open app's requests on the version it started with (Skew Protection, by a
-// cookie), and the history must come from the newest one. It is a file written at build time, open to anyone.
+// cookie), and the history must come from the newest one. It is a file written at build time, open to anyone. Asked
+// again (the bell, the profile menu), it is downloaded only when it changed (#572): the browser checks the copy it
+// holds, and an unchanged one comes back with nothing to download.
 async function readHistory(): Promise<HistoryType | undefined> {
 	try {
-		const answer = await fetch(HISTORY_PATH, { credentials: 'omit', cache: 'no-store' });
+		const answer = await fetch(HISTORY_PATH, { credentials: 'omit', cache: 'no-cache' });
 		if (!answer.ok) return undefined;
 		const history = (await answer.json()) as HistoryType;
 		return history.head ? history : undefined;

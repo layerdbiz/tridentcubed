@@ -523,7 +523,10 @@ src/lib/update/                    the update rule What's New's button follows, 
   What's New's button asks the waiting worker to take over and reloads, and
   the tap waits while the Save state is Saving or Not saved.
   SvelteKit's own version check (`updated` of `$app/state`) is the only
-  thing that says a new version exists; What's New then asks the browser to
+  thing that says a new version exists: as the app opens, whenever it comes
+  back into view and once an hour. Nothing asks on a timer of its own
+  (#572), and What's New reads the history once per new version, the
+  browser keeping its copy (`cache: 'no-cache'`). What's New then asks the browser to
   fetch the new service worker, since an open app loads no page and the
   browser looks for one only then. When to switch is the update rule
   (`src/lib/update/update.state.svelte.ts`); change it there, test first.
