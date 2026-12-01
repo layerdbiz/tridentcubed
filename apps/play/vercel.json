@@ -10,5 +10,12 @@
 				}
 			]
 		}
+	],
+	"redirects": [
+		{
+			"source": "/kit/starter",
+			"destination": "/kit",
+			"permanent": false
+		}
 	]
 }

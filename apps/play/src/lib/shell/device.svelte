@@ -192,7 +192,7 @@
 		>
 		<Button
 			ghost
-			href={frame.url}
+			href={frame.page}
 			external
 			variant="icon"
 			icon="icon-[mdi--open-in-new]"

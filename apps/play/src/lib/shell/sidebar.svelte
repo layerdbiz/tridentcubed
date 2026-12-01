@@ -1,5 +1,7 @@
 <!-- The shell's menu (#342): a tree of the folders and files on play, built from them, so a new folder or file shows
      here with nothing to add. Every folder starts open; a press on one shuts it, and the box at the top finds a name.
+     A press on a name opens it full screen, on its own short address, as anyone sent the link would see it; the two
+     icons beside it open it on every device (Screens) or full screen (Full) (Justin, 2026-12-01).
      Drawn with the UI library's pieces only: its Button, Input and theme. -->
 <script lang="ts">
 	import { Button, Component, Input } from '@layerd/ui';
@@ -11,6 +13,8 @@
 	import { toFound, toTree, type TreeType } from './tree';
 
 	const FILE = 'icon-[mdi--file-outline]';
+	const SCREENS = 'icon-[mdi--monitor-cellphone]';
+	const FULL = 'icon-[mdi--fullscreen]';
 	const sections = SECTIONS.map((section) => ({ ...section, tree: toTree(section.entries) }));
 
 	let query = $state('');
@@ -54,6 +58,57 @@
 	/>
 {/snippet}
 
+<!-- One file: its name opens it full screen; Screens opens it on every device, lit while it is open there. The short
+     links leave the shell, so the browser loads them itself (data-sveltekit-reload). -->
+{#snippet row(label: string, href: string, page: string)}
+	{@const here = isHere(href)}
+	<div class="flex items-center gap-0.5">
+		<Button
+			href={page}
+			{label}
+			icon={FILE}
+			sm
+			width="full"
+			align="start"
+			class="min-w-0 flex-1"
+			ghost={!here}
+			lite={here}
+			primary={here}
+			title="Open {label} full screen"
+			data-sveltekit-reload
+			onclick={shutSide}
+		/>
+		<Button
+			{href}
+			variant="icon"
+			sm
+			ghost={!here}
+			lite={here}
+			primary={here}
+			icon={SCREENS}
+			label="Screens"
+			aria-label="{label} on every device"
+			aria-current={here ? 'page' : undefined}
+			title="See {label} on every device"
+			class="shrink-0"
+			onclick={shutSide}
+		/>
+		<Button
+			href={page}
+			variant="icon"
+			sm
+			ghost
+			icon={FULL}
+			label="Full"
+			aria-label="{label} full screen"
+			title="Open {label} full screen"
+			class="shrink-0"
+			data-sveltekit-reload
+			onclick={shutSide}
+		/>
+	</div>
+{/snippet}
+
 {#snippet node(item: TreeType)}
 	{#if item.children.length || item.files.length}
 		{@const open = isOpen(item)}
@@ -74,11 +129,11 @@
 		/>
 		{#if open}
 			<div class="ms-[1.15em] border-s border-base-200-800 ps-[0.35em]">
-				{#if item.href && !item.files.length}
-					{@render link(item.label, item.href, FILE)}
+				{#if item.href && item.page && !item.files.length}
+					{@render row(item.label, item.href, item.page)}
 				{/if}
 				{#each item.files as file (file.key)}
-					{@render link(file.label, file.href, FILE)}
+					{@render row(file.label, file.href, file.page)}
 				{/each}
 				{#if item.files.length > 1}
 					{@render link(
@@ -92,8 +147,8 @@
 				{/each}
 			</div>
 		{/if}
-	{:else if item.href}
-		{@render link(item.label, item.href, FILE)}
+	{:else if item.href && item.page}
+		{@render row(item.label, item.href, item.page)}
 	{/if}
 {/snippet}
 

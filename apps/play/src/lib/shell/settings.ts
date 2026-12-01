@@ -27,6 +27,8 @@ export type FrameType = {
 	/** The view and theme, when more than one is shown; empty otherwise. */
 	name: string;
 	url: string;
+	/** The option on a page of its own, full screen. */
+	page: string;
 	screen: ScreenType;
 	theme: ThemeType;
 	/** The device drawn around the screen; null when the prototype fills the page. */
@@ -164,6 +166,7 @@ export function toFrames(settings: SettingsType, options: OptionType[]): FrameTy
 					view: view.slug,
 					name: words.join(' · '),
 					url: view.url,
+					page: view.page,
 					screen,
 					theme,
 					kind: device.kind,

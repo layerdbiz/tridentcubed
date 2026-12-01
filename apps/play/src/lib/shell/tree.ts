@@ -1,15 +1,25 @@
 // The shell's menu (#342) as a tree of the folders and files on play, built from what was found, so a new folder or
-// file shows in the menu with nothing else to change. A folder that is a topic opens its page; a topic with more
-// than one file lists each file, which opens the topic on that file alone.
+// file shows in the menu with nothing else to change. Each row has two ways in (Justin, 2026-12-01): its own page,
+// full screen on the device in hand, and its page on every device in the shell. A topic with more than one file
+// lists each file.
 import { toLabel, type EntryType } from './catalog';
 
-export type TreeFileType = { key: string; label: string; href: string };
+export type TreeFileType = {
+	key: string;
+	label: string;
+	/** The topic on every device, opened on this file. */
+	href: string;
+	/** This file on a page of its own, full screen. */
+	page: string;
+};
 
 export type TreeType = {
 	key: string;
 	label: string;
-	/** The page this folder opens, when it is a topic. */
+	/** The topic on every device, when this folder is a topic. */
 	href?: string;
+	/** The topic's one file on a page of its own, when it has only one. */
+	page?: string;
 	/** A topic's files, when it has more than one. */
 	files: TreeFileType[];
 	children: TreeType[];
@@ -30,11 +40,13 @@ export function toTree(entries: EntryType[]): TreeType[] {
 			node = child;
 		}
 		node.href = entry.href;
+		node.page = entry.options[0]?.page;
 		if (entry.options.length > 1) {
 			node.files = entry.options.map((option) => ({
 				key: `${entry.href}#${option.slug}`,
 				label: option.label,
-				href: `${entry.href}#v=${option.slug}`
+				href: `${entry.href}#v=${option.slug}`,
+				page: option.page
 			}));
 		}
 	}

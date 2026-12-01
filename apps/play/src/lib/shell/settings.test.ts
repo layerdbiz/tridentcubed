@@ -10,9 +10,9 @@ import {
 } from './settings';
 
 const OPTIONS = [
-	{ slug: 'main', label: 'Main', url: '/main.html' },
-	{ slug: 'a', label: 'A', url: '/a.html' },
-	{ slug: 'b', label: 'B', url: '/b.html' }
+	{ slug: 'main', label: 'Main', url: '/main.html', page: '/menus' },
+	{ slug: 'a', label: 'A', url: '/a.html', page: '/menus/a' },
+	{ slug: 'b', label: 'B', url: '/b.html', page: '/menus/b' }
 ];
 
 describe('createSettings', () => {
@@ -116,7 +116,8 @@ describe('toFrames', () => {
 			width: 393,
 			height: 852,
 			theme: 'light',
-			url: '/main.html'
+			url: '/main.html',
+			page: '/menus'
 		});
 	});
 
