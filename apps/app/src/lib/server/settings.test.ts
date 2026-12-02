@@ -148,4 +148,33 @@ describe('reading the deployment settings', () => {
 
 		expect(settings.developmentSuperAdmin).toBeUndefined();
 	});
+
+	it('builds signature pictures on the app’s own address until the go address is set (#604)', () => {
+		expect(readSettings({}).go).toBeUndefined();
+		expect(readSettings({ ...DEPLOYED, CLOUDFLARE_PURGE_TOKEN: 'cf-token' }).go).toBeUndefined();
+	});
+
+	it('takes the go address without its trailing slash, and Cloudflare’s reset only with its zone and token', () => {
+		expect(readSettings({ GO_ORIGIN: 'https://go.tridentcubed.com/' }).go).toEqual({
+			origin: 'https://go.tridentcubed.com'
+		});
+		expect(
+			readSettings({ GO_ORIGIN: 'https://go.tridentcubed.com', CLOUDFLARE_ZONE_ID: 'zone-1' }).go
+		).toEqual({ origin: 'https://go.tridentcubed.com' });
+		expect(
+			readSettings({
+				GO_ORIGIN: 'https://go.tridentcubed.com',
+				CLOUDFLARE_ZONE_ID: 'zone-1',
+				CLOUDFLARE_PURGE_TOKEN: 'cf-token'
+			}).go
+		).toEqual({
+			origin: 'https://go.tridentcubed.com',
+			purge: { zoneId: 'zone-1', token: 'cf-token' }
+		});
+	});
+
+	it('ignores a go address that is not a web address, so the app keeps its own', () => {
+		expect(readSettings({ GO_ORIGIN: 'go.tridentcubed.com' }).go).toBeUndefined();
+		expect(readSettings({ GO_ORIGIN: 'ftp://go.tridentcubed.com' }).go).toBeUndefined();
+	});
 });
