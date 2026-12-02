@@ -47,6 +47,10 @@
 	// #593 (Justin, 2026-12-02): one whose file says no place can be put on the map by hand (photo-map.svelte), the
 	// attachments ticked in the strip meanwhile with it; the spot waits for the ✓ like every other change, and shows
 	// in Metadata as added by us. A place the file gives is never moved.
+	// #594 (Justin, 2026-12-02, the prototype's D screen): the tools read Crop, Layout, Text, Reset, always there.
+	// Layout puts in the picture's place the report page the attachment lands on (photo-page.svelte), and under the
+	// strip the stage's Per page, Direction, Fill or Fit and Ratio (lib/panel/panel-layout.svelte), each pick the
+	// stage's own and saved at once, as in the edit panel.
 	import { tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { fade } from 'svelte/transition';
@@ -55,6 +59,8 @@
 		PhotoFacts,
 		PhotoFields,
 		PhotoMap,
+		PhotoPage,
+		PanelLayout,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NOUNS,
 		toFieldGroups,
@@ -200,7 +206,9 @@
 	let openId = $state(untrack(() => id));
 	let pageAt = $state(0);
 	let isAllPages = $state(true);
-	let tool = $state<'crop' | 'text'>(untrack(() => (firstMode === 'text' ? 'text' : 'crop')));
+	let tool = $state<'crop' | 'text' | 'layout'>(
+		untrack(() => (firstMode === 'text' ? 'text' : 'crop'))
+	);
 	let moreBox = $state<HTMLElement>();
 	let isDetailsOpen = $state(false);
 	let detailsView = $state<'preview' | 'metadata'>('preview');
@@ -438,29 +446,42 @@
 		mine.ownLayout = mine.ownLayout ? 0 : 1;
 	}
 
-	// The ✓: every attachment changed takes its changes, then the pop-up closes. One left as it came is not
-	// touched, so its crop from before #295 stays as it was for the app on dev.app.
+	// An attachment with its changes so far, as the ✓ keeps it; one left as it came is itself, untouched, so its crop
+	// from before #295 stays as it was for the app on dev.app.
+	function workedOf(each: PhotoType): PhotoType {
+		const done = work[each.id];
+		if (!done || JSON.stringify(done) === opened[each.id]) return each;
+		const worked: PhotoType = { ...each };
+		if (each.kind === 'pdf') {
+			const pages = done.pages.map(cleanEdit);
+			const first = JSON.stringify(pages[0] ?? null);
+			const isSame = pages.every((page) => JSON.stringify(page ?? null) === first);
+			worked.edit = isSame ? pages[0] : undefined;
+			worked.pageEdits = isSame
+				? undefined
+				: Object.fromEntries(pages.flatMap((page, at) => (page ? [[String(at + 1), page]] : [])));
+		} else worked.edit = cleanEdit(done.edit);
+		worked.description = done.words;
+		worked.ownLayout = (done.ownLayout || undefined) as PhotoType['ownLayout'];
+		if (done.place) worked.place = { ...done.place };
+		else delete worked.place;
+		return worked;
+	}
+
+	// The ✓: every attachment changed takes its changes, then the pop-up closes.
 	function save() {
 		for (const each of group.photos) {
-			const done = work[each.id];
-			if (!done || JSON.stringify(done) === opened[each.id]) continue;
-			if (each.kind === 'pdf') {
-				const pages = done.pages.map(cleanEdit);
-				const first = JSON.stringify(pages[0] ?? null);
-				const isSame = pages.every((page) => JSON.stringify(page ?? null) === first);
-				each.edit = isSame ? pages[0] : undefined;
-				each.pageEdits = isSame
-					? undefined
-					: Object.fromEntries(pages.flatMap((page, at) => (page ? [[String(at + 1), page]] : [])));
-			} else each.edit = cleanEdit(done.edit);
-			each.description = done.words;
-			each.ownLayout = (done.ownLayout || undefined) as PhotoType['ownLayout'];
-			if (done.place) each.place = { ...done.place };
-			else delete each.place;
+			const worked = workedOf(each);
+			if (worked === each) continue;
+			Object.assign(each, worked);
+			if (!worked.place) delete each.place;
 		}
 		onsave();
 		onclose();
 	}
+
+	// #594: the stage as the Layout tool draws its page, with the changes so far.
+	const worked = $derived<GroupType>({ ...group, photos: group.photos.map(workedOf) });
 
 	// ---- Moving between the stage's attachments: the strip, a swipe, the arrow keys. ----
 
@@ -757,7 +778,7 @@
 	}
 
 	// A tool tapped while the Details are open leaves them for it.
-	function pickTool(picked: 'crop' | 'text') {
+	function pickTool(picked: 'crop' | 'text' | 'layout') {
 		stopPlacing();
 		isDetailsOpen = false;
 		tool = picked;
@@ -1170,7 +1191,7 @@
 					: ''} {isDetailsOpen ? 'invisible' : ''}"
 				style:transform="translateX({offset}px)"
 			>
-				{#if photo && isStacked && crop}
+				{#if photo && isStacked && crop && tool !== 'layout'}
 					{@const box = tool === 'text' && printed ? printed : crop}
 					<!-- All pages on: the next pages under the one on screen, each a little further up and to the right, as
 					     selected photos stack (#402); a tap on one brings it up. Laid in the middle as the page on screen is. -->
@@ -1200,7 +1221,15 @@
 						</button>
 					{/each}
 				{/if}
-				{#if photo && !pictureOf(photo, pageAt + 1)}
+				{#if photo && tool === 'layout'}
+					<!-- #594: the report page it lands on. -->
+					<PhotoPage
+						group={worked}
+						id={photo.id}
+						page={isPdf ? pageAt + 1 : 1}
+						{word}
+					/>
+				{:else if photo && !pictureOf(photo, pageAt + 1)}
 					<!-- A PDF still on its way, or a page not drawn yet. -->
 					<span class="relative flex flex-col items-center gap-2 text-sm text-base-400">
 						<span class="{ATTACHMENT_ICONS[photo.kind ?? 'photo']} size-10 text-base-500"></span>
@@ -1334,7 +1363,7 @@
 							{/each}
 						</div>
 					</div>
-				{:else if photo && printed && crop && mine}
+				{:else if photo && tool === 'text' && printed && crop && mine}
 					<!-- Text: the attachment as it prints, the description typed over its foot. -->
 					<Picture
 						src={pictureOf(photo, pageAt + 1)}
@@ -1677,6 +1706,18 @@
 				isCopied={Boolean(copiedAt)}
 				class="mb-2 h-[114px]"
 			/>
+		{:else if tool === 'layout'}
+			<!-- #594: the stage's layout, on the black, each pick saved at once. -->
+			<div
+				class="mb-1 flex shrink-0 flex-col gap-2 px-3 md:mx-auto md:w-[560px]"
+				data-layout-controls
+			>
+				<PanelLayout
+					{group}
+					{onsave}
+					invert
+				/>
+			</div>
 		{:else if tool === 'crop' && mine}
 			<!-- The frame's shapes, all in one row: the stage's first when it sets one, where the frame starts, then every
 			     other, any of them picked for this attachment alone. -->
@@ -1789,6 +1830,10 @@
 						></span>
 					</div>
 				</div>
+			{:else if tool === 'layout'}
+				<p class="min-w-0 flex-1 text-center text-xs text-base-400">
+					Changes the whole {word}, saved at once.
+				</p>
 			{:else}
 				<p class="min-w-0 flex-1 text-center text-xs text-base-400">
 					Type the description over the {isPdf ? 'PDF' : 'picture'}.
@@ -1808,9 +1853,9 @@
 			</span>
 		</div>
 
-		<!-- The tools, Crop, Text and Reset, in the middle and always there, so nothing jumps (Justin, 2026-11-28: "keep that
-		     reset there at all times and just center it"); Reset is dimmed while there is nothing to undo. Open and Play
-		     are in the ⋮. -->
+		<!-- The tools, Crop, Layout, Text and Reset, in the middle and always there, so nothing jumps (Justin, 2026-11-28:
+		     "keep that reset there at all times and just center it"; 2026-12-02, Layout after Crop); Reset is dimmed while
+		     there is nothing to undo. Open and Play are in the ⋮. -->
 		<div
 			class="flex shrink-0 justify-center gap-2 px-2.5 pt-1 pb-[max(14px,env(safe-area-inset-bottom))] md:px-5 md:pb-5"
 			data-tools
@@ -1828,6 +1873,19 @@
 				></span><span>Crop</span></button
 			>
 			{#if !isPictureOnly}
+				<button
+					type="button"
+					class="{toolClass} {tool === 'layout' && !isDetailsOpen ? 'text-on-shade' : ''}"
+					aria-pressed={tool === 'layout' && !isDetailsOpen}
+					data-tool="layout"
+					onclick={() => pickTool('layout')}
+					><span
+						class="icon-[mdi--view-dashboard-outline] size-6 md:size-5 {tool === 'layout' &&
+						!isDetailsOpen
+							? PICKED
+							: ''}"
+					></span><span>Layout</span></button
+				>
 				<button
 					type="button"
 					class="{toolClass} {tool === 'text' && !isDetailsOpen ? 'text-on-shade' : ''}"

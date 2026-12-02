@@ -11,6 +11,7 @@
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/svelte';
 import { describe, expect, it, vi } from 'vite-plus/test';
 import { type GroupType, withLook, withRows, type LookState, type RowsState } from '#lib';
+import { toState } from '../../test-state.svelte';
 import PhotoPopup from './photo-editor.svelte';
 
 const FILE_ID = '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b';
@@ -154,14 +155,15 @@ function show(photos?: unknown[], id = 'a', layout: Record<string, unknown> = {}
 		asking: false,
 		confirm: vi.fn((question: QuestionType) => questions.push(question))
 	} as unknown as LookState;
-	const group = {
+	// The stage as the app keeps it, so a pick in Layout shows at once.
+	const group = toState({
 		layout: 4,
 		...layout,
 		photos: photos ?? [
 			{ id: 'a', src: '/a.webp', description: '' },
 			{ id: 'b', src: '/b.webp', description: '' }
 		]
-	} as unknown as GroupType;
+	} as unknown as GroupType);
 	const onsave = vi.fn();
 	const onclose = vi.fn();
 	draw(look, { group, id, word: 'stage', onsave, onclose });
@@ -382,6 +384,44 @@ describe('placing a photo with no map data', () => {
 
 		expect(screen.getByRole('button', { name: 'Place' })).toBeTruthy();
 		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+	});
+});
+
+describe("the photo editor's Layout", () => {
+	const toolsOf = () =>
+		[...document.querySelectorAll('[data-tools] [data-tool]')].map((tool) =>
+			tool.getAttribute('data-tool')
+		);
+
+	it('reads Crop, Layout, Text, Reset at the bottom, and stays there in the Details', async () => {
+		show();
+		expect(toolsOf()).toEqual(['crop', 'layout', 'text', 'reset']);
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+		expect(toolsOf()).toEqual(['crop', 'layout', 'text', 'reset']);
+	});
+
+	it('shows the report page the photo lands on, and changes the stage at once', async () => {
+		const { group, onsave } = show(undefined, 'b', { layout: 1 });
+		await fireEvent.click(screen.getByRole('button', { name: 'Layout' }));
+		const page = screen.getByRole('region', { name: 'Report page' });
+		expect(within(page).getByText('Page 2 of 2 of this stage')).toBeTruthy();
+
+		const perPage = screen.getByRole('radiogroup', { name: 'Per page' });
+		await fireEvent.click(within(perPage).getByRole('radio', { name: '2' }));
+
+		expect(group.layout).toBe(2);
+		expect(onsave).toHaveBeenCalled();
+		expect(within(page).getByText('Page 1 of 1 of this stage')).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+	});
+
+	it('shows one popped out on the pages after the others', async () => {
+		show(undefined, 'a', { layout: 4 });
+		await fireEvent.click(screen.getByRole('button', { name: 'Layout' }));
+		await fireEvent.click(screen.getByRole('switch', { name: 'Popout' }));
+
+		expect(screen.getByText('Page 2 of 2 of this stage, popped out after the others')).toBeTruthy();
 	});
 });
 
