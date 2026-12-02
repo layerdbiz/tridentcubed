@@ -91,7 +91,7 @@ Per day (Central), next.app: 11-25 2,771 · **11-26 219,615** · 11-27 6,319 · 
 - **Cloudflare** today only answers the phone book (DNS) for `tridentcubed.com`. A name switched to the orange cloud
   goes through Cloudflare first: it keeps copies of public files and answers them itself, so Vercel never sees those
   requests. Vercel prefers its own names stay grey (DNS only), so the orange cloud goes on one extra name only
-  (`img`), never on the app or the website.
+  (`go`), never on the app or the website.
 - **The device** (phone, computer, mail app) is the best cache of all: a file it keeps is a request nobody makes.
 
 Two limits from the terms: Cloudflare's free cache may not serve **video** (that needs its paid Stream or R2), and it
@@ -130,7 +130,7 @@ What this needs from roles and permissions (#67, the roles table in the "GRILLIN
 
 **A (recommended): keep, then share through Cloudflare.** In order of what it saves:
 
-1. Public pictures: build the signature plan (`img.tridentcubed.com` behind Cloudflare's free cache), then move the
+1. Public pictures: build the signature plan (`go.tridentcubed.com` behind Cloudflare's free cache), then move the
    website's other pictures and logos onto it. Shared files without hashed names get a keep time; the website's big
    pictures get lighter copies. Videos stay on Vercel.
 2. A watch: lower Vercel's spend alert (it starts at $200 on Pro and only notifies) so a runaway like 11-26 is seen the
@@ -145,6 +145,13 @@ What this needs from roles and permissions (#67, the roles table in the "GRILLIN
 once and keep it"; built first: #571 (an update downloads only the files that changed; the PDF reading files kept on
 first use; each version's store named from its own files, since SvelteKit's `version` read as `undefined` in the
 service worker and every version had shared one store) and #572 (no timer).
+
+**The public address is `go.tridentcubed.com`** (Justin, 2026-12-02, on the signature thread; first planned as `img`).
+It also carries stable links whose destination can change (`go.tridentcubed.com/linkedin`, a temporary redirect sent
+with `no-store`). A fixed picture has its content's hash in its name and is kept a year, unchanged; a live picture (a
+signature photo or banner) keeps one address that Cloudflare caches and the app purges on a swap. No version or time
+goes on an asset's address. The service worker answers only the app's own address, so nothing on `go` reaches it, and
+the download-once rule of #571 stays as it is.
 4. Private files: `/files/<id>` stays the only door. PDFs and videos are kept on the device under that address like
    photos, and the door asks the roles rule once it exists.
 
