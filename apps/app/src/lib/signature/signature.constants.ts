@@ -9,6 +9,27 @@ export const SIGNATURE_PICTURES = '/signature/';
 /** A signature picture's file name: what it was made from, hashed, and always a PNG. */
 export const SIGNATURE_PICTURE_FILE = /^[0-9a-f]{24}\.png$/;
 
+/**
+ * Where a signature's Fixed pictures are answered on the go address (#604): the icons and logos, each one version of a
+ * picture that never changes, kept a year. Emails sent before it keep `SIGNATURE_PICTURES`, which still answers.
+ */
+export const FIXED_PICTURES = '/fixed/';
+
+/**
+ * A Fixed picture's file name, `<name>.<hash>.png`: a lowercase name for people reading the address, then the made
+ * picture's own name (`SIGNATURE_PICTURE_FILE`), which is the file it answers.
+ */
+export const FIXED_PICTURE_FILE = /^[a-z]+\.([0-9a-f]{24}\.png)$/;
+
+/**
+ * Where a signature's Live pictures are answered on the go address (#603): `/live/<signature>/photo.png` and
+ * `/live/<signature>/banner.png`, each the picture that signature shows now.
+ */
+export const LIVE_PICTURES = '/live/';
+
+/** Where a signature's banner link goes on the go address (#603): `/visit/<signature>`, on to the banner showing now. */
+export const VISIT = '/visit/';
+
 /** Where the server keeps them in the file store, beside the app's own files. */
 export const SIGNATURE_FOLDER = 'signatures';
 

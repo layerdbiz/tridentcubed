@@ -3,7 +3,7 @@
 // access (#182).
 import { describe, expect, it } from 'vite-plus/test';
 import { KEPT_STATIC, WORKER_PATH } from '#lib/install/install.constants.js';
-import { type AccessType, toGuard, toNext } from './guard';
+import { type AccessType, toGoGuard, toGuard, toNext } from './guard';
 
 function guard(path: string, access: AccessType = 'signed-out') {
 	return toGuard(new URL(path, 'http://localhost:5174'), access);
@@ -136,6 +136,22 @@ describe('the sign-in guard', () => {
 		});
 	});
 
+	it('lets every reader’s mail app load a signature’s go addresses, signed out or waiting (#604)', () => {
+		for (const access of ['signed-out', 'guest'] as const) {
+			expect(guard('/fixed/phone.0123456789abcdef01234567.png', access)).toBeUndefined();
+			expect(
+				guard('/live/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c/banner.png', access)
+			).toBeUndefined();
+			expect(guard('/visit/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c', access)).toBeUndefined();
+		}
+		// Only under them: a lookalike is still closed.
+		expect(guard('/fixed-assets')).toEqual({
+			kind: 'redirect',
+			location: '/login?next=%2Ffixed-assets'
+		});
+		expect(guard('/visitors')).toMatchObject({ kind: 'redirect' });
+	});
+
 	it('closes Better Auth’s organization routes to everyone: memberships change only through the app', () => {
 		for (const access of ['signed-out', 'guest', 'staff'] as const) {
 			expect(guard('/api/auth/organization/update-member-role', access)).toEqual({
@@ -145,6 +161,45 @@ describe('the sign-in guard', () => {
 			});
 			expect(guard('/api/auth/organization/create', access)).toMatchObject({ status: 404 });
 		}
+	});
+});
+
+describe('the go host guard (#604)', () => {
+	const GO = 'https://go.tridentcubed.com';
+	const NOT_FOUND = { kind: 'refuse', status: 404, message: 'Not found.' };
+
+	function goGuard(address: string) {
+		return toGoGuard(new URL(address), GO);
+	}
+
+	it('answers a signature’s pictures and links on the go host', () => {
+		expect(goGuard(`${GO}/fixed/phone.0123456789abcdef01234567.png`)).toBeUndefined();
+		expect(goGuard(`${GO}/live/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c/photo.png`)).toBeUndefined();
+		expect(goGuard(`${GO}/visit/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c`)).toBeUndefined();
+		// Emails sent before the go address keep their pictures.
+		expect(goGuard(`${GO}/signature/0123456789abcdef01234567.png`)).toBeUndefined();
+	});
+
+	it('answers "Not found" for anything else on the go host, the app and its sign-in included', () => {
+		for (const path of [
+			'/',
+			'/login',
+			'/api/auth/get-session',
+			'/api/signature',
+			'/_app/version.json',
+			'/files/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c',
+			'/fixed',
+			'/fixed-assets',
+			'/visitors'
+		]) {
+			expect(goGuard(`${GO}${path}`)).toEqual(NOT_FOUND);
+		}
+	});
+
+	it('changes nothing on any other host, or while the go address is not set', () => {
+		expect(goGuard('https://next.app.tridentcubed.com/login')).toBeUndefined();
+		expect(goGuard('https://next.app.tridentcubed.com/')).toBeUndefined();
+		expect(toGoGuard(new URL(`${GO}/login`), undefined)).toBeUndefined();
 	});
 });
 
