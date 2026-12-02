@@ -1,0 +1,144 @@
+<script lang="ts">
+	// PROTOTYPE (#161): a project in the Cards view. Run 10 took Airbnb's card (the report's photos to swipe through,
+	// dots, the state top left, the ⋮ top right). Run 11 (Justin, 2026-10-26 19:22: "see what you can do there with
+	// your own design"): nothing under the photo; everything the list row shows sits on the photo over a dark fade:
+	// the customer's logo with its state dot, the title and progress, where the trip starts and ends, the team. The
+	// state label is filled with its own colour. A project with no photos shows a dark card with its customer's logo.
+	// Run 18 (Justin, 2026-11-10): the lines over the photo are the list row's own (project-lines.svelte), progress
+	// bar included, so nothing runs along the card's bottom edge; the ⋮ is bare white dots with no circle behind.
+	import { Button, Chip } from '@layerd/ui';
+	import {
+		STATUS,
+		type ProjectType,
+		getLook,
+		getRows,
+		projectPhotosOf,
+		PhotoDots as Dots,
+		Slides,
+		PageMore as MoreMenu
+	} from '#lib';
+	import ProjectLines from './project-lines.svelte';
+	import ProjectLogo from './project-logo.svelte';
+
+	let { project }: { project: ProjectType } = $props();
+
+	const look = getLook();
+	const rows = getRows();
+
+	const status = $derived(STATUS[project.status]);
+	const isArchived = $derived(project.status === 'Archived');
+	// The photos the report prints: switched-on photo panels, in order. The sample projects share one set of photos,
+	// so each starts the strip at a different one and the grid does not repeat (prototype only).
+	const photos = $derived.by(() => {
+		const all = projectPhotosOf(rows, project);
+		const turn =
+			Math.max(
+				0,
+				rows.projects.findIndex((item) => item.id === project.id)
+			) % (all.length || 1);
+		return [...all.slice(turn), ...all.slice(0, turn)];
+	});
+
+	// Which photo is in view, the dots for it, and which photos have their picture yet (photo.slides.svelte.ts).
+	const slides = new Slides();
+</script>
+
+<article class="group/card relative {isArchived ? 'opacity-60' : ''}">
+	<!-- 16:9, not square, so more cards show at once (run 14, note 8). -->
+	<div class="relative aspect-video overflow-hidden rounded-3xl bg-secondary">
+		{#if photos.length}
+			<div
+				class="flex h-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain"
+				data-swipe-ignore
+				{@attach slides.follow}
+			>
+				{#each photos as photo, index (photo.id)}
+					<button
+						class="h-full w-full shrink-0 snap-center"
+						aria-label="Open {project.title}"
+						onclick={() => look.open(project.id)}
+						>{#if slides.hasPicture(index)}<img
+								src={photo.src}
+								alt=""
+								loading="lazy"
+								decoding="async"
+								draggable="false"
+								class="size-full object-cover"
+							/>{/if}</button
+					>
+				{/each}
+			</div>
+			{#if photos.length > 1}
+				{#if slides.at > 0}
+					<div class="absolute top-[38%] left-3 hidden -translate-y-1/2 md:group-hover/card:block">
+						<Button
+							glass
+							sm
+							icon="icon-[mdi--chevron-left]"
+							aria-label="Previous photo"
+							title="Previous photo"
+							onclick={() => slides.step(-1)}
+						/>
+					</div>
+				{/if}
+				{#if slides.at < photos.length - 1}
+					<div class="absolute top-[38%] right-3 hidden -translate-y-1/2 md:group-hover/card:block">
+						<Button
+							glass
+							sm
+							icon="icon-[mdi--chevron-right]"
+							aria-label="Next photo"
+							title="Next photo"
+							onclick={() => slides.step(1)}
+						/>
+					</div>
+				{/if}
+			{/if}
+		{:else}
+			<button
+				class="flex size-full flex-col items-center gap-1.5 bg-linear-to-br from-base-600 to-secondary-600 pt-[4%]"
+				aria-label="Open {project.title}"
+				onclick={() => look.open(project.id)}
+			>
+				<span class="icon-[mdi--image-off-outline] size-7 text-on-shade/30"></span>
+				<span class="text-xs font-medium text-on-shade/50">No photos yet</span>
+			</button>
+		{/if}
+		<!-- Everything the list row shows, on a dark fade over the photo's lower half. Taps fall through to the photo. -->
+		<div
+			class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-secondary-600/90 via-secondary-600/60 to-transparent px-4 pt-8 pb-3.5"
+		>
+			{#if photos.length > 1}
+				<div class="mb-2">
+					<Dots
+						at={slides.at}
+						count={photos.length}
+					/>
+				</div>
+			{/if}
+			<span class="flex items-center gap-3">
+				<ProjectLogo
+					{project}
+					size={44}
+					isMuted={isArchived}
+				/>
+				<ProjectLines
+					{project}
+					isLight
+				/>
+			</span>
+		</div>
+	</div>
+	<Chip
+		label={project.status}
+		class="pointer-events-none absolute top-3 left-3 px-3 py-1.5 text-xs font-semibold text-on-shade shadow-sm {status.bar}"
+	/>
+	<div class="absolute top-2 right-2">
+		<MoreMenu
+			page="projects"
+			id={project.id}
+			isOpenable
+			tone="light"
+		/>
+	</div>
+</article>

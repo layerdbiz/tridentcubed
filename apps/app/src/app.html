@@ -24,9 +24,47 @@
 			href="%sveltekit.assets%/install/apple-touch-icon.png"
 		/>
 		%sveltekit.head%
+		<!-- The Loading screen's first frame (#486): the page shows the white cover and the app's one Spinner picture
+		     before the app's code has loaded, so the ring turns from the first frame (Justin, 2026-11-29). The server
+		     fills in the picture's address (hooks.server.ts). The moment the app draws anything it hides, and the
+		     Loading screen, the same cover with the same picture, takes over without a jump. A page drawn on the
+		     server (the login) never shows it. -->
+		<style>
+			.app-loading {
+				position: fixed;
+				inset: 0;
+				z-index: 100;
+				display: flex;
+				align-items: center;
+				justify-content: center;
+				background: #fff;
+			}
+			.app-loading img {
+				width: 2rem;
+				height: 2rem;
+			}
+			.app-body:has(> :not(script)) + .app-loading {
+				display: none;
+			}
+		</style>
 	</head>
 
 	<body data-sveltekit-preload-data="hover">
-		<div style="display: contents">%sveltekit.body%</div>
+		<div
+			class="app-body"
+			style="display: contents"
+		>
+			%sveltekit.body%
+		</div>
+		<div
+			class="app-loading"
+			aria-hidden="true"
+			data-loading-screen
+		>
+			<img
+				src="%app.spinner%"
+				alt=""
+			/>
+		</div>
 	</body>
 </html>

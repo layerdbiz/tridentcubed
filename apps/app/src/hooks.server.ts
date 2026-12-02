@@ -2,12 +2,14 @@
 // finds its session into `event.locals` (renewing it once a day of use) and who its User is (`locals.actor`: their
 // organization, role and Super admin flag, or a Guest with none), then passes the sign-in guard. A staff User's use of
 // the app stamps their Team record as seen (#185), at most once a minute, with the device the request came from (#331).
-// Every page keeps the browser on the version that served it (#401, lib/server/pin.ts).
+// Every page keeps the browser on the version that served it (#401, lib/server/pin.ts), and its first-frame cover
+// shows the Spinner's own picture (#486, app.html).
 import { building } from '$app/env';
 import { json } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
 import { sequence } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
+import spinner from '#lib/components/atoms/spinner/spinner.gif';
 import { DEVICE_COOKIE } from '#lib/presence/presence.constants.js';
 import { toDevice } from '#lib/presence/presence.utils.js';
 import { findActor, stampSeen } from '#lib/server/access.js';
@@ -56,4 +58,9 @@ const handlePin: Handle = async ({ event, resolve }) => {
 	return building ? response : toPinnedPage(response, DEPLOYMENT_ID);
 };
 
-export const handle: Handle = sequence(handlePin, handleSession, handleGuard);
+// The cover app.html shows before the app's code has loaded turns the Spinner's picture, at the address the build
+// gave it, so the cover and the Loading screen show one picture turning in step.
+const handleSpinner: Handle = ({ event, resolve }) =>
+	resolve(event, { transformPageChunk: ({ html }) => html.replace('%app.spinner%', spinner) });
+
+export const handle: Handle = sequence(handleSpinner, handlePin, handleSession, handleGuard);

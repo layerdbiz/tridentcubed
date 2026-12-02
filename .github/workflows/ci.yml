@@ -25,6 +25,10 @@
 # Vercel builds each project, with no workspace build before it. The 2026-10-03 retro's #86 passed a
 # local workspace build and failed both previews because the gate's build had a different shape.
 #
+# browser (#498): the app's browser test, `pnpm test:e2e`, on a build with the in-process database:
+# every list's address, a reload and Back, on a desktop and a phone. It runs on dev only, so it checks
+# what next brings when it moves to dev, and by hand (workflow_dispatch); the other branches skip it.
+#
 # Node comes from `engines.node` and pnpm from `packageManager` in the root package.json, so the
 # versions live in one place.
 name: ci
@@ -102,3 +106,19 @@ jobs:
       - name: Build the way Vercel does, from the app folder
         working-directory: apps/${{ matrix.app }}
         run: pnpm build
+
+  browser:
+    name: browser
+    if: github.ref == 'refs/heads/dev' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v6
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: package.json
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter app exec playwright install --with-deps chromium
+      - run: pnpm --filter app exec vp build
+      - run: pnpm test:e2e

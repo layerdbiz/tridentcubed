@@ -2,7 +2,7 @@
 // What is checked is when the app switches to a new version: only after the User's tap, and never while a change is
 // Saving or Not saved.
 import { describe, expect, it } from 'vite-plus/test';
-import type { SaveStateType } from '#lib/rows/rows.state.svelte.js';
+import type { SaveStateType } from '#lib/rows/rows.sync.svelte.js';
 import { UpdateState } from './update.state.svelte';
 
 function createApp(save: SaveStateType = 'saved') {

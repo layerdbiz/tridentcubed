@@ -2,17 +2,23 @@
 // their untouched files are called in storage, and when a stored picture still needs converting.
 import { describe, expect, it } from 'vite-plus/test';
 import {
+	isKeptPicture,
 	isShownType,
 	isToConvert,
+	isPlaceRemoved,
 	isTypeAllowed,
 	toAttachmentKind,
-	toCarriedLabel,
-	toFileId,
 	toEnding,
+	toFieldGroups,
+	toFieldText,
+	toFileId,
+	toMapLink,
 	toOriginalFacts,
 	toPictureType,
+	toPlaceLabel,
 	toSizeLabel,
 	toSmallerPercent,
+	toTakenFromLabel,
 	toTyped,
 	toTypeLabel
 } from './files.schema';
@@ -63,10 +69,34 @@ describe('pictures the server converts', () => {
 	it('converts what a browser may not show, and a photo bigger than the app keeps', () => {
 		expect(isToConvert({ type: 'image/heic' }, 'photo')).toBe(true);
 		expect(isToConvert({ type: 'image/jpeg', width: 4032, height: 3024 }, 'photo')).toBe(true);
-		expect(isToConvert({ type: 'image/webp', width: 2048, height: 1536 }, 'photo')).toBe(false);
+		// #517: a photo is kept at 1024 px from 2026-11-29, so one sent bigger is converted.
+		expect(isToConvert({ type: 'image/webp', width: 2048, height: 1536 }, 'photo')).toBe(true);
+		expect(isToConvert({ type: 'image/webp', width: 1024, height: 768 }, 'photo')).toBe(false);
 		expect(isToConvert({ type: 'image/png', width: 1600, height: 900 }, 'logo')).toBe(true);
 		expect(isToConvert({ type: 'image/jpeg', width: null, height: null }, 'photo')).toBe(false);
 		expect(isToConvert({ type: 'application/pdf', width: 9000 }, 'photo')).toBe(false);
+	});
+});
+
+describe('a stored picture that is done (#517)', () => {
+	it('is one every browser shows, kept no bigger than the app keeps it', () => {
+		expect(isKeptPicture({ type: 'image/webp', width: 1024, height: 768 }, 'photo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/png', width: 800, height: 1024 }, 'logo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/jpeg', width: null, height: null }, 'photo')).toBe(true);
+	});
+
+	it('takes in a photo kept at 2048 px before photos were kept at 1024, and nothing bigger', () => {
+		expect(isKeptPicture({ type: 'image/webp', width: 2048, height: 1536 }, 'photo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/webp', width: 1536, height: 2048 }, 'photo')).toBe(true);
+		expect(isKeptPicture({ type: 'image/jpeg', width: 4032, height: 3024 }, 'photo')).toBe(false);
+	});
+
+	it('leaves out a logo bigger than 1024 px, and a picture a browser may not show', () => {
+		expect(isKeptPicture({ type: 'image/png', width: 1600, height: 900 }, 'logo')).toBe(false);
+		expect(isKeptPicture({ type: 'image/heic', width: 1024, height: 768 }, 'photo')).toBe(false);
+		expect(isKeptPicture({ type: 'application/pdf', width: 600, height: 800 }, 'photo')).toBe(
+			false
+		);
 	});
 });
 
@@ -130,14 +160,6 @@ describe('an attachment’s details (#343) and the type on its tile (#349)', () 
 		expect(toSmallerPercent({ size: 0 }, { size: 0 })).toBeUndefined();
 	});
 
-	it('says whether the metadata came across', () => {
-		expect(toCarriedLabel('all', true)).toBe('Every field came across');
-		expect(toCarriedLabel('all', false)).toBe('The original had none');
-		expect(toCarriedLabel('some', true)).toBe('Some fields came across');
-		expect(toCarriedLabel('none', true)).toBe('None came across');
-		expect(toCarriedLabel('', true)).toBe('Not recorded');
-	});
-
 	it('takes the original as recorded, else its type from its name for a file kept before #343', () => {
 		const recorded = { type: 'image/heic', size: 3_000_000, width: 4032, height: 3024 };
 		expect(
@@ -161,5 +183,124 @@ describe('the file at an app address (#343)', () => {
 		expect(toFileId('blob:https://next.app.tridentcubed.com/1234')).toBe('');
 		expect(toFileId('/files/not-an-id')).toBe('');
 		expect(toFileId('')).toBe('');
+	});
+});
+
+describe('every metadata field of the original, for the photo’s Details (#343)', () => {
+	const LIST = {
+		file: { 'Image Width': { value: 4032, description: '4032px' } },
+		exif: {
+			Make: { id: 271, value: ['Google'], description: 'Google' },
+			'Exif IFD Pointer': { id: 34665, value: 38, description: 38 },
+			DateTimeOriginal: { value: ['2026:11:26 05:35:12'], description: '2026:11:26 05:35:12' },
+			MakerNote: { value: { base64: 'AAEC' } },
+			UserComment: { value: { codes: [72, 105, 0] } }
+		},
+		gps: { Latitude: 29.7604, Longitude: -95.3698 },
+		xmp: { Rating: { value: '5', description: '5' }, History: { value: { characters: 90000 } } },
+		Thumbnail: { type: 'image/jpeg', image: { bytes: 6120 } }
+	};
+
+	it('leaves out XMP’s raw packet, whose fields are each listed already', () => {
+		const list = {
+			xmp: {
+				_raw: '<x:xmpmeta>…</x:xmpmeta>',
+				City: { value: 'Brownsville', description: 'Brownsville' }
+			}
+		};
+
+		expect(toFieldGroups(list)).toEqual([
+			{ name: 'XMP', fields: [{ name: 'City', value: 'Brownsville' }] }
+		]);
+	});
+
+	it('lists each group by its usual name, EXIF and GPS first, each field with what it says', () => {
+		const groups = toFieldGroups(LIST);
+
+		expect(groups.map((group) => group.name)).toEqual(['EXIF', 'GPS', 'XMP', 'File', 'Thumbnail']);
+		expect(groups[0].fields).toEqual([
+			{ name: 'Make', value: 'Google' },
+			{ name: 'Exif IFD Pointer', value: '38' },
+			{ name: 'DateTimeOriginal', value: '2026:11:26 05:35:12' },
+			{ name: 'MakerNote', value: 'Binary data, 3 bytes' },
+			{ name: 'UserComment', value: 'Hi' }
+		]);
+		expect(groups[1].fields).toEqual([
+			{ name: 'Latitude', value: '29.7604' },
+			{ name: 'Longitude', value: '-95.3698' }
+		]);
+		expect(groups[2].fields[1]).toEqual({ name: 'History', value: 'Text, 90000 characters' });
+		expect(groups[4].fields).toEqual([
+			{ name: 'type', value: 'image/jpeg' },
+			{ name: 'image', value: 'Picture, 6120 bytes' }
+		]);
+	});
+
+	it('lists nothing for no field list', () => {
+		expect(toFieldGroups(undefined)).toEqual([]);
+		expect(toFieldGroups({})).toEqual([]);
+	});
+
+	it('writes the list out as plain text to copy', () => {
+		const text = toFieldText(
+			toFieldGroups({ gps: { Latitude: 29.7604 }, exif: { Make: { description: 'Google' } } })
+		);
+
+		expect(text).toBe('EXIF\nMake: Google\n\nGPS\nLatitude: 29.7604');
+	});
+});
+
+describe('when and where a photo was taken, for its Details (#343)', () => {
+	it('says where the time and place came from', () => {
+		expect(toTakenFromLabel('file')).toBe('Read from the photo');
+		expect(toTakenFromLabel('device')).toBe('From the phone when it was added');
+		expect(toTakenFromLabel('file-device')).toBe('Time from the photo, place from the phone');
+		expect(toTakenFromLabel('')).toBe('');
+	});
+
+	it('gives the place to five decimal places, and a map of it', () => {
+		const taken = { from: 'file' as const, latitude: 29.760427, longitude: -95.369803 };
+
+		expect(toPlaceLabel(taken)).toBe('29.76043, -95.36980');
+		expect(toMapLink(taken)).toBe(
+			'https://www.google.com/maps/search/?api=1&query=29.760427,-95.369803'
+		);
+	});
+
+	it('tells a place the phone blanked from one never recorded', () => {
+		const blanked = {
+			exif: {
+				GPSLatitude: {
+					value: [
+						[0, 0],
+						[0, 0],
+						[0, 0]
+					],
+					description: null
+				}
+			}
+		};
+		const kept = {
+			exif: {
+				GPSLatitude: {
+					value: [
+						[29, 1],
+						[45, 1],
+						[3756, 100]
+					],
+					description: 29.76
+				}
+			}
+		};
+
+		expect(isPlaceRemoved(blanked)).toBe(true);
+		expect(isPlaceRemoved(kept)).toBe(false);
+		expect(isPlaceRemoved({ exif: {} })).toBe(false);
+		expect(isPlaceRemoved(undefined)).toBe(false);
+	});
+
+	it('gives no place without both halves of it', () => {
+		expect(toPlaceLabel({ from: 'file', latitude: 29.76 })).toBe('');
+		expect(toMapLink({ from: '' })).toBe('');
 	});
 });

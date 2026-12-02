@@ -9,8 +9,9 @@
 // lost the session (#220): this Chromium sends its own store's cookies in place of a handed-over header as soon as
 // the store holds one for the site, so after the site's first answer set a cookie every picture the browser had to
 // open itself (/files/<id>, /start/...) was refused as signed out and left out of the PDF. The other session headers
-// go on requests to the site's own origin only (`sessionFor`). /files/<id> sends the browser on to the storage
-// host's signed link, which gets no cookie and no header. Fonts and styles load from the site the same way.
+// go on requests to the site's own origin only (`sessionFor`). /files/<id> answers a picture itself (#481), and sends
+// anything else on to the storage host's signed link, which gets no cookie and no header. Fonts and styles load from
+// the site the same way.
 import { access } from 'node:fs/promises';
 
 import chromium from '@sparticuz/chromium-min';

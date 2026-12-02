@@ -1,7 +1,7 @@
 // Converting a picture on the server (#294; ADR 0004; research #281, section 5). A device that cannot read a photo
 // (HEIC in Chrome on Windows and Android, TIFF), or whose own copy fell short of carrying every field (#292), sends it
 // untouched and then asks for it to be converted. The server turns it into the same copy a device makes: a WebP at most
-// 2048 px on its long side (1024 for a logo), drawn upright, with the original's EXIF, XMP and ICC blocks carried byte
+// 1024 px on its long side (#517), drawn upright, with the original's EXIF, XMP and ICC blocks carried byte
 // for byte by the same carry the device uses (`#lib/metadata`), only Orientation turned upright, and read back to check.
 //
 // HEIC's pixels come from libheif (`heic-decode`, WebAssembly; LGPL, which running on the server does not distribute);
@@ -172,7 +172,7 @@ export async function convertPicture(
 	return { ...webp, bytes: partial, type: 'image/webp', isChecked: false, hasSome, ...kept };
 }
 
-// A logo is kept at logo size; every other picture column holds a photo (as `image-field.svelte` picks its kind).
+// A logo is kept at logo size; every other picture column holds a photo (as `record-image-field.svelte` picks its kind).
 function toPictureKind(column: string): PictureKindType {
 	return column === 'logo' ? 'logo' : 'photo';
 }
@@ -212,8 +212,12 @@ export async function convertFile(
 
 	const path = `${actor.organizationId}/${id}-${MAX_PICTURE_SIDE[kind]}.${toEnding(converted.type, '')}`;
 	await store.write(path, converted.bytes, converted.type);
-	// The device's reading of when and where stands when it read them from the file: it knows its own time zone.
-	const isTakenKept = file.taken.from === 'file' || converted.taken.from !== 'file';
+	// The device's reading of when and where stands when it read them from the file: it knows its own time zone, and
+	// a photo just taken that came without its place has the device's place beside the file's time.
+	const isTakenKept =
+		file.taken.from === 'file' ||
+		file.taken.from === 'file-device' ||
+		converted.taken.from !== 'file';
 	const { taken, metadata, full } = converted;
 	// #343: the original as it arrived is the untouched file, its pixel size read here when the device could not.
 	const original = file.original ?? { type: file.type, size: file.size };

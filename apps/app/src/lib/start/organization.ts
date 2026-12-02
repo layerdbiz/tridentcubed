@@ -2,7 +2,7 @@
 // what the app shows until the server's rows load. Kept here, beside the other starting files, so the seed (server)
 // and the screens read one copy.
 // Trident Cubed itself: the organization every report is written for (the Organization drop-down, the letterhead).
-// Run 15: kept once and edited by an admin in Settings (settings-page.svelte), as the glossary's Organization says:
+// Run 15: kept once and edited by an admin in Settings (settings-organization.svelte), as the glossary's Organization says:
 // its details print in every page's header, and its disclaimer and sign-off wording on the report's last page.
 export type OrganizationType = {
 	/** The organization's id and its details row's, once the server's rows are in (#184). */

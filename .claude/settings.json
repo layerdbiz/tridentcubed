@@ -2,6 +2,9 @@
   "worktree": {
     "baseRef": "head"
   },
+  "enabledMcpjsonServers": [
+    "svelte"
+  ],
   "permissions": {
     "allow": [
       "Bash(git push origin --delete *)",
@@ -9,7 +12,8 @@
       "Bash(git worktree unlock *)",
       "Bash(git worktree remove *)",
       "Bash(git worktree prune*)",
-      "Bash(gh api -X PUT repos/layerdbiz/tridentcubed/pulls/*)"
+      "Bash(gh api -X PUT repos/layerdbiz/tridentcubed/pulls/*)",
+      "mcp__svelte__*"
     ]
   },
   "hooks": {

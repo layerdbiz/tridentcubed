@@ -10,18 +10,11 @@
 	// and height", then "underneath it"); a phone keeps the tall top. Under everything is a small Install App link
 	// (#203), for a visitor who wants the app on their phone before signing in.
 	import { page } from '$app/state';
-	import HowTo from '#lib/install/how-to.svelte';
-	import { install } from '#lib/install/install.state.svelte.js';
+	import { HowTo, install, Version } from '#lib';
 	import { fetchSignInWays, submitCode, submitEmail, submitProvider } from './login.remote';
 	import { readWaiting, toWaiting } from './waiting';
-	import { Button, Divider } from '@layerd/ui';
+	import { Button, Divider, Input } from '@layerd/ui';
 
-	// Written here until it comes from the release on GitHub (Justin, 2026-11-17: "for now, just do v1.0.0").
-	const VERSION = 'v1.0.0';
-
-	const FIELD =
-		'w-full rounded-xl border-0 bg-slate-900/[0.05] px-3.5 py-3 text-base text-slate-900 outline-none transition placeholder:text-slate-400 focus:bg-white focus:ring-2 focus:ring-primary/40';
-	const LABEL = 'mb-1 block text-xs font-medium text-slate-500';
 	const OTHER_WAYS = [
 		{ id: 'google', name: 'Google', icon: 'icon-[logos--google-icon]' },
 		{ id: 'microsoft', name: 'Microsoft', icon: 'icon-[logos--microsoft-icon]' }
@@ -99,9 +92,9 @@
 </script>
 
 <div class="fixed inset-0 overflow-y-auto font-sans [color-scheme:light]">
-	<div class="flex min-h-full flex-col bg-slate-950">
+	<div class="flex min-h-full flex-col bg-secondary-600">
 		<div
-			class="flex flex-1 flex-col bg-linear-to-br from-slate-700 to-slate-950 text-white md:flex-none"
+			class="flex flex-1 flex-col bg-linear-to-br from-base-600 to-secondary-600 text-on-shade md:flex-none"
 		>
 			<div
 				class="flex flex-1 flex-col items-center justify-center px-6 pt-[calc(env(safe-area-inset-top)+3rem)] pb-6 text-center md:pt-10 md:pb-4"
@@ -113,25 +106,28 @@
 					class="size-28 object-contain md:size-32"
 				/>
 				<p class="mt-5 text-2xl font-semibold tracking-wide uppercase md:text-4xl">Trident Cubed</p>
-				<p class="mt-2 font-mono text-sm text-slate-400">{VERSION}</p>
+				<Version
+					tag="p"
+					class="mt-2 font-mono text-sm text-base-400"
+				/>
 			</div>
 			<!-- The website's wave, the library's Divider (#376): the white of what comes next rising into the dark. -->
 			<Divider
 				shape="waves"
-				color="text-white"
+				color="text-on-shade"
 				bleed={false}
 			/>
 		</div>
 		<!-- Up one pixel over the wave, so no line of the dark shows between them. -->
 		<div
-			class="relative -mt-px bg-white px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:flex-1 md:pt-10"
+			class="relative -mt-px bg-surface px-5 pt-3 pb-[calc(env(safe-area-inset-bottom)+2rem)] md:flex-1 md:pt-10"
 		>
 			<div class="mx-auto w-full max-w-sm space-y-4">
-				<h1 class="text-xl font-semibold tracking-tight text-slate-900">Sign In</h1>
+				<h1 class="text-xl font-semibold tracking-tight text-secondary">Sign In</h1>
 
 				{#if signIn.missing.length > 0}
 					<div
-						class="rounded-xl bg-amber-50 px-4 py-3 text-sm text-amber-900"
+						class="rounded-xl bg-warning-50 px-4 py-3 text-sm text-warning-900"
 						role="status"
 					>
 						<p class="font-semibold">The app is not connected yet.</p>
@@ -153,29 +149,28 @@
 								else forget();
 							})}
 						>
-							<p class="text-sm text-slate-600">
+							<p class="text-sm text-secondary-400">
 								{notice} It works for {signIn.codeMinutes} minutes.
 							</p>
 							<input {...submitCode.fields.email.as('hidden', email)} />
 							<input {...submitCode.fields.next.as('hidden', next)} />
-							<label class="block">
-								<span class={LABEL}>Code</span>
-								<!-- svelte-ignore a11y_autofocus -->
-								<input
-									class="{FIELD} tracking-[0.3em]"
-									{...submitCode.fields.code.as('text')}
-									inputmode="numeric"
-									autocomplete="one-time-code"
-									maxlength="7"
-									placeholder="123456"
-									autofocus
-								/>
-							</label>
-							{#each submitCode.fields.code.issues() ?? [] as issue (issue.message)}
-								<p class="text-sm text-rose-600">{issue.message}</p>
-							{/each}
+							<!-- The library box (#391): the form's own name for the field reaches the field itself. The phone
+							     offers the code from its message (one-time-code). -->
+							<Input
+								label="Code"
+								inputmode="numeric"
+								autocomplete="one-time-code"
+								maxlength={7}
+								help="The 6 digits in the email we just sent. It works once, for a few minutes."
+								error={submitCode.fields.code.issues()?.[0]?.message}
+								input={{
+									...submitCode.fields.code.as('text'),
+									autofocus: true,
+									class: 'tracking-[0.3em]'
+								}}
+							/>
 							{#if problem}<p
-									class="text-sm text-rose-600"
+									class="text-sm text-danger-600"
 									role="alert"
 								>
 									{problem}
@@ -210,22 +205,17 @@
 						})}
 					>
 						{#if step === 'email'}
-							<label class="block">
-								<span class={LABEL}>Email</span>
-								<!-- svelte-ignore a11y_autofocus -->
-								<input
-									class={FIELD}
-									{...submitEmail.fields.email.as('email')}
-									autocomplete="username"
-									placeholder="you@tridentcubed.com"
-									autofocus
-								/>
-							</label>
-							{#each submitEmail.fields.email.issues() ?? [] as issue (issue.message)}
-								<p class="text-sm text-rose-600">{issue.message}</p>
-							{/each}
+							<Input
+								label="Email"
+								type="email"
+								inputmode="email"
+								autocomplete="username"
+								help="The address you use at work. We email it a 6-digit code to sign you in, with no password."
+								error={submitEmail.fields.email.issues()?.[0]?.message}
+								input={{ ...submitEmail.fields.email.as('email'), autofocus: true }}
+							/>
 							{#if problem}<p
-									class="text-sm text-rose-600"
+									class="text-sm text-danger-600"
 									role="alert"
 								>
 									{problem}
@@ -270,13 +260,14 @@
 
 				{#if signIn.isConnected && others.length > 0 && step === 'email'}
 					{#if signIn.ways.includes('email')}
-						<p class="flex items-center gap-3 text-xs text-slate-400">
-							<span class="h-px flex-1 bg-slate-200"></span>or<span class="h-px flex-1 bg-slate-200"
+						<p class="flex items-center gap-3 text-xs text-base-400">
+							<span class="h-px flex-1 bg-neutral-300"></span>or<span
+								class="h-px flex-1 bg-neutral-300"
 							></span>
 						</p>
 					{/if}
 					{#if providerProblem}<p
-							class="text-sm text-rose-600"
+							class="text-sm text-danger-600"
 							role="alert"
 						>
 							{providerProblem}

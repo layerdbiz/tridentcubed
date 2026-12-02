@@ -17,6 +17,17 @@ describe('Icon', () => {
 		expect(mark?.getAttribute('role')).toBe('img');
 	});
 
+	it('draws an icon from a set whose name has a dash in it, such as the ring spinner', () => {
+		const { container } = render(Icon, {
+			props: { icon: 'icon-[svg-spinners--ring-resize]', class: 'size-8' }
+		});
+
+		const mark = container.querySelector('i');
+		expect(mark?.classList.contains('icon-[svg-spinners--ring-resize]')).toBe(true);
+		expect(mark?.className).not.toContain('icon-icon-');
+		expect(mark?.className).toContain('size-8');
+	});
+
 	it('takes its look from outside, as every piece on the base component does', () => {
 		const { container } = render(Icon, {
 			props: { icon: 'icon-[mdi--check]', color: 'primary', size: 'sm' }

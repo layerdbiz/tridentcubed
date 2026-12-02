@@ -94,7 +94,11 @@ One knob a theme sets: a theme color, the theme font, the Scale, a radius, or th
 A friendly color name a theme defines: base, neutral, primary, secondary, accent, and the status colors. A Color is a theme color a component wears.
 
 **Status color**:
-The theme colors that signal state: info, warning, success, danger. Meant to be wearable as a Color like the others; not wired yet.
+The theme colors that signal state: info, warning, success, danger. Meant to be wearable as a Color like the others; not wired yet. A theme may set any one step of one (`--theme-color-warning-700`); the rest follow the Color scale.
+
+**Label color**:
+A theme color named by what it looks like, for what is told apart by color alone: a board's columns, a chart's slices, the kinds of file, how things travel. Eighteen of them (`label-red`, `label-orange` ... `label-rose`, and `label-gray`), each with Tailwind's own 50 to 950 steps (`text-label-red-400`), which a theme may set one by one (`--theme-color-label-red-700`). Not a Color prop: a class, as the app's tables use them (Justin, 2026-11-29, #436).
+_Avoid_: tone-1, tone-2 (numbered names say nothing of the color)
 
 **Surface**:
 The theme's color for what is raised over the page when no look is given: a dialog's sheet, a switch's thumb, the ring round an avatar. White unless a theme sets it. With it, the overlay colors a theme sets the same way: the scrim that dims the page, the grab handle, the sheet's shadow.
@@ -279,20 +283,52 @@ The library box with no label of its own, a little lower, for a long list of sma
 _Avoid_: cell (a grid position), bare input, inline field
 
 **Toast**:
-A short message that pops up over the page and goes away by itself. Given progress, it shows what is happening, a percent and a bar until the work is done, and a failure keeps it open with the reason. Each job gets its own, and toasts stack when several run at once (Justin, 2026-11-24). Given a list, it shows each entry under its message as a tap of its own and stays until it is closed or its list is empty: the app's list of the empty inputs that keep a percent under 100% (#305).
+A short message that pops up over the page and goes away by itself. Given progress, it shows what is happening, a percent and a bar until the work is done, and a failure keeps it open with the reason. Each job gets its own, and toasts stack when several run at once (Justin, 2026-11-24). Given a list, it shows each entry under its message as a tap of its own and stays until it is closed or its list is empty: the app's list of the empty inputs that keep a percent under 100% (#305). A short message may have an icon before it and be a tap of its own, held while the tap is in hand: the update note, "New version, tap to update" (#392).
 _Avoid_: snackbar, progress toast (as a component of its own), loading bar
 
 **Avatar**:
 One round picture standing for someone or something: a face or a logo. With no picture it draws the name's initials (or a company's code) on the colours of its role or kind (#355), and with no letters either an icon on grey, or on a colour it is given (a transport's mode). It can wear a presence dot (green online, orange idle, grey offline) at the top right, or a badge in its place at the bottom right. The only round picture in the app: every face, logo and record mark is one (Justin, 2026-11-26). Plain and light, since it repeats in every list row (#379).
 _Avoid_: profile picture, user icon
 
+**Chip**:
+A word or two in a pill: a record's label, a project's status, a choice to switch on or off. Bare until it is given a colour, so it wears its place's words; a place's own sizes and colours beat its defaults (#381).
+_Avoid_: tag (a label's value), pill (for the component), label chip
+
+**Badge**:
+A count in a small round mark: a board column's number of cards, a record's number of projects. Above its most it shows that and a plus ("9+"). It wears the theme's primary unless told (#381).
+_Avoid_: counter, count pill, dot (a presence or status dot has no number). Not the Avatar's badge, the small picture it can wear at its bottom right
+
+**Progress bar**:
+A thin rounded bar that fills as something gets done: a project, a panel, an upload in a Toast. A screen reader hears it as a progress bar with its value. Its filled part wears a colour (primary unless told), or a state's colour from outside (#380).
+_Avoid_: meter (a reading, not work being done), loading bar, Progress (the Toast's job, which a progress bar shows)
+
+**List row**:
+One line of a list: a picture, icon or dot at its start, a line or two of words, and a mark at its end (a chevron, a tick, a device). The same in every list: Recents, Online, the Activity's sign-ins, a project's team, Change Status and Add (#383). A tap of its own when it is a button. Plain and light, since a list draws it many times.
+_Avoid_: Row (a grid's row), list item, menu item (a Menu's own row)
+
+**List**:
+Rows one under the other that builds only the rows on screen and a strip above and below, however many it is given, so a list of thousands scrolls like a list of ten. It is set inside a Scroller, and is a list of rows or a table with a heading row. A line stands where every row will be, so a hard flick shows rows filling in, never an empty hole (Justin, 2026-11-29, #484).
+_Avoid_: virtual list, virtual scroller, windowing, Table (the older piece, which builds every row)
+
 **Stack**:
 A few avatars overlapping, the first in front and each of the others tucked behind the one before, then a count of the rest: a project's team, a customer's logos (#379).
 _Avoid_: avatar group, face pile
 
 **Dialog**:
-The box that opens over the page and shuts the rest until it closes: a sheet rising from the bottom on a phone, which a pull down closes, and a centred box from tablet width. Escape and a tap outside close it too, and the focus goes into it and back to what opened it. The help ?'s kind leaves the focus in the input being typed in (#375).
+The box that opens over the page and shuts the rest until it closes: a sheet rising from the bottom on a phone, which a pull down closes, and a centred box from tablet width. Escape and a tap outside close it too, and the focus goes into it and back to what opened it. The help ?'s kind leaves the focus in the input being typed in (#375). A full one fills a phone's whole screen with no grab handle, and closes on its own X (What's New, 2026-11-27).
 _Avoid_: popup, bottom sheet (as a component of its own), drawer
+
+**Scroller**:
+A box whose content scrolls and fades out at the edges it is told, top and bottom, left and right, instead of stopping at a hard line. Each edge fades only as far as there is more to see past it, so the very top and the very end show whole (Justin, 2026-11-27).
+_Avoid_: scroll area, fade (alone: a fade is the edge, the Scroller the box), mask
+
+**Loading screen**:
+The cover over the whole app while it starts. It stays until the first screen is all there, its list, the photos in view and the map, then fades out once and shows that screen complete; nothing on the screen fades in after it (Justin, 2026-11-29, #448).
+_Avoid_: splash, spinner, skeleton
+
+**Popover**:
+A box of anything that hangs from a button and leaves the page live, such as the bell's Notifications: a tap of its button opens it, and a second tap, Escape or a tap outside closes it. It opens under its button, or over it when there is more room there, lined up with the button's left or right edge, and moves back from the edge of the screen so it is never cut off (#405). A Menu is the same kind of box holding a list of choices.
+_Avoid_: dropdown (a Menu), flyout, Toggle (the site's older open-and-close piece)
 
 **Tabs**:
 A row of choices where the picked one decides what shows beside or under it, such as Photo or Map, or a dashboard's count cards. One is always picked; the arrow keys move along the row (#382).
@@ -321,9 +357,13 @@ A large section made of several atoms and molecules, such as a header.
 A full-page layout that places components and shows where content goes, without real content. Atomic design's fourth level. The library's own template is a stub.
 
 **Page**:
-A template filled with real content: the level a user actually sees. Atomic design's fifth level. The library's own pages are stubs, and the letter-sized report sheet is not what this word means; that sheet is still unnamed.
+A template filled with real content: the level a user actually sees. Atomic design's fifth level. The library's own pages are stubs, and the letter-sized report sheet is not what this word means; that sheet is still unnamed. In an app, `page` is also a **Place**: the frame every opened screen shares (`page-detail`, `page-edit`, `page-preview`), not this level (Justin, 2026-11-29).
 
 **App component**:
-A component owned by one app and specific to what that app is about, such as a vessel selector, composed from reusable UI and never published in the library. Rare by intent; the reusable UI names are generic on purpose.
+A component that lives in one app, not in the library. A piece the library does not give goes in the app's `components/` folder, laid out in the library's levels (`apps/app/src/lib/components/molecules/loading-screen/`), and starts from the base component. A piece only one **Place** uses, such as one screen's panel group, lives in that place and starts from the component it builds on, an Accordion. One is made only when no reusable component does the job as it is; the library itself changes only on Justin's yes, and an app component moves into it only on his word, as its own ticket (Justin, 2026-11-30, ADR 0003).
+
+**Place**:
+One area of an app, such as its dashboard, a project or the photo editor, that keeps that app's own components and code together, every name starting with the place's name. A place is never a level and never part of the library (Justin, 2026-11-29).
+_Avoid_: feature, section, module
 
 Every level is built on the base component; the level says what a component is made of, not how it is built. A component's level is what it is to its author; built-in niceties, such as a section's dividers, do not make it a molecule.

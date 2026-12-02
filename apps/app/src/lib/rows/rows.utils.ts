@@ -127,6 +127,28 @@ export function toRead(confirmed: RowType[], reads: RowType[]): RowType[] {
 }
 
 /**
+ * Asks `ask` for every item, `size` of them in the same moment and each part in a moment of its own (#480), all of
+ * them without waiting: a `query.batch` sends whatever is asked in one moment as one request, so the parts go as that
+ * many requests side by side, none of them too big. `take` gets each part's items and their answers as its request
+ * comes back; an answer whose request did not come is `undefined`.
+ */
+export async function askInParts<T, A>(
+	items: T[],
+	ask: (item: T) => PromiseLike<A>,
+	size: number,
+	take: (items: T[], answers: (A | undefined)[]) => void
+) {
+	const parts: Promise<void>[] = [];
+	for (let start = 0; start < items.length; start += size) {
+		if (start) await new Promise((resolve) => setTimeout(resolve));
+		const part = items.slice(start, start + size);
+		const asked = part.map((item) => Promise.resolve(ask(item)).catch(() => undefined));
+		parts.push(Promise.all(asked).then((answers) => take(part, answers)));
+	}
+	await Promise.all(parts);
+}
+
+/**
  * A row id worked out from words rather than made at random (#184): the same words always give the same UUID, so
  * two devices that save the same new thing (a place picked in two location fields) save one row, and the seed's rows
  * keep their ids. Not a secret and not a security measure: a 128-bit hash shaped as a version 8 UUID. Put the

@@ -10,7 +10,7 @@ import {
 	ICON_MASKABLE_192,
 	ICON_MASKABLE_512,
 	MANIFEST_PATH
-} from '#lib/install/install.constants.js';
+} from '#lib';
 import { toManifest } from './manifest.utils';
 
 function manifest(address: string) {

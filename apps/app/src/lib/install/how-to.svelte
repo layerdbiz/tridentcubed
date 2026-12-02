@@ -44,13 +44,13 @@
 			><span class="icon-[mdi--cellphone-arrow-down] size-6"></span></span
 		>
 		<p>
-			<b class="block text-lg leading-snug text-slate-900">Install App</b>
-			<span class="text-sm text-slate-500">Three steps to your home screen.</span>
+			<b class="block text-lg leading-snug text-secondary">Install App</b>
+			<span class="text-sm text-base-500">Three steps to your home screen.</span>
 		</p>
 	</div>
 
 	<Tabs
-		class="mt-5 grid grid-cols-2 rounded-full bg-slate-900/[0.05] p-1"
+		class="mt-5 grid grid-cols-2 rounded-full bg-secondary/[0.05] p-1"
 		label="Your phone"
 		options={PHONES}
 		bind:value={phone}
@@ -60,8 +60,8 @@
 				{...props}
 				type="button"
 				class="flex h-9 items-center justify-center gap-1.5 rounded-full text-sm font-semibold transition {isOn
-					? 'bg-white text-slate-900 shadow-sm'
-					: 'text-slate-500'}"
+					? 'bg-surface text-secondary shadow-sm'
+					: 'text-base-500'}"
 				id="{uid}-{item.id}"
 				aria-controls="{uid}-steps"
 				><span class="{item.icon} size-[18px]"></span>{item.label}</button
@@ -77,13 +77,13 @@
 	>
 		<ol class="mt-4 space-y-1">
 			{#each phone.steps as step, index (step.text)}
-				<li class="flex min-h-12 items-center gap-3 text-[15px] leading-snug text-slate-700">
+				<li class="flex min-h-12 items-center gap-3 text-[15px] leading-snug text-base-600">
 					<span
 						class="flex size-7 shrink-0 items-center justify-center rounded-full bg-primary/10 text-sm font-semibold text-primary tabular-nums"
 						>{index + 1}</span
 					>
 					<span class="min-w-0 flex-1">{step.text}</span>
-					{#if step.icon}<span class="{step.icon} size-5 shrink-0 text-slate-400"></span>{/if}
+					{#if step.icon}<span class="{step.icon} size-5 shrink-0 text-base-400"></span>{/if}
 				</li>
 			{/each}
 		</ol>

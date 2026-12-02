@@ -18,7 +18,13 @@
 // The order of `TABLES` is the order a batch's puts are applied in: a parent comes before its children.
 // The rules of who may change what are not here: they live in the one permission check (`#lib/server/permission.ts`).
 import * as v from 'valibot';
-import { LAYOUTS } from '#lib/report/report.constants.js';
+import {
+	REPORT_CROP_RATIOS,
+	DIRECTIONS,
+	FITS,
+	LAYOUTS,
+	REPORT_RATIOS
+} from '#lib/report/report.constants.js';
 
 const TEXT = v.pipe(v.string(), v.maxLength(20_000));
 /** The most an item list read from a spreadsheet may take in its panel's row, as JSON (#242): about 2,000 rows. */
@@ -79,6 +85,17 @@ export type TableSpecType = {
 	scope: 'organization' | 'project';
 	isNamed?: boolean;
 	reads?: readonly string[];
+};
+
+// #295: one edit of an attachment for the report: quarter turns, a mirror, a straighten in degrees, the ratio picked
+// for its frame and the frame itself, in parts of the picture.
+const PART = v.pipe(v.number(), v.minValue(0), v.maxValue(1));
+const EDIT = {
+	turns: v.optional(v.picklist([1, 2, 3])),
+	isFlipped: v.optional(v.literal(true)),
+	tilt: v.optional(v.pipe(v.number(), v.minValue(-45), v.maxValue(45))),
+	ratio: v.optional(v.picklist(REPORT_CROP_RATIOS)),
+	frame: v.optional(v.object({ h: PART, w: PART, x: PART, y: PART }))
 };
 
 export const TABLES = {
@@ -267,6 +284,13 @@ export const TABLES = {
 			email: TEXT
 		}
 	},
+	// #360: the English the report prints for a text typed in Spanish: the text as typed and its English, one row
+	// per text of the project. The typed text stays in its own row.
+	translation: {
+		scope: 'project',
+		parent: { table: 'project', column: 'projectId' },
+		columns: { projectId: ID, position: POSITION, source: TEXT, english: TEXT }
+	},
 	panel: {
 		scope: 'project',
 		parent: { table: 'project', column: 'projectId' },
@@ -297,7 +321,15 @@ export const TABLES = {
 			title: TEXT,
 			description: TEXT,
 			layout: v.picklist(LAYOUTS),
-			isEnabled: v.boolean()
+			isEnabled: v.boolean(),
+			// #295: a grid picked on its own, columns by rows ("3x2"), nothing for a per-page button's; Auto; the shape
+			// of the spots under Fit; whether the spots fill the page (fill) or keep that shape (fit); and which way
+			// they run (horizontal, vertical or auto).
+			grid: v.pipe(v.string(), v.regex(/^(?:[1-9]x[1-9])?$/)),
+			isAuto: v.boolean(),
+			ratio: v.picklist(REPORT_RATIOS),
+			fit: v.picklist(FITS),
+			direction: v.picklist(DIRECTIONS)
 		}
 	},
 	photo: {
@@ -324,7 +356,18 @@ export const TABLES = {
 					y: v.pipe(v.number(), v.minValue(0), v.maxValue(1)),
 					zoom: v.pipe(v.number(), v.minValue(1), v.maxValue(5))
 				})
-			)
+			),
+			// #295: how it is edited for the report, nothing for none (lib/photo/photo.attachments.ts); a PDF's pages edited one by
+			// one under `pages`, by their numbers. Kept in jsonb's own key order, as the crop is.
+			edit: v.nullable(
+				v.object({ ...EDIT, pages: v.optional(v.record(v.string(), v.object(EDIT))) })
+			),
+			// #295, #585: any number but 0 is popped out, onto pages after its stage's (saved as 1; a 2 or 4 from before
+			// reads the same); 0 stays in its stage's pages.
+			ownLayout: v.picklist([0, ...LAYOUTS]),
+			// #593: where it was taken, set by hand for one whose file says no place; nothing for the rest.
+			latitude: v.nullable(v.pipe(v.number(), v.minValue(-90), v.maxValue(90))),
+			longitude: v.nullable(v.pipe(v.number(), v.minValue(-180), v.maxValue(180)))
 		}
 	},
 	// #188: the trip's stops, the Items panel's rows and attachments, and the Time Log's days and entries. Stops load
@@ -396,6 +439,18 @@ export const TABLES = {
 			recordId: ID,
 			// When it was pinned, the device's ISO time: the list's order, newest on top.
 			pinnedAt: v.pipe(v.string(), v.isoTimestamp())
+		}
+	},
+	// What a person has seen (#403): each line of the bell's Notifications they opened, by the line's id, and when
+	// they last opened the Activity Log (the line `log`), which shows what came since in light blue. Each person's own,
+	// as pins are: the server sets whose it is (`userId`).
+	seen: {
+		scope: 'organization',
+		reads: ['userId'],
+		columns: {
+			line: v.pipe(v.string(), v.minLength(1), v.maxLength(200)),
+			// When, the device's ISO time.
+			seenAt: v.pipe(v.string(), v.isoTimestamp())
 		}
 	}
 } as const satisfies Record<string, TableSpecType>;

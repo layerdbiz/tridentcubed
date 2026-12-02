@@ -79,6 +79,71 @@ describe('Accordion', () => {
 		expect(control.closest('[data-no-drag]')).toBeTruthy();
 	});
 
+	it('opens one at a time with the sections of its group, telling each one it shuts', async () => {
+		const shut = vi.fn();
+		const one = createRawSnippet(() => ({ render: () => '<span>One</span>' }));
+		const two = createRawSnippet(() => ({ render: () => '<span>Two</span>' }));
+		const three = createRawSnippet(() => ({ render: () => '<span>Three</span>' }));
+		render(Accordion, {
+			props: { head: one, children: inside, group: 'releases', open: true, ontoggle: shut }
+		});
+		render(Accordion, { props: { head: two, children: inside, group: 'releases' } });
+		render(Accordion, { props: { head: three, children: inside, group: 'other' } });
+		const header = (name: string) =>
+			screen.getByText(name).closest<HTMLElement>('[aria-expanded]')!;
+		const opened = () =>
+			['One', 'Two', 'Three'].filter((name) => header(name).ariaExpanded === 'true');
+
+		await fireEvent.click(header('Three'));
+		expect(opened()).toEqual(['One', 'Three']);
+
+		await fireEvent.click(header('Two'));
+		expect(opened()).toEqual(['Two', 'Three']);
+		expect(shut).toHaveBeenLastCalledWith(false);
+
+		await fireEvent.click(header('Two'));
+		expect(opened()).toEqual(['Three']);
+	});
+
+	it('given `snap`, glides to the top of the box it scrolls in as a press opens it, and only then', async () => {
+		// jsdom lays nothing out: the box scrolls by `scrollTo`, stood in for, and the section stands 300 px down it.
+		const box = document.body.appendChild(document.createElement('div'));
+		box.style.overflowY = 'auto';
+		const scrolled = vi.fn();
+		box.scrollTo = scrolled as typeof box.scrollTo;
+		try {
+			const { container, rerender } = render(Accordion, {
+				target: box,
+				props: { head, children: inside, snap: true }
+			});
+			const section = container.querySelector<HTMLElement>('.accordion')!;
+			section.getBoundingClientRect = () => ({ top: 300 }) as DOMRect;
+
+			await fireEvent.click(headerOf());
+			await vi.waitFor(() =>
+				expect(scrolled).toHaveBeenLastCalledWith({ top: 300, behavior: 'instant' })
+			);
+			// It moved there step by step, not at once.
+			expect(scrolled.mock.calls.length).toBeGreaterThan(2);
+			expect(scrolled.mock.calls[0][0].top).toBeLessThan(300);
+
+			// Shut by a press, or opened from outside: it stays where it is.
+			const glided = scrolled.mock.calls.length;
+			await fireEvent.click(headerOf());
+			await rerender({ open: true });
+			await new Promise((done) => setTimeout(done, 60));
+			expect(scrolled).toHaveBeenCalledTimes(glided);
+
+			// Without `snap` a press opens it where it is.
+			await rerender({ open: false, snap: false });
+			await fireEvent.click(headerOf());
+			await new Promise((done) => setTimeout(done, 60));
+			expect(scrolled).toHaveBeenCalledTimes(glided);
+		} finally {
+			box.remove();
+		}
+	});
+
 	it('carries a grip for a drag, and whatever marks its owner gives it', () => {
 		const { container } = show({ grip: 'stops-1', 'data-section': 'stage-1' });
 

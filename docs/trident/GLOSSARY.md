@@ -48,7 +48,7 @@ A User with no membership in any organization. A Guest sees only Waiting for acc
 _Avoid_: visitor, pending, unassigned
 
 **Organization**:
-A group of Users who share access to its projects. Trident Cubed is the first; customer organizations come later. Its details (name, legal name, logo, address, phone, email, group email, website, disclaimer and sign-off wording) are kept once, edited by its Admins and Managers, and printed on every report: the logo, name, phone and email in each page's header, the disclaimer and sign-off on the last page. The design prototype edits them on its Settings screen (run 15). Its details also hold its email domain.
+A group of Users who share access to its projects. Trident Cubed is the first; customer organizations come later. Its details (name, legal name, logo, address, phone, email, group email, website, disclaimer and sign-off wording) are kept once, edited by its Admins and Managers, and printed on every report: the logo, name, phone and email in each page's header, the disclaimer and sign-off on the last page. They are edited on the Organization screen, opened from the profile picture menu, which the design prototype called its Settings screen (run 15); Settings is now each User's own (Justin, 2026-11-29). Its details also hold its email domain.
 _Avoid_: team, company, workspace
 
 **Membership**:
@@ -337,7 +337,7 @@ _Avoid_: page section, output section
 ### The workspace
 
 **Dashboard**:
-The page every staff User lands on after signing in, with a little of everything; in V1 it lists the projects, like the Projects page.
+The page every staff User lands on after signing in. Its lists, Projects, Customers, Team, Transport Mode and Facilities, sit behind it, a sideways swipe apart, and every other screen opens over it. Justin plans it as one view that brings everything together on the map (2026-11-29); until that is built it shows the Projects list.
 _Avoid_: home, overview (the Company overview is another app)
 
 **Workspace**:
@@ -367,6 +367,10 @@ _Avoid_: entity, item, resource
 **Record page**:
 One record's screen, shared by all four kinds, with two tabs: Page, how it reads with its projects, first, and Edit.
 _Avoid_: detail page, profile (that is the User's own)
+
+**Settings**:
+Each User's own screen, opened from the profile picture menu: their Activity Log and what rings their bell (Notifications). Not the Organization's details, which have a screen of their own (Justin, 2026-11-29).
+_Avoid_: account, preferences
 
 **Pinned**:
 The menu's list, at its top above Recents, of the projects and records a User pinned from their ⋮ menu (Pin, Unpin); each User's own, newest first (#346).
@@ -479,8 +483,34 @@ What the Report Generator shows when it is opened with no signal: the logo, Need
 _Avoid_: offline page, error page, no connection screen
 
 **Update note**:
-The small "New version, tap to update" note an open Report Generator shows when a newer version is ready. A tap switches to it, and only once every change is Saved.
+Retired (Justin, 2026-11-27): the small "New version, tap to update" note an open Report Generator showed when a newer version was ready. What's New now opens by itself instead, and its button switches to the newer version, only once every change is Saved.
 _Avoid_: update banner, update prompt, popup
+
+### Email signatures
+
+**Email signature**:
+The block a person, or a **Shared mailbox**, pastes once into Outlook: name, details, photo, banner and the company's icons and logos. Its pictures are web addresses that every reader's mail app loads.
+_Avoid_: footer, sign-off (that is the report's Closing)
+
+**Shared mailbox**:
+A team inbox with its own Email signature, such as Operations or Engineering.
+_Avoid_: group inbox, alias
+
+**Live picture**:
+An Email signature's photo or banner, whose picture can change after the signature was pasted, without anyone pasting it again (Justin, 2026-12-02).
+_Avoid_: dynamic image, swappable image
+
+**Fixed picture**:
+One version of a picture an Email signature shows, such as a logo or an icon, that never changes and stays at its address for good. A changed picture is a new Fixed picture.
+_Avoid_: static image, asset
+
+**Campaign**:
+A banner an Admin schedules, with its link, a start and an end, once or every year, for every Email signature or only the ones the Admin picks. While it runs it covers the banner of each signature it is for; the rest keep theirs (Justin, 2026-12-02).
+_Avoid_: promotion, banner rotation
+
+**Go address**:
+An address on go.tridentcubed.com: a Live picture, a Fixed picture or a link whose destination can change, kept the same for good so that pasted signatures and printed material never break (Justin, 2026-12-02).
+_Avoid_: img address, CDN link, short link
 
 ### Releases
 

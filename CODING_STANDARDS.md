@@ -4,6 +4,169 @@ Read when reviewing a change (`/code-review` reads this file). What a check can
 catch is a check, not a line here: this file holds the judgement calls the
 checks cannot make. `AGENTS.md` points here.
 
+## Design every component with `/codebase-design`
+
+Justin's rule, 2026-11-29: every component, in the library and in an app,
+is designed with Matt Pocock's `/codebase-design` before it is built or
+changed. It is a deep module: a lot of behaviour behind a small set of
+props, its inside split into small parts that are not part of those props.
+The deletion test decides whether a piece earns its keep: if deleting it
+only makes its code reappear in each place that used it, it does; if
+nothing reappears, it was a pass-through and goes.
+
+## Library first (the apps and the library)
+
+Justin's rule, 2026-11-29: before writing anything by hand, reach for what
+the library already has: a component, a helper, a theme colour. Don't repeat
+yourself; the library's components and helpers exist so nothing is done
+twice. Phone or desktop is the `mq` helper's answer, not the window width
+read by hand; a colour is the theme's, not a palette colour typed in. Learn
+how a library piece is meant to be used before using it: a piece used
+wrongly is rework for Justin.
+
+The library itself changes only on Justin's yes (2026-11-30,
+`packages/ui/docs/adr/0003-the-library-changes-only-on-justins-yes.md`; a
+check stops the commit). So each piece is one of three, in this order:
+
+1. **The library piece as it is**, set from outside with its props.
+2. **An app component in `apps/app/src/lib/components/`** when the library
+   does not give it: `<atoms|molecules|organisms>/<name>/<name>.svelte`,
+   its test beside it, built on the base `Component` of `@layerd/ui` and
+   held to the library's rules below (the look check covers it). A piece
+   only one place uses lives in that place (`lib/<place>/`) and starts from
+   the piece it builds on, as the app's Edit panel group adds its icon,
+   tally and switch to the Accordion. When unsure, it is an app component.
+3. **The library piece made more general**, a prop or a snippet any app
+   could use, only once Justin says yes to that change. A library bug in
+   the way is the same: tell him, and keep building in the app meanwhile.
+
+An app component moves into the library only on Justin's word, as its own
+ticket.
+
+### Pieces to copy
+
+What `/oneezy-component` copies in this repo, kind by kind:
+
+| Kind | Copy | What it shows |
+| --- | --- | --- |
+| Foundation | `packages/ui/src/lib/base/component.svelte` | The base component every piece is built on; `packages/ui/docs/adr/0001-*.md` says how |
+| Atom | `packages/ui/src/lib/components/atoms/chip/chip.svelte` | Props handed to the base component, which draws the one element; used in `apps/app/src/lib/record/record-labels.svelte` |
+| Atom with several elements | `packages/ui/src/lib/components/atoms/button/button.svelte` | Its own markup, only because it is a button, a link or a checkbox with a label |
+| Molecule | `packages/ui/src/lib/components/molecules/accordion/accordion.svelte` | Inner pieces are library pieces the caller sets through a prop (`deleteButton`) |
+| Organism | none yet | The shared page shell becomes it once Justin approves it |
+| App component | none yet | The first one Justin approves becomes it |
+
+Where to look first: `packages/ui/src/lib/components/` and
+`packages/ui/src/lib/base/helpers/`, then `apps/app/src/lib/components/`.
+
+A colour is first a component's `color` prop (`primary`, `danger`), then a
+theme class (`bg-surface`, `text-base-500`, or a pairing such as
+`border-base-300-700`, which is one step in light mode and another in dark),
+and never a palette name (`white`, `black`, `slate-500`), which skips the
+theme and stays the same in dark mode (Justin, 2026-11-29).
+
+## Load only what is used
+
+Justin's rule, 2026-11-29, for every app and package: nothing is loaded for
+a screen that does not use it. A big package (the Globe's three.js, the
+charts' chart package) is loaded only when the piece that needs it is
+drawn, with a dynamic `import()`, on the dev server as well as in the
+built app.
+
+## Generated barrels are never edited by hand
+
+Justin's rule, 2026-11-29 (#497): never edit an `index.ts` or `index.js`
+that the barrels generator writes (every `src/lib/index.ts` and the UI
+package's sub-barrels), because whatever is edited there is overwritten.
+Run `pnpm barrels` and commit what it writes. When a barrel is not written,
+leaves out a file it should export, exports one it should not, or exports in
+the wrong order, the fix goes in the barrel script
+(`packages/tools/src/generators/barrels.ts`), never in the barrel. A plan
+shows a barrel as regenerated, never with the pencil (✏️).
+
+## Changing a component that is used
+
+Justin's rule, 2026-11-29: before changing a component other screens or
+apps already use (the site relies on library pieces too), find its blast
+radius first, with pstack's `/blast-radius`: its exports, every caller, and
+what could change for each. Then check the change everywhere it is used, on
+a phone and a desktop, so every place stays the same, and show the before
+and after pictures. Nothing changes for a caller unless Justin asked for it.
+
+Moving files (`git mv`, only the import lines change) is proven without
+pictures (Justin, 2026-11-29, #449): the build, the tests and the type check
+pass, a script shows that every changed line is an import line, and the
+built app is the same size before and after, so it cannot be slower.
+
+Swapping a hand-made piece for a library piece can change a look, so it is
+proven on every screen the piece is on (Justin, 2026-11-29, #449): tests
+written first cover what the piece does, then one before and after picture
+per screen on a phone and a desktop. Justin is told how many pictures
+before they are taken. Where the piece repeats in a long list (a dashboard
+row), the swipe and load times are measured before and after too.
+
+## Every screen is its own route
+
+Justin's rule, 2026-11-29 (#449): every screen a person opens, such as a
+project, a customer or Settings, is its own SvelteKit route under `routes/`
+with its own address, and so is each dashboard list (#448). Its
+`+page.svelte` stays thin: it hands its `params` to the remote functions
+that fetch the screen's data and draws the screen's component from the
+app's place folder.
+
+The addresses use the words on screen (Justin, 2026-11-29, #476): the list
+as the menu names it, then one project or record under it, then the tab.
+
+| Screen | Address |
+|---|---|
+| The Dashboard, where you land | `/` |
+| A list | `/projects`, `/customers`, `/team`, `/transport`, `/facilities` |
+| A project's Page, Edit, Preview | `/projects/<id>`, `/projects/<id>/edit`, `/projects/<id>/preview` |
+| A record's Page and Edit | `/customers/koga`, `/customers/koga/edit` |
+| A Team member's Email Signature | `/team/justin-oneill/signature` |
+| Organization | `/organization` |
+| Settings, each User's own | `/settings`, `/settings/activity`, `/settings/notifications` |
+
+- **A record is named in kebab-case** (Justin, 2026-11-29): its name in
+  lowercase, accents and apostrophes dropped, every other run of marks one
+  hyphen, so `KOGA` is `/customers/koga` and `Justin O'Neill` is
+  `/team/justin-oneill`. Two records on one list never share an address.
+  A project is named by its id.
+- **`/` stays `/`.** The Dashboard keeps its own address and never sends
+  you on; until its map view is built it shows the Projects list.
+- **The path names the screen, the record and the tab.** How the screen is
+  set goes after the `?`: the view, range, chart, open panel, the photo in
+  the photo editor, the report page a link asked for
+  (`/customers?view=board`). A filter and a sheet stay out of the address.
+- **Back.** A new screen, project or record adds a step; a tab, view,
+  list, panel or range replaces the one there. The app's back arrow does
+  what the phone's Back does, and goes up a level only when the screen was
+  opened straight from a link. A sheet that covers the screen takes a Back
+  step of its own through shallow routing, without changing the address;
+  small popups such as menus take none.
+- **One layout under every screen.** `routes/(app)/+layout.svelte` draws
+  the menu and the Dashboard once and every screen over them, so changing
+  lists or going back never draws the Dashboard again. A screen that must
+  not sit over it gets a route group of its own.
+- **Old addresses are not kept.** `?screen=` links stop working as their
+  screens move; the report link in a QR code, `/report/<project>/<page>`,
+  stays and opens the Preview.
+
+The lists have their route (#498): `routes/(app)/[[list=list]]`, which
+answers `/` and each list, its name checked by `src/params.ts`, so a link
+built with `resolve('/(app)/[[list=list]]', { list })` fails the type check
+when the list is mistyped. A project has its own (#499):
+`routes/(app)/projects/[project]/[[tab=tab]]`, its tab `edit` or `preview`
+checked the same way and its Page with none, whose page hands the id to the
+project query; the layout still draws the project over the Dashboard.
+Opening, changing or leaving a project goes through Kit's router, so its
+page comes and goes; a list, tab, panel or photo changes the address alone
+(shallow), since the router made the swipe slower (#498). The other screens
+still open over the lists from `?screen=`, as the look prototype's one
+screen was carried into the app whole (#180), a known exception in
+`apps/app/AGENTS.md`; the tickets that follow #499 give each of them its
+route.
+
 ## Library components (`packages/ui`)
 
 Justin's rule, 2026-11-26: every component in the UI library is reusable, and
@@ -11,7 +174,8 @@ its look is set from outside. It is built the way the Button is, on the base
 component, so it has everything the base component gives (the theme, `color`,
 `appearance`, `size`, their shorthands such as `primary`, `lite` and `sm`,
 `invert`, `unstyled`, `class`, and the base props). A component with a look
-fixed inside it cannot be reused and means rework later.
+fixed inside it cannot be reused and means rework later. Every app component
+in `apps/app/src/lib/components/` is held to this section too.
 
 The look check (`packages/tools/src/checks/look.ts`, run before every commit
 and by `pnpm check`) stops a component that does not render `<Component`, or
@@ -27,11 +191,18 @@ what it cannot see:
    invisible layer over the page).
 3. **The look comes only from props and the theme.** Colours are the
    theme's: base, neutral, primary, secondary, accent, the status colours
-   (info, success, warning, danger), surface, scrim, grab, and shade and
+   (info, success, warning, danger), surface, scrim, grab, shade and
    on-shade (the dark over a picture and what is drawn on it, black and
-   white unless a theme says). A default look is a prop default
-   (`color = 'primary'`), so a caller can change it. With none given, a
-   component may be bare (the Accordion).
+   white unless a theme says), and the label colours (`label-red`,
+   `label-teal` and the rest, with Tailwind's steps: `text-label-red-400`)
+   for what is told apart by colour alone, such as a board's columns or a
+   chart's slices (Justin, 2026-11-29). A default look is a prop default
+   (`color = 'primary'`), so a caller can change it. Every component has
+   one: with no props it wears its theme default, and it is bare only where
+   Justin chose that (today the Chip and the Accordion). When a library
+   piece takes over from something on a screen, its colours are the theme
+   colours that best match what the screen shows today, so nothing visibly
+   changes (Justin, 2026-11-29).
 4. **Pieces inside are library pieces, set from outside too.** A Delete
    inside is the library Button, and the caller reaches it through a prop
    (`deleteButton`, the Toggle's `button`); an icon is the library Icon.
@@ -41,7 +212,7 @@ what it cannot see:
    outside Tailwind's layers and wins over a caller's class; keep looks in
    classes and the theme, and wrap size ladders in `:where()`.
 7. **The app's look stays in the app.** A screen that wants its own look
-   passes it from outside (`apps/app` `look/fold.ts`), and the library does
+   passes it from outside (`apps/app` `lib/look/look.fold.ts`), and the library does
    not grow a screen's look.
 8. **No exception without Justin.** "It repeats in every row" or "it was
    that way in the app" is not a reason to skip the base component or fix a
@@ -49,3 +220,14 @@ what it cannot see:
    light path, which keeps a list row quick. If it is still slow, measure
    it and bring him the numbers. An exception he agrees to
    is written in `packages/ui/look.json` with his name and the date.
+9. **Empty, it shows its name.** A component given nothing to show draws
+   its own name (`chip`, `footer`), set by a prop, so it can be seen while a
+   screen is being scaffolded; any content replaces it (Justin, 2026-11-29).
+10. **Many jobs, organised.** A component may do a lot behind a small set of
+    props, the deep module of Matt Pocock's `/codebase-design` (one Views
+    piece that switches between cards, list, table and board), as long as
+    each job is its own file in the component's folder. One long file
+    switching between unrelated jobs, as the Toggle's six modes do, is the
+    mistake (Justin, 2026-11-29).
+11. **Only what shows is drawn.** What is hidden is not drawn: the Accordion
+    draws what it holds only while it is open.

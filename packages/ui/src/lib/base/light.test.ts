@@ -1,12 +1,29 @@
 // When a base component can take the light path, and what its element is given there (Justin, 2026-11-26).
 import { describe, expect, it } from 'vite-plus/test';
-import { isLightRequest, toLightRootProps } from './light.ts';
+import { isLightRequest, toLightRootProps, toPlainProps } from './light.ts';
 
 describe('isLightRequest', () => {
 	it('is light with only styling props and attributes', () => {
 		expect(
 			isLightRequest({ tag: 'span', lite: true, class: 'x', title: 'y', top: undefined })
 		).toBe(true);
+	});
+
+	// #563: a watched piece in a long list costs little more than a plain one.
+	it('is light when watched with observe, and with its options', () => {
+		expect(isLightRequest({ observe: true, label: 'x' })).toBe(true);
+		expect(isLightRequest({ observe: { threshold: 0, rootMargin: '-20% 0px' } })).toBe(true);
+	});
+
+	it('is not light when watched with observe and asking for more', () => {
+		for (const props of [
+			{ observe: true, grid: 'rails' },
+			{ observe: true, total: 3 },
+			{ observe: true, scroll: true },
+			{ observe: true, debug: true }
+		]) {
+			expect(isLightRequest(props)).toBe(false);
+		}
 	});
 
 	it('is not light with any layout, base prop or bound value', () => {
@@ -16,7 +33,6 @@ describe('isLightRequest', () => {
 			{ gap: '1rem' },
 			{ left: () => {} },
 			{ debug: true },
-			{ observe: true },
 			{ scroll: true },
 			{ persist: true },
 			{ total: 3 },
@@ -44,5 +60,23 @@ describe('toLightRootProps', () => {
 		expect(props.title).toBe('Hi');
 		expect('label' in props).toBe(false);
 		expect('lite' in props).toBe(false);
+	});
+});
+
+describe('toPlainProps', () => {
+	it('reads every prop once into a plain object, attachments too', () => {
+		const key = Symbol('attachment');
+		const reads: PropertyKey[] = [];
+		const props = new Proxy({ a: 1, b: 'x', [key]: 'y' } as Record<PropertyKey, unknown>, {
+			get(target, name) {
+				reads.push(name);
+				return target[name];
+			}
+		});
+
+		const plain = toPlainProps(props);
+
+		expect(plain).toEqual({ a: 1, b: 'x', [key]: 'y' });
+		expect(reads).toEqual(['a', 'b', key]);
 	});
 });

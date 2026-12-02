@@ -1,3 +1,11 @@
+<script
+	module
+	lang="ts"
+>
+	// The sections open in each group, by its name: opening one shuts the others (`group`).
+	const GROUPS = new Map<string, Set<() => void>>();
+</script>
+
 <script lang="ts">
 	/**
 	 * @tags accordion, section, fold, group
@@ -10,7 +18,12 @@
 	// Sent or Complete project) would switch a button off, and the section could not be opened to read. `controls`
 	// sit on its right (a switch); a press on them never folds the section or starts a drag. `grip` names the header
 	// for a drag-to-reorder script (`data-grip`). At its foot, the owner's `actions` and, with `ondelete`, a Delete on
-	// the far right.
+	// the far right. Sections given the same `group` open one at a time, as `<details name>` do: opening one, by a press
+	// or from outside, shuts the others, each telling its `ontoggle`. With `snap`, a section a press opens glides to the
+	// top of the area it scrolls in while it slides open and its group's open one slides shut, all one move (Justin,
+	// 2026-11-27; the library's `glide`), so what it holds is in view from its header; it stops under the area's
+	// `scroll-padding-top` and its own `scroll-mt-*`, which its owner sets. Opened from outside, or by its group, it
+	// stays where it is.
 	//
 	// Its look is set from outside (Justin, 2026-11-26), like the Button's: it is the base component, so `color`,
 	// `appearance`, `size` and their shorthands (`lite`, `neutral`, `sm`) and `class` all land on its box; with none it
@@ -18,12 +31,13 @@
 	// library Icon (`icon`, in any form the Icon takes, such as `icon-[mdi--chevron-down] text-base-400`), and the
 	// Delete is the library Button, which takes any Button prop through `deleteButton`, as the Toggle's trigger takes
 	// `button`. Layout snippets (`left`, `center`, `a1c3`...) lay out what it holds.
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { slide } from 'svelte/transition';
 	import {
 		Button,
 		Component,
 		Icon,
+		glide,
 		type ButtonProps,
 		type ComponentProps,
 		type ComponentRenderArgs,
@@ -33,8 +47,12 @@
 	export interface AccordionProps extends ComponentProps {
 		/** Whether it is open (bindable). */
 		open?: boolean;
-		/** Told after each press on the header, with whether it is now open. */
+		/** Told after each press on the header, with whether it is now open, and when its group shuts it. */
 		ontoggle?: (open: boolean) => void;
+		/** The sections given the same name open one at a time: opening one shuts the others. */
+		group?: string;
+		/** Opened by a press, it glides to the top of the area it scrolls in as it slides open. */
+		snap?: boolean;
 		/** The header's words, when no `head` draws it. */
 		label?: string;
 		/** What the section is: the header's content, before its controls and the chevron. */
@@ -57,6 +75,8 @@
 	let {
 		open = $bindable(false),
 		ontoggle = undefined,
+		group = undefined,
+		snap = false,
 		label = undefined,
 		head = undefined,
 		controls = undefined,
@@ -70,10 +90,42 @@
 		...props
 	}: AccordionProps = $props();
 
+	// The section's own box, which glides when it snaps.
+	let section = $state<HTMLElement>();
+
 	function toggle(): void {
 		open = !open;
 		ontoggle?.(open);
+		if (open && snap && section) glide(section);
 	}
+
+	// Shut by another section of its group opening.
+	function shut(): void {
+		if (!open) return;
+		open = false;
+		ontoggle?.(false);
+	}
+
+	$effect(() => {
+		if (!group) return;
+		const name = group;
+		const members = GROUPS.get(name) ?? new Set();
+		GROUPS.set(name, members);
+		members.add(shut);
+		return () => {
+			members.delete(shut);
+			if (members.size === 0) GROUPS.delete(name);
+		};
+	});
+
+	// Opening shuts the rest of its group.
+	$effect(() => {
+		if (!open || !group) return;
+		const name = group;
+		untrack(() => {
+			for (const each of GROUPS.get(name) ?? []) if (each !== shut) each();
+		});
+	});
 
 	// A press on the header's controls is theirs alone.
 	function isControl(event: Event): boolean {
@@ -96,7 +148,10 @@
 	class={`accordion ${className}`.trim()}
 >
 	{#snippet component({ props: root, layout }: ComponentRenderArgs)}
-		<div {...root}>
+		<div
+			{...root}
+			bind:this={section}
+		>
 			<div
 				role="button"
 				tabindex="0"

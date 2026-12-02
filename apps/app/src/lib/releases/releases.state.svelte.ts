@@ -1,8 +1,9 @@
 // What's New (#363, #396, #399): every update the branch ever took, in batches, and what this device has not seen.
 // Justin, 2026-11-26: nothing ever leaves it; it opens by itself when the app is opened on something new, and the
-// moment a new version comes out while the app is open (on the branches in POP_UP_BRANCHES, where it takes the
-// update note's place); updates that land unseen build on each other; and only its button clears them, reloading
-// onto the newest version when one is out (update.state.svelte.ts holds when, so a change being saved is never lost).
+// moment a new version comes out while the app is open, the one way the app offers a new version (Justin, 2026-11-27:
+// no "New version, tap to update" note); updates that land unseen build on each other; and only its button clears
+// them, reloading onto the newest version when one is out (update.state.svelte.ts holds when, so a change being saved
+// is never lost).
 //
 // "Seen" is the commit this device last pressed the button on: every change that landed after it is new. The history
 // comes from the newest version (routes/api/history.json), so an open app learns what a newer one brought. With a
@@ -13,7 +14,7 @@
 // It knows nothing of the browser: this build's commit, where the seen commit is kept and where the history is read
 // are handed to it.
 import { untrack } from 'svelte';
-import { BUILD_COMMIT, HAS_POP_UP, HISTORY_PATH } from './releases.constants';
+import { BUILD_COMMIT, HISTORY_PATH } from './releases.constants';
 import { SHORT, toLanded, toNewSince, type HistoryType } from './history.utils';
 
 /** Where the commit this device last pressed the button on is kept. */
@@ -28,8 +29,6 @@ export type WhatsNewOptionsType = {
 	store: SeenStoreType;
 	/** The newest version's history, or nothing when it cannot be read. */
 	read: () => Promise<HistoryType | undefined>;
-	/** Whether it opens by itself the moment a new version is out. */
-	isLive: boolean;
 };
 
 export class WhatsNewState {
@@ -42,6 +41,8 @@ export class WhatsNewState {
 	/** The history was asked for and could not be read. */
 	hasFailed = $state(false);
 	isOpen = $state(false);
+	/** The section it opens at, by when its first change landed (`from`); '' for the newest. */
+	openOn = $state('');
 	/** The commit this device last pressed the button on. */
 	seen = $state('');
 
@@ -62,7 +63,7 @@ export class WhatsNewState {
 
 	/**
 	 * On opening the app: opens on what came since the last press, if anything did, and on a newer version than the
-	 * one opened, if it opens by itself, so the reload is offered even when everything was seen.
+	 * one opened, so the reload is offered even when everything was seen.
 	 */
 	async start() {
 		const { own, store } = this.#options;
@@ -70,18 +71,17 @@ export class WhatsNewState {
 		await this.#read();
 		const history = this.history;
 		if (!history) return;
-		const isNewerOffered = this.#options.isLive && this.isNewer;
 		// A first visit, or a press on a commit this branch does not hold: nothing counts as new until the next one.
 		if (!this.seen || toLanded(history, this.seen) < 0) {
 			this.#see(own || history.head);
-			this.isOpen = isNewerOffered;
+			this.#openByItself(this.isNewer);
 			return;
 		}
-		if (this.fresh.length > 0 || isNewerOffered) this.isOpen = true;
+		this.#openByItself(this.fresh.length > 0 || this.isNewer);
 	}
 
 	/**
-	 * Asks for the newest history; opens on it when a new version brought something, if it opens by itself. Asked from
+	 * Asks for the newest history; opens on it when a new version brought something. Asked from
 	 * an effect, it never makes the effect hang on the history: the answer would ask again, without end (#401).
 	 */
 	async check() {
@@ -91,11 +91,20 @@ export class WhatsNewState {
 		const head = this.history?.head;
 		if (!head || head === before) return;
 		const isWorthOpening = this.fresh.length > 0 || this.isNewer;
-		if (this.#options.isLive && isWorthOpening && this.#closedOn !== head) this.isOpen = true;
+		if (isWorthOpening && this.#closedOn !== head) this.#openByItself(true);
 	}
 
-	/** From the profile menu: the whole history, read again. */
+	/** From the profile menu: the whole history, read again, at the newest. */
 	openAll() {
+		this.openAt('');
+	}
+
+	/**
+	 * From a release tapped in the bell (Justin, 2026-11-28): the whole history, read again, at that section, open,
+	 * even when it is not the newest. `from` is when its first change landed.
+	 */
+	openAt(from: string) {
+		this.openOn = from;
 		this.isOpen = true;
 		void this.#read();
 	}
@@ -127,6 +136,13 @@ export class WhatsNewState {
 		this.#closedOn = head ?? '';
 		if (!this.isNewer) this.isOpen = false;
 		return this.isNewer;
+	}
+
+	// Opening by itself, on what is new: at the newest, wherever a tap last opened it.
+	#openByItself(isWorthOpening: boolean) {
+		if (!isWorthOpening) return;
+		this.openOn = '';
+		this.isOpen = true;
 	}
 
 	#see(commit: string) {
@@ -168,10 +184,12 @@ const browserStore: SeenStoreType = {
 };
 
 // Without cookies: Vercel keeps an open app's requests on the version it started with (Skew Protection, by a
-// cookie), and the history must come from the newest one. It is a file written at build time, open to anyone.
+// cookie), and the history must come from the newest one. It is a file written at build time, open to anyone. Asked
+// again (the bell, the profile menu), it is downloaded only when it changed (#572): the browser checks the copy it
+// holds, and an unchanged one comes back with nothing to download.
 async function readHistory(): Promise<HistoryType | undefined> {
 	try {
-		const answer = await fetch(HISTORY_PATH, { credentials: 'omit', cache: 'no-store' });
+		const answer = await fetch(HISTORY_PATH, { credentials: 'omit', cache: 'no-cache' });
 		if (!answer.ok) return undefined;
 		const history = (await answer.json()) as HistoryType;
 		return history.head ? history : undefined;
@@ -184,6 +202,5 @@ async function readHistory(): Promise<HistoryType | undefined> {
 export const whatsNew = new WhatsNewState({
 	own: BUILD_COMMIT,
 	store: browserStore,
-	read: readHistory,
-	isLive: HAS_POP_UP
+	read: readHistory
 });

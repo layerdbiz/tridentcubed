@@ -2,6 +2,7 @@
 export * from "./base/component.svelte.ts";
 export { default as Component } from "./base/component.svelte";
 export * from "./base/light.ts";
+export * from "./base/look.ts";
 export * from "./base/root.svelte.ts";
 export { default as Root } from "./base/root.svelte";
 export { default as Rooted } from "./base/rooted.svelte";
@@ -17,6 +18,7 @@ export * from "./base/helpers/mq/mq.svelte.ts";
 export { default as Mq } from "./base/helpers/mq/mq.svelte";
 export * from "./base/helpers/persist/adapters/noop.ts";
 export * from "./base/helpers/observe.svelte.ts";
+export * from "./base/helpers/paint.ts";
 export * from "./base/helpers/persist/persist.svelte.ts";
 export * from "./base/helpers/rails.svelte.ts";
 export * from "./base/helpers/scroll.svelte.ts";
@@ -27,14 +29,17 @@ export * from "./base/helpers/text.ts";
 export * from "./base/helpers/total.svelte.ts";
 
 /* UTILS */
+export * from "./utils/glide.ts";
 export * from "./utils/pick.ts";
 export * from "./utils/trackevent.ts";
 
 /* COMPONENTS */
 // atoms
 export { default as Avatar, type AvatarProps } from "./components/atoms/avatar/avatar.svelte";
+export { default as Badge, type BadgeProps } from "./components/atoms/badge/badge.svelte";
 export { default as Button, type ButtonProps } from "./components/atoms/button/button.svelte";
 export { default as Checkbox } from "./components/atoms/forms/checkbox/checkbox.svelte";
+export { default as Chip, type ChipProps } from "./components/atoms/chip/chip.svelte";
 export { default as Colorss } from "./components/atoms/Colorss.svelte";
 export { default as Compact, type CompactProps } from "./components/atoms/forms/compact/compact.svelte";
 export { default as Container, type ContainerProps } from "./components/atoms/container/container.svelte";
@@ -45,6 +50,7 @@ export { default as Example, type ExampleProps } from "./components/atoms/exampl
 export { default as ExampleOld, type ExampleOldProps } from "./components/atoms/example-old/example-old.svelte";
 export * from "./components/atoms/forms/field.svelte.ts";
 export { default as Generated, type GeneratedProps } from "./components/atoms/forms/generated/generated.svelte";
+export { default as Glow, type GlowProps } from "./components/atoms/glow/glow.svelte";
 export { default as Help, type HelpProps } from "./components/atoms/forms/help/help.svelte";
 export { default as Icon, type IconProps } from "./components/atoms/icon/icon.svelte";
 export { default as IconTheme } from "./components/atoms/icon/icon-theme.svelte";
@@ -55,11 +61,14 @@ export * from "./components/atoms/avatar/initials.ts";
 export { default as Input } from "./components/atoms/forms/input/input.svelte";
 export { default as Link } from "./components/atoms/link/link.svelte";
 export * from "./components/atoms/link/link.data.ts";
+export { default as ListRow, type ListRowProps } from "./components/atoms/list-row/list-row.svelte";
 export { default as Metadata } from "./components/atoms/metadata/metadata.svelte";
 export { default as Nav } from "./components/atoms/nav/nav.svelte";
 export { default as Number } from "./components/atoms/number/number.svelte";
 export * from "./components/atoms/number/number.data.ts";
+export { default as ProgressBar, type ProgressBarProps } from "./components/atoms/progress-bar/progress-bar.svelte";
 export { default as Radio, type RadioProps } from "./components/atoms/forms/radio/radio.svelte";
+export { default as Scroller, type ScrollerProps } from "./components/atoms/scroller/scroller.svelte";
 export { default as Section } from "./components/atoms/section/section.svelte";
 export * from "./components/atoms/section/section.data.ts";
 export * from "./components/atoms/forms/select/select.svelte.ts";
@@ -90,7 +99,9 @@ export { default as Logo, type LogoProps } from "./components/molecules/logo/log
 export * from "./components/molecules/logo/logo.data.ts";
 export { default as Menu, type MenuOptionType, type MenuProps } from "./components/molecules/menu/menu.svelte";
 export { default as Navbar } from "./components/molecules/navbar/navbar.svelte";
+export { default as Popover, type PopoverProps } from "./components/molecules/popover/popover.svelte";
 export { default as Preview, type PreviewProps } from "./components/molecules/preview/preview.svelte";
+export { default as SelectionBar, type SelectionActionType, type SelectionBarProps } from "./components/molecules/selection-bar/selection-bar.svelte";
 export { default as Slider, type SliderProps } from "./components/molecules/slider/slider.svelte";
 export { default as Stack, type StackItemType, type StackProps } from "./components/molecules/stack/stack.svelte";
 export * from "./components/molecules/toast/toast.svelte.ts";

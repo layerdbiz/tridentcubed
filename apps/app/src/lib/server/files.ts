@@ -1,8 +1,9 @@
 // Files, the server half (glossary "File"; ADR 0004; spec #179 "Files"; #187). `createUpload` is what asking for an
 // upload address does: the column must hold files, the one permission check must let the User change that row, and
 // then a file row is written (through the claims helper, so it is the User's organization's) and the store makes a
-// short-lived address the device sends the bytes to, straight to storage. `findFileLink` is what the app's address of
-// a file does: a member of the file's organization gets a short-lived signed link; anyone else gets nothing.
+// short-lived address the device sends the bytes to, straight to storage. `answerFile` is what the app's address of a
+// file does (#481): the organization's staff get a picture itself, which their device keeps for good, or anything else
+// through a short-lived signed link; anyone else gets nothing.
 // `readFieldList` reads the original's full field list a photo keeps (#292), which nothing else reads.
 // `readFileDetails` reads what the photo pop-up's Details and a tile's type say of a file (#343, #349).
 import { eq, getTableColumns, inArray, sql } from 'drizzle-orm';
@@ -11,6 +12,7 @@ import {
 	type FieldListType,
 	type FileDetailsType,
 	type FileFactsType,
+	isKeptPicture,
 	isTypeAllowed,
 	MAX_FILE_BYTES,
 	type TakenType,
@@ -206,20 +208,63 @@ export async function readFileDetails(claims: ClaimsType, actor: ActorType, ids:
 			saved: { type: file.type, size: file.size, width: file.width, height: file.height },
 			carried: file.carried,
 			hasFieldList,
-			isOriginalKept: Boolean(file.originalPath)
+			isOriginalKept: Boolean(file.originalPath),
+			taken: file.taken
 		});
 	}
 	return found;
 }
 
-/** A short-lived link that opens the file, for a member of its organization; nothing for anyone else. */
-export async function findFileLink(
+/** The biggest picture the app's server sends itself: Vercel answers at most 4.5 MB in one go. */
+const MAX_SENT_BYTES = 4 * 1024 * 1024;
+
+/** A picture the device keeps for good, on that device only: a path is never written twice. */
+const CACHE_FOR_GOOD = 'private, max-age=31536000, immutable';
+
+/** How long a device keeps the way on to a short-lived link: half the link's life. */
+const CACHE_FOR_LINK = `private, max-age=${LINK_SECONDS / 2}`;
+
+// Whether a device may keep this file for good: a picture it shows as it is, done converting (#294), small enough to
+// send in one answer. A photo the server still converts gets a new path once it has, so it is kept only after. A
+// photo kept at 2048 px before photos were kept at 1024 is done too (#517).
+function isKeptForGood(file: FileType) {
+	const kind = file.for.column === 'logo' ? 'logo' : 'photo';
+	return isKeptPicture(file, kind) && file.size <= MAX_SENT_BYTES;
+}
+
+// The way on to a short-lived link to the file, which the device keeps for half the link's life.
+async function toPassedOn(store: FileStoreType, file: FileType) {
+	const link = await store.toLink(file.path, LINK_SECONDS);
+	return new Response(null, {
+		status: 302,
+		headers: { location: link, 'cache-control': CACHE_FOR_LINK }
+	});
+}
+
+/**
+ * What the app's address of a file answers (#481): nothing for anyone but its organization's staff, who get a picture
+ * itself, which their device keeps for good, so it is downloaded once; anything else (a video, a PDF, a photo still
+ * being converted) goes on to a short-lived link, as before.
+ */
+export async function answerFile(
 	claims: ClaimsType,
-	actor: ActorType,
+	actor: ActorType | undefined,
 	store: FileStoreType,
-	id: string,
-	seconds = LINK_SECONDS
+	id: string
 ) {
+	if (!actor) return undefined;
 	const found = await readFile(claims, actor, id);
-	return found ? store.toLink(found.path, seconds) : undefined;
+	if (!found) return undefined;
+	if (!isKeptForGood(found)) return toPassedOn(store, found);
+	const bytes = await store.read(found.path);
+	// The size the row says is the device's word; the bytes have the last one.
+	if (bytes.byteLength > MAX_SENT_BYTES) return toPassedOn(store, found);
+	return new Response(bytes, {
+		headers: {
+			'content-type': found.type,
+			'content-length': String(bytes.byteLength),
+			'cache-control': CACHE_FOR_GOOD,
+			'x-content-type-options': 'nosniff'
+		}
+	});
 }

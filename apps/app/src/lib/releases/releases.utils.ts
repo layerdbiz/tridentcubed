@@ -1,14 +1,21 @@
-// The release rule (#157): which commits a release lists and which version it gets. One version for the whole repo,
-// tagged v<major>.<minor>.<patch> (/oneezy-naming). Commit titles read `✨ feat(app): count an attached PDF (#290)`:
-// a `feat` is a new feature, a `fix` or `perf` a fix, and every other kind (chore, ci, docs, refactor, test, style)
-// is work the team never sees, so a release does not list it. The bump: any `!` or `BREAKING CHANGE:` is major, else
-// any feature is minor, else any fix is patch. With no feature or fix since the last release there is no release.
+// The release rule (#157): which commits a release lists, which version it gets, what the app calls its version and
+// what the GitHub release says. One version for the whole repo, tagged v<major>.<minor>.<patch> (/oneezy-naming), and
+// the tag is the one record of it: nothing is committed for a release. Commit titles read
+// `✨ feat(app): count an attached PDF (#290)`: a `feat` is a new feature, a `fix` or `perf` a fix, and every other kind
+// (chore, ci, docs, refactor, test, style) is housekeeping, work the team never sees, so a release does not list it or
+// count it; only next.app's What's New tells it, in its own plain words (Justin, 2026-11-29). The bump: any `!` or
+// `BREAKING CHANGE:` is major, else any feature is minor, else any fix is patch. With no feature or fix since the last
+// release there is no release.
 //
-// Plain functions and data, no git or file: scripts/release.ts reads the commits and writes the release, and the app
-// reads releases.json. Written in the TypeScript Node runs as it is (no enums, `.ts` imports), for that script.
-
-/** What a change is to the team: a new feature, or a fix to something that was wrong or slow. */
-export type ChangeKindType = 'feature' | 'fix';
+// Plain functions and data, no git or file: releases.server.ts reads the tags and the commits, history.utils.ts folds
+// the changes into What's New's batches and the GitHub notes, scripts/release.ts makes the release, and the app shows
+// what the build was told. Written in the TypeScript Node runs as it is (no
+// enums, `.ts` imports), for that script.
+/**
+ * What a change is to the team: a new feature, a fix to something that was wrong or slow, or housekeeping, work behind
+ * the app that nobody sees (Justin, 2026-11-29: its own grey label, so every version says what its work was).
+ */
+export type ChangeKindType = 'feature' | 'fix' | 'housekeeping';
 
 /** One line of a release's notes. */
 export type ReleaseChangeType = {
@@ -33,8 +40,34 @@ export type ReleaseType = {
 	changes: ReleaseChangeType[];
 };
 
+/**
+ * A release as What's New names it: its version and where its notes are. A release made on dev also carries `date`,
+ * when it reached dev (its tag's, or now for the one being made), the day its one section is dated (Justin,
+ * 2026-11-27); next's prereleases carry none, their sections dated by their days.
+ */
+export type ReleaseRefType = { version: string; url: string; date?: string };
+
 /** A commit as `git log` gives it. */
 export type CommitType = { subject: string; body?: string };
+
+/**
+ * Whether releases are made (#157). On since Justin's word on 2026-11-27: the push that brought next into dev made
+ * FIRST_VERSION, and every push to dev after it with a feature or a fix makes the next version, each told in its
+ * highlights (highlights.ts). Once the first tag exists, this is no longer read.
+ */
+export const IS_RELEASING = true;
+
+/** The branches a release is made from (dev) or promoted to (main): a build there is the version being released. */
+export const RELEASE_BRANCHES = ['dev', 'main'];
+
+/**
+ * The branch whose every push is a prerelease of the release to come (Justin, 2026-11-27): v1.0.0-next.1, -next.2,
+ * each with its tag and a GitHub pre-release, before the first release and after it.
+ */
+export const PRERELEASE_BRANCH = 'next';
+
+/** Where the releases are published. */
+export const REPOSITORY_URL = 'https://github.com/layerdbiz/tridentcubed';
 
 /** The version the first release gets (#157). */
 export const FIRST_VERSION = '1.0.0';
@@ -42,6 +75,9 @@ export const FIRST_VERSION = '1.0.0';
 /** What the first release says above its lists. */
 export const FIRST_SUMMARY =
 	'Trident Cubed now has version numbers. From here on, every update shows what is new and what was fixed, right here.';
+
+/** The team's clock, for the days What's New and the GitHub releases are told on. */
+export const TEAM_TIME_ZONE = 'America/Chicago';
 
 const KINDS: Record<string, ChangeKindType> = { feat: 'feature', fix: 'fix', perf: 'fix' };
 
@@ -51,6 +87,10 @@ const TITLE =
 // One bracket of tickets, `(#346)` or `(#346, #345)`, and the numbers inside one.
 const TICKETS = /\s*\((#\d+(?:,\s*#\d+)*)\)/g;
 const NUMBER = /#(\d+)/g;
+// A release's tag: `v1.2.3`, nothing after it.
+const TAG = /^v(\d+\.\d+\.\d+)$/;
+// A prerelease's tag: `v1.2.3-next.4`.
+const PRERELEASE_TAG = /^v(\d+\.\d+\.\d+)-next\.(\d+)$/;
 
 type ParsedType = { change?: ReleaseChangeType; isBreaking: boolean };
 
@@ -59,7 +99,8 @@ function parse({ subject, body = '' }: CommitType): ParsedType {
 	if (!match?.groups) return { isBreaking: false };
 	const { kind, area, isBreaking, words } = match.groups;
 	const breaking = Boolean(isBreaking) || /^BREAKING[ -]CHANGE:/m.test(body);
-	const change = KINDS[kind];
+	// A merge brings other commits and says nothing of its own; every other kind is housekeeping.
+	const change = KINDS[kind] ?? (kind === 'merge' ? undefined : 'housekeeping');
 	if (!change) return { isBreaking: breaking };
 	const tickets = [...words.matchAll(TICKETS)].flatMap((bracket) =>
 		[...bracket[1].matchAll(NUMBER)].map((ticket) => Number(ticket[1]))
@@ -82,6 +123,11 @@ function bump(version: string, part: 'major' | 'minor' | 'patch') {
 	if (part === 'major') return `${major + 1}.0.0`;
 	if (part === 'minor') return `${major}.${minor + 1}.0`;
 	return `${major}.${minor}.${patch + 1}`;
+}
+
+/** What one commit is, by its title: a feature, a fix or housekeeping, in its title words; nothing for a merge. */
+export function toChange(commit: CommitType) {
+	return parse(commit).change;
 }
 
 /**
@@ -124,24 +170,9 @@ export function planRelease(
 	return { version: bump(last, part), date, changes };
 }
 
-const HEADINGS: Record<ChangeKindType, string> = {
-	feature: '## ✨ New features',
-	fix: '## 🐛 Fixes'
-};
-
-/** A release's notes as GitHub shows them: the summary, then the new features and the fixes, each with its tickets. */
-export function toReleaseNotes(release: ReleaseType) {
-	const blocks = release.summary ? [release.summary] : [];
-	for (const kind of ['feature', 'fix'] as const) {
-		const lines = release.changes
-			.filter((change) => change.kind === kind)
-			.map((change) => {
-				const tickets = change.tickets.map((ticket) => `#${ticket}`).join(', ');
-				return `- ${change.text}${tickets ? ` (${tickets})` : ''}`;
-			});
-		if (lines.length > 0) blocks.push(HEADINGS[kind], lines.join('\n'));
-	}
-	return `${blocks.join('\n\n')}\n`;
+/** A release tag's version, `v1.2.3` → `1.2.3`; nothing for any other tag. */
+export function toTagVersion(tag: string) {
+	return TAG.exec(tag.trim())?.[1];
 }
 
 /** Whether version `a` is newer than version `b`, part by part as numbers: 1.10.0 is newer than 1.9.0. */
@@ -154,15 +185,73 @@ export function isNewer(a: string, b: string) {
 	return false;
 }
 
-// The areas whose changes people meet in the app: the app itself and the library it is drawn with.
-const APP_AREAS = new Set(['app', 'ui']);
-
-/** Whether people meet a change in the app: the app's and the library's, and those naming no area. */
-export function isAppChange(change: ReleaseChangeType) {
-	return !change.area || APP_AREAS.has(change.area);
+/** A version's tag, `1.2.3` → `v1.2.3`: its name on GitHub and as people read it. */
+export function toTag(version: string) {
+	return `v${version}`;
 }
 
-/** A release's changes that What's New lists: those people meet in the app. */
-export function toAppChanges(release: ReleaseType) {
-	return release.changes.filter(isAppChange);
+/** The release's page on GitHub: its notes. */
+export function toReleaseUrl(version: string) {
+	return `${REPOSITORY_URL}/releases/tag/${toTag(version)}`;
+}
+
+/** A release as What's New names it, with `date` when it reached dev, for a release made there. */
+export function toReleaseRef(version: string, date?: string): ReleaseRefType {
+	return { version, url: toReleaseUrl(version), ...(date ? { date } : {}) };
+}
+
+/** A prerelease: its version, the release it leads to and its number on the way, 1.2.0-next.3: 1.2.0 and 3. */
+export type PrereleaseType = { version: string; base: string; number: number };
+
+/** A prerelease tag's version, `v1.2.0-next.3` → 1.2.0-next.3, 1.2.0, 3; nothing for any other tag. */
+export function toPrereleaseVersion(tag: string): PrereleaseType | undefined {
+	const match = PRERELEASE_TAG.exec(tag.trim());
+	if (!match) return undefined;
+	return { version: `${match[1]}-next.${match[2]}`, base: match[1], number: Number(match[2]) };
+}
+
+/** Whether a version is a prerelease, 1.2.0-next.3, rather than a release. */
+export function isPrerelease(version: string) {
+	return version.includes('-');
+}
+
+/**
+ * The release a prerelease leads to: the first release while there is none, else the one the commits since the last
+ * make, or the next fix when none of them is a feature or a fix, since every push to next is a prerelease.
+ */
+export function toPrereleaseBase(last: string | undefined, commits: CommitType[]) {
+	if (!last) return FIRST_VERSION;
+	return planRelease(last, commits)?.version ?? bump(last, 'patch');
+}
+
+/** The prerelease after the ones of `base` already made, `numbers`: 1.0.0-next.4 after next.3; next.1 first. */
+export function toNextPrerelease(base: string, numbers: number[]) {
+	return `${base}-next.${Math.max(0, ...numbers) + 1}`;
+}
+
+// The theme's colours a release's glow is made of, in pairs that sit well together on the dark, ordered so the main
+// colour of each differs from the next: next's releases one after another, as What's New scrolls through them
+// (Justin, 2026-11-27), each look different from the one before.
+const GLOWS: {
+	color: 'primary' | 'accent' | 'danger' | 'warning';
+	blend: 'primary' | 'accent' | 'danger' | 'warning';
+}[] = [
+	{ color: 'primary', blend: 'danger' },
+	{ color: 'danger', blend: 'warning' },
+	{ color: 'accent', blend: 'primary' },
+	{ color: 'warning', blend: 'danger' },
+	{ color: 'primary', blend: 'accent' },
+	{ color: 'danger', blend: 'primary' },
+	{ color: 'accent', blend: 'warning' },
+	{ color: 'warning', blend: 'accent' }
+];
+
+/**
+ * The colours of a release's glow at the top of What's New (Justin, 2026-11-27: each release its own colour): one of
+ * the theme's pairs, picked by the version, so the same release always looks the same and the next one differs.
+ */
+export function toReleaseGlow(version: string) {
+	let hash = 0;
+	for (const character of version) hash = (hash * 31 + character.charCodeAt(0)) >>> 0;
+	return GLOWS[hash % GLOWS.length];
 }

@@ -1,0 +1,169 @@
+// Email signatures for the screen (#354). GET: one signature, the signed-in User's own, or for an Admin anyone's on
+// the Team page or a shared mailbox's (`?person=<id>`, `?mailbox=<slug>`), with a person's photo and banners to edit;
+// or a picture uploaded for one, as it came, for the editor (`?upload=<file>`). POST with JSON: keeps the photo and
+// the one banner as edited, the photo and banner panels' order and edits, and the group emails (`{ person?, photo?,
+// banner?, photos?, banners?, groupEmails?, addGroup? }`, each whole). POST with a picture
+// (`?kind=photo|banner&person=<id>`): keeps an uploaded photo or banner at the end of its panel, as the one in use. Each answers the
+// signature as it is now. The work, who may ask and how its pictures are made are in #lib/server/signature.ts. The
+// sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks again itself, as a remote
+// function would.
+import { json } from '@sveltejs/kit';
+import * as v from 'valibot';
+import { getServer } from '#lib/server/server.js';
+import { REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
+import {
+	readSignature,
+	readUpload,
+	saveSignature,
+	uploadSignature,
+	UPLOAD_TYPES
+} from '#lib/server/signature.js';
+import type { RequestHandler } from './$types';
+
+// Its own Vercel function: sharp loads only here, with time for a cold start and a few pictures made at once.
+export const config = { maxDuration: 60, split: true };
+
+const PERSON = v.optional(v.pipe(v.string(), v.uuid()));
+// What a choice names: `drive:<id>`, `upload:<file>` or a website address.
+const SOURCE = v.pipe(v.string(), v.maxLength(500));
+
+const ASK = v.object({
+	person: PERSON,
+	mailbox: v.optional(v.pipe(v.string(), v.regex(/^[\w-]{1,80}$/)))
+});
+
+// A part of a picture, in parts of it.
+const PART = v.pipe(v.number(), v.minValue(0), v.maxValue(1));
+
+// How the editor left a picture (photo.edit.ts).
+const EDIT = v.optional(
+	v.object({
+		turns: v.optional(v.pipe(v.number(), v.integer(), v.minValue(0), v.maxValue(3))),
+		isFlipped: v.optional(v.boolean()),
+		tilt: v.optional(v.pipe(v.number(), v.minValue(-45), v.maxValue(45))),
+		ratio: v.optional(v.picklist(REPORT_CROP_RATIOS)),
+		frame: v.optional(
+			v.object({
+				x: PART,
+				y: PART,
+				w: v.pipe(PART, v.minValue(0.01)),
+				h: v.pipe(PART, v.minValue(0.01))
+			})
+		)
+	})
+);
+
+const LINK = v.pipe(v.string(), v.maxLength(MAX_LINK));
+
+// A panel's pictures in their order, each with its edit: as many as are offered and uploaded, at most.
+const LIST = v.optional(
+	v.pipe(
+		v.array(v.object({ source: v.pipe(SOURCE, v.minLength(1)), edit: EDIT })),
+		v.maxLength(200)
+	)
+);
+
+const SAVE = v.object({
+	person: PERSON,
+	photo: v.optional(
+		v.nullable(v.object({ source: v.pipe(SOURCE, v.minLength(1)), edit: EDIT, link: LINK }))
+	),
+	banner: v.optional(
+		v.nullable(
+			v.object({
+				id: v.pipe(v.string(), v.regex(/^[\w-]{1,64}$/)),
+				source: v.pipe(SOURCE, v.minLength(1)),
+				edit: EDIT,
+				link: LINK
+			})
+		)
+	),
+	photos: LIST,
+	banners: LIST,
+	groupEmails: v.optional(
+		v.nullable(v.pipe(v.array(v.pipe(v.string(), v.maxLength(320))), v.maxLength(50)))
+	),
+	addGroup: v.optional(
+		v.object({
+			email: v.pipe(v.string(), v.maxLength(320)),
+			name: v.pipe(v.string(), v.maxLength(120))
+		})
+	)
+});
+
+const UPLOAD = v.object({ person: PERSON, kind: v.picklist(['photo', 'banner']) });
+
+const NO_STORE = { 'cache-control': 'private, no-store' };
+
+function refuse(reason: string, status: number) {
+	return json({ isAllowed: false, reason }, { status, headers: NO_STORE });
+}
+
+// The server's parts, or why signatures cannot be made here.
+async function readParts(locals: App.Locals) {
+	if (!locals.actor?.organizationId) return refuse('Sign in first.', 401);
+	const { claims, store } = await getServer();
+	if (!claims || !store) {
+		return refuse('Signatures cannot be made yet: storage is not set up.', 503);
+	}
+	return { actor: locals.actor, server: { claims, store } };
+}
+
+export const GET: RequestHandler = async ({ url, locals }) => {
+	const parts = await readParts(locals);
+	if (parts instanceof Response) return parts;
+	const file = url.searchParams.get('upload');
+	if (file) {
+		const upload = await readUpload(parts.server.store, file);
+		if (!upload) return refuse('That picture is not there.', 404);
+		// Named by its bytes, so it never changes; kept by the browser alone.
+		return new Response(upload.bytes, {
+			headers: {
+				'content-type': upload.type,
+				'cache-control': 'private, max-age=31536000, immutable'
+			}
+		});
+	}
+	const asked = v.safeParse(ASK, {
+		person: url.searchParams.get('person') ?? undefined,
+		mailbox: url.searchParams.get('mailbox') ?? undefined
+	});
+	if (!asked.success) return refuse('Say whose signature.', 400);
+	const answer = await readSignature(parts.server, parts.actor, asked.output, {
+		origin: url.origin,
+		fetch
+	});
+	return json(answer, { headers: NO_STORE });
+};
+
+export const POST: RequestHandler = async ({ url, request, locals }) => {
+	const parts = await readParts(locals);
+	if (parts instanceof Response) return parts;
+	const asking = { origin: url.origin, fetch };
+	const type = request.headers.get('content-type')?.split(';')[0].trim() ?? '';
+
+	if (type === 'application/json') {
+		const saved = v.safeParse(SAVE, await request.json().catch(() => undefined));
+		if (!saved.success) return refuse('Say which photo, banner or group emails.', 400);
+		const answer = await saveSignature(parts.server, parts.actor, saved.output, asking);
+		return json(answer, { headers: NO_STORE });
+	}
+
+	const asked = v.safeParse(UPLOAD, {
+		person: url.searchParams.get('person') ?? undefined,
+		kind: url.searchParams.get('kind') ?? undefined
+	});
+	if (!asked.success) return refuse('Say whether it is a photo or a banner.', 400);
+	if (!UPLOAD_TYPES[type]) return refuse('Send a JPEG, PNG or WebP picture.', 415);
+	if (Number(request.headers.get('content-length') ?? 0) > MAX_UPLOAD_BYTES) {
+		return refuse('That picture is too big. Pick a smaller one.', 413);
+	}
+	const bytes = new Uint8Array(await request.arrayBuffer());
+	const answer = await uploadSignature(
+		parts.server,
+		parts.actor,
+		{ ...asked.output, type, bytes },
+		asking
+	);
+	return json(answer, { headers: NO_STORE });
+};

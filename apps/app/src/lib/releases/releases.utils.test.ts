@@ -1,7 +1,19 @@
 // The release rule (#157) with plain commit subjects, the way `git log` gives them: which commits a release lists,
-// as new features or fixes, and which version it gets.
+// as new features or fixes, which version it gets and what the app calls its version.
 import { describe, expect, it } from 'vite-plus/test';
-import { FIRST_SUMMARY, planRelease, toAppChanges, toReleaseNotes } from './releases.utils';
+import {
+	FIRST_SUMMARY,
+	isPrerelease,
+	planRelease,
+	toChange,
+	toNextPrerelease,
+	toPrereleaseBase,
+	toPrereleaseVersion,
+	toReleaseGlow,
+	toReleaseUrl,
+	toTag,
+	toTagVersion
+} from './releases.utils';
 
 describe('the release rule', () => {
 	it('lists a feature and a fix in plain words, with the ticket taken off the end', () => {
@@ -43,6 +55,23 @@ describe('the release rule', () => {
 
 	it('makes no release when nothing since the last one is a feature or a fix', () => {
 		expect(planRelease('1.2.3', [{ subject: '🔧 chore(repo): tidy the scripts' }])).toBeUndefined();
+	});
+
+	it('makes no release of housekeeping, even told in plain words (Justin, 2026-11-29)', () => {
+		const housekeeping = {
+			subject: '♻️ refactor(app): read phone or desktop from mq (#431)',
+			body: "What's New: Every screen tells a phone from a desktop the same way."
+		};
+
+		expect(planRelease('1.2.3', [housekeeping])).toBeUndefined();
+		expect(toChange(housekeeping)).toEqual({
+			kind: 'housekeeping',
+			text: 'Read phone or desktop from mq',
+			area: 'app',
+			tickets: [431]
+		});
+		expect(toChange({ subject: "🔀 merge(app): what's new (#440) onto next" })).toBeUndefined();
+		expect(toChange({ subject: 'Merge remote-tracking branch origin/next' })).toBeUndefined();
 	});
 
 	it.each([
@@ -112,68 +141,60 @@ describe('the release rule', () => {
 	});
 });
 
-describe('the release notes on GitHub', () => {
-	it('puts the summary first, then the new features and the fixes, each with its tickets', () => {
-		const notes = toReleaseNotes({
-			version: '1.1.0',
-			date: '2026-11-26',
-			summary: 'A short word first.',
-			changes: [
-				{ kind: 'feature', text: 'Install the app on phones', area: 'app', tickets: [206] },
-				{
-					kind: 'fix',
-					text: 'The time log prints in reports again',
-					area: 'app',
-					tickets: [224, 225]
-				}
-			]
-		});
+describe('the version people read', () => {
+	it('counts next up toward the first release, v1.0.0-next.1 first', () => {
+		expect(toPrereleaseBase(undefined, [])).toBe('1.0.0');
+		expect(toNextPrerelease('1.0.0', [])).toBe('1.0.0-next.1');
+		expect(toNextPrerelease('1.0.0', [1, 3, 2])).toBe('1.0.0-next.4');
+	});
 
-		expect(notes).toBe(
-			[
-				'A short word first.',
-				'',
-				'## ✨ New features',
-				'',
-				'- Install the app on phones (#206)',
-				'',
-				'## 🐛 Fixes',
-				'',
-				'- The time log prints in reports again (#224, #225)',
-				''
-			].join('\n')
+	it("leads next's prereleases to the release its changes since the last one make", () => {
+		expect(toPrereleaseBase('1.0.0', [{ subject: '✨ feat(app): a thing' }])).toBe('1.1.0');
+		expect(toPrereleaseBase('1.0.0', [{ subject: '🐛 fix(app): a thing' }])).toBe('1.0.1');
+		// Every push to next is a prerelease, even one with no feature or fix.
+		expect(toPrereleaseBase('1.0.0', [{ subject: '📝 docs(repo): a note' }])).toBe('1.0.1');
+	});
+
+	it('reads prerelease tags apart from releases', () => {
+		expect(toPrereleaseVersion('v1.0.0-next.12')).toEqual({
+			version: '1.0.0-next.12',
+			base: '1.0.0',
+			number: 12
+		});
+		expect(toPrereleaseVersion('v1.0.0')).toBeUndefined();
+		expect(toPrereleaseVersion('v1.0.0-rc.1')).toBeUndefined();
+		expect(toTagVersion('v1.0.0-next.12')).toBeUndefined();
+		expect(isPrerelease('1.0.0-next.12')).toBe(true);
+		expect(isPrerelease('1.0.0')).toBe(false);
+	});
+
+	it("gives each release its own glow from the theme's colours, the same every time", () => {
+		const glows = ['1.0.0-next.1', '1.0.0-next.2', '1.0.0-next.3', '1.0.0'].map(toReleaseGlow);
+
+		expect(toReleaseGlow('1.0.0-next.1')).toEqual(glows[0]);
+		expect(new Set(glows.map((glow) => `${glow.color} ${glow.blend}`)).size).toBeGreaterThan(1);
+		for (const glow of glows) expect(glow.color).not.toBe(glow.blend);
+	});
+
+	it('gives releases one after another glows of a different main colour, eight before one comes again', () => {
+		const glows = Array.from({ length: 9 }, (_, index) =>
+			toReleaseGlow(`v1.0.0-next.${index + 1}`)
 		);
+
+		for (const [index, glow] of glows.slice(1).entries()) {
+			expect(glow.color).not.toBe(glows[index].color);
+		}
+		expect(new Set(glows.slice(0, 8).map((glow) => `${glow.color} ${glow.blend}`)).size).toBe(8);
 	});
 
-	it('leaves out a heading with nothing under it', () => {
-		const notes = toReleaseNotes({
-			version: '1.0.1',
-			date: '2026-11-26',
-			changes: [{ kind: 'fix', text: 'A fix', tickets: [] }]
-		});
-
-		expect(notes).toBe(['## 🐛 Fixes', '', '- A fix', ''].join('\n'));
-	});
-});
-
-describe("the changes What's New lists", () => {
-	it('keeps the app and the library, and leaves out the website and the tools', () => {
-		const changes = toAppChanges({
-			version: '1.1.0',
-			date: '2026-11-26',
-			changes: [
-				{ kind: 'feature', text: 'In the app', area: 'app', tickets: [] },
-				{ kind: 'feature', text: 'On the website', area: 'site', tickets: [] },
-				{ kind: 'fix', text: 'In the library', area: 'ui', tickets: [] },
-				{ kind: 'fix', text: 'Named nowhere', tickets: [] },
-				{ kind: 'fix', text: 'In the prototypes', area: 'play', tickets: [] }
-			]
-		});
-
-		expect(changes.map((change) => change.text)).toEqual([
-			'In the app',
-			'In the library',
-			'Named nowhere'
-		]);
+	it('reads only plain release tags, and links each to its notes', () => {
+		expect(toTagVersion('v1.10.2')).toBe('1.10.2');
+		expect(toTagVersion('v1.2')).toBeUndefined();
+		expect(toTagVersion('v1.2.0-rc.1')).toBeUndefined();
+		expect(toTagVersion('persist')).toBeUndefined();
+		expect(toTag('1.2.0')).toBe('v1.2.0');
+		expect(toReleaseUrl('1.2.0')).toBe(
+			'https://github.com/layerdbiz/tridentcubed/releases/tag/v1.2.0'
+		);
 	});
 });

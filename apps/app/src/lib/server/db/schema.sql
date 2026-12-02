@@ -393,6 +393,21 @@ CREATE TABLE "personnel_person" (
 --> statement-breakpoint
 ALTER TABLE "personnel_person" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
+CREATE TABLE "translation" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"deleted_at" timestamp with time zone,
+	"project_id" uuid NOT NULL,
+	"position" integer DEFAULT 0 NOT NULL,
+	"source" text DEFAULT '' NOT NULL,
+	"english" text DEFAULT '' NOT NULL
+);
+
+--> statement-breakpoint
+ALTER TABLE "translation" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
 CREATE TABLE "panel" (
 	"id" uuid PRIMARY KEY NOT NULL,
 	"organization_id" uuid NOT NULL,
@@ -458,7 +473,12 @@ CREATE TABLE "photo_group" (
 	"title" text DEFAULT '' NOT NULL,
 	"description" text DEFAULT '' NOT NULL,
 	"layout" integer DEFAULT 4 NOT NULL,
-	"is_enabled" boolean DEFAULT true NOT NULL
+	"is_enabled" boolean DEFAULT true NOT NULL,
+	"grid" text DEFAULT '' NOT NULL,
+	"is_auto" boolean DEFAULT false NOT NULL,
+	"ratio" text DEFAULT '4:3' NOT NULL,
+	"fit" text DEFAULT 'fill' NOT NULL,
+	"direction" text DEFAULT 'auto' NOT NULL
 );
 
 --> statement-breakpoint
@@ -479,7 +499,11 @@ CREATE TABLE "photo" (
 	"kind" text DEFAULT 'photo' NOT NULL,
 	"source" text DEFAULT '' NOT NULL,
 	"page_count" integer DEFAULT 0 NOT NULL,
-	"duration" double precision DEFAULT 0 NOT NULL
+	"duration" double precision DEFAULT 0 NOT NULL,
+	"edit" jsonb,
+	"own_layout" integer DEFAULT 0 NOT NULL,
+	"latitude" double precision,
+	"longitude" double precision
 );
 
 --> statement-breakpoint
@@ -585,6 +609,67 @@ CREATE TABLE "pinned" (
 --> statement-breakpoint
 ALTER TABLE "pinned" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
+CREATE TABLE "seen" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"deleted_at" timestamp with time zone,
+	"user_id" uuid NOT NULL,
+	"line" text NOT NULL,
+	"seen_at" text NOT NULL
+);
+
+--> statement-breakpoint
+ALTER TABLE "seen" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+CREATE TABLE "activity_event" (
+	"id" uuid PRIMARY KEY DEFAULT pg_catalog.gen_random_uuid() NOT NULL,
+	"kind" text NOT NULL,
+	"user_id" uuid,
+	"organization_id" uuid,
+	"email" text,
+	"project_id" uuid,
+	"user_agent" text,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL
+);
+
+--> statement-breakpoint
+ALTER TABLE "activity_event" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+CREATE TABLE "signature" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"deleted_at" timestamp with time zone,
+	"team_id" uuid NOT NULL,
+	"photo" text,
+	"banner" text,
+	"photo_edit" jsonb,
+	"photo_link" text,
+	"banners" jsonb,
+	"photo_list" jsonb,
+	"banner_list" jsonb,
+	"group_emails" jsonb
+);
+
+--> statement-breakpoint
+ALTER TABLE "signature" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
+CREATE TABLE "group_email" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"deleted_at" timestamp with time zone,
+	"email" text NOT NULL,
+	"name" text DEFAULT '' NOT NULL
+);
+
+--> statement-breakpoint
+ALTER TABLE "group_email" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 ALTER TABLE "sign_in" ADD CONSTRAINT "sign_in_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
@@ -655,6 +740,10 @@ ALTER TABLE "personnel_person" ADD CONSTRAINT "personnel_person_project_id_proje
 --> statement-breakpoint
 ALTER TABLE "personnel_person" ADD CONSTRAINT "personnel_person_company_id_personnel_company_id_fk" FOREIGN KEY ("company_id") REFERENCES "public"."personnel_company"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
+ALTER TABLE "translation" ADD CONSTRAINT "translation_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "translation" ADD CONSTRAINT "translation_project_id_project_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."project"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
 ALTER TABLE "panel" ADD CONSTRAINT "panel_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 ALTER TABLE "panel" ADD CONSTRAINT "panel_project_id_project_id_fk" FOREIGN KEY ("project_id") REFERENCES "public"."project"("id") ON DELETE cascade ON UPDATE no action;
@@ -713,6 +802,18 @@ ALTER TABLE "pinned" ADD CONSTRAINT "pinned_organization_id_organization_id_fk" 
 --> statement-breakpoint
 ALTER TABLE "pinned" ADD CONSTRAINT "pinned_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
+ALTER TABLE "seen" ADD CONSTRAINT "seen_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "seen" ADD CONSTRAINT "seen_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "activity_event" ADD CONSTRAINT "activity_event_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "signature" ADD CONSTRAINT "signature_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "signature" ADD CONSTRAINT "signature_team_id_team_id_fk" FOREIGN KEY ("team_id") REFERENCES "public"."team"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
+ALTER TABLE "group_email" ADD CONSTRAINT "group_email_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
 CREATE INDEX "session_userId_idx" ON "session" USING btree ("user_id");
 --> statement-breakpoint
 CREATE INDEX "sign_in_user_idx" ON "sign_in" USING btree ("user_id","created_at");
@@ -763,6 +864,8 @@ CREATE INDEX "personnel_company_project_idx" ON "personnel_company" USING btree 
 --> statement-breakpoint
 CREATE INDEX "personnel_person_project_idx" ON "personnel_person" USING btree ("project_id");
 --> statement-breakpoint
+CREATE INDEX "translation_project_idx" ON "translation" USING btree ("project_id");
+--> statement-breakpoint
 CREATE INDEX "panel_project_idx" ON "panel" USING btree ("project_id");
 --> statement-breakpoint
 CREATE UNIQUE INDEX "panel_key_idx" ON "panel" USING btree ("project_id","key") WHERE key <> '' and deleted_at is null;
@@ -783,11 +886,25 @@ CREATE INDEX "time_log_entry_project_idx" ON "time_log_entry" USING btree ("proj
 --> statement-breakpoint
 CREATE INDEX "pinned_user_idx" ON "pinned" USING btree ("organization_id","user_id");
 --> statement-breakpoint
+CREATE INDEX "seen_user_idx" ON "seen" USING btree ("organization_id","user_id");
+--> statement-breakpoint
+CREATE INDEX "activity_event_at_idx" ON "activity_event" USING btree ("created_at");
+--> statement-breakpoint
+CREATE INDEX "activity_event_user_idx" ON "activity_event" USING btree ("user_id","kind","created_at");
+--> statement-breakpoint
+CREATE UNIQUE INDEX "signature_team_idx" ON "signature" USING btree ("organization_id","team_id");
+--> statement-breakpoint
+CREATE UNIQUE INDEX "group_email_idx" ON "group_email" USING btree ("organization_id",lower(email)) WHERE deleted_at is null;
+--> statement-breakpoint
 CREATE POLICY "user is the acting user" ON "user" AS PERMISSIVE FOR SELECT TO "trident_app" USING (id = app.user_id());
 --> statement-breakpoint
 CREATE POLICY "user is in the acting organization" ON "user" AS PERMISSIVE FOR SELECT TO "trident_app" USING (exists (select 1 from public.member m where m.user_id = "user".id and m.organization_id = app.organization_id()));
 --> statement-breakpoint
+CREATE POLICY "user who is a Guest is read by an Admin" ON "user" AS PERMISSIVE FOR SELECT TO "trident_app" USING (app.is_guest_shown("user".id));
+--> statement-breakpoint
 CREATE POLICY "sign_in is read by an Admin of the acting organization" ON "sign_in" AS PERMISSIVE FOR SELECT TO "trident_app" USING ((app.claims() ->> 'role' = 'admin' or exists (select 1 from public."user" u where u.id = app.user_id() and u.is_super_admin)) and exists (select 1 from public.member m where m.user_id = "sign_in".user_id and m.organization_id = app.organization_id()) and ("sign_in".organization_id is null or "sign_in".organization_id = app.organization_id()));
+--> statement-breakpoint
+CREATE POLICY "sign_in of a Guest is read by an Admin" ON "sign_in" AS PERMISSIVE FOR SELECT TO "trident_app" USING (app.is_guest_shown("sign_in".user_id));
 --> statement-breakpoint
 CREATE POLICY "organization is the acting one" ON "organization" AS PERMISSIVE FOR SELECT TO "trident_app" USING (id = app.organization_id());
 --> statement-breakpoint
@@ -827,6 +944,8 @@ CREATE POLICY "personnel_company in the acting organization" ON "personnel_compa
 --> statement-breakpoint
 CREATE POLICY "personnel_person in the acting organization" ON "personnel_person" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
 --> statement-breakpoint
+CREATE POLICY "translation in the acting organization" ON "translation" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
+--> statement-breakpoint
 CREATE POLICY "panel in the acting organization" ON "panel" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
 --> statement-breakpoint
 CREATE POLICY "file in the acting organization" ON "file" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
@@ -846,3 +965,15 @@ CREATE POLICY "time_log_day in the acting organization" ON "time_log_day" AS PER
 CREATE POLICY "time_log_entry in the acting organization" ON "time_log_entry" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
 --> statement-breakpoint
 CREATE POLICY "pinned of the acting user" ON "pinned" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id() and user_id = app.user_id()) WITH CHECK (organization_id = app.organization_id() and user_id = app.user_id());
+--> statement-breakpoint
+CREATE POLICY "seen of the acting user" ON "seen" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id() and user_id = app.user_id()) WITH CHECK (organization_id = app.organization_id() and user_id = app.user_id());
+--> statement-breakpoint
+CREATE POLICY "activity_event is read by an Admin" ON "activity_event" AS PERMISSIVE FOR SELECT TO "trident_app" USING ((app.claims() ->> 'role' = 'admin' or exists (select 1 from public."user" u where u.id = app.user_id() and u.is_super_admin)) and ("activity_event".organization_id = app.organization_id() or ("activity_event".organization_id is null and ("activity_event".user_id is null or app.is_guest_shown("activity_event".user_id)))));
+--> statement-breakpoint
+CREATE POLICY "activity_event of the acting user" ON "activity_event" AS PERMISSIVE FOR SELECT TO "trident_app" USING ("activity_event".user_id = app.user_id() and "activity_event".organization_id = app.organization_id());
+--> statement-breakpoint
+CREATE POLICY "activity_event is added by the acting user" ON "activity_event" AS PERMISSIVE FOR INSERT TO "trident_app" WITH CHECK ("activity_event".user_id = app.user_id() and "activity_event".organization_id = app.organization_id() and "activity_event".kind in ('open', 'download'));
+--> statement-breakpoint
+CREATE POLICY "signature in the acting organization" ON "signature" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
+--> statement-breakpoint
+CREATE POLICY "group_email in the acting organization" ON "group_email" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());

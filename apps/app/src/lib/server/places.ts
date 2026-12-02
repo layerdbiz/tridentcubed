@@ -13,6 +13,10 @@ type GeoapifyType = {
 	housenumber?: string;
 	street?: string;
 	city?: string;
+	town?: string;
+	village?: string;
+	municipality?: string;
+	county?: string;
 	postcode?: string;
 	state?: string;
 	state_code?: string;
@@ -59,14 +63,15 @@ function nameOf(place: GeoapifyType) {
 	return [place.city, place.country].filter(Boolean).join(', ');
 }
 
-// Its parts as Geoapify read them (#320), in the key order Postgres keeps jsonb in (shortest key first), so the row a
+// Its parts as Geoapify read them (#320); a place it gives no city, such as a port, takes the town, village,
+// municipality or county it names instead (#548), in the key order Postgres keeps jsonb in (shortest key first), so the row a
 // device saves reads the same as the one the server gives back.
 export function toPlaceParts(place: GeoapifyType): AddressPartsType {
 	const isCity = CITY_TYPES.includes(place.result_type ?? '');
 	const street = isCity ? '' : [place.housenumber, place.street].filter(Boolean).join(' ');
 	return {
 		zip: isCity ? '' : (place.postcode ?? ''),
-		city: place.city ?? '',
+		city: place.city ?? place.town ?? place.village ?? place.municipality ?? place.county ?? '',
 		state: place.state_code?.toUpperCase() ?? place.state ?? '',
 		street,
 		country: place.country ?? ''

@@ -10,8 +10,9 @@
 // The report's photos and logos are the app's file addresses (/files/<id>), which open only for a signed-in member.
 // The export browser opens them as the member who asked: it is handed that request's session (its cookies and the
 // headers below), keeps the cookies for this site alone and sends the headers only on requests to this site's own
-// origin, never to another host (pdf-browser.ts). /files/<id> then checks the member and sends the browser on to a
-// short-lived signed link, as it does in the app.
+// origin, never to another host (pdf-browser.ts). /files/<id> then checks the member and answers the picture, as it
+// does in the app (#481). The preview asks for every picture before it sends a page, though the app loads a picture
+// only as it nears the screen, and the page it sends asks the export browser for all of them at once.
 //
 // Limits, until rendering the report on the server from the database (#145) replaces this:
 // - It prints whatever markup a signed-in member's browser sends; nothing checks the pages are the report's. A member
@@ -21,7 +22,7 @@
 //   Chromium pack. The route is its own Vercel function with 300 seconds (its `config`); memory is the project's
 //   Function CPU setting (2 GB on Hobby; 4 GB on Pro for reports with many photos).
 // - A request body is capped by Vercel at 4.5 MB: the preview sends big photos slimmed, and a report too long for
-//   one request in parts that each fit, joining their PDFs on the device (#240, the preview's download.ts).
+//   one request in parts that each fit, joining their PDFs on the device (#240, the preview's report.download.ts).
 import type { ActorType } from './db/claims';
 
 export const PAGE_WIDTH = 595;
@@ -92,7 +93,7 @@ export function toPrintDocument({
 		</style>
 	</head>
 	<body>
-		<div class="look font-sans text-slate-800 [color-scheme:light]">${pages}</div>
+		<div class="look font-sans text-secondary [color-scheme:light]">${pages}</div>
 	</body>
 </html>`;
 }

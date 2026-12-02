@@ -1,7 +1,7 @@
 // PDFs on the device (#327; glossary "Attachment"): a PDF in a photo group is read here with PDF.js. When it is
 // added, its page count is read and its first page drawn as the picture that shows for it (in its tile, the photo
 // slider and the pop-up). On the Preview each of its pages is drawn as a picture, once, and kept for as long as the
-// app is open; the downloaded PDF puts in the PDF's own pages instead (the Preview's download.ts), and a page only
+// app is open; the downloaded PDF puts in the PDF's own pages instead (the Preview's report.download.ts), and a page only
 // as a picture when the PDF is locked against copying its pages.
 //
 // PDF.js is fetched only once a PDF is there to read, with its worker. Its legacy build is the one that runs on the

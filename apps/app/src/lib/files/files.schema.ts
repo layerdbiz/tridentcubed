@@ -5,7 +5,10 @@
 import * as v from 'valibot';
 import type { TableNameType } from '#lib/rows/rows.schema.js';
 
-/** The app's address of a file: what rows keep and screens show. It checks the session, then hands a signed link. */
+/**
+ * The app's address of a file: what rows keep and screens show. It checks the session, then answers a picture itself or
+ * hands a signed link (#481).
+ */
 export const FILE_PREFIX = '/files/';
 
 /** The biggest file storage takes. A shrunk photo is far smaller (ADR 0004). */
@@ -13,8 +16,12 @@ export const MAX_FILE_BYTES = 20 * 1024 * 1024;
 
 export type PictureKindType = 'photo' | 'logo';
 
-/** The longest side a kept picture has (ADR 0004): a photo 2048 px, a logo 1024. */
-export const MAX_PICTURE_SIDE: Record<PictureKindType, number> = { photo: 2048, logo: 1024 };
+/** The longest side a new picture is kept at (ADR 0004): 1024 px, a photo's since #517 (2026-11-29) and a logo's. */
+export const MAX_PICTURE_SIDE: Record<PictureKindType, number> = { photo: 1024, logo: 1024 };
+
+// The longest side a picture the app has kept may have: photos were kept at 2048 px until #517, and those stay as they
+// are, never converted or downloaded again.
+const MAX_KEPT_SIDE: Record<PictureKindType, number> = { photo: 2048, logo: 1024 };
 
 /** How well each kind of picture is kept, from 0 to 1: a photo's detail, a logo's sharp edges. */
 export const QUALITY: Record<PictureKindType, number> = { photo: 0.82, logo: 0.9 };
@@ -131,6 +138,20 @@ export function isToConvert(
 	return Math.max(picture.width ?? 0, picture.height ?? 0) > MAX_PICTURE_SIDE[kind];
 }
 
+/**
+ * Whether a stored picture is done, as the app keeps it: a type every browser shows, no bigger than the app has ever
+ * kept, so a photo kept at 2048 px before #517 still counts.
+ */
+export function isKeptPicture(
+	picture: { type: string; width?: number | null; height?: number | null },
+	kind: PictureKindType
+) {
+	return (
+		isShownType(picture.type) &&
+		Math.max(picture.width ?? 0, picture.height ?? 0) <= MAX_KEPT_SIDE[kind]
+	);
+}
+
 /** What the User reads about a picture neither the device nor the server can read (camera RAW, a broken file). */
 export const UNREADABLE = 'This picture could not be read. Save it as a JPEG and add it again.';
 
@@ -225,8 +246,11 @@ export function toEnding(type: string, name: string) {
 	return /^[a-z0-9]{1,12}$/.test(ending) ? ending : 'bin';
 }
 
-/** Where the time and place came from: the photo's own metadata, the device at that moment, or nowhere. */
-export const TAKEN_FROM = ['file', 'device', ''] as const;
+/**
+ * Where the time and place came from: the photo's own metadata, the device at that moment, the photo's time with the
+ * device's place (a photo just taken that came without its place), or nowhere.
+ */
+export const TAKEN_FROM = ['file', 'device', 'file-device', ''] as const;
 
 export type TakenFromType = (typeof TAKEN_FROM)[number];
 
@@ -344,6 +368,8 @@ export type FileDetailsType = {
 	hasFieldList: boolean;
 	/** The untouched original is still in storage beside the copy (#294). */
 	isOriginalKept: boolean;
+	/** When and where it was taken, and whether the photo or the phone said so (ADR 0004). */
+	taken: TakenType;
 };
 
 // Types as people say them, where the part after the slash is not it already (#349).
@@ -384,14 +410,6 @@ export function toSmallerPercent(original: { size?: number }, saved: { size?: nu
 	return Math.round(100 * (1 - saved.size / original.size));
 }
 
-/** Whether the metadata came across, in words (#343). Every field of "nothing" is the original having none. */
-export function toCarriedLabel(carried: CarriedType, hasFieldList: boolean) {
-	if (carried === 'all') return hasFieldList ? 'Every field came across' : 'The original had none';
-	if (carried === 'some') return 'Some fields came across';
-	if (carried === 'none') return 'None came across';
-	return 'Not recorded';
-}
-
 /**
  * The original's facts as the File row holds them (#343); for a file kept before they were recorded, its type from
  * the name it was picked with when that names a picture, else the type it was kept as.
@@ -399,6 +417,126 @@ export function toCarriedLabel(carried: CarriedType, hasFieldList: boolean) {
 export function toOriginalFacts(file: { name: string; type: string; original?: FileFactsType }) {
 	if (file.original) return file.original;
 	return { type: toPictureType({ name: file.name, type: '' }) || file.type };
+}
+
+/** One group of the original's metadata fields as people read it (#343): EXIF, GPS, XMP, and each field's words. */
+export type FieldGroupType = { name: string; fields: Array<{ name: string; value: string }> };
+
+// The groups' usual names, in the order a person looks for them: when and how (EXIF), where (GPS), then the rest.
+const FIELD_GROUPS: Record<string, string> = {
+	exif: 'EXIF',
+	gps: 'GPS',
+	xmp: 'XMP',
+	iptc: 'IPTC',
+	makerNotes: 'Maker notes',
+	composite: 'Composite',
+	file: 'File',
+	jfif: 'JFIF',
+	png: 'PNG',
+	pngFile: 'PNG file',
+	pngText: 'PNG text',
+	riff: 'RIFF',
+	gif: 'GIF',
+	mpf: 'MPF',
+	photoshop: 'Photoshop',
+	icc: 'Colour profile (ICC)',
+	Thumbnail: 'Thumbnail',
+	Images: 'Images'
+};
+
+// A base64 text's length in bytes.
+function toBase64Bytes(text: string) {
+	return Math.floor((text.length * 3) / 4) - (text.endsWith('==') ? 2 : text.endsWith('=') ? 1 : 0);
+}
+
+// What one field says, in words: its description, else its value, with the forms the field list keeps a long or
+// unusual value in (`toStorableJson`) said plainly.
+function toFieldWords(item: unknown): string {
+	if (item === null || item === undefined) return '';
+	if (typeof item === 'string' || typeof item === 'number' || typeof item === 'boolean')
+		return String(item);
+	if (Array.isArray(item)) return item.map(toFieldWords).join(', ');
+	if (typeof item !== 'object') return '';
+	const field = item as Record<string, unknown>;
+	if (typeof field.description === 'string' || typeof field.description === 'number') {
+		return String(field.description);
+	}
+	if ('value' in field) return toFieldWords(field.value);
+	if (Array.isArray(field.codes))
+		return String.fromCharCode(...(field.codes as number[])).replace(/\0+$/, '');
+	if (typeof field.base64 === 'string') return `Binary data, ${toBase64Bytes(field.base64)} bytes`;
+	if (typeof field.characters === 'number') return `Text, ${field.characters} characters`;
+	if (typeof field.bytes === 'number') return `Picture, ${field.bytes} bytes`;
+	return JSON.stringify(item);
+}
+
+/**
+ * Every metadata field of the original, grouped and in words (#343; the field list kept by #292): what the photo
+ * pop-up's Details list, EXIF and GPS first.
+ */
+export function toFieldGroups(list: FieldListType | undefined): FieldGroupType[] {
+	if (!list) return [];
+	const order = Object.keys(FIELD_GROUPS);
+	const keys = Object.keys(list).sort((a, b) => {
+		const [at, bt] = [order.indexOf(a), order.indexOf(b)];
+		return (at < 0 ? order.length : at) - (bt < 0 ? order.length : bt);
+	});
+	const groups: FieldGroupType[] = [];
+	for (const key of keys) {
+		const group = list[key];
+		if (!group || typeof group !== 'object' || Array.isArray(group)) continue;
+		// XMP's `_raw` is its whole packet as one text, every field of which is listed on its own already.
+		const fields = Object.entries(group as Record<string, unknown>)
+			.filter(([name]) => name !== '_raw')
+			.map(([name, item]) => ({ name, value: toFieldWords(item) }));
+		if (fields.length) groups.push({ name: FIELD_GROUPS[key] ?? key, fields });
+	}
+	return groups;
+}
+
+/** The fields written out as plain text, a group to a paragraph, to copy and paste. */
+export function toFieldText(groups: FieldGroupType[]) {
+	return groups
+		.map((group) =>
+			[group.name, ...group.fields.map((field) => `${field.name}: ${field.value}`)].join('\n')
+		)
+		.join('\n\n');
+}
+
+/** Where a photo's time and place came from, in words; nothing when nobody said. */
+export function toTakenFromLabel(from: TakenFromType) {
+	if (from === 'file') return 'Read from the photo';
+	if (from === 'device') return 'From the phone when it was added';
+	if (from === 'file-device') return 'Time from the photo, place from the phone';
+	return '';
+}
+
+/**
+ * Whether the phone blanked the photo's place before handing it over: its GPS fields are still there, every number
+ * in them 0/0. Android does this to a photo it gives a browser (Justin's Pixel in Chrome, 2026-11-26).
+ */
+export function isPlaceRemoved(list: FieldListType | null | undefined) {
+	const exif = list?.exif as Record<string, { value?: unknown } | undefined> | undefined;
+	const latitude = exif?.GPSLatitude?.value;
+	return (
+		Array.isArray(latitude) &&
+		latitude.length > 0 &&
+		latitude.every((part) => Array.isArray(part) && part[1] === 0)
+	);
+}
+
+/** Where it was taken, as latitude and longitude to five places (about a metre); nothing without both. */
+export function toPlaceLabel(taken: TakenType) {
+	const { latitude, longitude } = taken;
+	if (latitude === undefined || longitude === undefined) return '';
+	return `${latitude.toFixed(5)}, ${longitude.toFixed(5)}`;
+}
+
+/** A map of where it was taken, to open in a new tab; nothing without both latitude and longitude. */
+export function toMapLink(taken: TakenType) {
+	const { latitude, longitude } = taken;
+	if (latitude === undefined || longitude === undefined) return '';
+	return `https://www.google.com/maps/search/?api=1&query=${latitude},${longitude}`;
 }
 
 const UUID = v.pipe(v.string(), v.uuid());
@@ -479,8 +617,8 @@ export function isFileAddress(value: string) {
 
 /**
  * How a report's picture loads (#190, review fixes): a file in storage is fetched with CORS, so the preview may draw
- * it on a canvas to shrink it before the PDF export even when its signed link is on Supabase Storage's own address
- * (which allows any origin). Anything else loads as usual.
+ * it on a canvas to shrink it before the PDF export, whether the app's address answers it itself (#481) or sends it on
+ * to a signed link on Supabase Storage's own address (which allows any origin). Anything else loads as usual.
  */
 export function toCrossOrigin(address: string) {
 	return isFileAddress(address) ? ('anonymous' as const) : undefined;

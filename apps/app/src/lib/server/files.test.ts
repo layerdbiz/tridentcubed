@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vite-plus/test';
 import type { UploadRequestType } from '#lib/files/files.schema.js';
 import type { ActorType } from './db/claims';
 import * as schema from './db/schema';
-import { createUpload, findFileLink, readFieldList, readFile, readFileDetails } from './files';
+import { answerFile, createUpload, readFieldList, readFile, readFileDetails } from './files';
 import { saveBatch } from './rows';
 import { createLocalStore, type LocalStoreType } from './store';
 import { createTestSignIn } from './testing';
@@ -154,8 +154,27 @@ describe('a file row', () => {
 			saved: { type: 'image/webp', size: 12, width: 640, height: 320 },
 			carried: 'all',
 			hasFieldList: true,
-			isOriginalKept: false
+			isOriginalKept: false,
+			taken: { from: '' }
 		});
+	});
+
+	it('says when and where a photo was taken, beside what it was and became (#343)', async () => {
+		const taken = {
+			from: 'file' as const,
+			at: '2026-11-26T11:35:12.000Z',
+			latitude: 29.76,
+			longitude: -95.37
+		};
+		const photo = await upload(team, {
+			...logoOf(),
+			for: { table: 'customer', column: 'picture' },
+			taken
+		});
+
+		expect((await readFileDetails(test.claims, team, [photo.id])).get(photo.id)?.taken).toEqual(
+			taken
+		);
 	});
 
 	it('takes the file as it was sent for its original when the device names no other (#343)', async () => {
@@ -338,30 +357,93 @@ describe('who may ask for an upload address', () => {
 });
 
 describe('who may open a file', () => {
-	it('hands a member of its organization a short-lived link that gives the file', async () => {
+	it('sends its organization’s staff a picture itself, for their device to keep for good (#481)', async () => {
 		const { id } = await upload(team, logoOf());
 		const { actor: other } = await test.signIn('mia@tridentcubed.com');
 
-		const link = await findFileLink(test.claims, other, store, id);
+		const answer = await answerFile(test.claims, other, store, id);
 
-		expect(link).toBeDefined();
-		expect(await store.send(link!)).toEqual(PICTURE);
+		expect(answer?.status).toBe(200);
+		expect(answer?.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+		expect(answer?.headers.get('content-type')).toBe('image/webp');
+		expect(new Uint8Array(await answer!.arrayBuffer())).toEqual(PICTURE);
 	});
 
-	it('gives a Guest, another organization and a guessed address nothing', async () => {
+	it('still lets a device keep for good a photo kept at 2048 px before photos were kept at 1024 (#517)', async () => {
+		const photo = {
+			...logoOf(),
+			for: { table: 'customer', column: 'picture' },
+			width: 2048,
+			height: 1536
+		};
+		const { id } = await upload(team, photo);
+		const before = await readFile(test.claims, team, id);
+
+		const answer = await answerFile(test.claims, team, store, id);
+
+		expect(answer?.status).toBe(200);
+		expect(answer?.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+		expect(new Uint8Array(await answer!.arrayBuffer())).toEqual(PICTURE);
+		// Left as it was kept: opening it converts nothing.
+		expect(await readFile(test.claims, team, id)).toEqual(before);
+	});
+
+	it('sends a signed-out visitor, a Guest, another organization and a guessed address nothing (#481)', async () => {
 		const { id } = await upload(team, logoOf());
 		const { actor: guest } = await test.signIn('someone@personal.example');
 		const theirs = await addOrganization();
 
-		expect(await findFileLink(test.claims, guest, store, id)).toBeUndefined();
-		expect(await findFileLink(test.claims, theirs, store, id)).toBeUndefined();
-		expect(await findFileLink(test.claims, team, store, crypto.randomUUID())).toBeUndefined();
-		expect(await findFileLink(test.claims, team, store, 'not-an-id')).toBeUndefined();
+		expect(await answerFile(test.claims, undefined, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, guest, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, theirs, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, team, store, crypto.randomUUID())).toBeUndefined();
+		expect(await answerFile(test.claims, team, store, 'not-an-id')).toBeUndefined();
+	});
+
+	it('sends anything a device should not keep yet on to a short-lived link, kept a few minutes (#481)', async () => {
+		const attachment = { table: 'item_attachment', column: 'file', id: crypto.randomUUID() };
+		const toConvert = await upload(team, {
+			...logoOf(),
+			for: { table: 'customer', column: 'picture' },
+			name: 'koga.heic',
+			type: 'image/heic'
+		});
+		const bigger = await upload(team, { ...logoOf(), width: 4032, height: 3024 });
+		const pdf = await upload(team, {
+			...logoOf(),
+			for: attachment,
+			name: 'list.pdf',
+			type: 'application/pdf'
+		});
+		const heavy = await upload(team, {
+			...logoOf(),
+			for: { ...attachment, id: crypto.randomUUID() },
+			name: 'list.webp',
+			size: 5 * 1024 * 1024
+		});
+
+		for (const { id } of [toConvert, bigger, pdf, heavy]) {
+			const answer = await answerFile(test.claims, team, store, id);
+			expect(answer?.status).toBe(302);
+			expect(answer?.headers.get('cache-control')).toBe('private, max-age=300');
+			expect(await store.send(answer!.headers.get('location')!)).toEqual(PICTURE);
+		}
+	});
+
+	it('sends a picture bigger than its row says on to a short-lived link too (#481)', async () => {
+		const answer = await createUpload(test.claims, team, store, logoOf());
+		if (!answer.isAllowed) throw new Error(answer.reason);
+		await store.receive(answer.upload.url, new Uint8Array(5 * 1024 * 1024));
+
+		const sent = await answerFile(test.claims, team, store, answer.id);
+
+		expect(sent?.status).toBe(302);
+		expect(sent?.headers.get('cache-control')).toBe('private, max-age=300');
 	});
 
 	it('gives nothing for a link that was changed, used for the wrong thing or ran out', async () => {
 		const answer = await upload(team, logoOf());
-		const link = (await findFileLink(test.claims, team, store, answer.id))!;
+		const link = await store.toLink(`${team.organizationId}/${answer.id}.webp`);
 
 		expect(await store.send(link.replace(/sig=[^&]+/, 'sig=forged'))).toBeUndefined();
 		expect(await store.send(answer.upload.url)).toBeUndefined();
