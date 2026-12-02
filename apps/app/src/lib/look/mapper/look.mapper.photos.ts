@@ -88,6 +88,14 @@ function attachmentOf(values: RowType['values']): Partial<PhotoType> {
 	return {};
 }
 
+// #593: a place set by hand, both halves of it; nothing for none.
+function placeOf(values: RowType['values']): Pick<PhotoType, 'place'> {
+	const { latitude, longitude } = values;
+	return typeof latitude === 'number' && typeof longitude === 'number'
+		? { place: { latitude, longitude } }
+		: {};
+}
+
 // #295, #585: popped out (1, or a 2 or 4 saved before, which reads the same); nothing for one in its stage's pages.
 function ownLayoutOf(values: RowType['values']): Pick<PhotoType, 'ownLayout'> {
 	const own = LAYOUTS.find((layout) => layout === values.ownLayout);
@@ -132,7 +140,9 @@ export function toPhotoRows(projectId: string, panel: PanelType): RowType[] {
 					pageCount: photo.kind === 'pdf' ? (photo.pageCount ?? 0) : 0,
 					duration: photo.kind === 'video' ? (photo.duration ?? 0) : 0,
 					edit: toSavedEdit(photo),
-					ownLayout: photo.ownLayout ?? 0
+					ownLayout: photo.ownLayout ?? 0,
+					latitude: photo.place?.latitude ?? null,
+					longitude: photo.place?.longitude ?? null
 				}
 			});
 	}
@@ -166,7 +176,8 @@ export function takePhotos(panel: PanelType, rows: SavedRowType[]) {
 					crop: cropOf(photo.values),
 					...attachmentOf(photo.values),
 					...editOf(photo.values),
-					...ownLayoutOf(photo.values)
+					...ownLayoutOf(photo.values),
+					...placeOf(photo.values)
 				}))
 		}));
 }

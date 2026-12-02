@@ -364,7 +364,10 @@ export const TABLES = {
 			),
 			// #295, #585: any number but 0 is popped out, onto pages after its stage's (saved as 1; a 2 or 4 from before
 			// reads the same); 0 stays in its stage's pages.
-			ownLayout: v.picklist([0, ...LAYOUTS])
+			ownLayout: v.picklist([0, ...LAYOUTS]),
+			// #593: where it was taken, set by hand for one whose file says no place; nothing for the rest.
+			latitude: v.nullable(v.pipe(v.number(), v.minValue(-90), v.maxValue(90))),
+			longitude: v.nullable(v.pipe(v.number(), v.minValue(-180), v.maxValue(180)))
 		}
 	},
 	// #188: the trip's stops, the Items panel's rows and attachments, and the Time Log's days and entries. Stops load

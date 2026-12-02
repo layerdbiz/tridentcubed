@@ -501,7 +501,9 @@ CREATE TABLE "photo" (
 	"page_count" integer DEFAULT 0 NOT NULL,
 	"duration" double precision DEFAULT 0 NOT NULL,
 	"edit" jsonb,
-	"own_layout" integer DEFAULT 0 NOT NULL
+	"own_layout" integer DEFAULT 0 NOT NULL,
+	"latitude" double precision,
+	"longitude" double precision
 );
 
 --> statement-breakpoint

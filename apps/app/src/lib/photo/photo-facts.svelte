@@ -33,6 +33,7 @@
 		fields,
 		groups,
 		rows,
+		placed,
 		oncopy,
 		isCopied = false,
 		class: className = ''
@@ -51,6 +52,8 @@
 		groups: FieldGroupType[];
 		/** Every row of the Metadata table, for the counts. */
 		rows: PhotoFieldRowType[];
+		/** Where it was put by hand, when its file says no place (#593). */
+		placed?: { latitude: number; longitude: number };
 		oncopy: () => void;
 		isCopied?: boolean;
 		class?: string;
@@ -66,7 +69,11 @@
 		return '';
 	});
 	const device = $derived(toPhotoDevice(groups));
-	const place = $derived(details ? toPlaceLabel(details.taken) : '');
+	const place = $derived(
+		details
+			? toPlaceLabel(details.taken) || (placed ? toPlaceLabel({ from: '', ...placed }) : '')
+			: ''
+	);
 	const tally = $derived(toPhotoFieldTally(rows));
 	const fieldCount = $derived(groups.reduce((count, each) => count + each.fields.length, 0));
 

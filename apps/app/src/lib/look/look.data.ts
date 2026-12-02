@@ -104,6 +104,11 @@ export type PhotoType = {
 	pageEdits?: Record<string, EditType>;
 	/** #295, #585: popped out onto pages after its stage's (1, or a 2 or 4 saved before); none stays in them. */
 	ownLayout?: PageLayoutType;
+	/**
+	 * #593: where it was taken, set by hand on the Details map for one whose file says no place; none for the rest. A
+	 * place the file gives is read from the file and never kept here.
+	 */
+	place?: { latitude: number; longitude: number };
 };
 // One row of the Items panel: how many and what (Justin's run 9 note 24), the way the sample reports list cargo
 // ("2x transformers and 27x accessory crates"). A manifest's extra columns may come later.
