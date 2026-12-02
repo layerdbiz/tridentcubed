@@ -505,7 +505,7 @@ One version of a picture an Email signature shows, such as a logo or an icon, th
 _Avoid_: static image, asset
 
 **Campaign**:
-A banner an Admin schedules for every Email signature at once, with its link, a start and an end, once or every year. While it runs it covers each signature's own banner (Justin, 2026-12-02).
+A banner an Admin schedules, with its link, a start and an end, once or every year, for every Email signature or only the ones the Admin picks. While it runs it covers the banner of each signature it is for; the rest keep theirs (Justin, 2026-12-02).
 _Avoid_: promotion, banner rotation
 
 **Go address**:
