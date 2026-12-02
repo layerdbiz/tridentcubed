@@ -1,0 +1,245 @@
+// Live pictures (#603, #605): which banner a signature's live record shows at a given moment, when that next
+// changes, how long its answer may be kept, and the addresses a signature points at. Days run midnight to midnight
+// on the team's own clock (America/Chicago), which is six hours behind UTC in winter and five in summer.
+import { describe, expect, it } from 'vite-plus/test';
+import type { LiveCampaignType, LiveRecordType } from './signature.types';
+import {
+	toLiveAddresses,
+	toLiveBanner,
+	toLiveCaching,
+	toLiveLook,
+	toLiveSwitch,
+	toShownHtml
+} from './signature.live';
+
+const OWN = { file: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', link: 'https://own.example' };
+const COMPANY = { file: 'bbbbbbbbbbbbbbbbbbbbbbbb.png', link: 'https://tridentcubed.com' };
+const PHOTO = 'cccccccccccccccccccccccc.png';
+
+function record(parts: Partial<LiveRecordType> = {}): LiveRecordType {
+	return { photo: PHOTO, banner: OWN, fallback: COMPANY, campaigns: [], ...parts };
+}
+
+function campaign(parts: Partial<LiveCampaignType>): LiveCampaignType {
+	return {
+		id: 'expo',
+		kind: 'once',
+		start: '2026-12-10',
+		end: '2026-12-12',
+		file: 'dddddddddddddddddddddddd.png',
+		link: 'https://expo.example',
+		...parts
+	};
+}
+
+const EXPO = campaign({});
+const CHRISTMAS = campaign({
+	id: 'christmas',
+	kind: 'yearly',
+	start: '2025-12-01',
+	end: '2025-12-25',
+	file: 'eeeeeeeeeeeeeeeeeeeeeeee.png',
+	link: 'https://christmas.example'
+});
+
+function at(time: string) {
+	return new Date(time);
+}
+
+describe('the banner a live record shows', () => {
+	it('is its own, the company banner when it has none of its own, and none with neither', () => {
+		const now = at('2026-06-01T12:00:00Z');
+
+		expect(toLiveBanner(record(), now)).toEqual(OWN);
+		expect(toLiveBanner(record({ banner: null }), now)).toEqual(COMPANY);
+		expect(toLiveBanner(record({ banner: null, fallback: null }), now)).toBeUndefined();
+	});
+
+	it('is a campaign’s from midnight Central on its first day to midnight after its last', () => {
+		const covered = record({ campaigns: [EXPO] });
+		const shown = { file: EXPO.file, link: EXPO.link };
+
+		expect(toLiveBanner(covered, at('2026-12-10T05:59:59Z'))).toEqual(OWN);
+		expect(toLiveBanner(covered, at('2026-12-10T06:00:00Z'))).toEqual(shown);
+		expect(toLiveBanner(covered, at('2026-12-13T05:59:59Z'))).toEqual(shown);
+		expect(toLiveBanner(covered, at('2026-12-13T06:00:00Z'))).toEqual(OWN);
+	});
+
+	it('is the first campaign in its list that runs now, so a one-time event listed first covers a yearly one', () => {
+		const covered = record({ campaigns: [EXPO, CHRISTMAS] });
+
+		expect(toLiveBanner(covered, at('2026-12-11T18:00:00Z'))?.link).toBe('https://expo.example');
+		expect(toLiveBanner(covered, at('2026-12-20T18:00:00Z'))?.link).toBe(
+			'https://christmas.example'
+		);
+		expect(toLiveBanner(covered, at('2026-12-26T18:00:00Z'))).toEqual(OWN);
+	});
+
+	it('comes back every year for a yearly campaign, whatever year its dates were written in', () => {
+		const covered = record({ campaigns: [CHRISTMAS] });
+
+		expect(toLiveBanner(covered, at('2027-12-01T06:00:00Z'))?.link).toBe(
+			'https://christmas.example'
+		);
+		expect(toLiveBanner(covered, at('2031-12-25T18:00:00Z'))?.link).toBe(
+			'https://christmas.example'
+		);
+		expect(toLiveBanner(covered, at('2027-11-30T18:00:00Z'))).toEqual(OWN);
+	});
+
+	it('runs a yearly campaign over New Year', () => {
+		const holidays = campaign({ kind: 'yearly', start: '2026-12-20', end: '2027-01-05' });
+		const covered = record({ campaigns: [holidays] });
+
+		expect(toLiveBanner(covered, at('2027-12-31T18:00:00Z'))?.link).toBe('https://expo.example');
+		expect(toLiveBanner(covered, at('2028-01-05T18:00:00Z'))?.link).toBe('https://expo.example');
+		expect(toLiveBanner(covered, at('2028-01-06T06:00:00Z'))).toEqual(OWN);
+		expect(toLiveBanner(covered, at('2027-12-19T18:00:00Z'))).toEqual(OWN);
+	});
+
+	it('keeps the Central clock across a daylight-saving change', () => {
+		// Clocks go forward on 2027-03-14: the day starts six hours behind UTC and ends five behind.
+		const spring = record({ campaigns: [campaign({ start: '2027-03-14', end: '2027-03-14' })] });
+		expect(toLiveBanner(spring, at('2027-03-14T05:59:59Z'))).toEqual(OWN);
+		expect(toLiveBanner(spring, at('2027-03-14T06:00:00Z'))?.link).toBe('https://expo.example');
+		expect(toLiveBanner(spring, at('2027-03-15T04:59:59Z'))?.link).toBe('https://expo.example');
+		expect(toLiveBanner(spring, at('2027-03-15T05:00:00Z'))).toEqual(OWN);
+		// A summer day starts five hours behind UTC.
+		const summer = record({ campaigns: [campaign({ start: '2027-07-04', end: '2027-07-04' })] });
+		expect(toLiveBanner(summer, at('2027-07-04T04:59:59Z'))).toEqual(OWN);
+		expect(toLiveBanner(summer, at('2027-07-04T05:00:00Z'))?.link).toBe('https://expo.example');
+	});
+});
+
+describe('the next switch of a live record', () => {
+	it('is never, with no campaign in its list', () => {
+		expect(toLiveSwitch(record(), at('2026-12-11T18:00:00Z'))).toBeUndefined();
+	});
+
+	it('is the midnight a campaign starts, then the midnight after its last day', () => {
+		const covered = record({ campaigns: [EXPO] });
+
+		expect(toLiveSwitch(covered, at('2026-12-01T18:00:00Z'))).toEqual(at('2026-12-10T06:00:00Z'));
+		expect(toLiveSwitch(covered, at('2026-12-10T06:00:00Z'))).toEqual(at('2026-12-13T06:00:00Z'));
+		expect(toLiveSwitch(covered, at('2026-12-13T06:00:00Z'))).toBeUndefined();
+	});
+
+	it('is the nearest start or end of any campaign in its list', () => {
+		const covered = record({ campaigns: [EXPO, CHRISTMAS] });
+
+		expect(toLiveSwitch(covered, at('2026-11-30T18:00:00Z'))).toEqual(at('2026-12-01T06:00:00Z'));
+		expect(toLiveSwitch(covered, at('2026-12-01T18:00:00Z'))).toEqual(at('2026-12-10T06:00:00Z'));
+		expect(toLiveSwitch(covered, at('2026-12-12T18:00:00Z'))).toEqual(at('2026-12-13T06:00:00Z'));
+		expect(toLiveSwitch(covered, at('2026-12-13T18:00:00Z'))).toEqual(at('2026-12-26T06:00:00Z'));
+		// After Christmas, the next one is next December's.
+		expect(toLiveSwitch(covered, at('2026-12-26T18:00:00Z'))).toEqual(at('2027-12-01T06:00:00Z'));
+	});
+
+	it('falls on Central midnight in summer too, and across a daylight-saving change', () => {
+		const summer = record({ campaigns: [campaign({ start: '2027-07-04', end: '2027-07-04' })] });
+		expect(toLiveSwitch(summer, at('2027-07-01T12:00:00Z'))).toEqual(at('2027-07-04T05:00:00Z'));
+
+		const spring = record({ campaigns: [campaign({ start: '2027-03-14', end: '2027-03-14' })] });
+		expect(toLiveSwitch(spring, at('2027-03-14T12:00:00Z'))).toEqual(at('2027-03-15T05:00:00Z'));
+	});
+});
+
+describe('how long a Live picture’s answer is kept', () => {
+	const now = at('2026-12-09T18:00:00Z');
+
+	it('is an hour by a mail app and a day by Cloudflare, with nothing for Vercel to keep', () => {
+		const kept = toLiveCaching(now);
+
+		expect(kept).toEqual({
+			'cache-control': 'public, max-age=3600',
+			'cloudflare-cdn-cache-control': 'public, max-age=86400'
+		});
+		expect(JSON.stringify(kept)).not.toContain('s-maxage');
+	});
+
+	it('is shorter when a switch comes sooner', () => {
+		// Twelve hours to the switch: a mail app's hour stands, Cloudflare keeps it to the switch.
+		expect(toLiveCaching(now, at('2026-12-10T06:00:00Z'))).toEqual({
+			'cache-control': 'public, max-age=3600',
+			'cloudflare-cdn-cache-control': 'public, max-age=43200'
+		});
+		// Ten minutes to the switch: both keep it only that long.
+		expect(toLiveCaching(at('2026-12-10T05:50:00Z'), at('2026-12-10T06:00:00Z'))).toEqual({
+			'cache-control': 'public, max-age=600',
+			'cloudflare-cdn-cache-control': 'public, max-age=600'
+		});
+		expect(toLiveCaching(at('2026-12-10T06:00:01Z'), at('2026-12-10T06:00:00Z'))).toEqual({
+			'cache-control': 'public, max-age=0',
+			'cloudflare-cdn-cache-control': 'public, max-age=0'
+		});
+	});
+});
+
+describe('the addresses a signature points at', () => {
+	const ID = '11111111-2222-4333-8444-555555555555';
+	const GO = 'https://go.tridentcubed.com';
+	const now = at('2026-06-01T12:00:00Z');
+
+	it('are the same for good: its photo, its banner and its banner’s link', () => {
+		expect(toLiveAddresses(GO, ID)).toEqual({
+			photo: `${GO}/live/${ID}/photo.png`,
+			banner: `${GO}/live/${ID}/banner.png`,
+			visit: `${GO}/visit/${ID}`
+		});
+	});
+
+	it('come with what each shows now, as a Fixed picture, for the Preview to draw', () => {
+		expect(toLiveLook({ id: ID, ...record() }, GO, now)).toEqual({
+			photo: `${GO}/live/${ID}/photo.png`,
+			banner: { src: `${GO}/live/${ID}/banner.png`, href: `${GO}/visit/${ID}` },
+			shown: {
+				[`${GO}/live/${ID}/photo.png`]: `${GO}/fixed/photo.${PHOTO}`,
+				[`${GO}/live/${ID}/banner.png`]: `${GO}/fixed/banner.${OWN.file}`
+			}
+		});
+	});
+
+	it('show the campaign running now', () => {
+		const look = toLiveLook(
+			{ id: ID, ...record({ campaigns: [EXPO] }) },
+			GO,
+			at('2026-12-11T18:00:00Z')
+		);
+
+		expect(look.shown[`${GO}/live/${ID}/banner.png`]).toBe(`${GO}/fixed/banner.${EXPO.file}`);
+	});
+
+	it('leave the banner out when the record has none of its own, no company banner and no campaign', () => {
+		const look = toLiveLook({ id: ID, ...record({ banner: null, fallback: null }) }, GO, now);
+
+		expect(look.banner).toBeUndefined();
+		expect(Object.keys(look.shown)).toEqual([`${GO}/live/${ID}/photo.png`]);
+	});
+
+	it('keep the banner’s place for a campaign yet to start, drawn in the Preview only once it shows', () => {
+		const look = toLiveLook(
+			{ id: ID, ...record({ banner: null, fallback: null, campaigns: [EXPO] }) },
+			GO,
+			now
+		);
+
+		expect(look.banner?.src).toBe(`${GO}/live/${ID}/banner.png`);
+		expect(look.shown[`${GO}/live/${ID}/banner.png`]).toBeUndefined();
+	});
+
+	it('leave the photo out when none was ever made', () => {
+		const look = toLiveLook({ id: ID, ...record({ photo: null }) }, GO, now);
+
+		expect(look.photo).toBeUndefined();
+	});
+
+	it('are swapped for what they show in the Preview’s copy of the signature', () => {
+		const html = `<img src="${GO}/live/${ID}/photo.png" /><a href="${GO}/visit/${ID}"><img src="${GO}/live/${ID}/banner.png" /></a>`;
+		const { shown } = toLiveLook({ id: ID, ...record() }, GO, now);
+
+		expect(toShownHtml(html, shown)).toBe(
+			`<img src="${GO}/fixed/photo.${PHOTO}" /><a href="${GO}/visit/${ID}"><img src="${GO}/fixed/banner.${OWN.file}" /></a>`
+		);
+		expect(toShownHtml(html, {})).toBe(html);
+	});
+});
