@@ -39,6 +39,15 @@ export const variables = defineEnvVars({
 	SUPABASE_SECRET_KEY: optional(
 		"Supabase's secret key (sb_secret_...), kept on the server only: it signs the upload and download addresses of files."
 	),
+	GO_ORIGIN: optional(
+		"The go address (#603), https://go.tridentcubed.com: where a signature's pictures and links are built. Unset: the app's own address."
+	),
+	CLOUDFLARE_ZONE_ID: optional(
+		'With CLOUDFLARE_PURGE_TOKEN: the tridentcubed.com zone, whose copy of a changed signature picture on the go address is reset.'
+	),
+	CLOUDFLARE_PURGE_TOKEN: optional(
+		"With CLOUDFLARE_ZONE_ID: a Cloudflare token that may only purge that zone's cache. Unset: nothing is reset."
+	),
 	DEV_SUPER_ADMIN_EMAIL: optional(
 		'Outside production only, for the in-process database: this email signs in as an Admin and Super admin. A production deployment never reads it.'
 	),

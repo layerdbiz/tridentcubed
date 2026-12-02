@@ -9,7 +9,8 @@
 // by a hash of what it was made from, and the signature points at the app's public signature address for it
 // (`/signature/<name>.png`): one request with no redirect, answered from Vercel's cache and kept by mail apps for a
 // year, since a name never changes. An email already sent keeps working whichever storage or database stands behind
-// the address later; a new photo gets a new name. A photo is always a circle (Justin, 2026-11-27: "it should always
+// the address later; a new photo gets a new name. The icons and logos are Fixed pictures on the go address (#604):
+// the same made file at `/fixed/<icon>.<name>.png`, on GO_ORIGIN when it is set (lib/server/go.ts answers it). A photo is always a circle (Justin, 2026-11-27: "it should always
 // be a circle"), except a website signature photo already drawn in its circle. A picture that cannot be read or made
 // is left out: the company logo shows instead of a photo, no banner, and the website's own icon.
 import { createHash, randomUUID } from 'node:crypto';
@@ -26,6 +27,7 @@ import {
 import {
 	CIRCLE_SIZE,
 	COMPANY_LOGO,
+	FIXED_PICTURES,
 	MAX_UPLOAD_BYTES,
 	MAX_UPLOADS,
 	PICTURE_SIZES,
@@ -85,11 +87,13 @@ import type { FileStoreType } from './store';
 type SignatureServerType = { claims: ClaimsType; store: FileStoreType };
 
 /**
- * What reading a signature needs from its request: where the app is, a way to fetch, and a way to read one of the
- * app's own files (`/files/<id>`) as the person asking, for a profile picture picked as the photo.
+ * What reading a signature needs from its request: where the app is, where its go addresses are built (GO_ORIGIN;
+ * unset, the app's own `origin`), a way to fetch, and a way to read one of the app's own files (`/files/<id>`) as the
+ * person asking, for a profile picture picked as the photo.
  */
 export type SignatureRequestType = {
 	origin: string;
+	go?: string;
 	fetch: typeof fetch;
 	readFile?: (id: string) => Promise<Uint8Array | undefined>;
 };
@@ -336,12 +340,12 @@ export async function toMadePicture(
 	const address = new URL(`${SIGNATURE_PICTURES}${name}`, request.origin).href;
 	const path = `${SIGNATURE_FOLDER}/${name}`;
 	const known = made.get(path);
-	if (known) return { address, ...known };
+	if (known) return { address, file: name, ...known };
 	const kept = await store.read(path).catch(() => undefined);
 	const keptSize = kept && toPngSize(kept);
 	if (keptSize) {
 		made.set(path, keptSize);
-		return { address, ...keptSize };
+		return { address, file: name, ...keptSize };
 	}
 	try {
 		const bytes = await readSource(store, picture.source, request);
@@ -350,7 +354,7 @@ export async function toMadePicture(
 		await store.write(path, png, 'image/png');
 		const size = toPngSize(png) ?? { width: 0, height: 0 };
 		made.set(path, size);
-		return { address, ...size };
+		return { address, file: name, ...size };
 	} catch {
 		return undefined;
 	}
@@ -365,8 +369,14 @@ export async function toPictureAddress(
 	return (await toMadePicture(store, picture, request))?.address;
 }
 
+/** A made picture's Fixed picture address on the go address (#604): `<go>/fixed/<name>.<file>`. */
+function toFixedAddress(request: SignatureRequestType, name: string, file: string) {
+	return new URL(`${FIXED_PICTURES}${name}.${file}`, request.go ?? request.origin).href;
+}
+
 // Every picture a signature shows, copied: the photo (the company logo's when it cannot be made), the banners and the
-// website's icons and logos (one left out when it cannot be made: no banner, the website's own icon).
+// website's icons and logos at their Fixed picture addresses (one left out when it cannot be made: no banner, the
+// website's own icon).
 async function makeLook(
 	store: FileStoreType,
 	look: SignatureLookType,
@@ -379,11 +389,12 @@ async function makeLook(
 				address ?? toPictureAddress(store, { source: COMPANY_LOGO, kind: 'photo' }, request)
 		),
 		Promise.all(look.banners.map((banner) => toMadePicture(store, banner.picture, request))),
-		Promise.all(icons.map((icon) => toPictureAddress(store, icon.picture, request)))
+		Promise.all(icons.map((icon) => toMadePicture(store, icon.picture, request)))
 	]);
 	const shown: MadeLookType['icons'] = {};
 	for (const [index, icon] of icons.entries()) {
-		if (made[index]) shown[icon.name] = made[index];
+		const picture = made[index];
+		if (picture) shown[icon.name] = toFixedAddress(request, icon.name, picture.file);
 	}
 	return { photo, banners, icons: shown };
 }

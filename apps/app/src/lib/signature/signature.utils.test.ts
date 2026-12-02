@@ -137,10 +137,10 @@ const stranger: SignatureRecordType = { ...ada, name: 'New Person', email: 'new@
 const BANNER = 'https://next.app.example/signature/bbb.png';
 const MADE: MadeLookType = {
 	photo: 'https://next.app.example/signature/aaa.png',
-	banners: [{ address: BANNER, width: 1200, height: 350 }],
+	banners: [{ address: BANNER, file: 'bbb.png', width: 1200, height: 350 }],
 	icons: {
-		phone: 'https://next.app.example/signature/ccc.png',
-		logo: 'https://next.app.example/signature/ddd.png'
+		phone: 'https://next.app.example/fixed/phone.ccc.png',
+		logo: 'https://next.app.example/fixed/logo.ddd.png'
 	}
 };
 

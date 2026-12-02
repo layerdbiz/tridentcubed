@@ -13,7 +13,12 @@ import {
 	WORKER_PATH
 } from '#lib/install/install.constants.js';
 import { HISTORY_PATH } from '#lib/releases/releases.constants.js';
-import { SIGNATURE_PICTURES } from '#lib/signature/signature.constants.js';
+import {
+	FIXED_PICTURES,
+	LIVE_PICTURES,
+	SIGNATURE_PICTURES,
+	VISIT
+} from '#lib/signature/signature.constants.js';
 
 export type AccessType = 'signed-out' | 'guest' | 'staff';
 
@@ -24,8 +29,9 @@ export type GuardType =
 // The local folder's file links are signed and short-lived, as Supabase Storage's are, so they answer by their
 // signature alone (#187). The app's own file addresses (/files/<id>) answer like server routes: a refusal, never a
 // page.
-// A signature's pictures (#354) are loaded by every reader's mail app, signed out.
-const OPEN = ['/login', '/api/auth/', '/_app/', '/local-files/', SIGNATURE_PICTURES];
+// A signature's pictures and its banner's link (#354, #604) are loaded by every reader's mail app, signed out.
+const SIGNATURE_PATHS = [FIXED_PICTURES, LIVE_PICTURES, VISIT, SIGNATURE_PICTURES];
+const OPEN = ['/login', '/api/auth/', '/_app/', '/local-files/', ...SIGNATURE_PATHS];
 // What a browser asks for to install the app, with no session (#199): the manifest, the service worker, and what the
 // service worker keeps on the device (the Needs Internet screen, the icons and the logo). A signed-out visitor can
 // install too. Each is one address, nothing under it. The icons and the service worker are files, which a host
@@ -49,6 +55,17 @@ function isUnder(path: string, prefix: string) {
 /** Better Auth's organization routes, closed before Better Auth can answer them. */
 export function isClosed(url: URL) {
 	return url.pathname.startsWith(CLOSED);
+}
+
+/**
+ * The go host guard (#604), asked before anything else: a request on the go address's host (`goOrigin`) reaches only a
+ * signature's pictures and links, and anything else there is "Not found", so nothing else of the app answers on it.
+ * Every other host, and every host while the go address is not set, goes on as before.
+ */
+export function toGoGuard(url: URL, goOrigin: string | undefined): GuardType | undefined {
+	if (!goOrigin || url.host !== new URL(goOrigin).host) return undefined;
+	if (SIGNATURE_PATHS.some((open) => isUnder(url.pathname, open))) return undefined;
+	return { kind: 'refuse', status: 404, message: 'Not found.' };
 }
 
 export function toGuard(url: URL, access: AccessType): GuardType | undefined {

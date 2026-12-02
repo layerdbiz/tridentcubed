@@ -3,7 +3,8 @@
 // organization, role and Super admin flag, or a Guest with none), then passes the sign-in guard. A staff User's use of
 // the app stamps their Team record as seen (#185), at most once a minute, with the device the request came from (#331).
 // Every page keeps the browser on the version that served it (#401, lib/server/pin.ts), and its first-frame cover
-// shows the Spinner's own picture (#486, app.html).
+// shows the Spinner's own picture (#486, app.html). Before all of it, a request on the go address's host reaches only
+// a signature's pictures and links (#604, `toGoGuard`).
 import { building } from '$app/env';
 import { json } from '@sveltejs/kit';
 import type { Handle } from '@sveltejs/kit/hooks';
@@ -13,7 +14,7 @@ import spinner from '#lib/components/atoms/spinner/spinner.gif';
 import { DEVICE_COOKIE } from '#lib/presence/presence.constants.js';
 import { toDevice } from '#lib/presence/presence.utils.js';
 import { findActor, stampSeen } from '#lib/server/access.js';
-import { type AccessType, isClosed, toGuard } from '#lib/server/guard.js';
+import { type AccessType, isClosed, toGoGuard, toGuard } from '#lib/server/guard.js';
 import { toPinnedPage } from '#lib/server/pin.js';
 import { getServer } from '#lib/server/server.js';
 import { DEPLOYMENT_ID } from '#lib/update/update.constants.js';
@@ -53,6 +54,20 @@ const handleGuard: Handle = async ({ event, resolve }) => {
 	return resolve(event);
 };
 
+// Nothing but a signature's pictures and links on the go host, and never kept, so a path opened later is not hidden.
+const handleGo: Handle = async ({ event, resolve }) => {
+	if (building) return resolve(event);
+	const { settings } = await getServer();
+	const guard = toGoGuard(event.url, settings.go?.origin);
+	if (guard?.kind === 'refuse') {
+		return json(
+			{ message: guard.message },
+			{ status: guard.status, headers: { 'cache-control': 'no-store' } }
+		);
+	}
+	return resolve(event);
+};
+
 const handlePin: Handle = async ({ event, resolve }) => {
 	const response = await resolve(event);
 	return building ? response : toPinnedPage(response, DEPLOYMENT_ID);
@@ -63,4 +78,10 @@ const handlePin: Handle = async ({ event, resolve }) => {
 const handleSpinner: Handle = ({ event, resolve }) =>
 	resolve(event, { transformPageChunk: ({ html }) => html.replace('%app.spinner%', spinner) });
 
-export const handle: Handle = sequence(handleSpinner, handlePin, handleSession, handleGuard);
+export const handle: Handle = sequence(
+	handleGo,
+	handleSpinner,
+	handlePin,
+	handleSession,
+	handleGuard
+);

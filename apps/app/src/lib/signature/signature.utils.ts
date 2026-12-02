@@ -128,8 +128,11 @@ export type SignatureLookType = {
 	banners: LookBannerType[];
 };
 
-/** A picture copied to the signature address: where it is, and its size in pixels. */
-export type MadePictureType = { address: string; width: number; height: number };
+/**
+ * A picture copied to the signature address: where it is, its file's name in the store's signatures folder (named by
+ * what it was made from), and its size in pixels.
+ */
+export type MadePictureType = { address: string; file: string; width: number; height: number };
 
 /** The addresses a signature's pictures were copied to: a banner not made is left out of its place. */
 export type MadeLookType = {
