@@ -105,8 +105,13 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                `default` row of the `signature_campaign` table an Admin sets
                                (lib/server/campaign.ts, its plain rules in signature.campaign.ts), drawn for
                                an Admin as the Campaigns list under the banner panel
-                               (signature-campaigns.svelte, its window signature-campaign.svelte), where the
-                               scheduled Campaigns join it (#607); the screen is the Team member's
+                               (signature-campaigns.svelte, its window signature-campaign.svelte); the
+                               scheduled Campaigns (#607) are that table's `once` and `yearly` rows, listed
+                               above it in the order they win: a save rewrites the campaigns of every live
+                               record (`rewriteLive`) and resets, in one go, the signatures whose banner or
+                               next switch changed, and whoever a running one covers reads its note (#608,
+                               signature-running.svelte, the answer's `running`) in their Banners and under
+                               their Preview's page; the screen is the Team member's
                                own record: its Edit holds lib/signature/signature-edit.svelte (the photo
                                and banner panels, lib/photo/photo-panel.svelte, and the group emails), its Preview
                                lib/signature/signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
