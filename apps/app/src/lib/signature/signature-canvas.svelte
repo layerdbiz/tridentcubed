@@ -17,15 +17,15 @@
 	import { untrack } from 'svelte';
 	import { Button } from '@layerd/ui';
 	import {
+		type CampaignRunningType,
 		getLook,
+		SignatureRunning,
 		toCampaignNotePlace,
 		toShownHtml,
 		Viewport,
 		ZOOM_MIN,
 		ReportZoom as ZoomBar
 	} from '#lib';
-	import SignatureRunning from './signature-running.svelte';
-	import type { CampaignRunningType } from './signature.types';
 
 	let {
 		html,

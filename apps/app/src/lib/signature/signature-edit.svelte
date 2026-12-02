@@ -18,19 +18,19 @@
 	// which one and until when (signature-running.svelte, #608).
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
 	import {
+		COMPANY_BANNER,
 		PanelGroup as Group,
 		getLook,
 		getRows,
 		type GroupType,
 		type PhotoType,
+		SignatureCampaigns,
+		SignatureRunning,
 		toCountLabel,
 		valuesOf,
 		type SectionType
 	} from '#lib';
 	import PhotoPanel, { type PanelSelectingType } from '#lib/photo/photo-panel.svelte';
-	import SignatureCampaigns from './signature-campaigns.svelte';
-	import SignatureRunning from './signature-running.svelte';
-	import { COMPANY_BANNER } from './signature.utils';
 	import type { SignatureState } from './signature.state.svelte';
 
 	let {

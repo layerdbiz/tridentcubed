@@ -11,8 +11,7 @@
 	// from outside: `color` and `appearance` (primary and lite unless told), their shorthands, `size` and `class`
 	// land on its box.
 	import { Component, type ComponentProps, Icon, toLook } from '@layerd/ui';
-	import { toCampaignNote } from './signature.campaign';
-	import type { CampaignRunningType } from './signature.types';
+	import { type CampaignRunningType, toCampaignNote } from '#lib';
 
 	export interface SignatureRunningProps extends Omit<ComponentProps, 'children' | 'label'> {
 		/** The campaign whose banner the signature shows now. */

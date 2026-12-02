@@ -10,12 +10,18 @@
 	// window sends are its own. It starts from the library's base component, so its look is set from outside:
 	// `class` and the base props land on its box.
 	import { Button, Chip, Component, type ComponentProps, ListRow } from '@layerd/ui';
-	import { CAMPAIGN_COMPANY } from '#lib';
-	import SignatureCampaign from './signature-campaign.svelte';
-	import { toCampaignAudience, toCampaignDays, toCampaignOrder } from './signature.campaign';
-	import { isLiveRunning, toLiveDay } from './signature.live';
-	import type { SignatureState } from './signature.state.svelte';
-	import type { CampaignDraftType, CampaignType } from './signature.types';
+	import {
+		CAMPAIGN_COMPANY,
+		type CampaignDraftType,
+		type CampaignType,
+		isLiveRunning,
+		SignatureCampaign,
+		type SignatureState,
+		toCampaignAudience,
+		toCampaignDays,
+		toCampaignOrder,
+		toLiveDay
+	} from '#lib';
 
 	export interface SignatureCampaignsProps extends Omit<ComponentProps, 'children' | 'label'> {
 		/** The signature shown, whose state holds the campaigns and saves a change to them. */

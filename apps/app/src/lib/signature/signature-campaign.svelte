@@ -13,15 +13,19 @@
 	// the window closes once it is kept and says why when it is not. Delete asks first, with the app's own confirm.
 	// Every input has its help ? (`campaign.<input>`).
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
-	import { CAMPAIGN_COMPANY, getLook, getRows } from '#lib';
-	import { toCampaignClashes, toCampaignNames, toCampaignProblem } from './signature.campaign';
-	import type { SignatureState } from './signature.state.svelte';
-	import type {
-		CampaignDraftType,
-		CampaignSaveType,
-		CampaignScheduleType,
-		ChoiceType
-	} from './signature.types';
+	import {
+		CAMPAIGN_COMPANY,
+		type CampaignDraftType,
+		type CampaignSaveType,
+		type CampaignScheduleType,
+		type ChoiceType,
+		getLook,
+		getRows,
+		type SignatureState,
+		toCampaignClashes,
+		toCampaignNames,
+		toCampaignProblem
+	} from '#lib';
 
 	let {
 		signature,
