@@ -92,7 +92,9 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                work is lib/server/signature.ts (who may open which, the pictures made with
                                sharp), asked at routes/api/signature (its own Vercel function);
                                routes/signature/[file] answers a signature's pictures to anyone, since every
-                               reader's mail app loads them signed out; the screen is the Team member's
+                               reader's mail app loads them signed out, and routes/fixed/[file] its icons and
+                               logos on the go address (#604, lib/server/go.ts: GO_ORIGIN, else the app's
+                               own address; on the go host nothing else answers); the screen is the Team member's
                                own record: its Edit holds lib/signature/signature-edit.svelte (the photo
                                and banner panels, lib/photo/photo-panel.svelte, and the group emails), its Preview
                                lib/signature/signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
