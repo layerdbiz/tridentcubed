@@ -259,6 +259,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'Layout in the photo editor',
+				points: [
+					'The photo editor’s new Layout button shows the report page the photo lands on, with the photo outlined.',
+					'Change Per page, Fill or Fit and the direction right there. The whole group changes at once, with no Save needed.'
+				]
+			},
+			{
 				title: 'Lists fly past',
 				points: [
 					'Tap a list far away, like Facilities while on Projects, and the lists in between slide past on the way.',

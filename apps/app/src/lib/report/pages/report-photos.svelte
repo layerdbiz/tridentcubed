@@ -5,7 +5,8 @@
 	// whole (report-pdf-page.svelte), a video as its Thumbnail with a play button and its length, linking to the video in the
 	// app. Every spot wears what kind of attachment it holds on the Preview only (#327); a description prints over the
 	// foot of its photo's first spot, and a PDF's page sits on a wide grey mat of its own shape (#585). Spots are
-	// placed in the page's own pixels, so the download prints them the same.
+	// placed in the page's own pixels, so the download prints them the same. #594: the photo editor's Layout tool draws
+	// the page its photo lands on with this same piece, that photo's spot marked.
 	import {
 		ReportPdfPage as PdfPage,
 		PhotoPicture as Picture,
@@ -27,10 +28,13 @@
 	let {
 		group,
 		page,
+		marked,
 		class: className = ''
 	}: {
 		group: GroupType;
 		page: AttachmentPageType<PhotoType>;
+		/** The spot to mark, by its attachment and page (a PDF's, from 1): the photo editor's own (#594). */
+		marked?: { id: string; page: number };
 		class?: string;
 	} = $props();
 
@@ -57,11 +61,15 @@
 		{@const drawn = drawnOf(group, photo, spot.page)}
 		{@const isBig = Math.min(w, h) >= 200}
 		{@const hasDescription = Boolean(photo.description) && spot.page === 1}
+		{@const isMarked = marked?.id === photo.id && marked.page === spot.page}
 		{@const arrived =
 			kind === 'photo' ? toTypeLabel(fileDetailsOf(photo.src)?.original.type ?? '') : ''}
 		<figure
-			class="absolute m-0 overflow-hidden rounded"
+			class="absolute m-0 overflow-hidden rounded {isMarked
+				? 'outline-4 outline-offset-2 outline-primary'
+				: ''}"
 			style="left: {x}px; top: {y}px; width: {w}px; height: {h}px"
+			data-marked={isMarked || undefined}
 		>
 			{#if kind === 'pdf'}
 				<PdfPage
