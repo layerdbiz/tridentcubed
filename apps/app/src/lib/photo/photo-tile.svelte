@@ -3,8 +3,8 @@
 	// that edits a photo shows the same one (Justin, 2026-11-27, of the Email Signature: "this photo panel here, it
 	// should be the same thing that we have in the project edit panels"). A tap opens it in the photo editor; its ⋮
 	// holds what can be done to it. It shows its edit (turned, flipped, straightened and cropped) with a mark that says
-	// so, a mark when it is popped out (#585), what kind of attachment it is, its description's icon, whether it is
-	// selected, and an upload on its way, converting or failed.
+	// so, a mark when it is popped out (#585), what kind of attachment it is, its description's icon, each a small
+	// white icon on a soft corner shade, whether it is selected, and an upload on its way, converting or failed.
 	// The caller's box round it gives its place in a sortable list and its shape: square in a photo group, a circle
 	// (`isRound`) for a signature's photo, a banner's own shape. A circle can sit in a square frame (`isFramed`, Justin,
 	// 2026-11-28: "give these a light background color ... so we could see the actual size of it"), padded so its ⋮
@@ -83,10 +83,14 @@
 		edited.length ? `Edited: ${LIST.format(edited.map((word) => word.toLowerCase()))}` : ''
 	);
 
-	// The marks in the top left, edited and popped out, one under the other: a blue icon alone, its shadow keeping it
-	// clear on a pale or a blue photo (Justin, 2026-12-01: "just the icon without a background ... maybe make it blue").
-	const MARK = 'size-[18px] text-primary-400 drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]';
+	// Every icon in a corner is small and white, on the same soft shade the ⋮ sits on, so it reads on any photo and
+	// leaves the photo in view (Justin, 2026-12-01: "use that same effect on every corner that has these icons ... make
+	// those icons white ... reduce the size of those icons"): the marks in the top left, edited and popped out, one
+	// under the other; its description's icon in the bottom left; what kind it is in the bottom right.
+	const ICON = 'size-3.5 shrink-0 drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]';
 	const POPPED_OUT = 'Popped out: prints on pages after the others';
+	const hasMarks = $derived(Boolean(editedLabel || isPoppedOut(photo)));
+	const hasNoteIcon = $derived(Boolean(photo.description && hasNote));
 </script>
 
 <button
@@ -127,17 +131,33 @@
 		</span>
 	{/if}
 	{#if !isFramed}
-		<!-- A soft shade in the corner, so the white ⋮ reads on a pale photo too (run 19). -->
+		<!-- A soft shade in each corner an icon sits in, so a white icon reads on a pale photo too (run 19, the ⋮'s;
+		     #585, every corner's). -->
 		<span
 			class="pointer-events-none absolute top-0 right-0 size-12 bg-[radial-gradient(circle_at_top_right,rgb(0_0_0/0.45),transparent_70%)]"
 		></span>
+		{#if hasMarks}
+			<span
+				class="pointer-events-none absolute top-0 left-0 size-12 bg-[radial-gradient(circle_at_top_left,rgb(0_0_0/0.45),transparent_70%)]"
+			></span>
+		{/if}
+		{#if hasNoteIcon}
+			<span
+				class="pointer-events-none absolute bottom-0 left-0 size-12 bg-[radial-gradient(circle_at_bottom_left,rgb(0_0_0/0.45),transparent_70%)]"
+			></span>
+		{/if}
+		{#if photo.src && hasBadge}
+			<span
+				class="pointer-events-none absolute right-0 bottom-0 size-12 bg-[radial-gradient(circle_at_bottom_right,rgb(0_0_0/0.45),transparent_70%)]"
+			></span>
+		{/if}
 	{/if}
-	<!-- Its picture was edited, and it is popped out (#585): small marks in the top left, one under the other. -->
-	{#if editedLabel || isPoppedOut(photo)}
-		<span class="pointer-events-none absolute top-1.5 left-1.5 flex flex-col gap-1">
+	<!-- Its picture was edited (a crop mark, whatever the edit), and it is popped out (#585): one under the other. -->
+	{#if hasMarks}
+		<span class="pointer-events-none absolute top-1.5 left-1.5 flex flex-col gap-1 text-on-shade">
 			{#if editedLabel}
 				<span
-					class="icon-[mdi--crop-rotate] {MARK}"
+					class="icon-[mdi--crop] {ICON}"
 					title={editedLabel}
 					aria-label={editedLabel}
 					data-edited
@@ -145,7 +165,7 @@
 			{/if}
 			{#if isPoppedOut(photo)}
 				<span
-					class="icon-[mdi--arrow-expand] {MARK}"
+					class="icon-[mdi--arrow-expand] {ICON}"
 					title={POPPED_OUT}
 					aria-label={POPPED_OUT}
 					data-popped-out
@@ -153,9 +173,9 @@
 			{/if}
 		</span>
 	{/if}
-	{#if photo.description && hasNote}
+	{#if hasNoteIcon}
 		<span
-			class="absolute bottom-1 left-1 icon-[mdi--text-box] size-5 text-on-shade drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]"
+			class="absolute bottom-1.5 left-1.5 icon-[mdi--text-box] text-on-shade {ICON}"
 			title="Has a description"
 		></span>
 	{/if}
@@ -182,12 +202,10 @@
 					? `${arrived} photo`
 					: ATTACHMENT_NAMES[kind]}
 		<span
-			class="pointer-events-none absolute right-1 bottom-1 flex items-center gap-0.5 rounded-md bg-shade/65 py-0.5 text-[10px] leading-none font-semibold text-on-shade tabular-nums {count
-				? 'pr-1.5 pl-1'
-				: 'px-0.5'}"
+			class="pointer-events-none absolute right-1.5 bottom-1.5 flex items-center gap-0.5 text-[10px] leading-none font-semibold text-on-shade tabular-nums [text-shadow:0_1px_2px_rgb(0_0_0/0.7)]"
 			title={label}
 			aria-label={label}
-			><span class="{ATTACHMENT_ICONS[kind]} size-3.5 {kind === 'pdf' ? 'text-label-red-400' : ''}"
+			><span class="{ATTACHMENT_ICONS[kind]} {ICON} {kind === 'pdf' ? 'text-label-red-400' : ''}"
 			></span>{count}</span
 		>
 	{/if}

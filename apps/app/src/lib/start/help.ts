@@ -192,7 +192,7 @@ export const HELP: readonly HelpType[] = [
 	},
 	{
 		key: 'photo.allPages',
-		label: 'All',
+		label: 'All Pages',
 		text: 'On, a change goes to every page of the PDF. Off, it goes only to the page on screen.'
 	},
 	{

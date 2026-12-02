@@ -17,9 +17,9 @@
 	// photo.pinch.svelte.ts); let go, the view eases back out to the whole photo. At the top, in its true middle,
 	// Rotate and Flip; a back arrow on the left until something changes, then the X (leave without saving); on the
 	// right the i, the ⋮ and, once something changes, the ✓ (keep every change and close). Right under the picture,
-	// two switches with their ? (#585, Justin, 2026-12-01: "right below the PDF pages and right above the page
-	// numbers"): All, for a PDF of more than one page (All pages: on, a change goes to every page; off, to the page on
-	// screen), and Popout: on, the attachment leaves the stage's pages for pages after them, with everything else
+	// two switches on the black with their ? (#585, Justin, 2026-12-01: "right below the PDF pages and right above the
+	// page numbers"; no pill round them): All Pages, for a PDF of more than one page (on, a change goes to every page;
+	// off, to the page on screen), and Popout: on, the attachment leaves the stage's pages for pages after them, with everything else
 	// popped out, under the stage's own Per page; one saved with 2 or 4 to a page from before reads as on. Under them,
 	// always in the same spot, where it is among the stage's ("2 of 6"), back and next on each side of it. With All
 	// pages on, the picture is the PDF's pages stacked as selected photos are (#402), the page on screen on top in blue and the
@@ -834,10 +834,12 @@
 
 <svelte:window {onkeydown} />
 
-<!-- A switch under the picture, All or Popout: its name, its ?, then the switch, which a tap on the name flips too. -->
-{#snippet pillSwitch(name: string, key: string, isOn: boolean, title: string, flip: () => void)}
+<!-- A switch under the picture, All Pages or Popout, on the black: its name, its ?, then the switch, which a tap on
+     the name flips too. Its ? is the question mark's outline, filled under the pointer (Justin, 2026-12-01: "outline
+     instead of filled. They should only be filled whenever you hover over them"). -->
+{#snippet editorSwitch(name: string, key: string, isOn: boolean, title: string, flip: () => void)}
 	<div
-		class="flex shrink-0 items-center gap-1.5 rounded-full bg-on-shade/8 py-1.5 pr-1.5 pl-3 text-xs font-semibold text-neutral-300"
+		class="flex shrink-0 items-center gap-1.5 text-xs font-semibold text-neutral-300"
 		data-switch={key}
 	>
 		<label
@@ -846,7 +848,7 @@
 		>{#if rows.helpOf(`photo.${key}`)}<Help
 				label={name}
 				text={rows.helpOf(`photo.${key}`)}
-				class="text-neutral-500 hover:text-on-shade"
+				class="text-neutral-500 hover:text-on-shade [&>.help-icon]:icon-[mdi--help-circle-outline] hover:[&>.help-icon]:icon-[mdi--help-circle]"
 			/>{/if}<button
 			id="{uid}-{key}"
 			type="button"
@@ -1209,17 +1211,17 @@
 			</div>
 		</div>
 
-		<!-- #585: right under the picture, All for a PDF of more than one page and Popout (Justin, 2026-12-01: "right
-		     below the PDF pages and right above the page numbers"). The row keeps its height for every attachment, so
-		     nothing moves going from a photo to a PDF. -->
+		<!-- #585: right under the picture, All Pages for a PDF of more than one page and Popout (Justin, 2026-12-01:
+		     "right below the PDF pages and right above the page numbers"). The row keeps its height for every
+		     attachment, so nothing moves going from a photo to a PDF. -->
 		{#if !isPictureOnly}
 			<div
-				class="flex h-11 shrink-0 items-center justify-center gap-2"
+				class="flex h-11 shrink-0 items-center justify-center gap-6"
 				data-editor-switches
 			>
 				{#if isPdf && pageCount > 1}
-					{@render pillSwitch(
-						'All',
+					{@render editorSwitch(
+						'All Pages',
 						'allPages',
 						isAllPages,
 						isAllPages ? 'A change goes to every page' : 'A change goes to the page on screen',
@@ -1227,7 +1229,7 @@
 					)}
 				{/if}
 				{#if mine}
-					{@render pillSwitch(
+					{@render editorSwitch(
 						'Popout',
 						'popOut',
 						Boolean(mine.ownLayout),

@@ -251,10 +251,10 @@ describe("the photo pop-up's editor", () => {
 		expect(within(more).queryByRole('option', { name: /Popout|Back with/ })).toBeNull();
 	});
 
-	it('gives All and Popout a ? each, under the picture', async () => {
+	it('gives All Pages and Popout a ? each, under the picture', async () => {
 		show([PDF], 'p');
 		const switches = document.querySelector('[data-editor-switches]') as HTMLElement;
-		for (const name of ['All', 'Popout']) {
+		for (const name of ['All Pages', 'Popout']) {
 			expect(within(switches).getByRole('switch', { name })).toBeTruthy();
 			expect(screen.getByRole('button', { name: `What goes in ${name}?` })).toBeTruthy();
 		}
@@ -286,7 +286,7 @@ describe("the photo pop-up's editor", () => {
 
 	it('lays a PDF’s pages side by side on the strip with All pages off, steps through them, and changes that page only', async () => {
 		const { group } = show([PDF, { id: 'a', src: '/a.webp', description: '' }], 'p');
-		await fireEvent.click(screen.getByRole('switch', { name: 'All' }));
+		await fireEvent.click(screen.getByRole('switch', { name: 'All Pages' }));
 		const strip = screen.getByRole('group', { name: 'PDF, 3 pages' });
 		const onScreen = () =>
 			within(strip)

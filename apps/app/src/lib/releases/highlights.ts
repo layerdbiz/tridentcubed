@@ -238,15 +238,15 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Simpler Popout',
 				points: [
-					'Popout is now a switch under the picture in the photo editor, beside All, which sets every page of a PDF.',
+					'Popout is now a switch under the picture in the photo editor, beside All Pages, which sets every page of a PDF.',
 					'Everything popped out in a group prints together on the pages right after it, laid out by the group’s Per page.',
-					'PDF pages in the report sit in a thin grey frame, so they stand out from the white page.'
+					'PDF pages in the report sit on a wide grey border, so they stand out from the white page.'
 				]
 			},
 			{
 				title: 'Cleaner photo tiles',
 				points: [
-					'Photo tiles show small icons only: a blue mark when a photo is edited or popped out, and a PDF’s page count.'
+					'Photo tiles show small white icons only: a mark when a photo is cropped or popped out, and a PDF’s page count.'
 				]
 			},
 			{
