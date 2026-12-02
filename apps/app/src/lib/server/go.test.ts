@@ -2,7 +2,9 @@
 // folder, answered to anyone at `/fixed/<name>.<hash>.png` and kept a year; any other name is "Not found". A Live
 // picture (`/live/<signature>/photo.png`, `/banner.png`) is whatever its signature's live record shows now, read from
 // the in-process database with no one signed in and kept an hour by a mail app, a day by Cloudflare, never past the
-// next switch; `/visit/<signature>` sends a reader on to the link of the banner showing now.
+// next switch; `/visit/<signature>` sends a reader on to the link of the banner showing now. A picture at the address
+// emails sent before the go address keep (`/signature/<hash>.png`) answers as it always did, and its "Not found" is
+// kept by nobody too.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -12,7 +14,7 @@ import type { LiveCampaignType } from '#lib/signature/signature.types.js';
 import { type ClaimsType, createClaims } from './db/claims';
 import { createMemoryDatabase, type DatabaseType } from './db/index';
 import * as schema from './db/schema';
-import { answerFixed, answerLive, answerVisit } from './go';
+import { answerFixed, answerLive, answerSignature, answerVisit } from './go';
 import { writeLive } from './live';
 import { createLocalStore, type LocalStoreType } from './store';
 
@@ -79,6 +81,37 @@ beforeAll(async () => {
 
 afterAll(async () => {
 	await rm(folder, { recursive: true, force: true });
+});
+
+describe('a signature picture at the address emails already sent keep', () => {
+	it('answers the made PNG to anyone, kept a year as before', async () => {
+		const response = await answerSignature(store, `${MADE}.png`);
+
+		expect(response.status).toBe(200);
+		expect(await bytesOf(response)).toEqual(PNG);
+		expect(response.headers.get('content-type')).toBe('image/png');
+		expect(response.headers.get('cache-control')).toBe(
+			'public, max-age=31536000, s-maxage=31536000, immutable'
+		);
+		expect(response.headers.get('access-control-allow-origin')).toBe('*');
+	});
+
+	it('answers "Not found", kept by nobody, for a picture not made, any other name, and with no file store', async () => {
+		const answers = [
+			await answerSignature(store, 'ffffffffffffffffffffffff.png'),
+			await answerSignature(store, `phone.${MADE}.png`),
+			await answerSignature(store, `${MADE}.webp`),
+			await answerSignature(store, '..%2Fuploads%2Fsecret.png'),
+			await answerSignature(undefined, `${MADE}.png`)
+		];
+
+		for (const response of answers) {
+			expect(response.status).toBe(404);
+			expect(await response.json()).toEqual({ message: 'Not found.' });
+			// Cloudflare sits in front of this address on the go host: a "Not found" it kept would hide the picture.
+			expect(response.headers.get('cache-control')).toBe('no-store');
+		}
+	});
 });
 
 describe('a Fixed picture on the go address', () => {
