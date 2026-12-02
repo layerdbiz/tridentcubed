@@ -50,6 +50,9 @@ const WHEEL_ZOOM = 0.002;
 const TRACKPAD_ZOOM = 0.01;
 // A line of a wheel that turns by lines (Firefox), in pixels.
 const LINE = 16;
+// How far, in pixels, two fingers spread, close or move together before they zoom or slide the photo: fingers
+// resting on the photo, or trembling, are no pinch (Justin, 2026-12-02: a trim nobody asked for "should never be set").
+const PINCH_START = 8;
 
 /** How the crop is drawn so `frame` shows where `start` did: the frame holds still while the photo moves. */
 function viewOf(start: FrameType, frame: FrameType): PinchViewType {
@@ -66,14 +69,17 @@ export class PhotoPinch {
 	#crop: PinchCropType;
 	// Every finger down on the crop, by its pointer, where it is now; plain, since nothing drawn reads it.
 	#fingers: (PinchPointType & { id: number })[] = [];
-	// The pinch under way: the two fingers making it, the box and the frame as it began, its fingers' middle in parts
-	// of the box and how far apart they were. The wheel's has no fingers.
+	// The pinch under way: the two fingers making it, the box and the frame as it began, its fingers' middle on
+	// screen and in parts of the box, how far apart they were, and whether they have moved enough to count. The
+	// wheel's has no fingers.
 	#held: {
 		ids: number[];
 		box: PinchBoxType;
 		start: FrameType;
+		middle: PinchPointType;
 		from: PinchPointType;
 		distance: number;
+		isMoved: boolean;
 		frame: FrameType;
 	} | null = null;
 	#wheelTimer: ReturnType<typeof setTimeout> | undefined;
@@ -113,12 +119,15 @@ export class PhotoPinch {
 		const [one, other] = this.#fingers;
 		this.#crop.onstart();
 		const start = this.#crop.frame();
+		const middle = middleOf(one, other);
 		this.#held = {
 			ids: this.#fingers.map((finger) => finger.id),
 			box,
 			start,
-			from: this.#partOf(box, middleOf(one, other)),
+			middle,
+			from: this.#partOf(box, middle),
 			distance: Math.max(1, Math.hypot(other.x - one.x, other.y - one.y)),
+			isMoved: false,
 			frame: start
 		};
 		this.#isPinching = true;
@@ -135,10 +144,16 @@ export class PhotoPinch {
 		if (!held?.ids.includes(pointer.pointerId)) return false;
 		const [one, other] = this.#fingers;
 		const distance = Math.hypot(other.x - one.x, other.y - one.y);
+		const middle = middleOf(one, other);
+		if (!held.isMoved) {
+			const slid = Math.hypot(middle.x - held.middle.x, middle.y - held.middle.y);
+			if (Math.abs(distance - held.distance) < PINCH_START && slid < PINCH_START) return true;
+			held.isMoved = true;
+		}
 		this.#show(
 			pinchedFrame(held.start, {
 				from: held.from,
-				to: this.#partOf(held.box, middleOf(one, other)),
+				to: this.#partOf(held.box, middle),
 				scale: distance / held.distance
 			})
 		);
@@ -161,7 +176,17 @@ export class PhotoPinch {
 		if (!this.#held) {
 			this.#crop.onstart();
 			const start = this.#crop.frame();
-			this.#held = { ids: [], box, start, from: { x: 0, y: 0 }, distance: 1, frame: start };
+			const none = { x: 0, y: 0 };
+			this.#held = {
+				ids: [],
+				box,
+				start,
+				middle: none,
+				from: none,
+				distance: 1,
+				isMoved: true,
+				frame: start
+			};
 			this.#isPinching = true;
 		}
 		const held = this.#held;
