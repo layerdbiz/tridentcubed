@@ -486,6 +486,32 @@ _Avoid_: offline page, error page, no connection screen
 Retired (Justin, 2026-11-27): the small "New version, tap to update" note an open Report Generator showed when a newer version was ready. What's New now opens by itself instead, and its button switches to the newer version, only once every change is Saved.
 _Avoid_: update banner, update prompt, popup
 
+### Email signatures
+
+**Email signature**:
+The block a person, or a **Shared mailbox**, pastes once into Outlook: name, details, photo, banner and the company's icons and logos. Its pictures are web addresses that every reader's mail app loads.
+_Avoid_: footer, sign-off (that is the report's Closing)
+
+**Shared mailbox**:
+A team inbox with its own Email signature, such as Operations or Engineering.
+_Avoid_: group inbox, alias
+
+**Live picture**:
+An Email signature's photo or banner, whose picture can change after the signature was pasted, without anyone pasting it again (Justin, 2026-12-02).
+_Avoid_: dynamic image, swappable image
+
+**Fixed picture**:
+One version of a picture an Email signature shows, such as a logo or an icon, that never changes and stays at its address for good. A changed picture is a new Fixed picture.
+_Avoid_: static image, asset
+
+**Campaign**:
+A banner an Admin schedules for every Email signature at once, with its link, a start and an end, once or every year. While it runs it covers each signature's own banner (Justin, 2026-12-02).
+_Avoid_: promotion, banner rotation
+
+**Go address**:
+An address on go.tridentcubed.com: a Live picture, a Fixed picture or a link whose destination can change, kept the same for good so that pasted signatures and printed material never break (Justin, 2026-12-02).
+_Avoid_: img address, CDN link, short link
+
 ### Releases
 
 **Release**:
