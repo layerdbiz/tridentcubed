@@ -145,6 +145,9 @@
 	const STACK_ROOM = 26;
 	const SLIDE_MS = 260;
 	const DEG = 6;
+	// How far a finger moves before it drags the frame or swipes: a tap, or a finger trembling on a grip, is neither
+	// (Justin, 2026-12-01: a PDF's pages came out cut by a hair, a grey edge round each in the editor).
+	const DRAG_START = 8;
 
 	const items = $derived(group.photos);
 
@@ -548,20 +551,26 @@
 		const dx = event.clientX - hold.x;
 		const dy = event.clientY - hold.y;
 		if (hold.kind === 'frame' && crop && hold.start && hold.handle) {
+			// The frame follows only once the finger is clearly moving, from where it was then, so it never jumps.
+			if (!hold.isMoved) {
+				if (Math.hypot(dx, dy) < DRAG_START) return;
+				hold.x = event.clientX;
+				hold.y = event.clientY;
+			}
 			hold.isMoved = true;
 			isFraming = true;
 			const frame = draggedFrame(
 				hold.start,
 				hold.handle,
-				dx / (crop.width || 1),
-				dy / (crop.height || 1),
+				(event.clientX - hold.x) / (crop.width || 1),
+				(event.clientY - hold.y) / (crop.height || 1),
 				hold.k
 			);
 			apply((edit) => (edit.frame = frame));
 			return;
 		}
 		if (!hold.way) {
-			if (Math.hypot(dx, dy) < 8) return;
+			if (Math.hypot(dx, dy) < DRAG_START) return;
 			hold.way = Math.abs(dx) >= Math.abs(dy) ? 'side' : 'down';
 		}
 		if (hold.way !== 'side') return;

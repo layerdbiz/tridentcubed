@@ -351,6 +351,21 @@ describe("the photo pop-up's editor", () => {
 		expect(grid()).toBe(0);
 	});
 
+	it('crops nothing when a finger only trembles on a grip, and follows once it clearly moves', async () => {
+		show(undefined, 'a');
+		const stage = document.querySelector('[data-stage]') as HTMLElement;
+		const corner = () => document.querySelector('[data-handle="se"]') as HTMLElement;
+		await fireEvent.pointerDown(corner(), { pointerId: 1, clientX: 100, clientY: 100, button: 0 });
+		await fireEvent.pointerMove(stage, { pointerId: 1, clientX: 96, clientY: 97 });
+		await fireEvent.pointerUp(stage, { pointerId: 1, clientX: 96, clientY: 97 });
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
+
+		await fireEvent.pointerDown(corner(), { pointerId: 2, clientX: 100, clientY: 100, button: 0 });
+		await fireEvent.pointerMove(stage, { pointerId: 2, clientX: 70, clientY: 70 });
+		await fireEvent.pointerUp(stage, { pointerId: 2, clientX: 70, clientY: 70 });
+		expect(screen.getByRole('button', { name: 'Save' })).toBeTruthy();
+	});
+
 	it('keeps Reset among the tools all the time, dimmed until something changes', async () => {
 		show([{ id: 'a', src: '/a.webp', description: '' }], 'a');
 		const reset = screen.getByRole('button', { name: 'Reset' }) as HTMLButtonElement;
