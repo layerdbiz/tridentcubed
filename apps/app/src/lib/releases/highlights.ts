@@ -246,7 +246,8 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'Cleaner photo tiles',
 				points: [
-					'Photo tiles show small white icons only: a mark when a photo is cropped or popped out, and a PDF’s page count.'
+					'Photo tiles show small white icons only: a mark when a photo is cropped or popped out, and a PDF’s page count.',
+					'The three dots on each tile are smaller too, so more of the photo shows.'
 				]
 			},
 			{
@@ -258,6 +259,12 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			}
 		],
 		fixes: [
+			{
+				title: 'No accidental crops',
+				points: [
+					'Touching a crop corner in the photo editor without dragging it no longer trims the photo by a hair.'
+				]
+			},
 			{
 				title: 'Right version on sign-in',
 				points: [
