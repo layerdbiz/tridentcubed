@@ -1,6 +1,7 @@
 // The photo pop-up's More (#376): the library's menu, holding a red Delete. Delete still asks first, and only a yes
 // takes the photo out of its group. Escape with the menu open shuts the menu and leaves the pop-up open.
-// Its Details (#343): when and where the photo was taken, and every metadata field the original had, to copy out.
+// Its Details (#592): the i swaps Rotate and Flip for Preview, the photo on a map where it was taken with the facts
+// under the strip, and Metadata, every field as it arrived and as it is kept, to copy out.
 // Its editor (#295): a back arrow until something changes, then the X and the ✓; undo and redo; Original back to the
 // whole picture; a PDF with All pages on as its pages stacked in the picture and the page on screen alone on the
 // strip, with it off its pages side by side there; a change going to every page or to that one; Open in the ⋮. Pop
@@ -42,6 +43,51 @@ vi.mock('#lib/pdf/pdf.state.svelte.js', () => ({
 	pageShapeOf: () => undefined,
 	pageCountOf: () => undefined
 }));
+
+// The map library needs WebGL, which jsdom lacks: a stand-in keeps where each map was asked to start and where
+// its markers were put.
+const { maps } = vi.hoisted(() => ({
+	maps: [] as { options: Record<string, unknown>; markers: unknown[] }[]
+}));
+vi.mock('maplibre-gl', () => {
+	class FakeMap {
+		options: Record<string, unknown>;
+		markers: unknown[] = [];
+		touchZoomRotate = { disableRotation() {} };
+		constructor(options: Record<string, unknown>) {
+			this.options = options;
+			maps.push(this);
+		}
+		on() {
+			return this;
+		}
+		once() {
+			return this;
+		}
+		getStyle() {
+			return { layers: [] };
+		}
+		getLayer() {
+			return undefined;
+		}
+		jumpTo() {}
+		resize() {}
+		remove() {}
+	}
+	class FakeMarker {
+		at: unknown;
+		setLngLat(at: unknown) {
+			this.at = at;
+			return this;
+		}
+		addTo(map: FakeMap) {
+			map.markers.push(this.at);
+			return this;
+		}
+		remove() {}
+	}
+	return { Map: FakeMap, Marker: FakeMarker, setWorkerUrl() {} };
+});
 
 const PDF = {
 	id: 'p',
@@ -131,42 +177,100 @@ describe("the photo pop-up's More", () => {
 	});
 });
 
-describe("the photo pop-up's Details", () => {
+describe("the photo editor's Details", () => {
 	function showStored() {
 		const look = { asking: false, confirm: vi.fn() } as unknown as LookState;
 		const group = {
-			photos: [{ id: 'a', src: `/files/${FILE_ID}`, description: '' }]
+			photos: [
+				{ id: 'a', src: `/files/${FILE_ID}`, description: '' },
+				{ id: 'b', src: '/b.webp', description: '' }
+			]
 		} as unknown as GroupType;
 		draw(look, { group, id: 'a', word: 'stage', onsave: vi.fn(), onclose: vi.fn() });
 	}
 
-	it('say where it was taken, with a map of the place', async () => {
+	async function openDetails() {
 		showStored();
 		await fireEvent.click(screen.getByRole('button', { name: 'Details' }));
-		const details = screen.getByRole('region', { name: 'Details' });
+	}
 
-		expect(within(details).getByText('Read from the photo')).toBeTruthy();
-		const place = within(details).getByRole('link', { name: '29.76043, -95.36980' });
-		expect(place.getAttribute('href')).toBe(
-			'https://www.google.com/maps/search/?api=1&query=29.760427,-95.369803'
+	it('swap Rotate and Flip for Preview and Metadata, and back', async () => {
+		await openDetails();
+
+		expect(screen.getByRole('button', { name: 'Preview' }).getAttribute('aria-pressed')).toBe(
+			'true'
 		);
+		expect(screen.getByRole('button', { name: 'Metadata' })).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Rotate' })).toBeNull();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+		expect(screen.getByRole('button', { name: 'Rotate' })).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Preview' })).toBeNull();
 	});
 
-	it('list every metadata field, group by group, and copy them all', async () => {
+	it('show where it was taken on a map, with its type, its date and a way to open the place', async () => {
+		await openDetails();
+		const map = screen.getByRole('region', { name: 'Map' });
+
+		expect(within(map).getByText('JPEG')).toBeTruthy();
+		expect(within(map).getByText(/^Nov 2[67], \d{1,2}:35 [AP]M$/)).toBeTruthy();
+		expect(within(map).getByRole('link', { name: 'Open in Maps' }).getAttribute('href')).toBe(
+			'https://www.google.com/maps/search/?api=1&query=29.760427,-95.369803'
+		);
+		await waitFor(() => expect(maps.at(-1)?.options.center).toEqual([-95.369803, 29.760427]));
+		expect(maps.at(-1)?.markers.at(-1)).toEqual([-95.369803, 29.760427]);
+	});
+
+	it('list the facts under the strip, and what the file became on one line', async () => {
+		await openDetails();
+		const facts = screen.getByRole('region', { name: 'Details' });
+
+		expect(within(facts).getByText('Google Pixel 9')).toBeTruthy();
+		expect(within(facts).getByText('29.76043, -95.36980')).toBeTruthy();
+		expect(within(facts).getByText('JPEG 1.1 MB → WebP 136 KB · 88% smaller')).toBeTruthy();
+	});
+
+	it('hide the switches, the shapes and the dial, the counter, the strip and the tools staying put', async () => {
+		await openDetails();
+
+		expect(screen.queryByRole('switch', { name: 'Popout' })).toBeNull();
+		expect(screen.queryByRole('slider', { name: 'Straighten' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Original' })).toBeNull();
+		expect(document.querySelector('[data-editor-switches]')).not.toBeNull();
+		expect(document.querySelector('[data-stepper]')).not.toBeNull();
+		expect(document.querySelector('[data-strip]')).not.toBeNull();
+		expect(screen.getByRole('button', { name: 'Crop' })).toBeTruthy();
+		expect(screen.getByRole('button', { name: 'Reset' })).toBeTruthy();
+	});
+
+	it('list every field as it arrived and as it is kept in Metadata, and copy them all', async () => {
 		const writeText = vi.fn(async () => {});
 		Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true });
-		showStored();
-		await fireEvent.click(screen.getByRole('button', { name: 'Details' }));
-		const details = screen.getByRole('region', { name: 'Details' });
+		await openDetails();
+		await fireEvent.click(screen.getByRole('button', { name: 'Metadata' }));
+		const table = screen.getByRole('table', { name: 'Metadata' });
 
-		expect(within(details).getByText('Every metadata field · 3')).toBeTruthy();
-		expect(within(details).getByRole('heading', { name: 'EXIF 2' })).toBeTruthy();
-		expect(within(details).getByText('Pixel 9')).toBeTruthy();
+		const format = within(table).getByRole('row', { name: /Format/ });
+		expect(within(format).getByText('JPEG')).toBeTruthy();
+		expect(within(format).getByText('WebP')).toBeTruthy();
+		expect(
+			within(within(table).getByRole('row', { name: /Model/ })).getAllByText('Pixel 9')
+		).toHaveLength(2);
 
-		await fireEvent.click(within(details).getByRole('button', { name: 'Copy all' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Copy all fields' }));
 		expect(writeText).toHaveBeenCalledWith(
 			'EXIF\nMake: Google\nModel: Pixel 9\n\nGPS\nLatitude: 29.760427'
 		);
+	});
+
+	it('close for the tool tapped', async () => {
+		await openDetails();
+		await fireEvent.click(screen.getByRole('button', { name: 'Text' }));
+
+		expect(screen.getByRole('button', { name: 'Details' }).getAttribute('aria-pressed')).toBe(
+			'false'
+		);
+		expect(screen.getByRole('button', { name: 'Rotate' })).toBeTruthy();
 	});
 });
 

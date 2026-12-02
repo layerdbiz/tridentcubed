@@ -410,14 +410,6 @@ export function toSmallerPercent(original: { size?: number }, saved: { size?: nu
 	return Math.round(100 * (1 - saved.size / original.size));
 }
 
-/** Whether the metadata came across, in words (#343). Every field of "nothing" is the original having none. */
-export function toCarriedLabel(carried: CarriedType, hasFieldList: boolean) {
-	if (carried === 'all') return hasFieldList ? 'Every field came across' : 'The original had none';
-	if (carried === 'some') return 'Some fields came across';
-	if (carried === 'none') return 'None came across';
-	return 'Not recorded';
-}
-
 /**
  * The original's facts as the File row holds them (#343); for a file kept before they were recorded, its type from
  * the name it was picked with when that names a picture, else the type it was kept as.

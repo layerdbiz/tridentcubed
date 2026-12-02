@@ -36,34 +36,34 @@
 	// #354 (Justin, 2026-11-27): the Email Signature's photo and banners open here too, "that same photo editor", with
 	// only what a picture alone needs (`isPictureOnly`): no Text, no Popout and no Details, Delete still in the ⋮. A
 	// signature's photo shows its circle over the crop (`isRound`).
-	// #343: the i at the top opens the Details under the picture: the file as it arrived beside the file the app kept
-	// (type, size, pixel size), how much smaller it got, and whether its metadata came across. They follow the
-	// attachment open; a PDF or a video says what its own file is. When and where it was taken come first, and under
-	// the rest every metadata field the original had, group by group, to read through or copy out whole; the Details
-	// scroll on their own when they run long.
+	// #592 (Justin, 2026-12-02, the "Photo Details" prototype, after #343): the i at the top opens the Details, Rotate
+	// and Flip giving their place to Preview and Metadata. Preview puts the photo on a map where its file says it was
+	// taken, in the picture's place (photo-map.svelte), and under the strip, where the shapes and the dial sit, the
+	// description, when, what took it, where and what the file became (photo-facts.svelte). Metadata puts every field
+	// as it arrived beside the field as it is kept in the picture's place (photo-fields.svelte), and under the strip how
+	// many stayed the same, changed or were left out, and Copy all fields. The switches leave their row, which keeps
+	// its room, so the counter and the strip stay put; the tools stay, and a tap on one leaves the Details. They follow
+	// the attachment open; a PDF or a video says what its own file is.
 	import { tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { fade } from 'svelte/transition';
 	import {
 		PhotoPicture as Picture,
+		PhotoFacts,
+		PhotoFields,
+		PhotoMap,
 		ATTACHMENT_ICONS,
 		ATTACHMENT_NOUNS,
-		type FileFactsType,
-		isPlaceRemoved,
-		toCarriedLabel,
 		toFieldGroups,
 		toFieldText,
 		toFileId,
 		toMapLink,
-		toPlaceLabel,
-		toSizeLabel,
-		toSmallerPercent,
 		toTakenFromLabel,
 		toTypeLabel,
+		type FileDetailsType,
 		fieldListOf,
 		fileDetailsOf,
 		pagePictureOf,
-		toLengthLabel,
 		toVideoLink,
 		type GroupType,
 		type PhotoType,
@@ -94,6 +94,7 @@
 		type FrameType,
 		type HandleType
 	} from './photo.edit';
+	import { toPhotoFieldRows, toPhotoMapDate } from './photo.details';
 	import { PhotoPinch } from './photo.pinch.svelte';
 	import { pictureAspectOf } from './photo.shapes';
 	import { Button, Help, Menu, mq, type MenuOptionType } from '@layerd/ui';
@@ -188,6 +189,7 @@
 	let tool = $state<'crop' | 'text'>(untrack(() => (firstMode === 'text' ? 'text' : 'crop')));
 	let moreBox = $state<HTMLElement>();
 	let isDetailsOpen = $state(false);
+	let detailsView = $state<'preview' | 'metadata'>('preview');
 	let copiedAt = $state(0);
 	let stageWidth = $state(0);
 	let stageHeight = $state(0);
@@ -213,11 +215,19 @@
 	// #343: the file the Details are about: a photo's own, or a PDF's or a video's (not the picture made of it).
 	const detailsAddress = $derived(photo ? (photo.kind ? (photo.source ?? '') : photo.src) : '');
 	const details = $derived(isDetailsOpen ? fileDetailsOf(detailsAddress) : undefined);
-	const smaller = $derived(details ? toSmallerPercent(details.original, details.saved) : undefined);
 	// Every field the original had, read only once the Details are open on a file that kept them.
 	const fields = $derived(details?.hasFieldList ? fieldListOf(detailsAddress) : undefined);
 	const fieldGroups = $derived(toFieldGroups(fields ?? undefined));
-	const fieldCount = $derived(fieldGroups.reduce((count, each) => count + each.fields.length, 0));
+	// #592: the file's details still on their way from the server, and every row of the Metadata table, the
+	// description last as what the app added.
+	const isReadingDetails = $derived(
+		details === undefined &&
+			Boolean(toFileId(detailsAddress)) &&
+			!detailsAddress.startsWith('blob:')
+	);
+	const fieldRows = $derived(
+		details ? toPhotoFieldRows(details, fieldGroups, addedOf(details)) : []
+	);
 
 	// The pop-up closes once its attachment has gone.
 	$effect(() => {
@@ -509,7 +519,8 @@
 	});
 
 	function onstagedown(event: PointerEvent) {
-		if (isGliding || isMoreOpen()) return;
+		// The Details' map and table take their own fingers.
+		if (isGliding || isDetailsOpen || isMoreOpen()) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		const target = event.target as HTMLElement;
 		if (target.closest('textarea, button, a')) return;
@@ -599,7 +610,7 @@
 
 	// The mouse wheel, or a trackpad's pinch, zooms the crop around the pointer (#537).
 	function onstagewheel(event: WheelEvent) {
-		if (tool !== 'crop' || !crop || hold || isGliding || isMoreOpen()) return;
+		if (tool !== 'crop' || !crop || hold || isGliding || isDetailsOpen || isMoreOpen()) return;
 		event.preventDefault();
 		pinch.wheel(event);
 	}
@@ -653,19 +664,23 @@
 		change((edit) => (edit.tilt = tilt || undefined));
 	}
 
-	// ---- Details (#343). ----
+	// ---- Details (#343, #592). ----
 
-	// A file's facts on one line: its size and pixel size, or what was not recorded.
-	function factsOf(facts: FileFactsType) {
-		const size = toSizeLabel(facts.size) || 'Size not recorded';
-		return facts.width && facts.height ? `${size} · ${facts.width} × ${facts.height}` : size;
+	// What the app added beside the file's own fields: the description, and where the time or place came from when the
+	// phone gave them as the photo was added rather than the file.
+	function addedOf(about: FileDetailsType) {
+		const added = [];
+		if (mine?.words) added.push({ name: 'Description', value: mine.words });
+		if (about.taken.from === 'device' || about.taken.from === 'file-device')
+			added.push({ name: 'Time and place', value: toTakenFromLabel(about.taken.from) });
+		if (about.isOriginalKept) added.push({ name: 'Original', value: 'Kept too, as it arrived' });
+		return added;
 	}
 
-	// When it was taken, in the viewer's own time.
-	function takenAtOf(at: string | undefined) {
-		return at
-			? new Date(at).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'medium' })
-			: '';
+	// A tool tapped while the Details are open leaves them for it.
+	function pickTool(picked: 'crop' | 'text') {
+		isDetailsOpen = false;
+		tool = picked;
 	}
 
 	// Every field as plain text, onto the clipboard; "Copied" shows for a moment.
@@ -675,13 +690,6 @@
 		setTimeout(() => {
 			if (Date.now() - copiedAt >= 1900) copiedAt = 0;
 		}, 2000);
-	}
-
-	// How much smaller it got, in words.
-	function smallerOf(percent: number | undefined) {
-		if (percent === undefined) return 'Not recorded';
-		if (percent === 0) return 'Same size';
-		return percent > 0 ? `${percent}% smaller` : `${-percent}% bigger`;
 	}
 
 	// ---- Keys, the top layer, the description box. ----
@@ -831,6 +839,12 @@
 	// 2026-11-28: "make the icon blue, like a bright blue like that color, with the white text").
 	const PICKED = 'text-primary-400';
 
+	// #592: the Details' two views, in Rotate and Flip's place at the top.
+	const DETAILS_VIEWS = [
+		{ id: 'preview', word: 'Preview', icon: 'icon-[mdi--map-marker-radius-outline]' },
+		{ id: 'metadata', word: 'Metadata', icon: 'icon-[mdi--table]' }
+	] as const;
+
 	// Rotate and Flip at the top look as they did under the strip, the icon over its word (Justin, 2026-11-27: "just
 	// like this at the top. And not buttons").
 	const topClass =
@@ -921,7 +935,22 @@
 				class="col-span-2 row-start-2 flex min-w-0 items-center justify-center gap-1.5 md:col-span-1 md:col-start-2 md:row-start-1"
 				data-editor-middle
 			>
-				{#if mine}
+				{#if isDetailsOpen && photo}
+					<!-- #592: Preview, the photo on a map, and Metadata, every field, in Rotate and Flip's place. -->
+					{#each DETAILS_VIEWS as each (each.id)}
+						{@const isOn = detailsView === each.id}
+						<button
+							type="button"
+							class="{topClass} w-[64px] {isOn
+								? 'text-on-shade'
+								: 'text-neutral-500 hover:text-on-shade'}"
+							aria-pressed={isOn}
+							data-details-view={each.id}
+							onclick={() => (detailsView = each.id)}
+							><span class="{each.icon} size-5 {isOn ? PICKED : ''}"></span>{each.word}</button
+						>
+					{/each}
+				{:else if mine}
 					<button
 						type="button"
 						class="{topClass} text-neutral-500 hover:text-on-shade"
@@ -997,7 +1026,7 @@
 		<!-- The picture. The swipe is for a finger or the mouse; the strip and the arrow keys move along too. -->
 		<!-- svelte-ignore a11y_no_static_element_interactions -->
 		<div
-			class="relative min-h-0 flex-1 touch-none overflow-hidden md:mx-6"
+			class="relative min-h-0 flex-1 overflow-hidden md:mx-6 {isDetailsOpen ? '' : 'touch-none'}"
 			bind:clientWidth={stageWidth}
 			bind:clientHeight={stageHeight}
 			onpointerdown={onstagedown}
@@ -1010,7 +1039,7 @@
 			<div
 				class="absolute inset-0 flex items-center justify-center will-change-transform {isGliding
 					? 'transition-transform duration-[260ms] ease-[cubic-bezier(0.2,0.8,0.2,1)]'
-					: ''}"
+					: ''} {isDetailsOpen ? 'invisible' : ''}"
 				style:transform="translateX({offset}px)"
 			>
 				{#if photo && isStacked && crop}
@@ -1218,6 +1247,37 @@
 					</Picture>
 				{/if}
 			</div>
+			{#if isDetailsOpen && photo}
+				<!-- #592: the Details in the picture's place, the map or every field. -->
+				{#if detailsView === 'preview'}
+					<PhotoMap
+						place={details &&
+						details.taken.latitude !== undefined &&
+						details.taken.longitude !== undefined
+							? { latitude: details.taken.latitude, longitude: details.taken.longitude }
+							: undefined}
+						src={pictureOf(photo, pageAt + 1, 400)}
+						edit={editIn(photo, pageAt + 1)}
+						kind={photo.kind ?? 'photo'}
+						type={details ? toTypeLabel(details.original.type) : ''}
+						date={details ? toPhotoMapDate(details.taken.at) : ''}
+						link={details ? toMapLink(details.taken) : ''}
+						isReading={isReadingDetails}
+					/>
+				{:else}
+					<PhotoFields
+						rows={fieldRows}
+						note={isReadingDetails
+							? 'Reading the details'
+							: details?.hasFieldList && fields === undefined
+								? 'Reading the fields'
+								: !details
+									? 'No details were kept for this file.'
+									: ''}
+						isReading={isReadingDetails || Boolean(details?.hasFieldList && fields === undefined)}
+					/>
+				{/if}
+			{/if}
 		</div>
 
 		<!-- #585: right under the picture, All Pages for a PDF of more than one page and Popout (Justin, 2026-12-01:
@@ -1228,25 +1288,29 @@
 				class="flex h-11 shrink-0 items-center justify-center gap-6"
 				data-editor-switches
 			>
-				{#if isPdf && pageCount > 1}
-					{@render editorSwitch(
-						'All Pages',
-						'allPages',
-						isAllPages,
-						isAllPages ? 'A change goes to every page' : 'A change goes to the page on screen',
-						() => (isAllPages = !isAllPages)
-					)}
-				{/if}
-				{#if mine}
-					{@render editorSwitch(
-						'Popout',
-						'popOut',
-						Boolean(mine.ownLayout),
-						mine.ownLayout
-							? `On pages after the ${word}’s`
-							: `On the ${word}’s pages with the others`,
-						togglePopOut
-					)}
+				{#if isDetailsOpen}
+					<!-- #592 (Justin, 2026-12-02: the switches "don't belong on that screen"): the row stays, empty. -->
+				{:else}
+					{#if isPdf && pageCount > 1}
+						{@render editorSwitch(
+							'All Pages',
+							'allPages',
+							isAllPages,
+							isAllPages ? 'A change goes to every page' : 'A change goes to the page on screen',
+							() => (isAllPages = !isAllPages)
+						)}
+					{/if}
+					{#if mine}
+						{@render editorSwitch(
+							'Popout',
+							'popOut',
+							Boolean(mine.ownLayout),
+							mine.ownLayout
+								? `On pages after the ${word}’s`
+								: `On the ${word}’s pages with the others`,
+							togglePopOut
+						)}
+					{/if}
 				{/if}
 			</div>
 		{/if}
@@ -1399,142 +1463,20 @@
 		{/if}
 
 		{#if isDetailsOpen && photo}
-			<!-- #343: what the file was and became. -->
-			<section
-				class="mx-2.5 mt-1 max-h-[45dvh] shrink-0 overflow-y-auto overscroll-contain rounded-2xl bg-on-shade/[0.07] p-3 text-[13px] text-neutral-500 md:mx-auto md:max-h-[42vh] md:w-full md:max-w-2xl md:p-4"
-				aria-label="Details"
-				data-scroll
-				transition:fade={{ duration: 150 }}
-			>
-				{#if detailsAddress.startsWith('blob:')}
-					<p>The details show once it has uploaded.</p>
-				{:else if !toFileId(detailsAddress)}
-					<p>Details are kept for files added to a project. This one came with the sample.</p>
-				{:else if details === null}
-					<p>No details were kept for this file.</p>
-				{:else if !details}
-					<p class="flex items-center gap-2">
-						<span class="icon-[svg-spinners--ring-resize] size-4 text-base-400"></span>Reading the
-						details
-					</p>
-				{:else}
-					{@const isKept =
-						details.original.type === details.saved.type &&
-						details.original.size === details.saved.size}
-					{@const place = toPlaceLabel(details.taken)}
-					<p class="mb-2 truncate font-semibold text-on-shade">{details.name}</p>
-					<dl class="mb-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-						<dt class="text-base-400">Taken</dt>
-						<dd class="font-semibold text-on-shade tabular-nums">
-							{takenAtOf(details.taken.at) || 'Not recorded'}
-						</dd>
-						<dt class="text-base-400">Place</dt>
-						<dd class="font-semibold text-on-shade tabular-nums">
-							{#if place}
-								<a
-									class="underline decoration-on-shade/40 underline-offset-2 hover:decoration-on-shade"
-									href={toMapLink(details.taken)}
-									target="_blank"
-									rel="noopener noreferrer">{place}</a
-								>
-							{:else}
-								{isPlaceRemoved(fields) ? 'Removed by the phone before upload' : 'Not recorded'}
-							{/if}
-						</dd>
-						{#if toTakenFromLabel(details.taken.from)}
-							<dt class="text-base-400">From</dt>
-							<dd class="text-on-shade">{toTakenFromLabel(details.taken.from)}</dd>
-						{/if}
-					</dl>
-					<div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-2">
-						<div class="min-w-0 rounded-xl bg-on-shade/[0.06] px-3 py-2.5">
-							<p class="text-[11px] font-semibold tracking-wide text-base-400 uppercase">
-								As it arrived
-							</p>
-							<p class="mt-0.5 font-bold text-base text-on-shade">
-								{toTypeLabel(details.original.type) || 'Unknown'}
-							</p>
-							<p class="tabular-nums">{factsOf(details.original)}</p>
-						</div>
-						<span class="icon-[mdi--arrow-right] size-5 self-center text-base-500"></span>
-						<div class="min-w-0 rounded-xl bg-on-shade/[0.06] px-3 py-2.5">
-							<p class="text-[11px] font-semibold tracking-wide text-base-400 uppercase">
-								As it was saved
-							</p>
-							<p class="mt-0.5 font-bold text-base text-on-shade">
-								{toTypeLabel(details.saved.type)}
-							</p>
-							<p class="tabular-nums">{factsOf(details.saved)}</p>
-						</div>
-					</div>
-					<dl class="mt-2.5 grid grid-cols-[auto_1fr] gap-x-4 gap-y-1">
-						<dt class="text-base-400">Size</dt>
-						<dd class="font-semibold text-on-shade">
-							{isKept ? 'Kept as it came' : smallerOf(smaller)}
-						</dd>
-						{#if photo.kind === 'pdf'}
-							<dt class="text-base-400">Pages</dt>
-							<dd class="font-semibold text-on-shade">{photo.pageCount ?? 1}</dd>
-						{:else if photo.kind === 'video'}
-							<dt class="text-base-400">Length</dt>
-							<dd class="font-semibold text-on-shade">
-								{toLengthLabel(photo.duration) || 'Not read'}
-							</dd>
-						{:else}
-							<dt class="text-base-400">Metadata</dt>
-							<dd class="font-semibold text-on-shade">
-								{toCarriedLabel(details.carried, details.hasFieldList)}{details.isOriginalKept
-									? ', and the original is kept too'
-									: ''}
-							</dd>
-						{/if}
-					</dl>
-					{#if details.hasFieldList}
-						<div class="mt-3 border-t border-on-shade/10 pt-3">
-							<div class="flex min-h-8 items-center justify-between gap-2">
-								<p class="text-[11px] font-semibold tracking-wide text-base-400 uppercase">
-									Every metadata field{fields ? ` · ${fieldCount}` : ''}
-								</p>
-								{#if fieldCount}
-									<Button
-										ghost
-										invert
-										xs
-										icon={copiedAt ? 'icon-[mdi--check]' : 'icon-[mdi--content-copy]'}
-										label={copiedAt ? 'Copied' : 'Copy all'}
-										onclick={copyFields}
-									/>
-								{/if}
-							</div>
-							{#if fields === undefined}
-								<p class="mt-1 flex items-center gap-2">
-									<span class="icon-[svg-spinners--ring-resize] size-4 text-base-400"></span>Reading
-									the fields
-								</p>
-							{:else if !fieldCount}
-								<p class="mt-1">The original had none.</p>
-							{:else}
-								{#each fieldGroups as fieldGroup (fieldGroup.name)}
-									<h3 class="mt-3 mb-1 font-semibold text-on-shade">
-										{fieldGroup.name}
-										<span class="font-normal text-base-400 tabular-nums"
-											>{fieldGroup.fields.length}</span
-										>
-									</h3>
-									<dl
-										class="grid grid-cols-[minmax(0,2fr)_minmax(0,3fr)] gap-x-3 gap-y-0.5 md:grid-cols-[13rem_minmax(0,1fr)]"
-									>
-										{#each fieldGroup.fields as field (field.name)}
-											<dt class="wrap-anywhere text-base-400">{field.name}</dt>
-											<dd class="wrap-anywhere text-on-shade">{field.value}</dd>
-										{/each}
-									</dl>
-								{/each}
-							{/if}
-						</div>
-					{/if}
-				{/if}
-			</section>
+			<!-- #592: what the Details say, in the room the shapes and the dial take while editing. -->
+			<PhotoFacts
+				view={detailsView}
+				{photo}
+				words={mine?.words ?? photo.description}
+				address={detailsAddress}
+				{details}
+				{fields}
+				groups={fieldGroups}
+				rows={fieldRows}
+				oncopy={copyFields}
+				isCopied={Boolean(copiedAt)}
+				class="mb-2 h-[114px]"
+			/>
 		{:else if tool === 'crop' && mine}
 			<!-- The frame's shapes, all in one row: the stage's first when it sets one, where the frame starts, then every
 			     other, any of them picked for this attachment alone. -->
@@ -1585,7 +1527,10 @@
 		{/if}
 
 		<!-- At the bottom: undo, the straighten dial, redo. Undo and redo show once there is something to step to. -->
-		<div class="flex h-14 shrink-0 items-center gap-2 px-3 md:mx-auto md:w-[560px]">
+		<div
+			class="flex h-14 shrink-0 items-center gap-2 px-3 md:mx-auto md:w-[560px]"
+			hidden={isDetailsOpen}
+		>
 			<span class={history.length ? '' : 'invisible'}>
 				<Button
 					ghost
@@ -1672,21 +1617,27 @@
 		>
 			<button
 				type="button"
-				class="{toolClass} {tool === 'crop' ? 'text-on-shade' : ''}"
-				aria-pressed={tool === 'crop'}
+				class="{toolClass} {tool === 'crop' && !isDetailsOpen ? 'text-on-shade' : ''}"
+				aria-pressed={tool === 'crop' && !isDetailsOpen}
 				data-tool="crop"
-				onclick={() => (tool = 'crop')}
-				><span class="icon-[mdi--crop] size-6 md:size-5 {tool === 'crop' ? PICKED : ''}"
+				onclick={() => pickTool('crop')}
+				><span
+					class="icon-[mdi--crop] size-6 md:size-5 {tool === 'crop' && !isDetailsOpen
+						? PICKED
+						: ''}"
 				></span><span>Crop</span></button
 			>
 			{#if !isPictureOnly}
 				<button
 					type="button"
-					class="{toolClass} {tool === 'text' ? 'text-on-shade' : ''}"
-					aria-pressed={tool === 'text'}
+					class="{toolClass} {tool === 'text' && !isDetailsOpen ? 'text-on-shade' : ''}"
+					aria-pressed={tool === 'text' && !isDetailsOpen}
 					data-tool="text"
-					onclick={() => (tool = 'text')}
-					><span class="icon-[mdi--pencil-outline] size-6 md:size-5 {tool === 'text' ? PICKED : ''}"
+					onclick={() => pickTool('text')}
+					><span
+						class="icon-[mdi--pencil-outline] size-6 md:size-5 {tool === 'text' && !isDetailsOpen
+							? PICKED
+							: ''}"
 					></span><span>Text</span></button
 				>
 			{/if}
@@ -1695,8 +1646,10 @@
 				class="{toolClass} disabled:pointer-events-none disabled:opacity-35"
 				disabled={!hasEdit(current)}
 				data-tool="reset"
-				onclick={reset}
-				><span class="icon-[mdi--restore] size-6 md:size-5"></span><span>Reset</span></button
+				onclick={() => {
+					isDetailsOpen = false;
+					reset();
+				}}><span class="icon-[mdi--restore] size-6 md:size-5"></span><span>Reset</span></button
 			>
 		</div>
 	</div>

@@ -251,6 +251,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'Photos on a map',
+				points: [
+					'Tap the i in the photo editor to see the photo on a map where it was taken, plus when and what took it.',
+					'Metadata shows every detail of the file as it arrived beside how the app keeps it, with a button to copy them all.',
+					'A photo whose file has no place still shows at the same size, marked No map data found.'
+				]
+			},
+			{
 				title: 'Lists fly past',
 				points: [
 					'Tap a list far away, like Facilities while on Projects, and the lists in between slide past on the way.',
