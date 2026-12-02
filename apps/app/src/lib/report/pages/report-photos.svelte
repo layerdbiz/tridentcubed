@@ -4,7 +4,7 @@
 	// Ratio. Each photo or video is drawn as its edit makes it (lib/photo/photo-picture.svelte), a PDF's page
 	// whole (report-pdf-page.svelte), a video as its Thumbnail with a play button and its length, linking to the video in the
 	// app. Every spot wears what kind of attachment it holds on the Preview only (#327); a description prints over the
-	// foot of its photo's first spot, and a PDF's page sits in a thin grey frame of its own shape (#585). Spots are
+	// foot of its photo's first spot, and a PDF's page sits on a wide grey mat of its own shape (#585). Spots are
 	// placed in the page's own pixels, so the download prints them the same.
 	import {
 		ReportPdfPage as PdfPage,

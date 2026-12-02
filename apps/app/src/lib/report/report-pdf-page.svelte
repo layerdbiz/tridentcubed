@@ -10,10 +10,11 @@
 	// came. A shape picked that leaves the whole page in (Original) changes nothing, so the page prints as it came
 	// (Justin, 2026-11-28: the pages went blank after Original).
 	//
-	// #585 (Justin, 2026-12-01): the page wears a little grey padding and a grey border round it, always the page's own
-	// shape as it prints, cut or turned too, so a white page stands apart from the white report; the rest of its spot
-	// shows nothing. The page sits as big as it fits in the middle of its spot (CSS container units), and the box the
-	// download puts the PDF's own page in is the page alone, inside the frame, so the download keeps the frame.
+	// #585 (Justin, 2026-12-01): the page sits on a wide grey mat with square corners and no border ("I want to see
+	// much more of the gray"), always the page's own shape as it prints, cut or turned too, so a white page stands
+	// apart from the white report; the rest of its spot shows nothing. The page sits as big as it fits in the middle
+	// of its spot (CSS container units), and the box the download puts the PDF's own page in is the page alone, inside
+	// the mat, so the download keeps the mat.
 	import {
 		PhotoPicture as Picture,
 		isWholeFrame,
@@ -55,9 +56,9 @@
 			edit && (edit.turns || edit.isFlipped || edit.tilt || !isWholeFrame(frame ?? edit.frame))
 		)
 	);
-	// A page's shape until its own is read, and the frame's padding and border on each side, in the report's pixels.
+	// A page's shape until its own is read, and the grey mat on each side, in the report's pixels.
 	const A4 = 595 / 842;
-	const EDGE = 4;
+	const EDGE = 15;
 
 	const pageShape = $derived(source ? pageShapeOf(source, page) : undefined);
 	const shape = $derived(aspect ?? (pageShape ? pageShape.width / pageShape.height : A4));
@@ -90,8 +91,9 @@
 	{style}
 >
 	<div
-		class="shrink-0 rounded-[3px] border border-base-300 bg-base-100 p-[3px]"
-		style="width: min(100cqw, calc((100cqh - {EDGE * 2}px) * {shape} + {EDGE * 2}px))"
+		class="shrink-0 bg-base-100"
+		style="padding: {EDGE}px; width: min(100cqw, calc((100cqh - {EDGE * 2}px) * {shape} + {EDGE *
+			2}px))"
 		data-pdf-frame
 	>
 		<div
