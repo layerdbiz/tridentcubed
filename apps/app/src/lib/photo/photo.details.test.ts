@@ -5,6 +5,7 @@ import {
 	toPhotoDevice,
 	toPhotoFieldRows,
 	toPhotoFieldTally,
+	toPhotoDate,
 	toPhotoMapDate,
 	toPhotoSizes,
 	toPhotoTaken
@@ -22,9 +23,14 @@ describe('when it was taken', () => {
 		expect(toPhotoMapDate(TAKEN)).toBe('Nov 14, 9:42 AM');
 	});
 
+	it('reads as its day alone on the report (#595)', () => {
+		expect(toPhotoDate(TAKEN)).toBe('Nov 14, 2026');
+	});
+
 	it('says nothing when the file kept no time', () => {
 		expect(toPhotoTaken(undefined)).toBe('');
 		expect(toPhotoMapDate(undefined)).toBe('');
+		expect(toPhotoDate(undefined)).toBe('');
 	});
 });
 

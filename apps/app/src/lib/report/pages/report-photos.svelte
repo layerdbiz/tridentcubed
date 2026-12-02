@@ -6,7 +6,10 @@
 	// app. Every spot wears what kind of attachment it holds on the Preview only (#327); a description prints over the
 	// foot of its photo's first spot, and a PDF's page sits on a wide grey mat of its own shape (#585). Spots are
 	// placed in the page's own pixels, so the download prints them the same. #594: the photo editor's Layout tool draws
-	// the page its photo lands on with this same piece, that photo's spot marked.
+	// the page its photo lands on with this same piece, that photo's spot marked. #595 (Justin, 2026-12-02, the "Photo
+	// Details" prototype's F screen): a photo shows the day it was taken, a calendar icon before it, bottom left just
+	// above its description, on the same dark fade and with no background of its own; a photo with only a day still
+	// gets the fade, and a PDF or a video gets no day. The download waits while a photo's day is on its way.
 	import {
 		ReportPdfPage as PdfPage,
 		PhotoPicture as Picture,
@@ -15,6 +18,8 @@
 		toCrossOrigin,
 		toTypeLabel,
 		fileDetailsOf,
+		toFileId,
+		toPhotoDate,
 		toLengthLabel,
 		toVideoLink,
 		type GroupType,
@@ -62,14 +67,17 @@
 		{@const isBig = Math.min(w, h) >= 200}
 		{@const hasDescription = Boolean(photo.description) && spot.page === 1}
 		{@const isMarked = marked?.id === photo.id && marked.page === spot.page}
-		{@const arrived =
-			kind === 'photo' ? toTypeLabel(fileDetailsOf(photo.src)?.original.type ?? '') : ''}
+		{@const details = kind === 'photo' ? fileDetailsOf(photo.src) : undefined}
+		{@const arrived = toTypeLabel(details?.original.type ?? '')}
+		{@const date = toPhotoDate(details?.taken.at)}
+		{@const isDating = kind === 'photo' && details === undefined && Boolean(toFileId(photo.src))}
 		<figure
 			class="absolute m-0 overflow-hidden rounded {isMarked
 				? 'outline-4 outline-offset-2 outline-primary'
 				: ''}"
 			style="left: {x}px; top: {y}px; width: {w}px; height: {h}px"
 			data-marked={isMarked || undefined}
+			data-dating={isDating || undefined}
 		>
 			{#if kind === 'pdf'}
 				<PdfPage
@@ -141,13 +149,25 @@
 						? 'Video'
 						: arrived}</span
 			>
-			{#if hasDescription}
+			{#if hasDescription || date}
 				<figcaption
 					class="pointer-events-none absolute inset-x-0 bottom-0 bg-linear-to-t from-shade/75 via-shade/40 to-transparent px-2 pt-5 pb-1.5 font-medium text-on-shade {isBig
 						? 'text-[10px]'
-						: 'truncate text-[8px]'} {kind === 'video' ? 'pr-10' : ''}"
+						: 'text-[8px]'} {kind === 'video' ? 'pr-10' : ''}"
 				>
-					{photo.description}
+					{#if date}
+						<span
+							class="flex items-center gap-1 tabular-nums {hasDescription ? 'mb-0.5' : ''}"
+							data-photo-date
+							><span
+								class="icon-[mdi--calendar-blank-outline] size-[1.2em] shrink-0"
+								aria-hidden="true"
+							></span><span>{date}</span></span
+						>
+					{/if}
+					{#if hasDescription}
+						<span class="block {isBig ? '' : 'truncate'}">{photo.description}</span>
+					{/if}
 				</figcaption>
 			{/if}
 		</figure>

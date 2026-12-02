@@ -104,7 +104,7 @@
 		type FrameType,
 		type HandleType
 	} from './photo.edit';
-	import { toPhotoFieldRows, toPhotoMapDate } from './photo.details';
+	import { toPhotoDate, toPhotoFieldRows, toPhotoMapDate } from './photo.details';
 	import type { PhotoMapPinType, PhotoMapPlaceType } from './photo-map.svelte';
 	import type PhotoMapView from './photo-map.svelte';
 	import { PhotoPinch } from './photo.pinch.svelte';
@@ -241,6 +241,10 @@
 	// #343: the file the Details are about: a photo's own, or a PDF's or a video's (not the picture made of it).
 	const detailsAddress = $derived(photo ? addressOf(photo) : '');
 	const details = $derived(isDetailsOpen ? fileDetailsOf(detailsAddress) : undefined);
+	// #595: the day a photo was taken, over its description in Text, as the report prints it; a PDF or a video has none.
+	const textDate = $derived(
+		tool === 'text' && photo && !photo.kind ? toPhotoDate(fileDetailsOf(photo.src)?.taken.at) : ''
+	);
 	// Every field the original had, read only once the Details are open on a file that kept them.
 	const fields = $derived(details?.hasFieldList ? fieldListOf(detailsAddress) : undefined);
 	const fieldGroups = $derived(toFieldGroups(fields ?? undefined));
@@ -1364,7 +1368,7 @@
 						</div>
 					</div>
 				{:else if photo && tool === 'text' && printed && crop && mine}
-					<!-- Text: the attachment as it prints, the description typed over its foot. -->
+					<!-- Text: the attachment as it prints, the description typed over its foot, the day it was taken over that. -->
 					<Picture
 						src={pictureOf(photo, pageAt + 1)}
 						edit={current}
@@ -1379,6 +1383,16 @@
 						<div
 							class="absolute inset-x-0 bottom-0 z-[4] bg-linear-to-t from-shade/75 via-shade/40 to-transparent px-3.5 pt-9 pb-3"
 						>
+							{#if textDate}
+								<span
+									class="mb-1.5 flex items-center gap-1.5 text-[15px] leading-snug font-medium text-on-shade tabular-nums"
+									data-photo-date
+									><span
+										class="icon-[mdi--calendar-blank-outline] size-[1.2em] shrink-0"
+										aria-hidden="true"
+									></span>{textDate}</span
+								>
+							{/if}
 							<textarea
 								rows="1"
 								class="-mx-[7px] -my-[5px] block min-h-7 w-[76%] resize-none overflow-hidden rounded-lg border-[1.5px] border-dashed border-on-shade/75 bg-shade/20 px-1.5 py-1 text-[15px] leading-snug font-medium text-on-shade outline-none placeholder:text-on-shade/65"
