@@ -80,7 +80,7 @@ function toWinner(record: LiveRecordType, day: string) {
  * banner, else the company banner; none with nothing to show.
  */
 export function toLiveBanner(record: LiveRecordType, now: Date): LiveBannerType | undefined {
-	const banner = toWinner(record, toLiveDay(now)) ?? record.banner ?? record.fallback;
+	const banner = toWinner(record, toLiveDay(now)) ?? record.banner ?? record.company;
 	return banner ? { file: banner.file, link: banner.link } : undefined;
 }
 
@@ -177,7 +177,7 @@ export function toLiveLook(
 		look.photo = addresses.photo;
 		look.shown[addresses.photo] = fixed('photo', record.photo);
 	}
-	if (record.banner || record.fallback || record.campaigns.length) {
+	if (record.banner || record.company || record.campaigns.length) {
 		look.banner = { src: addresses.banner, href: addresses.visit };
 		const banner = toLiveBanner(record, now);
 		if (banner) look.shown[addresses.banner] = fixed('banner', banner.file);

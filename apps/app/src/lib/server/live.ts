@@ -5,7 +5,7 @@
 // one by its id, as nobody, because a reader's mail app is signed out (the table's own select policy,
 // db/signature-live.schema.ts). No picture is made here, so the public routes load this without sharp.
 //
-// A record also keeps the company banner (`fallback`, #606), which it shows when it has no banner of its own, and
+// A record also keeps the company banner (`company`, #606), which it shows when it has no banner of its own, and
 // the Campaigns that cover it, in the order they win (`campaigns`, #607): every write is given them, and a change to
 // either is given to every record of the organization at once (`rewriteLive`). Both say which records now show
 // something else, or switch at another time, since only those have a copy on Cloudflare to reset.
@@ -43,11 +43,11 @@ export type LiveCoverType = (owner: string, kept: LiveCampaignType[]) => LiveCam
 export type LiveCheckType = (tx: TransactionType) => Promise<boolean>;
 
 /**
- * What live records are given from the Campaigns: the company banner (`fallback`), the Campaigns that cover each
+ * What live records are given from the Campaigns: the company banner (`company`), the Campaigns that cover each
  * one, and the check that both are still what is kept (`isCurrent`; with none, they are taken as they are).
  */
 export type LiveGivenType = {
-	fallback?: LiveBannerType;
+	company?: LiveBannerType;
 	campaigns?: LiveCoverType;
 	isCurrent?: LiveCheckType;
 };
@@ -72,7 +72,7 @@ const COLUMNS = {
 	id: signatureLive.id,
 	photo: signatureLive.photo,
 	banner: signatureLive.banner,
-	fallback: signatureLive.fallback,
+	company: signatureLive.company,
 	campaigns: signatureLive.campaigns
 };
 
@@ -97,7 +97,7 @@ function isKept(before: LiveRecordType, after: LiveRecordType) {
 	return (
 		before.photo === after.photo &&
 		isSame(before.banner, after.banner) &&
-		isSame(before.fallback, after.fallback) &&
+		isSame(before.company, after.company) &&
 		JSON.stringify(before.campaigns) === JSON.stringify(after.campaigns)
 	);
 }
@@ -171,7 +171,7 @@ export async function writeLive(
 				owner,
 				photo: pictures.photo ?? null,
 				banner: pictures.banner ?? null,
-				fallback: pictures.fallback ?? null,
+				company: pictures.company ?? null,
 				campaigns: pictures.campaigns?.(owner, []) ?? []
 			})
 			.onConflictDoNothing({ target: [signatureLive.organizationId, signatureLive.owner] })
@@ -183,14 +183,14 @@ export async function writeLive(
 			...kept,
 			photo: pictures.photo ?? kept.photo,
 			banner: pictures.banner === undefined ? kept.banner : pictures.banner,
-			fallback: pictures.fallback ?? kept.fallback,
+			company: pictures.company ?? kept.company,
 			campaigns: pictures.campaigns?.(owner, kept.campaigns) ?? kept.campaigns
 		};
 		if (isKept(kept, record)) return { record: kept, isChanged: false };
-		const { photo, banner, fallback, campaigns } = record;
+		const { photo, banner, company, campaigns } = record;
 		await tx
 			.update(signatureLive)
-			.set({ photo, banner, fallback, campaigns, updatedAt: new Date(), deletedAt: null })
+			.set({ photo, banner, company, campaigns, updatedAt: new Date(), deletedAt: null })
 			.where(isTheirs);
 		const isChanged = kept.photo !== record.photo || isBannerChanged(kept, record, now);
 		return { record, isChanged };
@@ -198,7 +198,7 @@ export async function writeLive(
 }
 
 /**
- * Gives every live record of `actor`'s organization a new company banner (`fallback`, #606), the Campaigns that now
+ * Gives every live record of `actor`'s organization a new company banner (`company`, #606), the Campaigns that now
  * cover it (`campaigns`, #607), or both, at once. Answers the records whose banner shows something else at `now`
  * than it did, or switches at another time, as they are now: the ones whose live banner address is reset. Nothing is
  * written, and nothing answered, when what it was given is out of date (`change.isCurrent`).
@@ -237,16 +237,16 @@ export async function rewriteLive(
 				before,
 				after: {
 					...before,
-					fallback: change.fallback ?? before.fallback,
+					company: change.company ?? before.company,
 					campaigns: change.campaigns?.(owner, before.campaigns) ?? before.campaigns
 				}
 			}))
 			.filter(({ before, after }) => !isKept(before, after));
 		for (const { after } of rewritten) {
-			const { id, fallback, campaigns } = after;
+			const { id, company, campaigns } = after;
 			await tx
 				.update(signatureLive)
-				.set({ fallback, campaigns, updatedAt: new Date() })
+				.set({ company, campaigns, updatedAt: new Date() })
 				.where(and(isTheirs, eq(signatureLive.id, id)));
 		}
 		return rewritten

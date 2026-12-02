@@ -1,6 +1,7 @@
 // Email signatures (#354): what the server answers the screen, and what the screen sends back.
 import type { EmailSignatureData } from '@layerd/ui';
 import type { EditType } from '#lib/photo/photo.edit.js';
+import type { CAMPAIGN_COMPANY } from './signature.constants';
 
 export type SignatureType = EmailSignatureData;
 
@@ -98,7 +99,7 @@ export type CampaignPartsType = {
 };
 
 /** The company banner as an Admin saves it: the banner it shows and where a tap on it goes. */
-export type CompanyBannerSaveType = { kind: 'default'; banner: string; link: string };
+export type CompanyBannerSaveType = { kind: typeof CAMPAIGN_COMPANY; banner: string; link: string };
 
 /**
  * A Campaign as an Admin saves it (#607): a new one with no `id`. `losesTo` names the Campaigns of its kind that
@@ -111,14 +112,14 @@ export type CampaignScheduleType = Omit<CampaignType, 'id' | 'rank'> & {
 
 /**
  * A Campaign or the company banner as its window edits it (signature-campaign.svelte): one shape for both, the
- * company banner (`default`) using its banner and link alone. Save sends it as a `CampaignSaveType`.
+ * company banner (`CAMPAIGN_COMPANY`) using its banner and link alone. Save sends it as a `CampaignSaveType`.
  */
 export type CampaignDraftType = Omit<CampaignScheduleType, 'kind' | 'losesTo'> & {
-	kind: 'default' | CampaignType['kind'];
+	kind: typeof CAMPAIGN_COMPANY | CampaignType['kind'];
 };
 
 /**
- * What an Admin saves of the Campaigns: the company banner (`default`), a Campaign added or changed (`once`,
+ * What an Admin saves of the Campaigns: the company banner (`CAMPAIGN_COMPANY`), a Campaign added or changed (`once`,
  * `yearly`), or one deleted (`delete`).
  */
 export type CampaignSaveType =
@@ -183,12 +184,12 @@ export type LiveCampaignType = LiveBannerType & {
 
 /**
  * What a signature's Live pictures show (#603, #605): its made photo's file, its own banner (none: it follows the
- * company banner), the company banner (`fallback`), and the Campaigns that cover it, in the order they win.
+ * company banner), the company banner (`company`), and the Campaigns that cover it, in the order they win.
  */
 export type LiveRecordType = {
 	photo: string | null;
 	banner: LiveBannerType | null;
-	fallback: LiveBannerType | null;
+	company: LiveBannerType | null;
 	campaigns: LiveCampaignType[];
 };
 

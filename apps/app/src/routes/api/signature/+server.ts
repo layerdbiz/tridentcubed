@@ -19,7 +19,7 @@
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
-import { REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
+import { CAMPAIGN_COMPANY, REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
 import { saveCampaign, uploadCampaign } from '#lib/server/campaign.js';
 import { readUpload, UPLOAD_TYPES } from '#lib/server/picture.js';
 import { readSignature, saveSignature, uploadSignature } from '#lib/server/signature.js';
@@ -111,7 +111,7 @@ const CAMPAIGN = v.object({
 	person: PERSON,
 	campaign: v.variant('kind', [
 		v.object({
-			kind: v.literal('default'),
+			kind: v.literal(CAMPAIGN_COMPANY),
 			banner: v.pipe(SOURCE, v.minLength(1)),
 			link: LINK
 		}),

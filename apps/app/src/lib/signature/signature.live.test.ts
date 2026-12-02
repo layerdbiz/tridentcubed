@@ -20,7 +20,7 @@ const COMPANY = { file: 'bbbbbbbbbbbbbbbbbbbbbbbb.png', link: 'https://tridentcu
 const PHOTO = 'cccccccccccccccccccccccc.png';
 
 function record(parts: Partial<LiveRecordType> = {}): LiveRecordType {
-	return { photo: PHOTO, banner: OWN, fallback: COMPANY, campaigns: [], ...parts };
+	return { photo: PHOTO, banner: OWN, company: COMPANY, campaigns: [], ...parts };
 }
 
 function campaign(parts: Partial<LiveCampaignType>): LiveCampaignType {
@@ -55,7 +55,7 @@ describe('the banner a live record shows', () => {
 
 		expect(toLiveBanner(record(), now)).toEqual(OWN);
 		expect(toLiveBanner(record({ banner: null }), now)).toEqual(COMPANY);
-		expect(toLiveBanner(record({ banner: null, fallback: null }), now)).toBeUndefined();
+		expect(toLiveBanner(record({ banner: null, company: null }), now)).toBeUndefined();
 	});
 
 	it('is a campaign’s from midnight Central on its first day to midnight after its last', () => {
@@ -213,7 +213,7 @@ describe('the addresses a signature points at', () => {
 	});
 
 	it('leave the banner out when the record has none of its own, no company banner and no campaign', () => {
-		const look = toLiveLook({ id: ID, ...record({ banner: null, fallback: null }) }, GO, now);
+		const look = toLiveLook({ id: ID, ...record({ banner: null, company: null }) }, GO, now);
 
 		expect(look.banner).toBeUndefined();
 		expect(Object.keys(look.shown)).toEqual([`${GO}/live/${ID}/photo.png`]);
@@ -221,7 +221,7 @@ describe('the addresses a signature points at', () => {
 
 	it('keep the banner’s place for a campaign yet to start, drawn in the Preview only once it shows', () => {
 		const look = toLiveLook(
-			{ id: ID, ...record({ banner: null, fallback: null, campaigns: [EXPO] }) },
+			{ id: ID, ...record({ banner: null, company: null, campaigns: [EXPO] }) },
 			GO,
 			now
 		);

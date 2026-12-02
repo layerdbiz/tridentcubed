@@ -399,7 +399,7 @@ describe('the campaign a signature shows now (#608)', () => {
 	const at = (day: string) => new Date(`${day}T18:00:00Z`);
 	function record(campaigns: CampaignType[], banner: typeof OWN | null = OWN) {
 		const made = campaigns.map((each) => ({ ...each, file: `${each.id}.png` }));
-		return { photo: null, banner, fallback: COMPANY, campaigns: toCampaignLive(made, ANN) };
+		return { photo: null, banner, company: COMPANY, campaigns: toCampaignLive(made, ANN) };
 	}
 
 	it('is named, with the last day it shows', () => {

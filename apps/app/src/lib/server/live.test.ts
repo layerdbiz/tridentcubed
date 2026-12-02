@@ -48,7 +48,7 @@ describe('a signature’s live record', () => {
 			id: expect.stringMatching(UUID),
 			photo: PHOTO,
 			banner: BANNER,
-			fallback: null,
+			company: null,
 			campaigns: []
 		});
 		expect(made.isChanged).toBe(false);
@@ -99,20 +99,20 @@ describe('a signature’s live record', () => {
 		const own = await writeLive(claims, ours, 'team:hal', {
 			photo: PHOTO,
 			banner: BANNER,
-			fallback: COMPANY
+			company: COMPANY
 		});
-		expect(own.record.fallback).toEqual(COMPANY);
+		expect(own.record.company).toEqual(COMPANY);
 
 		// With a banner of its own it shows the same, whatever the company banner is.
-		const kept = await writeLive(claims, ours, 'team:hal', { fallback: NEW_COMPANY });
-		expect(kept.record.fallback).toEqual(NEW_COMPANY);
+		const kept = await writeLive(claims, ours, 'team:hal', { company: NEW_COMPANY });
+		expect(kept.record.company).toEqual(NEW_COMPANY);
 		expect(kept.isChanged).toBe(false);
 
 		// With none of its own it shows the company banner, so a new one changes it.
-		await writeLive(claims, ours, 'team:ida', { photo: PHOTO, banner: null, fallback: COMPANY });
-		const swapped = await writeLive(claims, ours, 'team:ida', { fallback: NEW_COMPANY });
+		await writeLive(claims, ours, 'team:ida', { photo: PHOTO, banner: null, company: COMPANY });
+		const swapped = await writeLive(claims, ours, 'team:ida', { company: NEW_COMPANY });
 		expect(swapped.isChanged).toBe(true);
-		expect((await writeLive(claims, ours, 'team:ida', {})).record.fallback).toEqual(NEW_COMPANY);
+		expect((await writeLive(claims, ours, 'team:ida', {})).record.company).toEqual(NEW_COMPANY);
 	});
 
 	it('is not written for someone with no organization', async () => {
@@ -165,47 +165,47 @@ describe('reading a live record with no one signed in', () => {
 
 describe('giving every live record a new company banner (#606)', () => {
 	it('rewrites each of the organization’s records and answers those whose banner now shows something else', async () => {
-		const pictures = { photo: PHOTO, fallback: COMPANY };
+		const pictures = { photo: PHOTO, company: COMPANY };
 		const own = await writeLive(claims, third, 'team:own', { ...pictures, banner: BANNER });
 		const follows = await writeLive(claims, third, 'team:follows', pictures);
 		const mailbox = await writeLive(claims, third, 'mailbox:operations', pictures);
 		const outside = await writeLive(claims, ours, 'team:outside', pictures);
 
-		const changed = await rewriteLive(claims, third, { fallback: NEW_COMPANY });
+		const changed = await rewriteLive(claims, third, { company: NEW_COMPANY });
 
 		expect(changed.map((each) => each.id).sort()).toEqual(
 			[follows.record.id, mailbox.record.id].sort()
 		);
 		for (const { record } of [own, follows, mailbox]) {
-			expect((await readLive(claims, record.id))?.fallback).toEqual(NEW_COMPANY);
+			expect((await readLive(claims, record.id))?.company).toEqual(NEW_COMPANY);
 		}
 		expect((await readLive(claims, own.record.id))?.banner).toEqual(BANNER);
-		expect((await readLive(claims, outside.record.id))?.fallback).toEqual(COMPANY);
+		expect((await readLive(claims, outside.record.id))?.company).toEqual(COMPANY);
 	});
 
 	it('answers none when nothing changed, and those that follow it when its link alone did', async () => {
-		expect(await rewriteLive(claims, third, { fallback: NEW_COMPANY })).toEqual([]);
+		expect(await rewriteLive(claims, third, { company: NEW_COMPANY })).toEqual([]);
 
 		const linked = await rewriteLive(claims, third, {
-			fallback: { ...NEW_COMPANY, link: 'https://new.example' }
+			company: { ...NEW_COMPANY, link: 'https://new.example' }
 		});
 		expect(linked).toHaveLength(2);
 	});
 
 	it('is not done for someone with no organization', async () => {
-		await expect(rewriteLive(claims, NOBODY, { fallback: NEW_COMPANY })).rejects.toThrow(
+		await expect(rewriteLive(claims, NOBODY, { company: NEW_COMPANY })).rejects.toThrow(
 			'A live record is written for an organization.'
 		);
 	});
 });
 
 describe('a write given something from the Campaigns that is out of date', () => {
-	const current = { fallback: COMPANY, campaigns: () => [], isCurrent: async () => true };
-	const stale = { fallback: NEW_COMPANY, campaigns: () => [], isCurrent: async () => false };
+	const current = { company: COMPANY, campaigns: () => [], isCurrent: async () => true };
+	const stale = { company: NEW_COMPANY, campaigns: () => [], isCurrent: async () => false };
 
 	it('writes nothing and says so, for one record and for every record, and writes when it is current', async () => {
 		const made = await writeLive(claims, fifth, 'team:kit', { photo: PHOTO, ...current });
-		expect(made?.record.fallback).toEqual(COMPANY);
+		expect(made?.record.company).toEqual(COMPANY);
 
 		expect(await writeLive(claims, fifth, 'team:kit', { photo: PHOTO, ...stale })).toBeUndefined();
 		expect(await writeLive(claims, fifth, 'team:new', { photo: PHOTO, ...stale })).toBeUndefined();
@@ -234,7 +234,7 @@ describe('the campaigns that cover a live record (#607)', () => {
 		link: 'https://expo.example'
 	};
 	const LATER = { ...EXPO, id: 'later', start: '2027-03-01', end: '2027-03-05' };
-	const pictures = { photo: PHOTO, banner: BANNER, fallback: COMPANY };
+	const pictures = { photo: PHOTO, banner: BANNER, company: COMPANY };
 
 	it('are kept as a write gives them, told whose record it is and what it listed before', async () => {
 		const asked: unknown[] = [];

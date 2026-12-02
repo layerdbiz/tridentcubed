@@ -4,7 +4,7 @@
 // Campaign is a `once` or `yearly` row: a banner scheduled over the signatures it is for, from its first day to its
 // last. Only an Admin changes either (the one permission check, `checkSignature`'s campaign rule).
 //
-// Every live record keeps a copy of both (`fallback` and `campaigns`, live.ts), which is what a reader's mail app is
+// Every live record keeps a copy of both (`company` and `campaigns`, live.ts), which is what a reader's mail app is
 // answered from. So a signature opened or saved is given them (`readCover`), and an Admin's change makes the new
 // banner's picture first, then keeps the row, rewrites every live record of the organization and resets on
 // Cloudflare, in one go, the Live banner of each signature that now shows something else or switches at another
@@ -28,6 +28,7 @@ import {
 	toCampaignRanks
 } from '#lib/signature/signature.campaign.js';
 import {
+	CAMPAIGN_COMPANY,
 	LIVE_MAILBOX,
 	LIVE_TEAM,
 	UPLOAD,
@@ -63,9 +64,9 @@ import type { FileStoreType } from './store';
 
 type CampaignServerType = { claims: ClaimsType; store: FileStoreType };
 
-// The company banner's row: the one of its kind not deleted, which the table's index keeps to one an organization.
-const COMPANY = 'default';
-const IS_COMPANY = sql`kind = 'default' and deleted_at is null`;
+// The company banner's row: the one of its kind not deleted, which the table's index keeps to one an organization
+// (db/signature-campaign.schema.ts, whose index names the same rows by the same stored value).
+const IS_COMPANY = sql.raw(`kind = '${CAMPAIGN_COMPANY}' and deleted_at is null`);
 const SCHEDULED = ['once', 'yearly'];
 
 /**
@@ -86,7 +87,7 @@ async function readRows(tx: TransactionType) {
 // Every row of the organization not deleted, read at once.
 async function readKept(claims: ClaimsType, actor: ActorType): Promise<KeptType> {
 	const rows = await claims.run(actor, readRows);
-	const company = rows.find((each) => each.kind === COMPANY);
+	const company = rows.find((each) => each.kind === CAMPAIGN_COMPANY);
 	const read = JSON.stringify(rows);
 	return {
 		isCurrent: async (tx) => JSON.stringify(await readRows(tx)) === read,
@@ -135,14 +136,14 @@ async function makeBanner(
 
 /**
  * What the Campaigns give every signature of the organization: the company banner, that banner made, as a live
- * record keeps it (`fallback`; none when its picture cannot be made just now, which leaves a record's as it is), the
+ * record keeps it (`companyLive`; none when its picture cannot be made just now, which leaves a record's as it is), the
  * scheduled Campaigns, and the ones that cover a signature, in the order they win, each with its banner made
  * (`covering`, what a live record is given). `isCurrent` says, inside a write of live records, whether the Campaigns
  * are still as this was read from them.
  */
 export type CoverType = {
 	company: SignatureBannerType;
-	fallback?: LiveBannerType;
+	companyLive?: LiveBannerType;
 	scheduled: CampaignType[];
 	covering: LiveCoverType;
 	isCurrent: LiveCheckType;
@@ -156,7 +157,7 @@ async function makeCover(
 	request: SignatureRequestType
 ): Promise<CoverType> {
 	const company = toCompanyBanner(sheets, kept.company);
-	const [fallback, ...banners] = await Promise.all([
+	const [companyLive, ...banners] = await Promise.all([
 		makeBanner(store, company, sheets, request),
 		...kept.scheduled.map(({ id, banner, link }) =>
 			makeBanner(store, { id, source: banner, link }, sheets, request)
@@ -165,7 +166,7 @@ async function makeCover(
 	const made = kept.scheduled.map((each, index) => ({ ...each, file: banners[index]?.file }));
 	return {
 		company,
-		fallback,
+		companyLive,
 		scheduled: kept.scheduled,
 		covering: (owner, before) => toCampaignLive(made, owner, before),
 		isCurrent: kept.isCurrent
@@ -309,7 +310,7 @@ async function spread(
 	const first = await readCover(server, actor, sheets, request);
 	const { written: changed } = await giveCover(server, actor, sheets, request, first, (cover) =>
 		rewriteLive(server.claims, actor, {
-			fallback: cover.fallback,
+			company: cover.companyLive,
 			campaigns: cover.covering,
 			isCurrent: cover.isCurrent
 		})
@@ -342,7 +343,13 @@ async function saveCompany(
 	await server.claims.run(actor, (tx) =>
 		tx
 			.insert(signatureCampaign)
-			.values({ id: randomUUID(), organizationId, kind: COMPANY, banner: save.banner, link })
+			.values({
+				id: randomUUID(),
+				organizationId,
+				kind: CAMPAIGN_COMPANY,
+				banner: save.banner,
+				link
+			})
 			.onConflictDoUpdate({
 				target: signatureCampaign.organizationId,
 				targetWhere: IS_COMPANY,
@@ -454,7 +461,7 @@ async function removeScheduled(
 }
 
 /**
- * Keeps an Admin's change to the Campaigns: the company banner (`default`), a Campaign added or changed (`once`,
+ * Keeps an Admin's change to the Campaigns: the company banner (`CAMPAIGN_COMPANY`), a Campaign added or changed (`once`,
  * `yearly`) or one deleted (`delete`). A banner's picture is made first; then every live record is given what is
  * kept now, and the Live banner of each signature that shows something else, or switches at another time, is reset
  * on Cloudflare, all in one call.
@@ -468,7 +475,8 @@ export async function saveCampaign(
 	const verdict = checkSignature(actor, { isOwn: false, isCampaign: true });
 	const organizationId = actor.organizationId;
 	if (!verdict.isAllowed || !organizationId) return verdict;
-	if (save.kind === 'default') return saveCompany(server, actor, organizationId, save, request);
+	if (save.kind === CAMPAIGN_COMPANY)
+		return saveCompany(server, actor, organizationId, save, request);
 	if (save.kind === 'delete') return removeScheduled(server, actor, save.id, request);
 	return saveScheduled(server, actor, organizationId, save, request);
 }

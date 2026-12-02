@@ -30,6 +30,13 @@ export const LIVE_PICTURES = '/live/';
 /** A Live picture's file name under its signature: the photo or the banner. */
 export const LIVE_PICTURE_FILE = /^(photo|banner)\.png$/;
 
+/**
+ * The company banner's kind among the Campaigns (#606): what its row, and a save of it, say they are. The code calls
+ * it the company banner, as the glossary does; the value stays `default`, since the rows kept already hold it and
+ * dev.app reads the same database, where nothing kept is renamed.
+ */
+export const CAMPAIGN_COMPANY = 'default';
+
 /** How a live record names whose signature it is: a person's Team record id after this. */
 export const LIVE_TEAM = 'team:';
 

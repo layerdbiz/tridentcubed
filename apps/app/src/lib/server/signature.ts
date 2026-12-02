@@ -134,7 +134,7 @@ async function makeLook(
 /**
  * Writes a signature's live record as its pictures were just made, and resets its two live addresses on Cloudflare
  * when a record already there now shows something else (#605). `owner` is whose signature it is: `team:<Team record
- * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.fallback`, #606), which it
+ * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.companyLive`, #606), which it
  * shows with no banner of its own, and the Campaigns that cover it (`cover.covering`, #607), so a signature first
  * opened after a Campaign was added gets it too. Answers the live addresses the signature points at and what each
  * shows now (`look`), and the Campaign its banner shows now, for the note whoever opened it reads (`running`, #608).
@@ -168,7 +168,7 @@ async function keepLive(
 				// With no banner of its own it follows the company banner; one that could not be made just now is left as
 				// it is, so a banner in emails already sent is never blanked by a failed read.
 				banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null,
-				fallback: current.fallback,
+				company: current.companyLive,
 				campaigns: current.covering,
 				isCurrent: current.isCurrent
 			})

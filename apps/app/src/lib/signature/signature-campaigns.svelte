@@ -10,6 +10,7 @@
 	// window sends are its own. It starts from the library's base component, so its look is set from outside:
 	// `class` and the base props land on its box.
 	import { Button, Chip, Component, type ComponentProps, ListRow } from '@layerd/ui';
+	import { CAMPAIGN_COMPANY } from '#lib';
 	import SignatureCampaign from './signature-campaign.svelte';
 	import { toCampaignAudience, toCampaignDays, toCampaignOrder } from './signature.campaign';
 	import { isLiveRunning, toLiveDay } from './signature.live';
@@ -55,7 +56,8 @@
 	}
 
 	function editCompany() {
-		if (company) open({ ...EMPTY, kind: 'default', banner: company.source, link: company.link });
+		if (company)
+			open({ ...EMPTY, kind: CAMPAIGN_COMPANY, banner: company.source, link: company.link });
 	}
 
 	function edit(campaign: CampaignType) {

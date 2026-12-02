@@ -13,7 +13,7 @@
 	// the window closes once it is kept and says why when it is not. Delete asks first, with the app's own confirm.
 	// Every input has its help ? (`campaign.<input>`).
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
-	import { getLook, getRows } from '#lib';
+	import { CAMPAIGN_COMPANY, getLook, getRows } from '#lib';
 	import { toCampaignClashes, toCampaignNames, toCampaignProblem } from './signature.campaign';
 	import type { SignatureState } from './signature.state.svelte';
 	import type {
@@ -81,7 +81,9 @@
 	// The campaign as it would be saved; none for the company banner, which has no days and covers no one by name.
 	const schedule = $derived.by((): CampaignScheduleType | undefined => {
 		const { kind, name, link, ...rest } = campaign;
-		return kind === 'default' ? undefined : { ...rest, kind, name: name.trim(), link: link.trim() };
+		return kind === CAMPAIGN_COMPANY
+			? undefined
+			: { ...rest, kind, name: name.trim(), link: link.trim() };
 	});
 	const title = $derived(
 		!schedule ? 'Company Banner' : schedule.id ? 'Campaign' : 'Add a Campaign'
@@ -126,7 +128,8 @@
 	}
 
 	function toSave(): CampaignSaveType {
-		if (!schedule) return { kind: 'default', banner: campaign.banner, link: campaign.link.trim() };
+		if (!schedule)
+			return { kind: CAMPAIGN_COMPANY, banner: campaign.banner, link: campaign.link.trim() };
 		const losesTo = clashes.filter((each) => !each.isWinning).map((each) => each.campaign.id);
 		return { ...schedule, losesTo };
 	}
