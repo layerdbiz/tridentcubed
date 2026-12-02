@@ -58,7 +58,7 @@ import { type LiveCheckType, type LiveCoverType, rewriteLive } from './live';
 import { checkSignature, type VerdictType } from './permission';
 import { keepUpload, type SignatureRequestType, toGoOrigin, toMadePicture } from './picture';
 import { resetGo } from './purge';
-import { readSheets } from './sheets';
+import { isSheetsRead, readSheets } from './sheets';
 import type { FileStoreType } from './store';
 
 type CampaignServerType = { claims: ClaimsType; store: FileStoreType };
@@ -267,8 +267,36 @@ const REFUSED = {
 	link: { isAllowed: false, reason: 'That banner link is not an address.' },
 	banner: { isAllowed: false, reason: 'That banner is not one to pick.' },
 	unread: { isAllowed: false, reason: 'That banner could not be read. Try another one.' },
-	gone: { isAllowed: false, reason: 'That campaign is not there any more.' }
+	gone: { isAllowed: false, reason: 'That campaign is not there any more.' },
+	mailboxes: {
+		isAllowed: false,
+		reason: 'The shared mailboxes could not be read just now. Try again in a minute.'
+	}
 } as const;
+
+function isMailbox(owner: string) {
+	return owner.startsWith(LIVE_MAILBOX);
+}
+
+/**
+ * Every signature a save may name, to check its picks against: the ones there are, and, while the Sheets cannot be
+ * read and so list no shared mailbox, each mailbox the Campaign already picked or left out (`before`, as it is
+ * kept). A mailbox it had is then kept and never dropped by a failed read; one it did not have cannot be checked.
+ */
+function toListed(
+	signatures: CampaignSignatureType[],
+	sheets: SheetsType,
+	before?: CampaignType
+): CampaignSignatureType[] {
+	if (isSheetsRead(sheets) || !before) return signatures;
+	const had = [...new Set([...before.picked, ...before.leftOut])].filter(isMailbox);
+	return [...signatures, ...had.map((owner) => ({ owner, name: owner, isMailbox: true }))];
+}
+
+// The owners among `owners` that are listed, in the list's order: someone not there is never kept.
+function toKnown(owners: string[], listed: CampaignSignatureType[]) {
+	return listed.map((each) => each.owner).filter((owner) => owners.includes(owner));
+}
 
 // Gives every live record what is kept now, and resets on Cloudflare, in one call, the Live banner of each
 // signature that shows something else or switches at another time.
@@ -327,7 +355,9 @@ async function saveCompany(
 
 // Keeps a Campaign, new or changed: its name, one of the banners offered with its picture made first, a link that
 // is an address, real days, and the signatures it is for, out of the ones there are. Where it clashes with others
-// of its kind it wins, but over those the Admin picked: the ranks of its kind are set so the pick holds.
+// of its kind it wins, but over those the Admin picked: the ranks of its kind are set so the pick holds. While the
+// Sheets cannot be read it keeps the shared mailboxes it had, and is refused when it names another, which cannot be
+// checked: a mailbox is never dropped without a word.
 async function saveScheduled(
 	server: CampaignServerType,
 	actor: ActorType,
@@ -341,18 +371,21 @@ async function saveScheduled(
 		readSheets(request.fetch),
 		readKept(server.claims, actor)
 	]);
-	if (save.id && !kept.scheduled.some((each) => each.id === save.id)) return REFUSED.gone;
-	const signatures = await readSignatures(server.claims, actor, sheets);
-	const known = (owners: string[]) =>
-		signatures.map((each) => each.owner).filter((owner) => owners.includes(owner));
+	const before = kept.scheduled.find((each) => each.id === save.id);
+	if (save.id && !before) return REFUSED.gone;
+	const signatures = toListed(await readSignatures(server.claims, actor, sheets), sheets, before);
+	const named = [...save.picked, ...save.leftOut].filter(isMailbox);
+	if (!isSheetsRead(sheets) && toKnown(named, signatures).length < new Set(named).size) {
+		return REFUSED.mailboxes;
+	}
 	const id = save.id ?? randomUUID();
 	const campaign = {
 		...save,
 		id,
 		name: save.name.trim(),
 		link,
-		picked: known(save.picked),
-		leftOut: known(save.leftOut)
+		picked: toKnown(save.picked, signatures),
+		leftOut: toKnown(save.leftOut, signatures)
 	};
 	const reason = toCampaignProblem(campaign);
 	if (reason) return { isAllowed: false, reason };

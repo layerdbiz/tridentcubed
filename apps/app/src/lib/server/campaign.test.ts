@@ -4,14 +4,14 @@
 // panel. Then the scheduled Campaigns (#607): one added, changed and deleted, covering everyone but those left out
 // or only those picked, a one-time one over a yearly one, the Admin's pick between two that clash, and the one reset
 // for the signatures that changed. Last, a campaign saved while a signature is being saved, or while another Admin
-// saves one: neither write puts back what the other changed. The Sheets, Google Drive and Cloudflare are answered by
-// a stand-in fetch.
+// saves one: neither write puts back what the other changed; and one saved while the Sheets cannot be read, which
+// keeps its shared mailboxes. The Sheets, Google Drive and Cloudflare are answered by a stand-in fetch.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { COMPANY_LOGO, DEFAULT_BANNER, SHEETS } from '#lib/signature/signature.constants.js';
 import { toLiveDay } from '#lib/signature/signature.live.js';
 import type { CampaignScheduleType, SignatureAnswerType } from '#lib/signature/signature.types.js';
@@ -63,6 +63,8 @@ const resets: string[][] = [];
 
 // What a test has happen while the server waits for the network: told the address asked for, before it is answered.
 let meanwhile: ((url: string) => Promise<void>) | undefined;
+// Whether the Sheets answer: an outage is every read of them failing.
+let isSheetsDown = false;
 
 // The stand-in for the network: the Sheets, Google Drive's pictures and Cloudflare's reset. One banner's file is gone.
 const request: SignatureRequestType = {
@@ -76,6 +78,7 @@ const request: SignatureRequestType = {
 			return Response.json({ success: true });
 		}
 		if (url.startsWith(SHEETS.api)) {
+			if (isSheetsDown) return new Response('Down', { status: 503 });
 			return Response.json(SHEET_ROWS[url.split('/').at(-1) ?? ''] ?? []);
 		}
 		if (url.includes('1GoneBanner')) return new Response('Not found', { status: 404 });
@@ -749,5 +752,92 @@ describe('a campaign saved while something else writes live records', () => {
 
 		await remove('First show');
 		await remove('Second show');
+	});
+});
+
+describe('a campaign saved while the Sheets cannot be read', () => {
+	const today = toLiveDay(new Date());
+	const OPERATIONS = 'mailbox:operations';
+	const ENGINEERING = 'mailbox:engineering';
+	const save = (campaign: Parameters<typeof saveCampaign>[2]) =>
+		saveCampaign(server, admin, campaign, request);
+
+	// The server keeps what it read of the Sheets a few minutes; the clock moved on, its next read asks again.
+	const clock = Date.now.bind(Date);
+	let moved = 0;
+	function setSheets(isDown: boolean) {
+		isSheetsDown = isDown;
+		moved += 10 * 60 * 1000;
+		vi.spyOn(Date, 'now').mockImplementation(() => clock() + moved);
+	}
+
+	async function scheduled(name: string) {
+		const { campaigns } = allowed(await readSignature(server, admin, {}, request));
+		const found = campaigns?.scheduled.find((each) => each.name === name);
+		if (!found) throw new Error(`No campaign is named ${name}.`);
+		const { preview: _preview, rank: _rank, ...campaign } = found;
+		return campaign;
+	}
+
+	afterAll(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('keeps the shared mailboxes it already left out or picked, which no one can list just then', async () => {
+		const regional: CampaignScheduleType = {
+			kind: 'once',
+			name: 'Regional',
+			banner: SHOW,
+			link: 'https://regional.example',
+			start: today,
+			end: today,
+			isEveryone: true,
+			picked: [],
+			leftOut: [ENGINEERING]
+		};
+		const crew: CampaignScheduleType = {
+			...regional,
+			kind: 'yearly',
+			name: 'Crew',
+			isEveryone: false,
+			picked: [`team:${memberRecord}`, OPERATIONS],
+			leftOut: []
+		};
+		expect(await save(regional)).toEqual({ isAllowed: true });
+		expect(await save(crew)).toEqual({ isAllowed: true });
+		const kept = { regional: await scheduled('Regional'), crew: await scheduled('Crew') };
+
+		// Each is saved again as its window holds it, with only its link changed.
+		setSheets(true);
+		expect(await save({ ...kept.regional, link: 'https://regional.example/new' })).toEqual({
+			isAllowed: true
+		});
+		expect(await save({ ...kept.crew, link: 'https://crew.example/new' })).toEqual({
+			isAllowed: true
+		});
+
+		setSheets(false);
+		expect(await scheduled('Regional')).toEqual({
+			...kept.regional,
+			link: 'https://regional.example/new'
+		});
+		expect(await scheduled('Crew')).toEqual({ ...kept.crew, link: 'https://crew.example/new' });
+	});
+
+	it('is refused in plain words when it names a shared mailbox that cannot be checked', async () => {
+		const crew = await scheduled('Crew');
+
+		setSheets(true);
+		const refused = await save({ ...crew, picked: [...crew.picked, ENGINEERING] });
+		const unticked = await save({ ...crew, picked: [`team:${memberRecord}`] });
+
+		setSheets(false);
+		expect(refused).toEqual({
+			isAllowed: false,
+			reason: 'The shared mailboxes could not be read just now. Try again in a minute.'
+		});
+		// A mailbox it had and the Admin took out is still taken out: that needs no list to check.
+		expect(unticked).toEqual({ isAllowed: true });
+		expect((await scheduled('Crew')).picked).toEqual([`team:${memberRecord}`]);
 	});
 });

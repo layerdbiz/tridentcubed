@@ -19,6 +19,14 @@ async function readSheet(send: typeof fetch, sheet: string, tab: string) {
 	return response.json() as Promise<unknown>;
 }
 
+/**
+ * Whether the Sheets were read: a read that failed gives nothing from them (`NO_SHEETS` itself), so whoever keeps
+ * something the Sheets list, such as the shared mailboxes a campaign names, can tell "none" from "not known just now".
+ */
+export function isSheetsRead(sheets: SheetsType) {
+	return sheets !== NO_SHEETS;
+}
+
 /** The signature Sheets, read whole; nothing from them when they cannot be read. */
 export function readSheets(send: typeof fetch, now = Date.now()): Promise<SheetsType> {
 	if (kept && now - kept.at < kept.ms) return kept.sheets;
