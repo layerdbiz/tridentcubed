@@ -2,9 +2,9 @@
 // `signature_campaign` table (db/signature-campaign.schema.ts). The company banner is its `default` row: the banner
 // and link every signature shows when it has no banner of its own; with no row it is the Trident Cubed map. A
 // Campaign is a `once` or `yearly` row: a banner scheduled over the signatures it is for, from its first day to its
-// last. Only an Admin changes either (the one permission check, `checkSignature`'s campaign rule).
+// last. Only an Admin changes either (the one permission check, `checkCampaign`).
 //
-// Every live record keeps a copy of both (`fallback` and `campaigns`, live.ts), which is what a reader's mail app is
+// Every live record keeps a copy of both (`company` and `campaigns`, live.ts), which is what a reader's mail app is
 // answered from. So a signature opened or saved is given them (`readCover`), and an Admin's change makes the new
 // banner's picture first, then keeps the row, rewrites every live record of the organization and resets on
 // Cloudflare, in one go, the Live banner of each signature that now shows something else or switches at another
@@ -12,6 +12,11 @@
 // nothing. Nothing runs on a timer: which Campaign shows is read from the live record each time its banner is
 // asked for, and no answer is kept past the next switch (signature.live.ts). Loaded only by /api/signature, since it
 // makes pictures (picture.ts).
+//
+// The Campaigns are read, and their pictures made, before live records are written with them, and another save may
+// land in between: a signature opened while an Admin saves, or two Admins saving at once. Every such write goes
+// through `giveCover`, which reads the Campaigns again when they changed meanwhile, so no write puts back what a
+// save just changed (the lock and the check are live.ts's).
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
@@ -22,13 +27,8 @@ import {
 	toCampaignProblem,
 	toCampaignRanks
 } from '#lib/signature/signature.campaign.js';
-import {
-	LIVE_MAILBOX,
-	LIVE_TEAM,
-	UPLOAD,
-	UPLOAD_FILE
-} from '#lib/signature/signature.constants.js';
-import { toLiveAddresses } from '#lib/signature/signature.live.js';
+import { CAMPAIGN_COMPANY, UPLOAD, UPLOAD_FILE } from '#lib/signature/signature.constants.js';
+import { toLiveAddresses, toLiveOwner, toLiveOwnerParts } from '#lib/signature/signature.live.js';
 import type {
 	CampaignPartsType,
 	CampaignSaveType,
@@ -47,36 +47,44 @@ import {
 	toLookBanner,
 	toSignatureLink
 } from '#lib/signature/signature.utils.js';
-import type { ActorType, ClaimsType } from './db/claims';
+import type { ActorType, ClaimsType, TransactionType } from './db/claims';
 import { signatureCampaign, team } from './db/schema';
-import { type LiveCoverType, rewriteLive } from './live';
-import { checkSignature, type VerdictType } from './permission';
+import { type LiveCheckType, type LiveCoverType, rewriteLive } from './live';
+import { checkCampaign, type VerdictType } from './permission';
 import { keepUpload, type SignatureRequestType, toGoOrigin, toMadePicture } from './picture';
 import { resetGo } from './purge';
-import { readSheets } from './sheets';
+import { isSheetsRead, readSheets } from './sheets';
 import type { FileStoreType } from './store';
 
 type CampaignServerType = { claims: ClaimsType; store: FileStoreType };
 
-// The company banner's row: the one of its kind not deleted, which the table's index keeps to one an organization.
-const COMPANY = 'default';
-const IS_COMPANY = sql`kind = 'default' and deleted_at is null`;
+// The company banner's row: the one of its kind not deleted, which the table's index keeps to one an organization
+// (db/signature-campaign.schema.ts, whose index names the same rows by the same stored value).
+const IS_COMPANY = sql.raw(`kind = '${CAMPAIGN_COMPANY}' and deleted_at is null`);
 const SCHEDULED = ['once', 'yearly'];
 
-/** What an Admin set: the company banner, none when nobody has, and the Campaigns in the order they were added. */
-type KeptType = { company?: KeptBannerType; scheduled: CampaignType[] };
+/**
+ * What an Admin set: the company banner, none when nobody has, and the Campaigns in the order they were added.
+ * `isCurrent` says whether the table still keeps exactly the rows this was read from.
+ */
+type KeptType = { company?: KeptBannerType; scheduled: CampaignType[]; isCurrent: LiveCheckType };
+
+// Every row of the acting organization not deleted, as it is kept: a change to any of them changes this.
+async function readRows(tx: TransactionType) {
+	return tx
+		.select()
+		.from(signatureCampaign)
+		.where(isNull(signatureCampaign.deletedAt))
+		.orderBy(asc(signatureCampaign.createdAt), asc(signatureCampaign.id));
+}
 
 // Every row of the organization not deleted, read at once.
 async function readKept(claims: ClaimsType, actor: ActorType): Promise<KeptType> {
-	const rows = await claims.run(actor, (tx) =>
-		tx
-			.select()
-			.from(signatureCampaign)
-			.where(isNull(signatureCampaign.deletedAt))
-			.orderBy(asc(signatureCampaign.createdAt), asc(signatureCampaign.id))
-	);
-	const company = rows.find((each) => each.kind === COMPANY);
+	const rows = await claims.run(actor, readRows);
+	const company = rows.find((each) => each.kind === CAMPAIGN_COMPANY);
+	const read = JSON.stringify(rows);
 	return {
+		isCurrent: async (tx) => JSON.stringify(await readRows(tx)) === read,
 		company: company && { banner: company.banner, link: company.link },
 		scheduled: rows.flatMap((row): CampaignType[] =>
 			row.kind === 'once' || row.kind === 'yearly'
@@ -122,15 +130,17 @@ async function makeBanner(
 
 /**
  * What the Campaigns give every signature of the organization: the company banner, that banner made, as a live
- * record keeps it (`fallback`; none when its picture cannot be made just now, which leaves a record's as it is), the
+ * record keeps it (`companyLive`; none when its picture cannot be made just now, which leaves a record's as it is), the
  * scheduled Campaigns, and the ones that cover a signature, in the order they win, each with its banner made
- * (`covering`, what a live record is given).
+ * (`covering`, what a live record is given). `isCurrent` says, inside a write of live records, whether the Campaigns
+ * are still as this was read from them.
  */
 export type CoverType = {
 	company: SignatureBannerType;
-	fallback?: LiveBannerType;
+	companyLive?: LiveBannerType;
 	scheduled: CampaignType[];
 	covering: LiveCoverType;
+	isCurrent: LiveCheckType;
 };
 
 // What is kept, with every banner's picture made if need be.
@@ -141,7 +151,7 @@ async function makeCover(
 	request: SignatureRequestType
 ): Promise<CoverType> {
 	const company = toCompanyBanner(sheets, kept.company);
-	const [fallback, ...banners] = await Promise.all([
+	const [companyLive, ...banners] = await Promise.all([
 		makeBanner(store, company, sheets, request),
 		...kept.scheduled.map(({ id, banner, link }) =>
 			makeBanner(store, { id, source: banner, link }, sheets, request)
@@ -150,9 +160,10 @@ async function makeCover(
 	const made = kept.scheduled.map((each, index) => ({ ...each, file: banners[index]?.file }));
 	return {
 		company,
-		fallback,
+		companyLive,
 		scheduled: kept.scheduled,
-		covering: (owner, before) => toCampaignLive(made, owner, before)
+		covering: (owner, before) => toCampaignLive(made, owner, before),
+		isCurrent: kept.isCurrent
 	};
 }
 
@@ -164,6 +175,33 @@ export async function readCover(
 	request: SignatureRequestType
 ): Promise<CoverType> {
 	return makeCover(server.store, await readKept(server.claims, actor), sheets, request);
+}
+
+// How many times the Campaigns are read for one write of live records, before it gives up.
+const COVER_READS = 5;
+
+/**
+ * Writes live records with what the Campaigns give them, so that a campaign saved meanwhile is never put back.
+ * `write` is handed the cover and writes with it under the organization's lock (live.ts), passing on its check
+ * (`cover.isCurrent`); it answers nothing when a campaign was saved since the cover was read. The Campaigns are then
+ * read again, their pictures made, and the write tried again. Answers what was written and the cover it was written
+ * with, the first one handed in (`cover`) unless it was out of date.
+ */
+export async function giveCover<Written>(
+	server: CampaignServerType,
+	actor: ActorType,
+	sheets: SheetsType,
+	request: SignatureRequestType,
+	cover: CoverType,
+	write: (cover: CoverType) => Promise<Written | undefined>
+): Promise<{ cover: CoverType; written: Written }> {
+	let current = cover;
+	for (let reads = 1; ; reads += 1) {
+		const written = await write(current);
+		if (written !== undefined) return { cover: current, written };
+		if (reads === COVER_READS) throw new Error('The campaigns kept changing. Try again.');
+		current = await readCover(server, actor, sheets, request);
+	}
 }
 
 // Every signature a Campaign can cover: each Team record's, in the Team page's order, then each shared mailbox's.
@@ -180,9 +218,9 @@ async function readSignatures(
 			.orderBy(asc(team.rank), asc(team.name))
 	);
 	return [
-		...people.map(({ id, name }) => ({ owner: `${LIVE_TEAM}${id}`, name, isMailbox: false })),
+		...people.map(({ id, name }) => ({ owner: toLiveOwner('team', id), name, isMailbox: false })),
 		...sheets.mailboxes.map(({ slug, name }) => ({
-			owner: `${LIVE_MAILBOX}${slug}`,
+			owner: toLiveOwner('mailbox', slug),
 			name,
 			isMailbox: true
 		}))
@@ -199,7 +237,7 @@ export async function readCampaignParts(
 	sheets: SheetsType,
 	cover: CoverType
 ): Promise<{ campaigns?: CampaignPartsType }> {
-	if (!checkSignature(actor, { isOwn: false, isCampaign: true }).isAllowed) return {};
+	if (!checkCampaign(actor).isAllowed) return {};
 	const signatures = await readSignatures(claims, actor, sheets);
 	return { campaigns: toCampaignParts(sheets, cover.company, cover.scheduled, signatures) };
 }
@@ -224,8 +262,36 @@ const REFUSED = {
 	link: { isAllowed: false, reason: 'That banner link is not an address.' },
 	banner: { isAllowed: false, reason: 'That banner is not one to pick.' },
 	unread: { isAllowed: false, reason: 'That banner could not be read. Try another one.' },
-	gone: { isAllowed: false, reason: 'That campaign is not there any more.' }
+	gone: { isAllowed: false, reason: 'That campaign is not there any more.' },
+	mailboxes: {
+		isAllowed: false,
+		reason: 'The shared mailboxes could not be read just now. Try again in a minute.'
+	}
 } as const;
+
+function isMailbox(owner: string) {
+	return toLiveOwnerParts(owner)?.kind === 'mailbox';
+}
+
+/**
+ * Every signature a save may name, to check its picks against: the ones there are, and, while the Sheets cannot be
+ * read and so list no shared mailbox, each mailbox the Campaign already picked or left out (`before`, as it is
+ * kept). A mailbox it had is then kept and never dropped by a failed read; one it did not have cannot be checked.
+ */
+function toListed(
+	signatures: CampaignSignatureType[],
+	sheets: SheetsType,
+	before?: CampaignType
+): CampaignSignatureType[] {
+	if (isSheetsRead(sheets) || !before) return signatures;
+	const had = [...new Set([...before.picked, ...before.leftOut])].filter(isMailbox);
+	return [...signatures, ...had.map((owner) => ({ owner, name: owner, isMailbox: true }))];
+}
+
+// The owners among `owners` that are listed, in the list's order: someone not there is never kept.
+function toKnown(owners: string[], listed: CampaignSignatureType[]) {
+	return listed.map((each) => each.owner).filter((owner) => owners.includes(owner));
+}
 
 // Gives every live record what is kept now, and resets on Cloudflare, in one call, the Live banner of each
 // signature that shows something else or switches at another time.
@@ -235,8 +301,14 @@ async function spread(
 	sheets: SheetsType,
 	request: SignatureRequestType
 ) {
-	const { fallback, covering } = await readCover(server, actor, sheets, request);
-	const changed = await rewriteLive(server.claims, actor, { fallback, campaigns: covering });
+	const first = await readCover(server, actor, sheets, request);
+	const { written: changed } = await giveCover(server, actor, sheets, request, first, (cover) =>
+		rewriteLive(server.claims, actor, {
+			company: cover.companyLive,
+			campaigns: cover.covering,
+			isCurrent: cover.isCurrent
+		})
+	);
 	const origin = toGoOrigin(request);
 	await resetGo(
 		request.go,
@@ -265,7 +337,13 @@ async function saveCompany(
 	await server.claims.run(actor, (tx) =>
 		tx
 			.insert(signatureCampaign)
-			.values({ id: randomUUID(), organizationId, kind: COMPANY, banner: save.banner, link })
+			.values({
+				id: randomUUID(),
+				organizationId,
+				kind: CAMPAIGN_COMPANY,
+				banner: save.banner,
+				link
+			})
 			.onConflictDoUpdate({
 				target: signatureCampaign.organizationId,
 				targetWhere: IS_COMPANY,
@@ -278,7 +356,9 @@ async function saveCompany(
 
 // Keeps a Campaign, new or changed: its name, one of the banners offered with its picture made first, a link that
 // is an address, real days, and the signatures it is for, out of the ones there are. Where it clashes with others
-// of its kind it wins, but over those the Admin picked: the ranks of its kind are set so the pick holds.
+// of its kind it wins, but over those the Admin picked: the ranks of its kind are set so the pick holds. While the
+// Sheets cannot be read it keeps the shared mailboxes it had, and is refused when it names another, which cannot be
+// checked: a mailbox is never dropped without a word.
 async function saveScheduled(
 	server: CampaignServerType,
 	actor: ActorType,
@@ -292,18 +372,21 @@ async function saveScheduled(
 		readSheets(request.fetch),
 		readKept(server.claims, actor)
 	]);
-	if (save.id && !kept.scheduled.some((each) => each.id === save.id)) return REFUSED.gone;
-	const signatures = await readSignatures(server.claims, actor, sheets);
-	const known = (owners: string[]) =>
-		signatures.map((each) => each.owner).filter((owner) => owners.includes(owner));
+	const before = kept.scheduled.find((each) => each.id === save.id);
+	if (save.id && !before) return REFUSED.gone;
+	const signatures = toListed(await readSignatures(server.claims, actor, sheets), sheets, before);
+	const named = [...save.picked, ...save.leftOut].filter(isMailbox);
+	if (!isSheetsRead(sheets) && toKnown(named, signatures).length < new Set(named).size) {
+		return REFUSED.mailboxes;
+	}
 	const id = save.id ?? randomUUID();
 	const campaign = {
 		...save,
 		id,
 		name: save.name.trim(),
 		link,
-		picked: known(save.picked),
-		leftOut: known(save.leftOut)
+		picked: toKnown(save.picked, signatures),
+		leftOut: toKnown(save.leftOut, signatures)
 	};
 	const reason = toCampaignProblem(campaign);
 	if (reason) return { isAllowed: false, reason };
@@ -372,7 +455,7 @@ async function removeScheduled(
 }
 
 /**
- * Keeps an Admin's change to the Campaigns: the company banner (`default`), a Campaign added or changed (`once`,
+ * Keeps an Admin's change to the Campaigns: the company banner (`CAMPAIGN_COMPANY`), a Campaign added or changed (`once`,
  * `yearly`) or one deleted (`delete`). A banner's picture is made first; then every live record is given what is
  * kept now, and the Live banner of each signature that shows something else, or switches at another time, is reset
  * on Cloudflare, all in one call.
@@ -383,10 +466,11 @@ export async function saveCampaign(
 	save: CampaignSaveType,
 	request: SignatureRequestType
 ): Promise<VerdictType> {
-	const verdict = checkSignature(actor, { isOwn: false, isCampaign: true });
+	const verdict = checkCampaign(actor);
 	const organizationId = actor.organizationId;
 	if (!verdict.isAllowed || !organizationId) return verdict;
-	if (save.kind === 'default') return saveCompany(server, actor, organizationId, save, request);
+	if (save.kind === CAMPAIGN_COMPANY)
+		return saveCompany(server, actor, organizationId, save, request);
 	if (save.kind === 'delete') return removeScheduled(server, actor, save.id, request);
 	return saveScheduled(server, actor, organizationId, save, request);
 }
@@ -400,7 +484,7 @@ export async function uploadCampaign(
 	actor: ActorType,
 	upload: { type: string; bytes: Uint8Array }
 ): Promise<CampaignUploadAnswerType> {
-	const verdict = checkSignature(actor, { isOwn: false, isCampaign: true });
+	const verdict = checkCampaign(actor);
 	if (!verdict.isAllowed) return verdict;
 	const kept = await keepUpload(server.store, { ...upload, kind: 'banner' });
 	if (!kept.isAllowed) return kept;

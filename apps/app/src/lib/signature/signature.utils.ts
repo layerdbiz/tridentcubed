@@ -15,6 +15,7 @@
 import { cleanEdit, type EditType } from '#lib/photo/photo.edit.js';
 import {
 	BANNER_WIDTH,
+	COMPANY_BANNER,
 	COMPANY_LOGO,
 	DEFAULT_BANNER,
 	DEFAULT_PHOTO,
@@ -23,7 +24,7 @@ import {
 	PROFILE,
 	SIGNATURE_API,
 	UPLOAD,
-	UPLOAD_BANNER_LINK,
+	BANNER_HOME,
 	WEBSITE_ICONS
 } from './signature.constants';
 import type { LiveLookType } from './signature.live';
@@ -391,9 +392,6 @@ export function toPhotoSource(
 	return `${DRIVE}${named ? named.file : DEFAULT_PHOTO.file}`;
 }
 
-/** How the company banner is named among banners: the `id` of the banner a signature shows when it follows it. */
-export const COMPANY_BANNER = 'company';
-
 /** The company banner as an Admin set it: what its picture is made from (`drive:<id>`, `upload:<file>`) and its link. */
 export type KeptBannerType = { banner: string; link: string };
 
@@ -480,7 +478,7 @@ export function toOwnBanner(
 			: toNamedBanner(sheets, findRow(record, sheets)?.banner)?.src;
 	if (!source) return undefined;
 	const choice = toBannerChoices(sheets).find((each) => each.source === source);
-	return { id: 'sheet', source, link: choice?.link || UPLOAD_BANNER_LINK };
+	return { id: 'sheet', source, link: choice?.link || BANNER_HOME };
 }
 
 /**
@@ -625,7 +623,7 @@ export function toBannerPanel(
 			label: choice?.label ?? 'Your upload',
 			preview: toOriginal(each.source, 1200),
 			original: toOriginal(each.source),
-			link: choice?.link || UPLOAD_BANNER_LINK,
+			link: choice?.link || BANNER_HOME,
 			isOwn: each.source.startsWith(UPLOAD)
 		};
 	});
@@ -681,7 +679,7 @@ export function toPersonParts(
 	const banner = own ?? company;
 	const nameOf = (source: string) => banners.find((each) => each.source === source)?.label;
 	// It follows the company banner now, or would with no pick: unless its Sheet row names a banner of its own.
-	const follows = !own || !toOwnBanner(record, sheets, { banner: saved.banner });
+	const isFollowing = !own || !toOwnBanner(record, sheets, { banner: saved.banner });
 	return {
 		photo: {
 			...photo,
@@ -697,7 +695,7 @@ export function toPersonParts(
 			original: toOriginal(banner.source),
 			...(own ? {} : { isCompany: true })
 		},
-		...(follows
+		...(isFollowing
 			? {
 					company: {
 						source: company.source,

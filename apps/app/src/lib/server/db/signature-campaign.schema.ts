@@ -10,7 +10,7 @@
 // (`is_everyone`, `left_out`) or only for those picked (`picked`), each named as a live record names its owner
 // (`team:<Team record id>`, `mailbox:<slug>`); `rank` says which of two Campaigns of one kind wins where they clash,
 // the higher. Removing one sets its deleted time. Only an Admin writes it (the one permission check,
-// `checkSignature`); Row Level Security keeps the table to the acting organization.
+// `checkCampaign`); Row Level Security keeps the table to the acting organization.
 // Added whole, nothing renamed or removed, so dev.app reads the database as before.
 import { sql } from 'drizzle-orm';
 import { boolean, integer, jsonb, pgTable, text, uniqueIndex } from 'drizzle-orm/pg-core';

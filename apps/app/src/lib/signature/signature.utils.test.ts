@@ -6,7 +6,7 @@ import {
 	COMPANY_LOGO,
 	DEFAULT_BANNER,
 	DEFAULT_PHOTO,
-	UPLOAD_BANNER_LINK,
+	BANNER_HOME,
 	WEBSITE_ICONS
 } from './signature.constants';
 import {
@@ -383,7 +383,7 @@ describe('the banners a signature shows', () => {
 	it('is ONE: the first saved, with its edit and link, none for an empty list', () => {
 		const saved = [
 			{ id: 'a', source: `drive:${MAP}`, link: 'https://expo.example', edit: { turns: 2 } },
-			{ id: 'b', source: 'upload:0123456789abcdef01234567.png', link: UPLOAD_BANNER_LINK }
+			{ id: 'b', source: 'upload:0123456789abcdef01234567.png', link: BANNER_HOME }
 		];
 		const look = toPersonLook(ada, sheets, { banner: '', banners: saved });
 
@@ -410,7 +410,7 @@ describe('the banners a signature shows', () => {
 		expect(panel.map(({ source, link, isOwn }) => ({ source, link, isOwn }))).toEqual([
 			{ source: `drive:${DRIVE_ID}`, link: 'https://breakbulk.example', isOwn: false },
 			{ source: `drive:${MAP}`, link: 'https://tridentcubed.com', isOwn: false },
-			{ source: upload, link: UPLOAD_BANNER_LINK, isOwn: true }
+			{ source: upload, link: BANNER_HOME, isOwn: true }
 		]);
 	});
 

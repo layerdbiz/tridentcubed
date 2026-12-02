@@ -10,9 +10,11 @@ import {
 	toLiveCaching,
 	toLiveDay,
 	toLiveLook,
+	toLiveOwner,
+	toLiveOwnerParts,
 	toLiveRunning,
 	toLiveSwitch,
-	toShownHtml
+	toLiveShownHtml
 } from './signature.live';
 
 const OWN = { file: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', link: 'https://own.example' };
@@ -20,7 +22,7 @@ const COMPANY = { file: 'bbbbbbbbbbbbbbbbbbbbbbbb.png', link: 'https://tridentcu
 const PHOTO = 'cccccccccccccccccccccccc.png';
 
 function record(parts: Partial<LiveRecordType> = {}): LiveRecordType {
-	return { photo: PHOTO, banner: OWN, fallback: COMPANY, campaigns: [], ...parts };
+	return { photo: PHOTO, banner: OWN, company: COMPANY, campaigns: [], ...parts };
 }
 
 function campaign(parts: Partial<LiveCampaignType>): LiveCampaignType {
@@ -55,7 +57,7 @@ describe('the banner a live record shows', () => {
 
 		expect(toLiveBanner(record(), now)).toEqual(OWN);
 		expect(toLiveBanner(record({ banner: null }), now)).toEqual(COMPANY);
-		expect(toLiveBanner(record({ banner: null, fallback: null }), now)).toBeUndefined();
+		expect(toLiveBanner(record({ banner: null, company: null }), now)).toBeUndefined();
 	});
 
 	it('is a campaign’s from midnight Central on its first day to midnight after its last', () => {
@@ -213,7 +215,7 @@ describe('the addresses a signature points at', () => {
 	});
 
 	it('leave the banner out when the record has none of its own, no company banner and no campaign', () => {
-		const look = toLiveLook({ id: ID, ...record({ banner: null, fallback: null }) }, GO, now);
+		const look = toLiveLook({ id: ID, ...record({ banner: null, company: null }) }, GO, now);
 
 		expect(look.banner).toBeUndefined();
 		expect(Object.keys(look.shown)).toEqual([`${GO}/live/${ID}/photo.png`]);
@@ -221,7 +223,7 @@ describe('the addresses a signature points at', () => {
 
 	it('keep the banner’s place for a campaign yet to start, drawn in the Preview only once it shows', () => {
 		const look = toLiveLook(
-			{ id: ID, ...record({ banner: null, fallback: null, campaigns: [EXPO] }) },
+			{ id: ID, ...record({ banner: null, company: null, campaigns: [EXPO] }) },
 			GO,
 			now
 		);
@@ -240,10 +242,10 @@ describe('the addresses a signature points at', () => {
 		const html = `<img src="${GO}/live/${ID}/photo.png" /><a href="${GO}/visit/${ID}"><img src="${GO}/live/${ID}/banner.png" /></a>`;
 		const { shown } = toLiveLook({ id: ID, ...record() }, GO, now);
 
-		expect(toShownHtml(html, shown)).toBe(
+		expect(toLiveShownHtml(html, shown)).toBe(
 			`<img src="${GO}/fixed/photo.${PHOTO}" /><a href="${GO}/visit/${ID}"><img src="${GO}/fixed/banner.${OWN.file}" /></a>`
 		);
-		expect(toShownHtml(html, {})).toBe(html);
+		expect(toLiveShownHtml(html, {})).toBe(html);
 	});
 });
 
@@ -310,5 +312,38 @@ describe('a campaign’s days', () => {
 		expect(isLiveRunning(EXPO, '2027-12-11')).toBe(false);
 		expect(isLiveRunning(CHRISTMAS, '2031-12-25')).toBe(true);
 		expect(isLiveRunning(CHRISTMAS, '2031-12-26')).toBe(false);
+	});
+});
+
+describe('whose signature a live record is', () => {
+	it('names a person by their Team record id and a shared mailbox by its slug', () => {
+		expect(toLiveOwner('team', '83fa2adb-ad5b-5514-9713-f380a3cc4180')).toBe(
+			'team:83fa2adb-ad5b-5514-9713-f380a3cc4180'
+		);
+		expect(toLiveOwner('mailbox', 'project-group')).toBe('mailbox:project-group');
+	});
+
+	it('reads a name back as whose it is', () => {
+		expect(toLiveOwnerParts('team:83fa2adb-ad5b-5514-9713-f380a3cc4180')).toEqual({
+			kind: 'team',
+			id: '83fa2adb-ad5b-5514-9713-f380a3cc4180'
+		});
+		expect(toLiveOwnerParts('mailbox:project-group')).toEqual({
+			kind: 'mailbox',
+			id: 'project-group'
+		});
+	});
+
+	it('reads nothing from what is not one', () => {
+		for (const name of [
+			'',
+			'team:',
+			'crew:ann',
+			'team:ann bob',
+			'mailbox:a/b',
+			`team:${'a'.repeat(81)}`
+		]) {
+			expect(toLiveOwnerParts(name)).toBeUndefined();
+		}
 	});
 });

@@ -237,16 +237,23 @@ export function checkNotifications(actor: ActorType): VerdictType {
 
 /**
  * Whether `actor` may open an email signature (#354): their own, from the Team record they are tied to, for anyone on
- * the staff; anyone else's and the shared mailboxes' for an Admin. The company banner and the Campaigns
- * (`isCampaign`, #606) are an Admin's alone, whichever signature they are changed from.
+ * the staff; anyone else's and the shared mailboxes' for an Admin.
  */
 export function checkSignature(
 	actor: ActorType,
-	asked: { isOwn: boolean; isMailbox?: boolean; isCampaign?: boolean }
+	asked: { isOwn: boolean; isMailbox?: boolean }
 ): VerdictType {
 	if (!actor.organizationId) return { isAllowed: false, reason: REASONS.guest };
 	if (isAdmin(actor)) return { isAllowed: true };
-	if (asked.isCampaign) return { isAllowed: false, reason: REASONS.campaign };
 	if (asked.isMailbox) return { isAllowed: false, reason: REASONS.mailbox };
 	return asked.isOwn ? { isAllowed: true } : { isAllowed: false, reason: REASONS.signature };
+}
+
+/**
+ * Whether `actor` may see and change the company banner and the Campaigns (#606): an Admin alone, whichever
+ * signature they are changed from, their own included.
+ */
+export function checkCampaign(actor: ActorType): VerdictType {
+	if (!actor.organizationId) return { isAllowed: false, reason: REASONS.guest };
+	return isAdmin(actor) ? { isAllowed: true } : { isAllowed: false, reason: REASONS.campaign };
 }

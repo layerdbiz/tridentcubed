@@ -8,8 +8,9 @@ import {
 	LIVE_CLOCK,
 	LIVE_KEPT,
 	LIVE_KEPT_CLOUDFLARE,
+	LIVE_OWNER,
 	LIVE_PICTURES,
-	VISIT
+	LIVE_VISIT
 } from './signature.constants';
 import type { LiveBannerType, LiveCampaignType, LiveRecordType } from './signature.types';
 
@@ -33,17 +34,31 @@ function toClock(at: Date) {
 	return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
 }
 
+// UTC's midnight on a day (`YYYY-MM-DD`), or so many days on from it, whatever its numbers say: a 30th of February
+// runs on into March.
+function toUtc(day: string, daysOn = 0) {
+	const [year, month, date] = day.split('-').map(Number);
+	return Date.UTC(year, month - 1, date + daysOn);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A day (`YYYY-MM-DD`) as a date, when it is a real one (`2026-02-30` is none). */
+export function toLiveDate(day: string) {
+	if (!DAY.test(day)) return undefined;
+	const at = new Date(toUtc(day));
+	return at.toISOString().slice(0, 10) === day ? at : undefined;
+}
+
 // The day after a day, both `YYYY-MM-DD`.
 function toNextDay(day: string) {
-	const [year, month, date] = day.split('-').map(Number);
-	return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+	return new Date(toUtc(day, 1)).toISOString().slice(0, 10);
 }
 
 // The moment a day starts on the team's clock: five or six hours after UTC's midnight, whichever reads midnight
 // there (the clocks change at two in the morning, so a day always has one).
 function toMidnight(day: string) {
-	const [year, month, date] = day.split('-').map(Number);
-	const utc = Date.UTC(year, month - 1, date);
+	const utc = toUtc(day);
 	for (const hours of [5, 6]) {
 		const at = new Date(utc + hours * HOUR_MS);
 		const clock = toClock(at);
@@ -57,17 +72,32 @@ export function toLiveDay(at: Date) {
 	return toClock(at).day;
 }
 
+/** A Campaign's days: what kind it is, its first day and its last. */
+export type LiveDaysType = Pick<LiveCampaignType, 'kind' | 'start' | 'end'>;
+
+/**
+ * A Campaign's days as stretches that can be compared, each a first and a last day: a one-time one's own days
+ * (`YYYY-MM-DD`), a yearly one's month and day (`MM-DD`), cut in two where its last day comes before its first in
+ * the year, which is how it runs over New Year.
+ */
+export function toLiveStretches({ kind, start, end }: LiveDaysType): [string, string][] {
+	if (kind === 'once') return [[start, end]];
+	const [from, to] = [start.slice(5), end.slice(5)];
+	return from <= to
+		? [[from, to]]
+		: [
+				[from, '12-31'],
+				['01-01', to]
+			];
+}
+
 /**
  * Whether a Campaign runs on a day (`YYYY-MM-DD`): from its first day to its last. A yearly one compares the month
- * and day only, and one whose last day comes before its first in the year runs over New Year.
+ * and day only, over New Year too (`toLiveStretches`).
  */
-export function isLiveRunning(
-	campaign: Pick<LiveCampaignType, 'kind' | 'start' | 'end'>,
-	day: string
-) {
-	if (campaign.kind === 'once') return campaign.start <= day && day <= campaign.end;
-	const [start, end, on] = [campaign.start, campaign.end, day].map((each) => each.slice(5));
-	return start <= end ? start <= on && on <= end : on >= start || on <= end;
+export function isLiveRunning(campaign: LiveDaysType, day: string) {
+	const on = campaign.kind === 'once' ? day : day.slice(5);
+	return toLiveStretches(campaign).some(([from, to]) => from <= on && on <= to);
 }
 
 // The Campaign in a record's list that wins on a day: the first one running then.
@@ -80,7 +110,7 @@ function toWinner(record: LiveRecordType, day: string) {
  * banner, else the company banner; none with nothing to show.
  */
 export function toLiveBanner(record: LiveRecordType, now: Date): LiveBannerType | undefined {
-	const banner = toWinner(record, toLiveDay(now)) ?? record.banner ?? record.fallback;
+	const banner = toWinner(record, toLiveDay(now)) ?? record.banner ?? record.company;
 	return banner ? { file: banner.file, link: banner.link } : undefined;
 }
 
@@ -110,18 +140,22 @@ export function toLiveRunning(record: LiveRecordType, now: Date): LiveRunningTyp
 	return { campaign, until: day };
 }
 
+// Which of a record's Campaigns run on a day, as one word to compare two days by.
+function toRunning(record: LiveRecordType, day: string) {
+	return record.campaigns.map((each) => isLiveRunning(each, day)).join();
+}
+
 /**
  * When a live record's banner may next change: the nearest Central midnight at which a Campaign in its list starts
  * or ends. Never, with no Campaign or none starting or ending within a year.
  */
 export function toLiveSwitch(record: LiveRecordType, now: Date): Date | undefined {
 	if (!record.campaigns.length) return undefined;
-	const running = (day: string) => record.campaigns.map((each) => isLiveRunning(each, day)).join();
 	let day = toLiveDay(now);
-	const today = running(day);
+	const today = toRunning(record, day);
 	for (let ahead = 0; ahead < DAYS_AHEAD; ahead += 1) {
 		day = toNextDay(day);
-		if (running(day) !== today) return toMidnight(day);
+		if (toRunning(record, day) !== today) return toMidnight(day);
 	}
 	return undefined;
 }
@@ -140,12 +174,26 @@ export function toLiveCaching(now: Date, switchAt?: Date) {
 	};
 }
 
+/** Whose signature a live record is: a person's, by their Team record id, or a shared mailbox's, by its slug. */
+export type LiveOwnerType = { kind: 'team' | 'mailbox'; id: string };
+
+/** A signature's owner as its live record and a Campaign name it: `team:<Team record id>`, `mailbox:<slug>`. */
+export function toLiveOwner(kind: LiveOwnerType['kind'], id: string) {
+	return `${kind}:${id}`;
+}
+
+/** An owner's name read back as whose signature it is; nothing for what is not one. */
+export function toLiveOwnerParts(owner: string): LiveOwnerType | undefined {
+	const [, kind, id] = owner.match(LIVE_OWNER) ?? [];
+	return kind === 'team' || kind === 'mailbox' ? { kind, id } : undefined;
+}
+
 /** A signature's go addresses, on `origin`: its Live photo and banner, and its banner's link. They never change. */
 export function toLiveAddresses(origin: string, id: string) {
 	return {
 		photo: new URL(`${LIVE_PICTURES}${id}/photo.png`, origin).href,
 		banner: new URL(`${LIVE_PICTURES}${id}/banner.png`, origin).href,
-		visit: new URL(`${VISIT}${id}`, origin).href
+		visit: new URL(`${LIVE_VISIT}${id}`, origin).href
 	};
 }
 
@@ -159,6 +207,11 @@ export type LiveLookType = {
 	shown: Record<string, string>;
 };
 
+// A made picture's Fixed address on `origin`: `<origin>/fixed/<name>.<file>`.
+function toFixed(origin: string, name: string, file: string) {
+	return new URL(`${FIXED_PICTURES}${name}.${file}`, origin).href;
+}
+
 /**
  * The live addresses a signature copies, from its live record, with what each shows at `now` as a Fixed picture
  * (`<origin>/fixed/photo.<file>`), which the Preview draws. The banner is left out when the record has neither its
@@ -170,23 +223,21 @@ export function toLiveLook(
 	now: Date
 ): LiveLookType {
 	const addresses = toLiveAddresses(origin, record.id);
-	const fixed = (name: string, file: string) =>
-		new URL(`${FIXED_PICTURES}${name}.${file}`, origin).href;
 	const look: LiveLookType = { shown: {} };
 	if (record.photo) {
 		look.photo = addresses.photo;
-		look.shown[addresses.photo] = fixed('photo', record.photo);
+		look.shown[addresses.photo] = toFixed(origin, 'photo', record.photo);
 	}
-	if (record.banner || record.fallback || record.campaigns.length) {
+	if (record.banner || record.company || record.campaigns.length) {
 		look.banner = { src: addresses.banner, href: addresses.visit };
 		const banner = toLiveBanner(record, now);
-		if (banner) look.shown[addresses.banner] = fixed('banner', banner.file);
+		if (banner) look.shown[addresses.banner] = toFixed(origin, 'banner', banner.file);
 	}
 	return look;
 }
 
 /** A signature's HTML with each live address swapped for the picture it shows now: what the Preview draws. */
-export function toShownHtml(html: string, shown: Record<string, string>) {
+export function toLiveShownHtml(html: string, shown: Record<string, string>) {
 	let drawn = html;
 	for (const [live, fixed] of Object.entries(shown)) drawn = drawn.replaceAll(live, fixed);
 	return drawn;

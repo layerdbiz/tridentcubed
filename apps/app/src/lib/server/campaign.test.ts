@@ -3,18 +3,20 @@
 // addresses reset on Cloudflare in one go), nobody else may, and a picture uploaded for it joins no one's banner
 // panel. Then the scheduled Campaigns (#607): one added, changed and deleted, covering everyone but those left out
 // or only those picked, a one-time one over a yearly one, the Admin's pick between two that clash, and the one reset
-// for the signatures that changed. The Sheets, Google Drive and Cloudflare are answered by a stand-in fetch.
+// for the signatures that changed. Last, a campaign saved while a signature is being saved, or while another Admin
+// saves one: neither write puts back what the other changed; and one saved while the Sheets cannot be read, which
+// keeps its shared mailboxes. The Sheets, Google Drive and Cloudflare are answered by a stand-in fetch.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
-import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vite-plus/test';
 import { COMPANY_LOGO, DEFAULT_BANNER, SHEETS } from '#lib/signature/signature.constants.js';
 import { toLiveDay } from '#lib/signature/signature.live.js';
 import type { CampaignScheduleType, SignatureAnswerType } from '#lib/signature/signature.types.js';
 import { saveCampaign, uploadCampaign } from './campaign';
-import type { ActorType } from './db/claims';
+import type { ActorType, ClaimsType } from './db/claims';
 import { createClaims } from './db/claims';
 import { signatureCampaign, team } from './db/schema';
 import { answerLive, answerVisit } from './go';
@@ -59,17 +61,24 @@ let wide: Uint8Array<ArrayBuffer>;
 // The addresses Cloudflare was told to drop its copy of, one list per call.
 const resets: string[][] = [];
 
+// What a test has happen while the server waits for the network: told the address asked for, before it is answered.
+let meanwhile: ((url: string) => Promise<void>) | undefined;
+// Whether the Sheets answer: an outage is every read of them failing.
+let isSheetsDown = false;
+
 // The stand-in for the network: the Sheets, Google Drive's pictures and Cloudflare's reset. One banner's file is gone.
 const request: SignatureRequestType = {
 	origin: ORIGIN,
 	go: { origin: GO, purge: { zoneId: 'zone-1', token: 'secret-token' } },
 	async fetch(input, init) {
 		const url = String(input instanceof Request ? input.url : input);
+		await meanwhile?.(url);
 		if (url === CLOUDFLARE) {
 			resets.push((JSON.parse(String(init?.body)) as { files: string[] }).files);
 			return Response.json({ success: true });
 		}
 		if (url.startsWith(SHEETS.api)) {
+			if (isSheetsDown) return new Response('Down', { status: 503 });
 			return Response.json(SHEET_ROWS[url.split('/').at(-1) ?? ''] ?? []);
 		}
 		if (url.includes('1GoneBanner')) return new Response('Not found', { status: 404 });
@@ -657,5 +666,178 @@ describe('an Admin scheduling a campaign', () => {
 
 		expect(await scheduled()).toEqual(before);
 		expect(resets).toEqual([]);
+	});
+});
+
+describe('a campaign saved while something else writes live records', () => {
+	const today = toLiveDay(new Date());
+	const save = (campaign: Parameters<typeof saveCampaign>[2]) =>
+		saveCampaign(server, admin, campaign, request);
+
+	function toShow(name: string, link: string, picked: string[]): CampaignScheduleType {
+		return {
+			kind: 'once',
+			name,
+			banner: SHOW,
+			link,
+			start: today,
+			end: today,
+			isEveryone: false,
+			picked,
+			leftOut: []
+		};
+	}
+
+	async function remove(name: string) {
+		const { campaigns } = allowed(await readSignature(server, admin, {}, request));
+		const id = campaigns?.scheduled.find((each) => each.name === name)?.id ?? '';
+		expect(await save({ kind: 'delete', id })).toEqual({ isAllowed: true });
+	}
+
+	it('still covers a signature saved at that moment: its live record never puts back what the campaign changed', async () => {
+		const show = toShow('Trade show', 'https://tradeshow.example', [`team:${memberRecord}`]);
+		let saved: Awaited<ReturnType<typeof save>> | undefined;
+		// The member's banner turned on its side is a picture never made, so the server asks Google Drive for it: the
+		// Admin's campaign is saved, whole, while it waits.
+		meanwhile = async (url) => {
+			if (!url.includes('1ExpoBanner')) return;
+			meanwhile = undefined;
+			saved = await save(show);
+		};
+
+		const banner = { id: 'expo', source: EXPO, edit: { turns: 1 }, link: 'https://expo.example' };
+		const answer = allowed(await saveSignature(server, member, { banner }, request));
+
+		expect(saved).toEqual({ isAllowed: true });
+		expect((await liveBanner(liveOf(answer))).link).toBe('https://tradeshow.example/');
+		expect(bannerOf(answer)).toBe(madeFrom(SHOW));
+		expect(answer.running?.name).toBe('Trade show');
+
+		await remove('Trade show');
+		await saveSignature(server, member, { banner: null }, request);
+	});
+
+	it('is kept when two Admins save at once: neither save puts back what the other changed', async () => {
+		const open = async (actor: ActorType, ask: { mailbox?: string }) =>
+			liveOf(allowed(await readSignature(server, actor, ask, request)));
+		const [person, mailbox] = [
+			await open(member, {}),
+			await open(admin, { mailbox: 'operations' })
+		];
+		const first = toShow('First show', 'https://first.example', [`team:${memberRecord}`]);
+		const second = toShow('Second show', 'https://second.example', ['mailbox:operations']);
+		// The second Admin's save lands, whole, once the first has kept its campaign and read the Campaigns back, and
+		// before it writes the live records: ahead of its second step after its campaign is there.
+		let steps = 0;
+		let saved: Awaited<ReturnType<typeof save>> | undefined;
+		const claims: ClaimsType = {
+			async run(actor, work) {
+				const kept = await db
+					.select({ id: signatureCampaign.id })
+					.from(signatureCampaign)
+					.where(eq(signatureCampaign.name, first.name));
+				if (kept.length) steps += 1;
+				if (steps === 2) saved = await save(second);
+				return server.claims.run(actor, work);
+			}
+		};
+
+		expect(await saveCampaign({ ...server, claims }, admin, first, request)).toEqual({
+			isAllowed: true
+		});
+
+		expect(saved).toEqual({ isAllowed: true });
+		expect((await liveBanner(person)).link).toBe('https://first.example/');
+		expect((await liveBanner(mailbox)).link).toBe('https://second.example/');
+
+		await remove('First show');
+		await remove('Second show');
+	});
+});
+
+describe('a campaign saved while the Sheets cannot be read', () => {
+	const today = toLiveDay(new Date());
+	const OPERATIONS = 'mailbox:operations';
+	const ENGINEERING = 'mailbox:engineering';
+	const save = (campaign: Parameters<typeof saveCampaign>[2]) =>
+		saveCampaign(server, admin, campaign, request);
+
+	// The server keeps what it read of the Sheets a few minutes; the clock moved on, its next read asks again.
+	const clock = Date.now.bind(Date);
+	let moved = 0;
+	function setSheets(isDown: boolean) {
+		isSheetsDown = isDown;
+		moved += 10 * 60 * 1000;
+		vi.spyOn(Date, 'now').mockImplementation(() => clock() + moved);
+	}
+
+	async function scheduled(name: string) {
+		const { campaigns } = allowed(await readSignature(server, admin, {}, request));
+		const found = campaigns?.scheduled.find((each) => each.name === name);
+		if (!found) throw new Error(`No campaign is named ${name}.`);
+		const { preview: _preview, rank: _rank, ...campaign } = found;
+		return campaign;
+	}
+
+	afterAll(() => {
+		vi.restoreAllMocks();
+	});
+
+	it('keeps the shared mailboxes it already left out or picked, which no one can list just then', async () => {
+		const regional: CampaignScheduleType = {
+			kind: 'once',
+			name: 'Regional',
+			banner: SHOW,
+			link: 'https://regional.example',
+			start: today,
+			end: today,
+			isEveryone: true,
+			picked: [],
+			leftOut: [ENGINEERING]
+		};
+		const crew: CampaignScheduleType = {
+			...regional,
+			kind: 'yearly',
+			name: 'Crew',
+			isEveryone: false,
+			picked: [`team:${memberRecord}`, OPERATIONS],
+			leftOut: []
+		};
+		expect(await save(regional)).toEqual({ isAllowed: true });
+		expect(await save(crew)).toEqual({ isAllowed: true });
+		const kept = { regional: await scheduled('Regional'), crew: await scheduled('Crew') };
+
+		// Each is saved again as its window holds it, with only its link changed.
+		setSheets(true);
+		expect(await save({ ...kept.regional, link: 'https://regional.example/new' })).toEqual({
+			isAllowed: true
+		});
+		expect(await save({ ...kept.crew, link: 'https://crew.example/new' })).toEqual({
+			isAllowed: true
+		});
+
+		setSheets(false);
+		expect(await scheduled('Regional')).toEqual({
+			...kept.regional,
+			link: 'https://regional.example/new'
+		});
+		expect(await scheduled('Crew')).toEqual({ ...kept.crew, link: 'https://crew.example/new' });
+	});
+
+	it('is refused in plain words when it names a shared mailbox that cannot be checked', async () => {
+		const crew = await scheduled('Crew');
+
+		setSheets(true);
+		const refused = await save({ ...crew, picked: [...crew.picked, ENGINEERING] });
+		const unticked = await save({ ...crew, picked: [`team:${memberRecord}`] });
+
+		setSheets(false);
+		expect(refused).toEqual({
+			isAllowed: false,
+			reason: 'The shared mailboxes could not be read just now. Try again in a minute.'
+		});
+		// A mailbox it had and the Admin took out is still taken out: that needs no list to check.
+		expect(unticked).toEqual({ isAllowed: true });
+		expect((await scheduled('Crew')).picked).toEqual([`team:${memberRecord}`]);
 	});
 });

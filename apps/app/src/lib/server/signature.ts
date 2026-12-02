@@ -22,10 +22,8 @@ import { cleanEdit } from '#lib/photo/photo.edit.js';
 import {
 	COMPANY_LOGO,
 	FIXED_PICTURES,
-	LIVE_MAILBOX,
-	LIVE_TEAM,
 	MAX_UPLOADS,
-	UPLOAD_BANNER_LINK
+	BANNER_HOME
 } from '#lib/signature/signature.constants.js';
 import { toCampaignRunning } from '#lib/signature/signature.campaign.js';
 import type {
@@ -38,7 +36,12 @@ import type {
 	SignaturePhotoType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
-import { type LiveLookType, toLiveAddresses, toLiveLook } from '#lib/signature/signature.live.js';
+import {
+	type LiveLookType,
+	toLiveAddresses,
+	toLiveLook,
+	toLiveOwner
+} from '#lib/signature/signature.live.js';
 import {
 	type MadeLookType,
 	type MadePictureType,
@@ -61,7 +64,13 @@ import {
 	toPhotoLink,
 	toPhotoPanel
 } from '#lib/signature/signature.utils.js';
-import { type CoverType, readCampaignParts, readCompanyBanner, readCover } from './campaign';
+import {
+	type CoverType,
+	giveCover,
+	readCampaignParts,
+	readCompanyBanner,
+	readCover
+} from './campaign';
 import type { ActorType, ClaimsType } from './db/claims';
 import { groupEmail, signature as signatures, team } from './db/schema';
 import { readFile } from './files';
@@ -128,10 +137,13 @@ async function makeLook(
 /**
  * Writes a signature's live record as its pictures were just made, and resets its two live addresses on Cloudflare
  * when a record already there now shows something else (#605). `owner` is whose signature it is: `team:<Team record
- * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.fallback`, #606), which it
+ * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.companyLive`, #606), which it
  * shows with no banner of its own, and the Campaigns that cover it (`cover.covering`, #607), so a signature first
  * opened after a Campaign was added gets it too. Answers the live addresses the signature points at and what each
  * shows now (`look`), and the Campaign its banner shows now, for the note whoever opened it reads (`running`, #608).
+ * A campaign saved since `given.cover` was read is never put back: the Campaigns are read again for the write
+ * (`giveCover`, campaign.ts), and the cover the record was written with is answered too (`cover`), for the rest of
+ * the answer to be made from.
  */
 async function keepLive(
 	server: SignatureServerType,
@@ -139,18 +151,32 @@ async function keepLive(
 	owner: string,
 	look: SignatureLookType,
 	made: MadeType,
-	cover: CoverType,
+	given: { sheets: SheetsType; cover: CoverType },
 	request: SignatureRequestType
-): Promise<{ look: LiveLookType; running?: Omit<CampaignRunningType, 'isOwn'> }> {
+): Promise<{
+	look: LiveLookType;
+	running?: Omit<CampaignRunningType, 'isOwn'>;
+	cover: CoverType;
+}> {
 	const [banner] = look.banners;
-	const { record, isChanged } = await writeLive(server.claims, actor, owner, {
-		photo: made.photo?.file,
-		// With no banner of its own it follows the company banner; one that could not be made just now is left as it
-		// is, so a banner in emails already sent is never blanked by a failed read.
-		banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null,
-		fallback: cover.fallback,
-		campaigns: cover.covering
-	});
+	const { cover, written } = await giveCover(
+		server,
+		actor,
+		given.sheets,
+		request,
+		given.cover,
+		(current) =>
+			writeLive(server.claims, actor, owner, {
+				photo: made.photo?.file,
+				// With no banner of its own it follows the company banner; one that could not be made just now is left as
+				// it is, so a banner in emails already sent is never blanked by a failed read.
+				banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null,
+				company: current.companyLive,
+				campaigns: current.covering,
+				isCurrent: current.isCurrent
+			})
+	);
+	const { record, isChanged } = written;
 	const origin = toGoOrigin(request);
 	if (isChanged) {
 		const { photo, banner: bannerAddress } = toLiveAddresses(origin, record.id);
@@ -159,7 +185,8 @@ async function keepLive(
 	const now = new Date();
 	return {
 		look: toLiveLook(record, origin, now),
-		running: toCampaignRunning(record, cover.scheduled, now)
+		running: toCampaignRunning(record, cover.scheduled, now),
+		cover
 	};
 }
 
@@ -245,13 +272,18 @@ async function answerPerson(
 	]);
 	const look = toPersonLook(record, sheets, picks);
 	const made = await makeLook(server.store, look, withFiles(server, actor, request));
-	const owner = `${LIVE_TEAM}${record.id}`;
-	const { look: live, running } = await keepLive(server, actor, owner, look, made, cover, request);
+	const owner = toLiveOwner('team', record.id);
+	const given = { sheets, cover };
+	const kept = await keepLive(server, actor, owner, look, made, given, request);
+	const { look: live, running } = kept;
 	return {
-		signature: toPersonSignature(record, sheets, look, { ...live, icons: made.icons }, picks),
-		shown: live.shown,
-		parts: toPersonParts(record, sheets, picks, added, cover.company),
-		...(running ? { running: { ...running, isOwn: record.userId === actor.userId } } : {})
+		cover: kept.cover,
+		answer: {
+			signature: toPersonSignature(record, sheets, look, { ...live, icons: made.icons }, picks),
+			shown: live.shown,
+			parts: toPersonParts(record, sheets, picks, added, kept.cover.company),
+			...(running ? { running: { ...running, isOwn: record.userId === actor.userId } } : {})
+		}
 	};
 }
 
@@ -281,13 +313,14 @@ export async function readSignature(
 		const mailbox = sheets.mailboxes.find((each) => each.slug === ask.mailbox);
 		if (!mailbox) return { isAllowed: false, reason: 'That shared mailbox is not in the Sheet.' };
 		const look = toMailboxLook(mailbox, sheets);
-		const [made, cover] = await Promise.all([
+		const [made, first] = await Promise.all([
 			makeLook(server.store, look, request),
 			readCover(server, actor, sheets, request)
 		]);
-		const owner = `${LIVE_MAILBOX}${mailbox.slug}`;
-		const kept = await keepLive(server, actor, owner, look, made, cover, request);
-		const { look: live, running } = kept;
+		const owner = toLiveOwner('mailbox', mailbox.slug);
+		const given = { sheets, cover: first };
+		const kept = await keepLive(server, actor, owner, look, made, given, request);
+		const { look: live, running, cover } = kept;
 		return {
 			isAllowed: true,
 			signature: toMailboxSignature(mailbox, sheets, look, { ...live, icons: made.icons }),
@@ -301,12 +334,10 @@ export async function readSignature(
 
 	const found = await findAllowed(server, actor, ask.person, isAdmin);
 	if (!found.isAllowed) return found;
-	const cover = await readCover(server, actor, sheets, request);
-	const [person, campaigns] = await Promise.all([
-		answerPerson(server, actor, found.record, sheets, cover, request),
-		readCampaignParts(server.claims, actor, sheets, cover)
-	]);
-	return { isAllowed: true, ...person, mailboxes, ...campaigns };
+	const first = await readCover(server, actor, sheets, request);
+	const person = await answerPerson(server, actor, found.record, sheets, first, request);
+	const campaigns = await readCampaignParts(server.claims, actor, sheets, person.cover);
+	return { isAllowed: true, ...person.answer, mailboxes, ...campaigns };
 }
 
 // The Team record asked for, when `actor` may open and change its signature.
@@ -543,7 +574,7 @@ export async function uploadSignature(
 			photoList: list
 		});
 	} else {
-		const banner = { id: randomUUID(), source, link: UPLOAD_BANNER_LINK };
+		const banner = { id: randomUUID(), source, link: BANNER_HOME };
 		await writePicks(server.claims, actor, record.id, { banners: [banner], bannerList: list });
 	}
 	return readSignature(server, actor, { person: record.id }, request);

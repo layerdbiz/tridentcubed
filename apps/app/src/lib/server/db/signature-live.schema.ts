@@ -3,7 +3,7 @@
 // is the `<signature>` in the go addresses a pasted signature keeps (`/live/<id>/photo.png`, `/live/<id>/banner.png`,
 // `/visit/<id>`), so it is made once and never changes. It holds only what every email already shows: the made
 // photo's file name, its own banner's file and link (null: it follows the company banner), the company banner
-// (`fallback`) and the Campaigns that cover it, in the order they win (`campaigns`).
+// (`company`) and the Campaigns that cover it, in the order they win (`campaigns`).
 //
 // Two policies. The organization reads and writes its own rows, like any table. And anyone reads a row
 // (`signature_live read by anyone`): a reader's mail app asks for the pictures signed out, so the public routes read
@@ -25,7 +25,11 @@ export const signatureLive = pgTable(
 		/** The made photo's file in the store's signatures folder. */
 		photo: text('photo'),
 		banner: jsonb('banner').$type<LiveBannerType>(),
-		fallback: jsonb('fallback').$type<LiveBannerType>(),
+		/**
+		 * The company banner, as the glossary names it. Its column keeps the name it was made with, `fallback`:
+		 * dev.app reads the same database, where nothing is renamed, so only the code calls it `company`.
+		 */
+		company: jsonb('fallback').$type<LiveBannerType>(),
 		campaigns: jsonb('campaigns').$type<LiveCampaignType[]>().default([]).notNull()
 	},
 	(table) => [

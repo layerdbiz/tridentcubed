@@ -4,11 +4,12 @@
 // new people included, or only those picked. A signature's live record lists the ones that cover it in the order
 // they win (`toCampaignLive`): a one-time Campaign before a yearly one, and between two of a kind the higher rank.
 // Two of a kind clash when their days overlap and they share a signature (`toCampaignClashes`); the Admin picks
-// which one wins, and the save turns the pick into ranks (`toCampaignRanks`). Which one runs on a day is the live
-// record's rule (signature.live.ts); the one a signature shows now is told to whoever opens it as a short note
-// (`toCampaignRunning`, `toCampaignNote`, #608).
+// which one wins, and the save turns the pick into ranks that keep every pick made before (`toCampaignRanks`). Which
+// one runs on a day is the live record's rule (signature.live.ts); the one a signature shows now is told to whoever
+// opens it as a short note (`toCampaignRunning`, `toCampaignNote`, #608), and where a desktop's page goes so that
+// note shows under it (`toCampaignNotePlace`).
 import { UPLOAD } from './signature.constants';
-import { toLiveRunning } from './signature.live';
+import { type LiveDaysType, toLiveDate, toLiveRunning, toLiveStretches } from './signature.live';
 import type {
 	CampaignPartsType,
 	CampaignRunningType,
@@ -118,31 +119,17 @@ export function toCampaignLive(
 		});
 }
 
-type DaysType = Pick<CampaignType, 'kind' | 'start' | 'end'>;
-
-// A Campaign's days as stretches that can be compared: a one-time one's own days, a yearly one's month and day,
-// cut in two where it runs over New Year.
-function toStretches({ kind, start, end }: DaysType) {
-	if (kind === 'once') return [[start, end]];
-	const [from, to] = [start.slice(5), end.slice(5)];
-	return from <= to
-		? [[from, to]]
-		: [
-				[from, '12-31'],
-				['01-01', to]
-			];
-}
-
-function isOverlapping(left: DaysType, right: DaysType) {
-	return toStretches(left).some(([from, to]) =>
-		toStretches(right).some(([start, end]) => from <= end && start <= to)
+// Whether two Campaigns' days overlap, by the stretches each runs (`toLiveStretches`, signature.live.ts).
+function isOverlapping(left: LiveDaysType, right: LiveDaysType) {
+	return toLiveStretches(left).some(([from, to]) =>
+		toLiveStretches(right).some(([start, end]) => from <= end && start <= to)
 	);
 }
 
 // The signatures two Campaigns both cover; none unless they are of one kind and their days overlap.
 function toShared(
-	left: DaysType & AudienceType,
-	right: DaysType & AudienceType,
+	left: LiveDaysType & AudienceType,
+	right: LiveDaysType & AudienceType,
 	signatures: CampaignSignatureType[]
 ) {
 	if (left.kind !== right.kind || !isOverlapping(left, right)) return [];
@@ -175,8 +162,8 @@ export function toCampaignClashes(
 		if (campaign.id === saving.id) return [];
 		const shared = toShared(saving, campaign, signatures);
 		if (!shared.length) return [];
-		const wasClashing = Boolean(kept && toShared(kept, campaign, signatures).length);
-		const isWinning = kept && wasClashing ? kept.rank > campaign.rank : true;
+		const hasClashed = Boolean(kept && toShared(kept, campaign, signatures).length);
+		const isWinning = kept && hasClashed ? kept.rank > campaign.rank : true;
 		return [{ campaign, names: shared.map((each) => each.name), isWinning }];
 	});
 }
@@ -191,44 +178,53 @@ export function toCampaignNames(names: string[]) {
 	return said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : (said[0] ?? '');
 }
 
+/** A pick between two Campaigns that clash, by id: the first shows under the second. */
+type PickType = [under: string, over: string];
+
+// Whether a Campaign can take the next rank up: none of those still to place has to show under it.
+function isFree(id: string, left: string[], picks: PickType[]) {
+	return !picks.some(([under, over]) => over === id && left.includes(under));
+}
+
 /**
  * The ranks a save gives the Campaigns of the saved one's kind, by id, the higher winning: the one being saved goes
- * over every Campaign it clashes with, and under those the Admin picked to win (`losesTo`). Every other pair keeps
- * its order, except a Campaign picked to win that sat under one the saved one must beat: it is lifted over it.
+ * over every Campaign it clashes with, and under those the Admin picked to win (`losesTo`). Every pick made before
+ * between two others that still clash holds: a Campaign lifted over the saved one takes those picked over it along.
+ * Only where the picks cannot all hold (the saved one beats a Campaign that was picked over one it now loses to) do
+ * the ones just made win. The rest keep their order, and the saved one goes as low as its picks allow.
  */
 export function toCampaignRanks(
 	saving: CampaignScheduleType & { id: string },
 	campaigns: CampaignType[],
 	signatures: CampaignSignatureType[]
 ): Record<string, number> {
-	const order = campaigns
+	const others = campaigns
 		.filter((each) => each.kind === saving.kind && each.id !== saving.id)
-		.toSorted((left, right) => left.rank - right.rank)
-		.map((each) => each.id);
+		.toSorted((left, right) => left.rank - right.rank);
 	const clashing = toCampaignClashes(saving, campaigns, signatures).map((each) => each.campaign.id);
-	const winners = clashing.filter((id) => saving.losesTo?.includes(id));
-	const beaten = clashing.filter((id) => !winners.includes(id));
-	// Just over the highest it beats (at the bottom with none to beat); the winners still under it then go right
-	// over it, in their order.
-	const at = Math.max(-1, ...beaten.map((id) => order.indexOf(id))) + 1;
-	const under = order.slice(0, at);
-	const ranked = [
-		...under.filter((id) => !winners.includes(id)),
-		saving.id,
-		...under.filter((id) => winners.includes(id)),
-		...order.slice(at)
-	];
+	const made = clashing.map((id): PickType =>
+		saving.losesTo?.includes(id) ? [saving.id, id] : [id, saving.id]
+	);
+	// Each pair of the others that clash, the lower first: the pick the Admin made between them, or the order they
+	// were added in.
+	const before = others.flatMap((under, index) =>
+		others
+			.slice(index + 1)
+			.filter((over) => toShared(under, over, signatures).length)
+			.map((over): PickType => [under.id, over.id])
+	);
+	// From the bottom up: the lowest Campaign that nothing still to place must show under, the saved one first.
+	let left = [saving.id, ...others.map((each) => each.id)];
+	const ranked: string[] = [];
+	while (left.length) {
+		const next =
+			left.find((id) => isFree(id, left, [...made, ...before])) ??
+			left.find((id) => isFree(id, left, made)) ??
+			left[0];
+		ranked.push(next);
+		left = left.filter((id) => id !== next);
+	}
 	return Object.fromEntries(ranked.map((id, index) => [id, index + 1]));
-}
-
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-// A day as a date, when it is a real one (`2026-02-30` is none).
-function toDate(day: string) {
-	const [, year, month, date] = day.match(DAY) ?? [];
-	if (!year) return undefined;
-	const at = new Date(Date.UTC(Number(year), Number(month) - 1, Number(date)));
-	return at.toISOString().slice(0, 10) === day ? at : undefined;
 }
 
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
@@ -239,7 +235,7 @@ const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
 
 /** A day as people read it, without its year: `Dec 25`. Nothing for what is not a day. */
 export function toCampaignDay(day: string) {
-	const at = toDate(day);
+	const at = toLiveDate(day);
 	return at ? MONTH_DAY.format(at) : '';
 }
 
@@ -247,7 +243,7 @@ export function toCampaignDay(day: string) {
  * A Campaign's days in plain words: `Dec 1 to Dec 25, every year` for a yearly one, `Dec 10 to Dec 12, 2026` for a
  * one-time one, each year named when it runs over New Year, and one day alone when it starts and ends on it.
  */
-export function toCampaignDays({ kind, start, end }: DaysType) {
+export function toCampaignDays({ kind, start, end }: LiveDaysType) {
 	const [from, to] = [toCampaignDay(start), toCampaignDay(end)];
 	const [startYear, endYear] = [start.slice(0, 4), end.slice(0, 4)];
 	if (kind === 'yearly') return `${from === to ? from : `${from} to ${to}`}, every year`;
@@ -278,7 +274,7 @@ export function toCampaignAudience(campaign: AudienceType, signatures: CampaignS
 export function toCampaignProblem(save: CampaignScheduleType) {
 	if (!save.name.trim()) return 'Give the campaign a name.';
 	if (!save.banner) return 'Pick the campaign’s banner.';
-	const [start, end] = [toDate(save.start), toDate(save.end)];
+	const [start, end] = [toLiveDate(save.start), toLiveDate(save.end)];
 	if (!start || !end) return 'Pick the day it starts and the day it ends.';
 	if (end < start) return 'It ends before it starts.';
 	const aYearOn = new Date(start);
@@ -288,6 +284,11 @@ export function toCampaignProblem(save: CampaignScheduleType) {
 	}
 	if (!save.isEveryone && !save.picked.length) return 'Pick at least one signature.';
 	return '';
+}
+
+// The name an Admin gave the Campaign with this id; none for one no longer kept.
+function toName(campaigns: Pick<CampaignType, 'id' | 'name'>[], id?: string) {
+	return campaigns.find((each) => each.id === id)?.name;
 }
 
 /**
@@ -300,10 +301,9 @@ export function toCampaignRunning(
 	now: Date
 ): Omit<CampaignRunningType, 'isOwn'> | undefined {
 	const running = toLiveRunning(record, now);
-	const nameOf = (id?: string) => campaigns.find((each) => each.id === id)?.name;
-	const name = nameOf(running?.campaign.id);
+	const name = toName(campaigns, running?.campaign.id);
 	if (!running || !name) return undefined;
-	const next = nameOf(running.next?.id);
+	const next = toName(campaigns, running.next?.id);
 	return {
 		name,
 		until: running.until,
@@ -324,4 +324,30 @@ export function toCampaignNote(running: CampaignRunningType) {
 			? `${owner} own banner comes back after.`
 			: 'The company banner comes back after.';
 	return `${running.name} is showing until ${toCampaignDay(running.until)}. ${after}`;
+}
+
+type PlaceType = { x: number; y: number; zoom: number };
+
+/**
+ * Where a desktop's fitted page goes so the note under it shows whole (#608). A page is fitted into the canvas's
+ * `room`, which ends at the bar along the bottom, so under a page that fills the room the note was behind that bar.
+ * `under` is the room the note takes below the page, on the screen. A page with that room below it stays where it
+ * was `placed`; else it moves up just enough, and gets smaller only when moving up is not enough.
+ */
+export function toCampaignNotePlace(
+	placed: PlaceType,
+	page: { width: number; height: number },
+	room: { x: number; y: number; width: number; height: number },
+	under: number,
+	isLeft = false
+): PlaceType {
+	const bottom = room.y + room.height - under;
+	if (placed.y + page.height * placed.zoom <= bottom) return placed;
+	const zoom = Math.min(placed.zoom, (room.height - under) / page.height);
+	const spare = Math.max(0, room.width - page.width * zoom);
+	return {
+		x: zoom === placed.zoom ? placed.x : room.x + (isLeft ? 0 : spare / 2),
+		y: bottom - page.height * zoom,
+		zoom
+	};
 }
