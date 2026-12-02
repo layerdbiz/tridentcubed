@@ -4,20 +4,16 @@
 // the one banner as edited, the photo and banner panels' order and edits, and the group emails (`{ person?, photo?,
 // banner?, photos?, banners?, groupEmails?, addGroup? }`, each whole). POST with a picture
 // (`?kind=photo|banner&person=<id>`): keeps an uploaded photo or banner at the end of its panel, as the one in use. Each answers the
-// signature as it is now. The work, who may ask and how its pictures are made are in #lib/server/signature.ts. The
+// signature as it is now. The work and who may ask are in #lib/server/signature.ts, how its pictures are made in
+// #lib/server/picture.ts. The
 // sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks again itself, as a remote
 // function would.
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
 import { REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
-import {
-	readSignature,
-	readUpload,
-	saveSignature,
-	uploadSignature,
-	UPLOAD_TYPES
-} from '#lib/server/signature.js';
+import { readUpload, UPLOAD_TYPES } from '#lib/server/picture.js';
+import { readSignature, saveSignature, uploadSignature } from '#lib/server/signature.js';
 import type { RequestHandler } from './$types';
 
 // Its own Vercel function: sharp loads only here, with time for a cold start and a few pictures made at once.

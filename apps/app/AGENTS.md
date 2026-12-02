@@ -89,8 +89,9 @@ src/lib/activity/              the Activity (#306): activity.remote.ts (`fetchAc
 src/lib/signature/             Email Signature (#354): signature.utils.ts (a signature from the Team record, the
                                signature Sheets filling in the rest), .types.ts, .constants.ts, and the
                                editor's state, signature.state.svelte.ts (#464); the server's
-                               work is lib/server/signature.ts (who may open which, the pictures made with
-                               sharp), asked at routes/api/signature (its own Vercel function);
+                               work is lib/server/signature.ts (who may open which), its pictures made with
+                               sharp in lib/server/picture.ts and the Sheets read in lib/server/sheets.ts,
+                               asked at routes/api/signature (its own Vercel function);
                                routes/signature/[file] answers a signature's pictures to anyone, since every
                                reader's mail app loads them signed out, and routes/fixed/[file] its icons and
                                logos on the go address (#604, lib/server/go.ts: GO_ORIGIN, else the app's
