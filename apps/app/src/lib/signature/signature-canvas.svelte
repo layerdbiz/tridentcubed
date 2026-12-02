@@ -10,11 +10,20 @@
 	// draws the picture each shows now (`shown`), which changes the moment a save answers, while Copy and Code keep
 	// the live addresses, which is what a pasted signature must hold.
 	// While a Campaign's banner covers the signature's own (#608), a note right under the page, where the banner is,
-	// says which one and until when (signature-running.svelte). It follows the page as it is dragged and zoomed, its
-	// words staying their own size, and it is no part of the signature: Copy never takes it.
+	// says which one and until when (signature-running.svelte). It hangs from the page's bottom edge, in the layer
+	// that is dragged and zoomed, so it is under the page wherever the page is and however tall it grows; its words
+	// stay their own size, and it is no part of the signature: Copy never takes it. A desktop's page that fills the
+	// canvas down to the bar at the bottom is fitted a little higher or smaller, so the note is not behind that bar.
 	import { untrack } from 'svelte';
 	import { Button } from '@layerd/ui';
-	import { getLook, toShownHtml, Viewport, ReportZoom as ZoomBar } from '#lib';
+	import {
+		getLook,
+		toCampaignNotePlace,
+		toShownHtml,
+		Viewport,
+		ZOOM_MIN,
+		ReportZoom as ZoomBar
+	} from '#lib';
 	import SignatureRunning from './signature-running.svelte';
 	import type { CampaignRunningType } from './signature.types';
 
@@ -45,9 +54,11 @@
 	const WIDTH = 600;
 	const PAD = 32;
 	const PAGE = WIDTH + PAD * 2;
-	// The running campaign's note: the room between it and the page's bottom edge, the least width it is given, and
-	// the room a phone's zoom bar takes at the canvas's right edge (12 px in, 48 px wide, and a gap).
+	// The running campaign's note: the room between it and the page's bottom edge, the room it takes under the page
+	// with that gap until it is measured (one line), the least width it is given, and the room a phone's zoom bar
+	// takes at the canvas's right edge (12 px in, 48 px wide, and a gap).
 	const NOTE_GAP = 10;
+	const NOTE_ROOM = 44;
 	const NOTE_LEAST = 200;
 	const NOTE_BAR = 76;
 	const PAGE_LOOK =
@@ -64,20 +75,18 @@
 	// How tall the signature is once drawn, and the page round it.
 	let drawn = $state(0);
 	let height = $state(0);
+	// How much room the note takes under the page, its gap included, on the screen.
+	let noteRoom = $state(0);
 	let isCode = $state(false);
 	let isCopied = $state(false);
 	let copiedTimer: ReturnType<typeof setTimeout> | undefined;
 
-	// Where the running campaign's note sits on the canvas: under the page's bottom edge, as wide as the page shows.
-	// On a phone the zoom bar stands over the canvas's bottom right corner, so the note stops short of it.
-	const note = $derived.by(() => {
+	// How wide the running campaign's note is on the screen: as wide as the page shows. On a phone the zoom bar
+	// stands over the canvas's bottom right corner, so the note stops short of it.
+	const noteWidth = $derived.by(() => {
 		const across = PAGE * viewport.zoom;
 		const free = viewport.width - viewport.x - NOTE_BAR;
-		return {
-			x: viewport.x,
-			y: viewport.y + height * viewport.zoom + NOTE_GAP,
-			width: viewport.isWide ? across : Math.max(NOTE_LEAST, Math.min(across, free))
-		};
+		return viewport.isWide ? across : Math.max(NOTE_LEAST, Math.min(across, free));
 	});
 
 	// The frame's own page: nothing round the signature, as in a message. It never scrolls: the frame is as tall as
@@ -103,6 +112,13 @@
 	}
 	$effect(() => () => watcher?.disconnect());
 
+	// Whether the frame's page has loaded, pictures and all: only then is its height the signature's own.
+	let isLoaded = false;
+	function load() {
+		isLoaded = true;
+		measure();
+	}
+
 	// A frame hidden under the code is not laid out, so it is measured again as it comes back.
 	$effect(() => {
 		if (!isCode) untrack(measure);
@@ -114,18 +130,38 @@
 	function fit(isAnimated = true) {
 		if (isCode) viewport.fitWidth({ x: 0, y: 0, width: PAGE, height }, isAnimated);
 		else viewport.fitAll(isAnimated);
+		if (running && !isCode && viewport.isWide) clearNote(isAnimated);
 	}
 
+	// A desktop's page is fitted down to the bar at the canvas's bottom, which would hide the note under it: the
+	// page goes a little higher, or gets a little smaller, so the note shows above that bar.
+	function clearNote(isAnimated: boolean) {
+		const placed = { x: viewport.x, y: viewport.y, zoom: viewport.zoom };
+		const cleared = toCampaignNotePlace(
+			placed,
+			{ width: PAGE, height },
+			viewport.room,
+			noteRoom || NOTE_ROOM,
+			isLeft
+		);
+		if (cleared === placed) return;
+		viewport.moveTo(cleared.x, cleared.y, Math.max(ZOOM_MIN, cleared.zoom), isAnimated);
+	}
+
+	// The page glides to a new fit only once it has been fitted at the signature's own height. Until its pictures
+	// are in, the frame is a stand-in height: the page then grows to the signature's own in one go, and gliding to
+	// the new fit left it low on the screen, cut off at the bottom, for half a second.
 	let shape = '';
+	let isPlaced = false;
 	$effect(() => {
 		viewport.content = { width: PAGE, height: Math.max(1, height) };
-		const next = `${viewport.width}x${viewport.height}:${height}:${left}:${top}:${isCode}`;
+		const next = `${viewport.width}x${viewport.height}:${height}:${left}:${top}:${isCode}:${Boolean(running)}`;
 		if (!viewport.width || !height) return;
 		untrack(() => {
 			if (next === shape) return;
-			const isFirst = !shape;
 			shape = next;
-			fit(!isFirst);
+			fit(isPlaced);
+			isPlaced = isLoaded;
 		});
 	});
 
@@ -236,28 +272,31 @@
 					tabindex="-1"
 					scrolling="no"
 					srcdoc={page}
-					onload={measure}
+					onload={load}
 				></iframe>
 				{#if isCode}
 					<pre
 						class="m-0 font-mono text-[11px] leading-relaxed break-all whitespace-pre-wrap text-neutral-200">{html.trim()}</pre>
 				{/if}
 			</article>
+			{#if running && !isCode}
+				<!-- Laid out under the page's bottom edge, in the page's own layer, so it is never over the page; scaled
+				     back by the zoom, so it is as wide as the page shows and its words stay their own size. -->
+				<div
+					class="pointer-events-none absolute top-full left-0 origin-top-left {viewport.isAnimating
+						? 'transition-[transform,width] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
+						: ''}"
+					style="transform: scale({1 /
+						viewport.zoom}); width: {noteWidth}px; padding-top: {NOTE_GAP}px"
+					bind:offsetHeight={noteRoom}
+				>
+					<SignatureRunning
+						{running}
+						class="shadow-sm"
+					/>
+				</div>
+			{/if}
 		</div>
-		{#if running && !isCode}
-			<!-- Under the page's bottom edge and as wide as it shows, moved with it but never scaled. -->
-			<div
-				class="pointer-events-none absolute top-0 left-0 {viewport.isAnimating
-					? 'transition-[transform,width] duration-[450ms] ease-[cubic-bezier(0.22,1,0.36,1)]'
-					: ''}"
-				style="transform: translate3d({note.x}px, {note.y}px, 0); width: {note.width}px"
-			>
-				<SignatureRunning
-					{running}
-					class="shadow-sm"
-				/>
-			</div>
-		{/if}
 	</div>
 
 	<div

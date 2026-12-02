@@ -12,6 +12,7 @@ import {
 	toCampaignLive,
 	toCampaignNames,
 	toCampaignNote,
+	toCampaignNotePlace,
 	toCampaignParts,
 	toCampaignProblem,
 	toCampaignRanks,
@@ -455,5 +456,55 @@ describe('the campaign a signature shows now (#608)', () => {
 		expect(toCampaignNote({ ...running, until: '2026-12-09', next: 'Breakbulk' })).toBe(
 			'Christmas is showing until Dec 9. Breakbulk shows after.'
 		);
+	});
+});
+
+describe('where a desktop page goes so the note under it shows (#608)', () => {
+	// The room a page is fitted in ends at the bar along the canvas's bottom; the note takes 50 px under the page.
+	const room = { x: 100, y: 50, width: 1000, height: 700 };
+	const UNDER = 50;
+
+	it('stays where it was fitted while the note has room under it', () => {
+		// A 600 by 500 page centred both ways: its bottom edge at 650, the note's at 700, the room's at 750.
+		const placed = { x: 300, y: 150, zoom: 1 };
+
+		expect(toCampaignNotePlace(placed, { width: 600, height: 500 }, room, UNDER)).toEqual(placed);
+	});
+
+	it('moves up just enough when the note would go under the bar', () => {
+		// 630 tall and centred, its bottom edge is at 715 and the note's at 765, 15 px under the bar.
+		const placed = { x: 300, y: 85, zoom: 1 };
+
+		expect(toCampaignNotePlace(placed, { width: 600, height: 630 }, room, UNDER)).toEqual({
+			x: 300,
+			y: 70,
+			zoom: 1
+		});
+	});
+
+	it('gets smaller, still centred across, when moving up is not enough', () => {
+		// 700 tall, the page fills the room: it shows at 650 px tall, and the note takes the 50 left.
+		const lifted = toCampaignNotePlace(
+			{ x: 300, y: 50, zoom: 1 },
+			{ width: 600, height: 700 },
+			room,
+			UNDER
+		);
+
+		expect(lifted.y).toBe(50);
+		expect(lifted.zoom).toBeCloseTo(650 / 700);
+		expect(lifted.x).toBeCloseTo(100 + (1000 - (600 * 650) / 700) / 2);
+	});
+
+	it('starts at the room’s left edge beside the Edit column', () => {
+		const lifted = toCampaignNotePlace(
+			{ x: 100, y: 50, zoom: 1 },
+			{ width: 600, height: 700 },
+			room,
+			UNDER,
+			true
+		);
+
+		expect(lifted.x).toBe(100);
 	});
 });

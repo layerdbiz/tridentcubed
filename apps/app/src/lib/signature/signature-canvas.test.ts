@@ -2,7 +2,8 @@
 // addresses that never change, and the server says which picture each shows now. The Preview draws those pictures, so
 // a change shows at once, while Copy copies the signature with the live addresses themselves, on an older browser
 // too, which copies a selection of the drawn signature. While a Campaign's banner covers the signature's own, a note
-// under the page says which one and until when (#608); it is no part of what is copied.
+// under the page says which one and until when (#608); it is no part of what is copied, and it hangs from the page, so
+// it is never drawn over it.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../test-state.svelte';
@@ -138,6 +139,20 @@ describe('the Email Signature’s Preview', () => {
 			'Christmas is showing until Dec 25. Your own banner comes back after.'
 		);
 		expect(frame.getAttribute('srcdoc')).not.toContain('Christmas');
+	});
+
+	it('hangs the note from the page itself, so it is under the page wherever the page is and however tall it grows', () => {
+		draw({ name: 'Christmas', until: '2026-12-25', hasBanner: true, isOwn: true });
+		const page = screen.getByRole('article', { name: 'The signature' });
+		const note = screen.getByRole('status');
+
+		// The page's layer is the one thing moved and zoomed; the note is laid out in it, after the page, and not
+		// placed over the canvas by sums of its own, which ran behind the page when its pictures came in late.
+		const layer = page.parentElement;
+		expect(layer?.style.transform).toContain('translate3d');
+		expect(layer?.contains(note)).toBe(true);
+		expect(page.compareDocumentPosition(note) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(page.contains(note)).toBe(false);
 	});
 
 	it('says nothing while no campaign covers the signature', () => {

@@ -6,7 +6,8 @@
 // Two of a kind clash when their days overlap and they share a signature (`toCampaignClashes`); the Admin picks
 // which one wins, and the save turns the pick into ranks that keep every pick made before (`toCampaignRanks`). Which
 // one runs on a day is the live record's rule (signature.live.ts); the one a signature shows now is told to whoever
-// opens it as a short note (`toCampaignRunning`, `toCampaignNote`, #608).
+// opens it as a short note (`toCampaignRunning`, `toCampaignNote`, #608), and where a desktop's page goes so that
+// note shows under it (`toCampaignNotePlace`).
 import { UPLOAD } from './signature.constants';
 import { toLiveRunning } from './signature.live';
 import type {
@@ -343,4 +344,30 @@ export function toCampaignNote(running: CampaignRunningType) {
 			? `${owner} own banner comes back after.`
 			: 'The company banner comes back after.';
 	return `${running.name} is showing until ${toCampaignDay(running.until)}. ${after}`;
+}
+
+type PlaceType = { x: number; y: number; zoom: number };
+
+/**
+ * Where a desktop's fitted page goes so the note under it shows whole (#608). A page is fitted into the canvas's
+ * `room`, which ends at the bar along the bottom, so under a page that fills the room the note was behind that bar.
+ * `under` is the room the note takes below the page, on the screen. A page with that room below it stays where it
+ * was `placed`; else it moves up just enough, and gets smaller only when moving up is not enough.
+ */
+export function toCampaignNotePlace(
+	placed: PlaceType,
+	page: { width: number; height: number },
+	room: { x: number; y: number; width: number; height: number },
+	under: number,
+	isLeft = false
+): PlaceType {
+	const bottom = room.y + room.height - under;
+	if (placed.y + page.height * placed.zoom <= bottom) return placed;
+	const zoom = Math.min(placed.zoom, (room.height - under) / page.height);
+	const spare = Math.max(0, room.width - page.width * zoom);
+	return {
+		x: zoom === placed.zoom ? placed.x : room.x + (isLeft ? 0 : spare / 2),
+		y: bottom - page.height * zoom,
+		zoom
+	};
 }
