@@ -14,6 +14,7 @@ import type { SignatureAnswerType } from '#lib/signature/signature.types.js';
 import type { ActorType } from './db/claims';
 import { createClaims } from './db/claims';
 import { team } from './db/schema';
+import { answerFixed } from './go';
 import {
 	editPicture,
 	makePicture,
@@ -28,6 +29,7 @@ import { createLocalStore, type LocalStoreType } from './store';
 import { createTestSignIn, TEST_SECRET } from './testing';
 
 const ORIGIN = 'http://localhost:5174';
+const GO = 'https://go.tridentcubed.com';
 const MEMBER_EMAIL = 't.shaw@tridentcubed.com';
 const ADMIN_EMAIL = 'c.poninski@tridentcubed.com';
 const WEBSITE_PHOTO = 'https://tridentcubed.com/emails/profile-cezary-poninski.png';
@@ -219,12 +221,33 @@ describe('a person’s own email signature', () => {
 				.filter((name) => name !== 'logo')
 				.sort()
 		);
-		expect(logoImage).toMatch(/^http:\/\/localhost:5174\/signature\//);
+		expect(icons?.phone).toBe(
+			`${ORIGIN}/fixed/phone.${toPictureName({ source: WEBSITE_ICONS.phone, kind: 'icon' })}`
+		);
+		expect(logoImage).toBe(
+			`${ORIGIN}/fixed/logo.${toPictureName({ source: WEBSITE_ICONS.logo, kind: 'icon' })}`
+		);
 		expect(JSON.stringify(answer.signature)).not.toContain('tridentcubed.com/emails');
 
 		const before = asked.length;
 		await readSignature(server, member, {}, request);
 		expect(asked.slice(before).filter((url) => !url.startsWith(SHEETS.api))).toEqual([]);
+	});
+
+	it('points its icons and logo at their Fixed pictures on the go address, each answering its made picture (#604)', async () => {
+		const answer = allowed(await readSignature(server, member, {}, { ...request, go: GO }));
+		const { icons, logoImage, src, banners } = answer.signature;
+		const shown = { ...icons, logo: logoImage };
+
+		expect(Object.keys(shown).sort()).toEqual(Object.keys(WEBSITE_ICONS).sort());
+		for (const [name, address] of Object.entries(shown)) {
+			expect(address).toMatch(new RegExp(`^${GO}/fixed/${name}\\.[0-9a-f]{24}\\.png$`));
+			const response = await answerFixed(store, address?.split('/').at(-1) ?? '');
+			expect(response.status, name).toBe(200);
+		}
+		// The photo and banner stay where they are until they are Live pictures.
+		expect(src).toMatch(/^http:\/\/localhost:5174\/signature\//);
+		expect(banners?.[0].src).toMatch(/^http:\/\/localhost:5174\/signature\//);
 	});
 
 	it('names a picture by what it was made from, so a new photo or a changed file is a new file', () => {

@@ -99,18 +99,20 @@ function refuse(reason: string, status: number) {
 	return json({ isAllowed: false, reason }, { status, headers: NO_STORE });
 }
 
-// The server's parts, or why signatures cannot be made here.
-async function readParts(locals: App.Locals) {
+// The server's parts, and the request's for a signature (its icons and logo built on the go address, #604), or why
+// signatures cannot be made here.
+async function readParts(locals: App.Locals, url: URL) {
 	if (!locals.actor?.organizationId) return refuse('Sign in first.', 401);
-	const { claims, store } = await getServer();
+	const { settings, claims, store } = await getServer();
 	if (!claims || !store) {
 		return refuse('Signatures cannot be made yet: storage is not set up.', 503);
 	}
-	return { actor: locals.actor, server: { claims, store } };
+	const asking = { origin: url.origin, go: settings.go?.origin, fetch };
+	return { actor: locals.actor, server: { claims, store }, asking };
 }
 
 export const GET: RequestHandler = async ({ url, locals }) => {
-	const parts = await readParts(locals);
+	const parts = await readParts(locals, url);
 	if (parts instanceof Response) return parts;
 	const file = url.searchParams.get('upload');
 	if (file) {
@@ -129,17 +131,14 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		mailbox: url.searchParams.get('mailbox') ?? undefined
 	});
 	if (!asked.success) return refuse('Say whose signature.', 400);
-	const answer = await readSignature(parts.server, parts.actor, asked.output, {
-		origin: url.origin,
-		fetch
-	});
+	const answer = await readSignature(parts.server, parts.actor, asked.output, parts.asking);
 	return json(answer, { headers: NO_STORE });
 };
 
 export const POST: RequestHandler = async ({ url, request, locals }) => {
-	const parts = await readParts(locals);
+	const parts = await readParts(locals, url);
 	if (parts instanceof Response) return parts;
-	const asking = { origin: url.origin, fetch };
+	const { asking } = parts;
 	const type = request.headers.get('content-type')?.split(';')[0].trim() ?? '';
 
 	if (type === 'application/json') {
