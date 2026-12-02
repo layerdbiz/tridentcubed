@@ -3,7 +3,9 @@
 // addresses reset on Cloudflare in one go), nobody else may, and a picture uploaded for it joins no one's banner
 // panel. Then the scheduled Campaigns (#607): one added, changed and deleted, covering everyone but those left out
 // or only those picked, a one-time one over a yearly one, the Admin's pick between two that clash, and the one reset
-// for the signatures that changed. The Sheets, Google Drive and Cloudflare are answered by a stand-in fetch.
+// for the signatures that changed. Last, a campaign saved while a signature is being saved, or while another Admin
+// saves one: neither write puts back what the other changed. The Sheets, Google Drive and Cloudflare are answered by
+// a stand-in fetch.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -14,7 +16,7 @@ import { COMPANY_LOGO, DEFAULT_BANNER, SHEETS } from '#lib/signature/signature.c
 import { toLiveDay } from '#lib/signature/signature.live.js';
 import type { CampaignScheduleType, SignatureAnswerType } from '#lib/signature/signature.types.js';
 import { saveCampaign, uploadCampaign } from './campaign';
-import type { ActorType } from './db/claims';
+import type { ActorType, ClaimsType } from './db/claims';
 import { createClaims } from './db/claims';
 import { signatureCampaign, team } from './db/schema';
 import { answerLive, answerVisit } from './go';
@@ -59,12 +61,16 @@ let wide: Uint8Array<ArrayBuffer>;
 // The addresses Cloudflare was told to drop its copy of, one list per call.
 const resets: string[][] = [];
 
+// What a test has happen while the server waits for the network: told the address asked for, before it is answered.
+let meanwhile: ((url: string) => Promise<void>) | undefined;
+
 // The stand-in for the network: the Sheets, Google Drive's pictures and Cloudflare's reset. One banner's file is gone.
 const request: SignatureRequestType = {
 	origin: ORIGIN,
 	go: { origin: GO, purge: { zoneId: 'zone-1', token: 'secret-token' } },
 	async fetch(input, init) {
 		const url = String(input instanceof Request ? input.url : input);
+		await meanwhile?.(url);
 		if (url === CLOUDFLARE) {
 			resets.push((JSON.parse(String(init?.body)) as { files: string[] }).files);
 			return Response.json({ success: true });
@@ -657,5 +663,91 @@ describe('an Admin scheduling a campaign', () => {
 
 		expect(await scheduled()).toEqual(before);
 		expect(resets).toEqual([]);
+	});
+});
+
+describe('a campaign saved while something else writes live records', () => {
+	const today = toLiveDay(new Date());
+	const save = (campaign: Parameters<typeof saveCampaign>[2]) =>
+		saveCampaign(server, admin, campaign, request);
+
+	function toShow(name: string, link: string, picked: string[]): CampaignScheduleType {
+		return {
+			kind: 'once',
+			name,
+			banner: SHOW,
+			link,
+			start: today,
+			end: today,
+			isEveryone: false,
+			picked,
+			leftOut: []
+		};
+	}
+
+	async function remove(name: string) {
+		const { campaigns } = allowed(await readSignature(server, admin, {}, request));
+		const id = campaigns?.scheduled.find((each) => each.name === name)?.id ?? '';
+		expect(await save({ kind: 'delete', id })).toEqual({ isAllowed: true });
+	}
+
+	it('still covers a signature saved at that moment: its live record never puts back what the campaign changed', async () => {
+		const show = toShow('Trade show', 'https://tradeshow.example', [`team:${memberRecord}`]);
+		let saved: Awaited<ReturnType<typeof save>> | undefined;
+		// The member's banner turned on its side is a picture never made, so the server asks Google Drive for it: the
+		// Admin's campaign is saved, whole, while it waits.
+		meanwhile = async (url) => {
+			if (!url.includes('1ExpoBanner')) return;
+			meanwhile = undefined;
+			saved = await save(show);
+		};
+
+		const banner = { id: 'expo', source: EXPO, edit: { turns: 1 }, link: 'https://expo.example' };
+		const answer = allowed(await saveSignature(server, member, { banner }, request));
+
+		expect(saved).toEqual({ isAllowed: true });
+		expect((await liveBanner(liveOf(answer))).link).toBe('https://tradeshow.example/');
+		expect(bannerOf(answer)).toBe(madeFrom(SHOW));
+		expect(answer.running?.name).toBe('Trade show');
+
+		await remove('Trade show');
+		await saveSignature(server, member, { banner: null }, request);
+	});
+
+	it('is kept when two Admins save at once: neither save puts back what the other changed', async () => {
+		const open = async (actor: ActorType, ask: { mailbox?: string }) =>
+			liveOf(allowed(await readSignature(server, actor, ask, request)));
+		const [person, mailbox] = [
+			await open(member, {}),
+			await open(admin, { mailbox: 'operations' })
+		];
+		const first = toShow('First show', 'https://first.example', [`team:${memberRecord}`]);
+		const second = toShow('Second show', 'https://second.example', ['mailbox:operations']);
+		// The second Admin's save lands, whole, once the first has kept its campaign and read the Campaigns back, and
+		// before it writes the live records: ahead of its second step after its campaign is there.
+		let steps = 0;
+		let saved: Awaited<ReturnType<typeof save>> | undefined;
+		const claims: ClaimsType = {
+			async run(actor, work) {
+				const kept = await db
+					.select({ id: signatureCampaign.id })
+					.from(signatureCampaign)
+					.where(eq(signatureCampaign.name, first.name));
+				if (kept.length) steps += 1;
+				if (steps === 2) saved = await save(second);
+				return server.claims.run(actor, work);
+			}
+		};
+
+		expect(await saveCampaign({ ...server, claims }, admin, first, request)).toEqual({
+			isAllowed: true
+		});
+
+		expect(saved).toEqual({ isAllowed: true });
+		expect((await liveBanner(person)).link).toBe('https://first.example/');
+		expect((await liveBanner(mailbox)).link).toBe('https://second.example/');
+
+		await remove('First show');
+		await remove('Second show');
 	});
 });

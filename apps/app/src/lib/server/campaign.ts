@@ -12,6 +12,11 @@
 // nothing. Nothing runs on a timer: which Campaign shows is read from the live record each time its banner is
 // asked for, and no answer is kept past the next switch (signature.live.ts). Loaded only by /api/signature, since it
 // makes pictures (picture.ts).
+//
+// The Campaigns are read, and their pictures made, before live records are written with them, and another save may
+// land in between: a signature opened while an Admin saves, or two Admins saving at once. Every such write goes
+// through `giveCover`, which reads the Campaigns again when they changed meanwhile, so no write puts back what a
+// save just changed (the lock and the check are live.ts's).
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
@@ -47,9 +52,9 @@ import {
 	toLookBanner,
 	toSignatureLink
 } from '#lib/signature/signature.utils.js';
-import type { ActorType, ClaimsType } from './db/claims';
+import type { ActorType, ClaimsType, TransactionType } from './db/claims';
 import { signatureCampaign, team } from './db/schema';
-import { type LiveCoverType, rewriteLive } from './live';
+import { type LiveCheckType, type LiveCoverType, rewriteLive } from './live';
 import { checkSignature, type VerdictType } from './permission';
 import { keepUpload, type SignatureRequestType, toGoOrigin, toMadePicture } from './picture';
 import { resetGo } from './purge';
@@ -63,20 +68,28 @@ const COMPANY = 'default';
 const IS_COMPANY = sql`kind = 'default' and deleted_at is null`;
 const SCHEDULED = ['once', 'yearly'];
 
-/** What an Admin set: the company banner, none when nobody has, and the Campaigns in the order they were added. */
-type KeptType = { company?: KeptBannerType; scheduled: CampaignType[] };
+/**
+ * What an Admin set: the company banner, none when nobody has, and the Campaigns in the order they were added.
+ * `isCurrent` says whether the table still keeps exactly the rows this was read from.
+ */
+type KeptType = { company?: KeptBannerType; scheduled: CampaignType[]; isCurrent: LiveCheckType };
+
+// Every row of the acting organization not deleted, as it is kept: a change to any of them changes this.
+async function readRows(tx: TransactionType) {
+	return tx
+		.select()
+		.from(signatureCampaign)
+		.where(isNull(signatureCampaign.deletedAt))
+		.orderBy(asc(signatureCampaign.createdAt), asc(signatureCampaign.id));
+}
 
 // Every row of the organization not deleted, read at once.
 async function readKept(claims: ClaimsType, actor: ActorType): Promise<KeptType> {
-	const rows = await claims.run(actor, (tx) =>
-		tx
-			.select()
-			.from(signatureCampaign)
-			.where(isNull(signatureCampaign.deletedAt))
-			.orderBy(asc(signatureCampaign.createdAt), asc(signatureCampaign.id))
-	);
+	const rows = await claims.run(actor, readRows);
 	const company = rows.find((each) => each.kind === COMPANY);
+	const read = JSON.stringify(rows);
 	return {
+		isCurrent: async (tx) => JSON.stringify(await readRows(tx)) === read,
 		company: company && { banner: company.banner, link: company.link },
 		scheduled: rows.flatMap((row): CampaignType[] =>
 			row.kind === 'once' || row.kind === 'yearly'
@@ -124,13 +137,15 @@ async function makeBanner(
  * What the Campaigns give every signature of the organization: the company banner, that banner made, as a live
  * record keeps it (`fallback`; none when its picture cannot be made just now, which leaves a record's as it is), the
  * scheduled Campaigns, and the ones that cover a signature, in the order they win, each with its banner made
- * (`covering`, what a live record is given).
+ * (`covering`, what a live record is given). `isCurrent` says, inside a write of live records, whether the Campaigns
+ * are still as this was read from them.
  */
 export type CoverType = {
 	company: SignatureBannerType;
 	fallback?: LiveBannerType;
 	scheduled: CampaignType[];
 	covering: LiveCoverType;
+	isCurrent: LiveCheckType;
 };
 
 // What is kept, with every banner's picture made if need be.
@@ -152,7 +167,8 @@ async function makeCover(
 		company,
 		fallback,
 		scheduled: kept.scheduled,
-		covering: (owner, before) => toCampaignLive(made, owner, before)
+		covering: (owner, before) => toCampaignLive(made, owner, before),
+		isCurrent: kept.isCurrent
 	};
 }
 
@@ -164,6 +180,33 @@ export async function readCover(
 	request: SignatureRequestType
 ): Promise<CoverType> {
 	return makeCover(server.store, await readKept(server.claims, actor), sheets, request);
+}
+
+// How many times the Campaigns are read for one write of live records, before it gives up.
+const COVER_READS = 5;
+
+/**
+ * Writes live records with what the Campaigns give them, so that a campaign saved meanwhile is never put back.
+ * `write` is handed the cover and writes with it under the organization's lock (live.ts), passing on its check
+ * (`cover.isCurrent`); it answers nothing when a campaign was saved since the cover was read. The Campaigns are then
+ * read again, their pictures made, and the write tried again. Answers what was written and the cover it was written
+ * with, the first one handed in (`cover`) unless it was out of date.
+ */
+export async function giveCover<Written>(
+	server: CampaignServerType,
+	actor: ActorType,
+	sheets: SheetsType,
+	request: SignatureRequestType,
+	cover: CoverType,
+	write: (cover: CoverType) => Promise<Written | undefined>
+): Promise<{ cover: CoverType; written: Written }> {
+	let current = cover;
+	for (let reads = 1; ; reads += 1) {
+		const written = await write(current);
+		if (written !== undefined) return { cover: current, written };
+		if (reads === COVER_READS) throw new Error('The campaigns kept changing. Try again.');
+		current = await readCover(server, actor, sheets, request);
+	}
 }
 
 // Every signature a Campaign can cover: each Team record's, in the Team page's order, then each shared mailbox's.
@@ -235,8 +278,14 @@ async function spread(
 	sheets: SheetsType,
 	request: SignatureRequestType
 ) {
-	const { fallback, covering } = await readCover(server, actor, sheets, request);
-	const changed = await rewriteLive(server.claims, actor, { fallback, campaigns: covering });
+	const first = await readCover(server, actor, sheets, request);
+	const { written: changed } = await giveCover(server, actor, sheets, request, first, (cover) =>
+		rewriteLive(server.claims, actor, {
+			fallback: cover.fallback,
+			campaigns: cover.covering,
+			isCurrent: cover.isCurrent
+		})
+	);
 	const origin = toGoOrigin(request);
 	await resetGo(
 		request.go,

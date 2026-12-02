@@ -1,6 +1,6 @@
 // Live records (#605) on the in-process database: a signature's record is made once and keeps its id, a write
 // changes only what it is given, only the organization writes it, and anyone reads one by its id, since a reader's
-// mail app is signed out.
+// mail app is signed out. A write given something from the Campaigns that is out of date writes nothing and says so.
 import { randomUUID } from 'node:crypto';
 import { eq } from 'drizzle-orm';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
@@ -18,6 +18,7 @@ const COMPANY = { file: 'eeeeeeeeeeeeeeeeeeeeeeee.png', link: 'https://tridentcu
 const NEW_COMPANY = { file: 'ffffffffffffffffffffffff.png', link: 'https://expo.example' };
 const THIRD = '33333333-3333-4333-8333-333333333333';
 const FOURTH = '44444444-4444-4444-8444-444444444444';
+const FIFTH = '55555555-5555-4555-8555-555555555555';
 const NOBODY = { userId: '', organizationId: null };
 
 let claims: ClaimsType;
@@ -25,6 +26,7 @@ const ours = { userId: randomUUID(), organizationId: OURS };
 const theirs = { userId: randomUUID(), organizationId: THEIRS };
 const third = { userId: randomUUID(), organizationId: THIRD };
 const fourth = { userId: randomUUID(), organizationId: FOURTH };
+const fifth = { userId: randomUUID(), organizationId: FIFTH };
 
 beforeAll(async () => {
 	const db = await createMemoryDatabase();
@@ -32,7 +34,8 @@ beforeAll(async () => {
 		{ id: OURS, name: 'Ours', slug: 'ours' },
 		{ id: THEIRS, name: 'Theirs', slug: 'theirs' },
 		{ id: THIRD, name: 'Third', slug: 'third' },
-		{ id: FOURTH, name: 'Fourth', slug: 'fourth' }
+		{ id: FOURTH, name: 'Fourth', slug: 'fourth' },
+		{ id: FIFTH, name: 'Fifth', slug: 'fifth' }
 	]);
 	claims = createClaims(db);
 });
@@ -192,6 +195,29 @@ describe('giving every live record a new company banner (#606)', () => {
 	it('is not done for someone with no organization', async () => {
 		await expect(rewriteLive(claims, NOBODY, { fallback: NEW_COMPANY })).rejects.toThrow(
 			'A live record is written for an organization.'
+		);
+	});
+});
+
+describe('a write given something from the Campaigns that is out of date', () => {
+	const current = { fallback: COMPANY, campaigns: () => [], isCurrent: async () => true };
+	const stale = { fallback: NEW_COMPANY, campaigns: () => [], isCurrent: async () => false };
+
+	it('writes nothing and says so, for one record and for every record, and writes when it is current', async () => {
+		const made = await writeLive(claims, fifth, 'team:kit', { photo: PHOTO, ...current });
+		expect(made?.record.fallback).toEqual(COMPANY);
+
+		expect(await writeLive(claims, fifth, 'team:kit', { photo: PHOTO, ...stale })).toBeUndefined();
+		expect(await writeLive(claims, fifth, 'team:new', { photo: PHOTO, ...stale })).toBeUndefined();
+		expect(await rewriteLive(claims, fifth, stale)).toBeUndefined();
+
+		expect(await readLive(claims, made?.record.id ?? '')).toEqual(made?.record);
+		// The record never made is made by the next write that is current, and the rewrite then goes through.
+		const later = await writeLive(claims, fifth, 'team:new', { photo: PHOTO, ...current });
+		expect(later?.isChanged).toBe(false);
+		const changed = await rewriteLive(claims, fifth, { ...stale, isCurrent: async () => true });
+		expect(changed?.map((each) => each.id).sort()).toEqual(
+			[made, later].map((each) => each?.record.id ?? '').sort()
 		);
 	});
 });

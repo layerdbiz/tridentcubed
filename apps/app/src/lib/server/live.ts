@@ -9,8 +9,14 @@
 // the Campaigns that cover it, in the order they win (`campaigns`, #607): every write is given them, and a change to
 // either is given to every record of the organization at once (`rewriteLive`). Both say which records now show
 // something else, or switch at another time, since only those have a copy on Cloudflare to reset.
+//
+// What a record takes from the Campaigns is read before its pictures are made, which takes a while, and a campaign
+// may be saved meanwhile. So every write first takes its organization's lock, which lets one write of its live
+// records through at a time, and then asks whether what it was given is still what is kept (`isCurrent`). When it is
+// not, nothing is written and the write says so: whoever asked reads the Campaigns again (`giveCover`, campaign.ts).
+// A write therefore never puts back what a campaign save just changed.
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull } from 'drizzle-orm';
+import { and, eq, isNull, sql } from 'drizzle-orm';
 import { LIVE_ID } from '#lib/signature/signature.constants.js';
 import { toLiveBanner, toLiveSwitch } from '#lib/signature/signature.live.js';
 import type {
@@ -18,7 +24,7 @@ import type {
 	LiveCampaignType,
 	LiveRecordType
 } from '#lib/signature/signature.types.js';
-import type { ClaimsActorType, ClaimsType } from './db/claims';
+import type { ClaimsActorType, ClaimsType, TransactionType } from './db/claims';
 import { signatureLive } from './db/schema';
 
 /** A live record with its id, the `<signature>` of its go addresses. */
@@ -31,16 +37,33 @@ export type LiveRowType = LiveRecordType & { id: string };
 export type LiveCoverType = (owner: string, kept: LiveCampaignType[]) => LiveCampaignType[];
 
 /**
- * What a write gives a live record: the made photo's file, its own banner (`null`: it has none of its own), the
- * company banner (`fallback`) and the Campaigns that cover it. A part left out stays as it is, so a picture that
- * could not be made just now never blanks an email already sent.
+ * Asked inside a write, once its organization's live records are locked: whether what the write was given from the
+ * Campaigns is still what is kept. It is handed the write's own transaction to read with.
  */
-export type LivePicturesType = {
-	photo?: string;
-	banner?: LiveBannerType | null;
+export type LiveCheckType = (tx: TransactionType) => Promise<boolean>;
+
+/**
+ * What live records are given from the Campaigns: the company banner (`fallback`), the Campaigns that cover each
+ * one, and the check that both are still what is kept (`isCurrent`; with none, they are taken as they are).
+ */
+export type LiveGivenType = {
 	fallback?: LiveBannerType;
 	campaigns?: LiveCoverType;
+	isCurrent?: LiveCheckType;
 };
+
+/**
+ * What a write gives a live record: the made photo's file, its own banner (`null`: it has none of its own), and what
+ * the Campaigns give it. A part left out stays as it is, so a picture that could not be made just now never blanks
+ * an email already sent.
+ */
+export type LivePicturesType = LiveGivenType & {
+	photo?: string;
+	banner?: LiveBannerType | null;
+};
+
+/** A live record as a write left it, and whether it now shows something else or switches at another time. */
+export type LiveWrittenType = { record: LiveRowType; isChanged: boolean };
 
 // Nobody: no User and no organization, which only the table's read-by-anyone policy lets through.
 const NOBODY: ClaimsActorType = { userId: '', organizationId: null };
@@ -95,25 +118,50 @@ function toOrganization(actor: ClaimsActorType) {
 	return actor.organizationId;
 }
 
+// Lets one write of an organization's live records through at a time, until the write's transaction ends: the next
+// one waits here, and then reads what this one left. Then says whether what the write was given from the Campaigns
+// is still what is kept, which holds until the write is done, since a campaign save's own write waits here too.
+async function isLockedCurrent(tx: TransactionType, organizationId: string, given: LiveGivenType) {
+	const key = `signature_live:${organizationId}`;
+	await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended(${key}::text, 0))`);
+	return !given.isCurrent || given.isCurrent(tx);
+}
+
 /**
  * Writes a signature's live record as `actor`, for `owner` (`team:<Team record id>` or `mailbox:<slug>`): made with a
  * new id the first time, and from then on changed only where `pictures` differ. `isChanged` says a record already
  * there shows something else at `now` than it did, or switches at another time, which is when its live addresses are
- * reset.
+ * reset. Nothing is written, and nothing answered, when what it was given from the Campaigns is out of date
+ * (`pictures.isCurrent`).
  */
+export function writeLive(
+	claims: ClaimsType,
+	actor: ClaimsActorType,
+	owner: string,
+	pictures: LivePicturesType & { isCurrent: LiveCheckType },
+	now?: Date
+): Promise<LiveWrittenType | undefined>;
+export function writeLive(
+	claims: ClaimsType,
+	actor: ClaimsActorType,
+	owner: string,
+	pictures: LivePicturesType,
+	now?: Date
+): Promise<LiveWrittenType>;
 export async function writeLive(
 	claims: ClaimsType,
 	actor: ClaimsActorType,
 	owner: string,
 	pictures: LivePicturesType,
 	now = new Date()
-): Promise<{ record: LiveRowType; isChanged: boolean }> {
+): Promise<LiveWrittenType | undefined> {
 	const organizationId = toOrganization(actor);
 	const isTheirs = and(
 		eq(signatureLive.organizationId, organizationId),
 		eq(signatureLive.owner, owner)
 	);
 	return claims.run(actor, async (tx) => {
+		if (!(await isLockedCurrent(tx, organizationId, pictures))) return undefined;
 		// Two first opens at once make one record: the second insert does nothing and reads the first's.
 		const [made] = await tx
 			.insert(signatureLive)
@@ -152,20 +200,34 @@ export async function writeLive(
 /**
  * Gives every live record of `actor`'s organization a new company banner (`fallback`, #606), the Campaigns that now
  * cover it (`campaigns`, #607), or both, at once. Answers the records whose banner shows something else at `now`
- * than it did, or switches at another time, as they are now: the ones whose live banner address is reset.
+ * than it did, or switches at another time, as they are now: the ones whose live banner address is reset. Nothing is
+ * written, and nothing answered, when what it was given is out of date (`change.isCurrent`).
  */
+export function rewriteLive(
+	claims: ClaimsType,
+	actor: ClaimsActorType,
+	change: LiveGivenType & { isCurrent: LiveCheckType },
+	now?: Date
+): Promise<LiveRowType[] | undefined>;
+export function rewriteLive(
+	claims: ClaimsType,
+	actor: ClaimsActorType,
+	change: LiveGivenType,
+	now?: Date
+): Promise<LiveRowType[]>;
 export async function rewriteLive(
 	claims: ClaimsType,
 	actor: ClaimsActorType,
-	change: { fallback?: LiveBannerType; campaigns?: LiveCoverType },
+	change: LiveGivenType,
 	now = new Date()
-): Promise<LiveRowType[]> {
+): Promise<LiveRowType[] | undefined> {
 	const organizationId = toOrganization(actor);
 	const isTheirs = and(
 		eq(signatureLive.organizationId, organizationId),
 		isNull(signatureLive.deletedAt)
 	);
 	return claims.run(actor, async (tx) => {
+		if (!(await isLockedCurrent(tx, organizationId, change))) return undefined;
 		const kept = await tx
 			.select({ ...COLUMNS, owner: signatureLive.owner })
 			.from(signatureLive)
