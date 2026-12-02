@@ -262,7 +262,8 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 			{
 				title: 'No accidental crops',
 				points: [
-					'Touching a crop corner in the photo editor without dragging it no longer trims the photo by a hair.'
+					'Touching a crop corner in the photo editor without dragging it no longer trims the photo by a hair.',
+					'Resting two fingers on a photo without pinching it no longer zooms or trims it either.'
 				]
 			},
 			{

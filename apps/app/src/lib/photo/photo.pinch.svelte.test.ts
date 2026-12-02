@@ -94,6 +94,33 @@ describe('two fingers on the crop', () => {
 		expect(rounded(crop.frame)).toEqual({ x: 0.15, y: 0.25, w: 0.5, h: 0.5 });
 	});
 
+	it('leave the frame alone while they only tremble, and follow once they clearly spread', () => {
+		const crop = createCrop();
+		crop.pinch.down(finger(1, 100, 150));
+		crop.pinch.down(finger(2, 300, 150));
+
+		crop.pinch.move(finger(2, 304, 152));
+
+		expect(crop.frame).toEqual(WHOLE);
+
+		crop.pinch.move(finger(2, 400, 150));
+
+		expect(rounded(crop.frame)).toEqual({ x: 0.0833, y: 0.1667, w: 0.6667, h: 0.6667 });
+	});
+
+	it('end a pinch that only trembled with nothing changed', () => {
+		const crop = createCrop();
+		crop.pinch.down(finger(1, 100, 150));
+		crop.pinch.down(finger(2, 300, 150));
+		crop.pinch.move(finger(1, 98, 149));
+		crop.pinch.move(finger(2, 303, 151));
+
+		crop.pinch.up(finger(2, 303, 151));
+
+		expect(crop.ends).toEqual([false]);
+		expect(crop.frame).toEqual(WHOLE);
+	});
+
 	it('end the pinch when either lifts, saying whether the frame changed', () => {
 		const moved = createCrop();
 		moved.pinch.down(finger(1, 100, 150));
