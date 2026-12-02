@@ -310,6 +310,22 @@ describe('the rank a save gives', () => {
 		expect(ranks.spring).toBeGreaterThan(ranks.sale);
 		expect(ranks.sale).toBeGreaterThan(ranks.christmas);
 	});
+
+	it('keeps every pick made before between two other campaigns, when one of them is lifted over the one being saved', () => {
+		// Three of a kind are kept, the lowest first. Spring was picked to lose to Easter where they share Ann; the Fair
+		// shares no one with either. The one being saved shares Cat with Spring, which the Admin picks to win, and Bob
+		// with the Fair, which it beats: Spring is lifted over it, and Easter stays over Spring.
+		const spring = campaign({ id: 'spring', isEveryone: false, picked: [ANN, CAT], rank: 1 });
+		const easter = campaign({ id: 'easter', isEveryone: false, picked: [ANN], rank: 2 });
+		const fair = campaign({ id: 'fair', isEveryone: false, picked: [BOB], rank: 3 });
+		const saving = { ...sale({ isEveryone: false, picked: [BOB, CAT] }), losesTo: ['spring'] };
+
+		const ranks = toCampaignRanks(saving, [spring, easter, fair], SIGNATURES);
+
+		expect(ranks.sale).toBeGreaterThan(ranks.fair);
+		expect(ranks.spring).toBeGreaterThan(ranks.sale);
+		expect(ranks.easter).toBeGreaterThan(ranks.spring);
+	});
 });
 
 describe('a campaign in the list', () => {

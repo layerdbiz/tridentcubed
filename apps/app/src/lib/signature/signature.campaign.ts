@@ -4,9 +4,9 @@
 // new people included, or only those picked. A signature's live record lists the ones that cover it in the order
 // they win (`toCampaignLive`): a one-time Campaign before a yearly one, and between two of a kind the higher rank.
 // Two of a kind clash when their days overlap and they share a signature (`toCampaignClashes`); the Admin picks
-// which one wins, and the save turns the pick into ranks (`toCampaignRanks`). Which one runs on a day is the live
-// record's rule (signature.live.ts); the one a signature shows now is told to whoever opens it as a short note
-// (`toCampaignRunning`, `toCampaignNote`, #608).
+// which one wins, and the save turns the pick into ranks that keep every pick made before (`toCampaignRanks`). Which
+// one runs on a day is the live record's rule (signature.live.ts); the one a signature shows now is told to whoever
+// opens it as a short note (`toCampaignRunning`, `toCampaignNote`, #608).
 import { UPLOAD } from './signature.constants';
 import { toLiveRunning } from './signature.live';
 import type {
@@ -191,33 +191,52 @@ export function toCampaignNames(names: string[]) {
 	return said.length > 1 ? `${said.slice(0, -1).join(', ')} and ${said.at(-1)}` : (said[0] ?? '');
 }
 
+/** A pick between two Campaigns that clash, by id: the first shows under the second. */
+type PickType = [under: string, over: string];
+
+// Whether a Campaign can take the next rank up: none of those still to place has to show under it.
+function isFree(id: string, left: string[], picks: PickType[]) {
+	return !picks.some(([under, over]) => over === id && left.includes(under));
+}
+
 /**
  * The ranks a save gives the Campaigns of the saved one's kind, by id, the higher winning: the one being saved goes
- * over every Campaign it clashes with, and under those the Admin picked to win (`losesTo`). Every other pair keeps
- * its order, except a Campaign picked to win that sat under one the saved one must beat: it is lifted over it.
+ * over every Campaign it clashes with, and under those the Admin picked to win (`losesTo`). Every pick made before
+ * between two others that still clash holds: a Campaign lifted over the saved one takes those picked over it along.
+ * Only where the picks cannot all hold (the saved one beats a Campaign that was picked over one it now loses to) do
+ * the ones just made win. The rest keep their order, and the saved one goes as low as its picks allow.
  */
 export function toCampaignRanks(
 	saving: CampaignScheduleType & { id: string },
 	campaigns: CampaignType[],
 	signatures: CampaignSignatureType[]
 ): Record<string, number> {
-	const order = campaigns
+	const others = campaigns
 		.filter((each) => each.kind === saving.kind && each.id !== saving.id)
-		.toSorted((left, right) => left.rank - right.rank)
-		.map((each) => each.id);
+		.toSorted((left, right) => left.rank - right.rank);
 	const clashing = toCampaignClashes(saving, campaigns, signatures).map((each) => each.campaign.id);
-	const winners = clashing.filter((id) => saving.losesTo?.includes(id));
-	const beaten = clashing.filter((id) => !winners.includes(id));
-	// Just over the highest it beats (at the bottom with none to beat); the winners still under it then go right
-	// over it, in their order.
-	const at = Math.max(-1, ...beaten.map((id) => order.indexOf(id))) + 1;
-	const under = order.slice(0, at);
-	const ranked = [
-		...under.filter((id) => !winners.includes(id)),
-		saving.id,
-		...under.filter((id) => winners.includes(id)),
-		...order.slice(at)
-	];
+	const made = clashing.map((id): PickType =>
+		saving.losesTo?.includes(id) ? [saving.id, id] : [id, saving.id]
+	);
+	// Each pair of the others that clash, the lower first: the pick the Admin made between them, or the order they
+	// were added in.
+	const before = others.flatMap((under, index) =>
+		others
+			.slice(index + 1)
+			.filter((over) => toShared(under, over, signatures).length)
+			.map((over): PickType => [under.id, over.id])
+	);
+	// From the bottom up: the lowest Campaign that nothing still to place must show under, the saved one first.
+	let left = [saving.id, ...others.map((each) => each.id)];
+	const ranked: string[] = [];
+	while (left.length) {
+		const next =
+			left.find((id) => isFree(id, left, [...made, ...before])) ??
+			left.find((id) => isFree(id, left, made)) ??
+			left[0];
+		ranked.push(next);
+		left = left.filter((id) => id !== next);
+	}
 	return Object.fromEntries(ranked.map((id, index) => [id, index + 1]));
 }
 
