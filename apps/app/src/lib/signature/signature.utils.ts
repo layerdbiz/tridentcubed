@@ -15,6 +15,7 @@
 import { cleanEdit, type EditType } from '#lib/photo/photo.edit.js';
 import {
 	BANNER_WIDTH,
+	COMPANY_BANNER,
 	COMPANY_LOGO,
 	DEFAULT_BANNER,
 	DEFAULT_PHOTO,
@@ -391,9 +392,6 @@ export function toPhotoSource(
 	return `${DRIVE}${named ? named.file : DEFAULT_PHOTO.file}`;
 }
 
-/** How the company banner is named among banners: the `id` of the banner a signature shows when it follows it. */
-export const COMPANY_BANNER = 'company';
-
 /** The company banner as an Admin set it: what its picture is made from (`drive:<id>`, `upload:<file>`) and its link. */
 export type KeptBannerType = { banner: string; link: string };
 
@@ -681,7 +679,7 @@ export function toPersonParts(
 	const banner = own ?? company;
 	const nameOf = (source: string) => banners.find((each) => each.source === source)?.label;
 	// It follows the company banner now, or would with no pick: unless its Sheet row names a banner of its own.
-	const follows = !own || !toOwnBanner(record, sheets, { banner: saved.banner });
+	const isFollowing = !own || !toOwnBanner(record, sheets, { banner: saved.banner });
 	return {
 		photo: {
 			...photo,
@@ -697,7 +695,7 @@ export function toPersonParts(
 			original: toOriginal(banner.source),
 			...(own ? {} : { isCompany: true })
 		},
-		...(follows
+		...(isFollowing
 			? {
 					company: {
 						source: company.source,

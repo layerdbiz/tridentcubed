@@ -4,7 +4,7 @@
 // address set, the same paths answer on the app's own address.
 //
 // A Fixed picture (#604) is one of the PNGs the server made into the file store's signatures folder
-// (`toMadePicture`, signature.ts), answered at `/fixed/<name>.<hash>.png`: the name is only for people reading the
+// (`toMadePicture`, picture.ts), answered at `/fixed/<name>.<hash>.png`: the name is only for people reading the
 // address, the hash is the made file. A changed picture is a new file under a new address, so each is kept a year and
 // never asked again. No `s-maxage`: Cloudflare keeps it, and Vercel then keeps nothing it would count.
 //

@@ -17,7 +17,7 @@ import {
 	FIXED_PICTURES,
 	LIVE_PICTURES,
 	SIGNATURE_PICTURES,
-	VISIT
+	LIVE_VISIT
 } from '#lib/signature/signature.constants.js';
 
 export type AccessType = 'signed-out' | 'guest' | 'staff';
@@ -30,7 +30,7 @@ export type GuardType =
 // signature alone (#187). The app's own file addresses (/files/<id>) answer like server routes: a refusal, never a
 // page.
 // A signature's pictures and its banner's link (#354, #604) are loaded by every reader's mail app, signed out.
-const SIGNATURE_PATHS = [FIXED_PICTURES, LIVE_PICTURES, VISIT, SIGNATURE_PICTURES];
+const SIGNATURE_PATHS = [FIXED_PICTURES, LIVE_PICTURES, LIVE_VISIT, SIGNATURE_PICTURES];
 const OPEN = ['/login', '/api/auth/', '/_app/', '/local-files/', ...SIGNATURE_PATHS];
 // What a browser asks for to install the app, with no session (#199): the manifest, the service worker, and what the
 // service worker keeps on the device (the Needs Internet screen, the icons and the logo). A signed-out visitor can

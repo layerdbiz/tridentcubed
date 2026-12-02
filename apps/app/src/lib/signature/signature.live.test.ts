@@ -12,7 +12,7 @@ import {
 	toLiveLook,
 	toLiveRunning,
 	toLiveSwitch,
-	toShownHtml
+	toLiveShownHtml
 } from './signature.live';
 
 const OWN = { file: 'aaaaaaaaaaaaaaaaaaaaaaaa.png', link: 'https://own.example' };
@@ -240,10 +240,10 @@ describe('the addresses a signature points at', () => {
 		const html = `<img src="${GO}/live/${ID}/photo.png" /><a href="${GO}/visit/${ID}"><img src="${GO}/live/${ID}/banner.png" /></a>`;
 		const { shown } = toLiveLook({ id: ID, ...record() }, GO, now);
 
-		expect(toShownHtml(html, shown)).toBe(
+		expect(toLiveShownHtml(html, shown)).toBe(
 			`<img src="${GO}/fixed/photo.${PHOTO}" /><a href="${GO}/visit/${ID}"><img src="${GO}/fixed/banner.${OWN.file}" /></a>`
 		);
-		expect(toShownHtml(html, {})).toBe(html);
+		expect(toLiveShownHtml(html, {})).toBe(html);
 	});
 });
 

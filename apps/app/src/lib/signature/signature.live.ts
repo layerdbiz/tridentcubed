@@ -9,7 +9,7 @@ import {
 	LIVE_KEPT,
 	LIVE_KEPT_CLOUDFLARE,
 	LIVE_PICTURES,
-	VISIT
+	LIVE_VISIT
 } from './signature.constants';
 import type { LiveBannerType, LiveCampaignType, LiveRecordType } from './signature.types';
 
@@ -110,18 +110,22 @@ export function toLiveRunning(record: LiveRecordType, now: Date): LiveRunningTyp
 	return { campaign, until: day };
 }
 
+// Which of a record's Campaigns run on a day, as one word to compare two days by.
+function toRunning(record: LiveRecordType, day: string) {
+	return record.campaigns.map((each) => isLiveRunning(each, day)).join();
+}
+
 /**
  * When a live record's banner may next change: the nearest Central midnight at which a Campaign in its list starts
  * or ends. Never, with no Campaign or none starting or ending within a year.
  */
 export function toLiveSwitch(record: LiveRecordType, now: Date): Date | undefined {
 	if (!record.campaigns.length) return undefined;
-	const running = (day: string) => record.campaigns.map((each) => isLiveRunning(each, day)).join();
 	let day = toLiveDay(now);
-	const today = running(day);
+	const today = toRunning(record, day);
 	for (let ahead = 0; ahead < DAYS_AHEAD; ahead += 1) {
 		day = toNextDay(day);
-		if (running(day) !== today) return toMidnight(day);
+		if (toRunning(record, day) !== today) return toMidnight(day);
 	}
 	return undefined;
 }
@@ -145,7 +149,7 @@ export function toLiveAddresses(origin: string, id: string) {
 	return {
 		photo: new URL(`${LIVE_PICTURES}${id}/photo.png`, origin).href,
 		banner: new URL(`${LIVE_PICTURES}${id}/banner.png`, origin).href,
-		visit: new URL(`${VISIT}${id}`, origin).href
+		visit: new URL(`${LIVE_VISIT}${id}`, origin).href
 	};
 }
 
@@ -159,6 +163,11 @@ export type LiveLookType = {
 	shown: Record<string, string>;
 };
 
+// A made picture's Fixed address on `origin`: `<origin>/fixed/<name>.<file>`.
+function toFixed(origin: string, name: string, file: string) {
+	return new URL(`${FIXED_PICTURES}${name}.${file}`, origin).href;
+}
+
 /**
  * The live addresses a signature copies, from its live record, with what each shows at `now` as a Fixed picture
  * (`<origin>/fixed/photo.<file>`), which the Preview draws. The banner is left out when the record has neither its
@@ -170,23 +179,21 @@ export function toLiveLook(
 	now: Date
 ): LiveLookType {
 	const addresses = toLiveAddresses(origin, record.id);
-	const fixed = (name: string, file: string) =>
-		new URL(`${FIXED_PICTURES}${name}.${file}`, origin).href;
 	const look: LiveLookType = { shown: {} };
 	if (record.photo) {
 		look.photo = addresses.photo;
-		look.shown[addresses.photo] = fixed('photo', record.photo);
+		look.shown[addresses.photo] = toFixed(origin, 'photo', record.photo);
 	}
 	if (record.banner || record.company || record.campaigns.length) {
 		look.banner = { src: addresses.banner, href: addresses.visit };
 		const banner = toLiveBanner(record, now);
-		if (banner) look.shown[addresses.banner] = fixed('banner', banner.file);
+		if (banner) look.shown[addresses.banner] = toFixed(origin, 'banner', banner.file);
 	}
 	return look;
 }
 
 /** A signature's HTML with each live address swapped for the picture it shows now: what the Preview draws. */
-export function toShownHtml(html: string, shown: Record<string, string>) {
+export function toLiveShownHtml(html: string, shown: Record<string, string>) {
 	let drawn = html;
 	for (const [live, fixed] of Object.entries(shown)) drawn = drawn.replaceAll(live, fixed);
 	return drawn;

@@ -22,7 +22,8 @@ import type {
 	SignaturePartsType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
-import { COMPANY_BANNER, toBannerSave, toSignatureLink } from '#lib/signature/signature.utils.js';
+import { COMPANY_BANNER } from '#lib/signature/signature.constants.js';
+import { toBannerSave, toSignatureLink } from '#lib/signature/signature.utils.js';
 import type { GroupType } from '#lib/look/look.data.js';
 import type { SelectionSourceType } from '#lib/photo/photo.selection.svelte.js';
 

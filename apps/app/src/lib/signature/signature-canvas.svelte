@@ -21,7 +21,7 @@
 		getLook,
 		SignatureRunning,
 		toCampaignNotePlace,
-		toShownHtml,
+		toLiveShownHtml,
 		Viewport,
 		ZOOM_MIN,
 		ReportZoom as ZoomBar
@@ -93,7 +93,7 @@
 	// the signature (Justin, 2026-11-28: a phone showed "a vertical scrolling bar, and that just doesn't look good").
 	// It draws the picture each live address shows now, not the live address, which a browser may keep for an hour.
 	const page = $derived(
-		`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:#fff;font-family:Arial,sans-serif}</style></head><body>${toShownHtml(html, shown)}</body></html>`
+		`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:#fff;font-family:Arial,sans-serif}</style></head><body>${toLiveShownHtml(html, shown)}</body></html>`
 	);
 
 	// A frame's page is loaded once its pictures are, so it is measured then, and again whenever it grows or shrinks

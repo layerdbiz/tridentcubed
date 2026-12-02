@@ -37,6 +37,9 @@ export const LIVE_PICTURE_FILE = /^(photo|banner)\.png$/;
  */
 export const CAMPAIGN_COMPANY = 'default';
 
+/** How the company banner is named among banners: the `id` of the banner a signature shows when it follows it. */
+export const COMPANY_BANNER = 'company';
+
 /** How a live record names whose signature it is: a person's Team record id after this. */
 export const LIVE_TEAM = 'team:';
 
@@ -47,7 +50,7 @@ export const LIVE_MAILBOX = 'mailbox:';
 export const LIVE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** Where a signature's banner link goes on the go address (#603): `/visit/<signature>`, on to the banner showing now. */
-export const VISIT = '/visit/';
+export const LIVE_VISIT = '/visit/';
 
 /** Where a banner's link goes when the banner showing has none, or no banner shows. */
 export const VISIT_HOME = 'https://tridentcubed.com';

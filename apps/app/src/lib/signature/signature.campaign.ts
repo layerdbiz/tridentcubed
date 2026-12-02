@@ -176,8 +176,8 @@ export function toCampaignClashes(
 		if (campaign.id === saving.id) return [];
 		const shared = toShared(saving, campaign, signatures);
 		if (!shared.length) return [];
-		const wasClashing = Boolean(kept && toShared(kept, campaign, signatures).length);
-		const isWinning = kept && wasClashing ? kept.rank > campaign.rank : true;
+		const hasClashed = Boolean(kept && toShared(kept, campaign, signatures).length);
+		const isWinning = kept && hasClashed ? kept.rank > campaign.rank : true;
 		return [{ campaign, names: shared.map((each) => each.name), isWinning }];
 	});
 }
@@ -310,6 +310,11 @@ export function toCampaignProblem(save: CampaignScheduleType) {
 	return '';
 }
 
+// The name an Admin gave the Campaign with this id; none for one no longer kept.
+function toName(campaigns: Pick<CampaignType, 'id' | 'name'>[], id?: string) {
+	return campaigns.find((each) => each.id === id)?.name;
+}
+
 /**
  * The Campaign whose banner a signature's live record shows at `now` (#608), by the name the Admin gave it, with the
  * last day it shows and what comes back after. None while no Campaign runs for it, and none for one no longer kept.
@@ -320,10 +325,9 @@ export function toCampaignRunning(
 	now: Date
 ): Omit<CampaignRunningType, 'isOwn'> | undefined {
 	const running = toLiveRunning(record, now);
-	const nameOf = (id?: string) => campaigns.find((each) => each.id === id)?.name;
-	const name = nameOf(running?.campaign.id);
+	const name = toName(campaigns, running?.campaign.id);
 	if (!running || !name) return undefined;
-	const next = nameOf(running.next?.id);
+	const next = toName(campaigns, running.next?.id);
 	return {
 		name,
 		until: running.until,
