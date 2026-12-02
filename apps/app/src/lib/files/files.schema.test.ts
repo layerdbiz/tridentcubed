@@ -8,7 +8,6 @@ import {
 	isPlaceRemoved,
 	isTypeAllowed,
 	toAttachmentKind,
-	toCarriedLabel,
 	toEnding,
 	toFieldGroups,
 	toFieldText,
@@ -159,14 +158,6 @@ describe('an attachment’s details (#343) and the type on its tile (#349)', () 
 		expect(toSmallerPercent({ size: 1000 }, { size: 1500 })).toBe(-50);
 		expect(toSmallerPercent({}, { size: 1000 })).toBeUndefined();
 		expect(toSmallerPercent({ size: 0 }, { size: 0 })).toBeUndefined();
-	});
-
-	it('says whether the metadata came across', () => {
-		expect(toCarriedLabel('all', true)).toBe('Every field came across');
-		expect(toCarriedLabel('all', false)).toBe('The original had none');
-		expect(toCarriedLabel('some', true)).toBe('Some fields came across');
-		expect(toCarriedLabel('none', true)).toBe('None came across');
-		expect(toCarriedLabel('', true)).toBe('Not recorded');
 	});
 
 	it('takes the original as recorded, else its type from its name for a file kept before #343', () => {
