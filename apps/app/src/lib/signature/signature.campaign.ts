@@ -9,7 +9,7 @@
 // opens it as a short note (`toCampaignRunning`, `toCampaignNote`, #608), and where a desktop's page goes so that
 // note shows under it (`toCampaignNotePlace`).
 import { UPLOAD } from './signature.constants';
-import { toLiveRunning } from './signature.live';
+import { type LiveDaysType, toLiveDate, toLiveRunning, toLiveStretches } from './signature.live';
 import type {
 	CampaignPartsType,
 	CampaignRunningType,
@@ -119,31 +119,17 @@ export function toCampaignLive(
 		});
 }
 
-type DaysType = Pick<CampaignType, 'kind' | 'start' | 'end'>;
-
-// A Campaign's days as stretches that can be compared: a one-time one's own days, a yearly one's month and day,
-// cut in two where it runs over New Year.
-function toStretches({ kind, start, end }: DaysType) {
-	if (kind === 'once') return [[start, end]];
-	const [from, to] = [start.slice(5), end.slice(5)];
-	return from <= to
-		? [[from, to]]
-		: [
-				[from, '12-31'],
-				['01-01', to]
-			];
-}
-
-function isOverlapping(left: DaysType, right: DaysType) {
-	return toStretches(left).some(([from, to]) =>
-		toStretches(right).some(([start, end]) => from <= end && start <= to)
+// Whether two Campaigns' days overlap, by the stretches each runs (`toLiveStretches`, signature.live.ts).
+function isOverlapping(left: LiveDaysType, right: LiveDaysType) {
+	return toLiveStretches(left).some(([from, to]) =>
+		toLiveStretches(right).some(([start, end]) => from <= end && start <= to)
 	);
 }
 
 // The signatures two Campaigns both cover; none unless they are of one kind and their days overlap.
 function toShared(
-	left: DaysType & AudienceType,
-	right: DaysType & AudienceType,
+	left: LiveDaysType & AudienceType,
+	right: LiveDaysType & AudienceType,
 	signatures: CampaignSignatureType[]
 ) {
 	if (left.kind !== right.kind || !isOverlapping(left, right)) return [];
@@ -241,16 +227,6 @@ export function toCampaignRanks(
 	return Object.fromEntries(ranked.map((id, index) => [id, index + 1]));
 }
 
-const DAY = /^(\d{4})-(\d{2})-(\d{2})$/;
-
-// A day as a date, when it is a real one (`2026-02-30` is none).
-function toDate(day: string) {
-	const [, year, month, date] = day.match(DAY) ?? [];
-	if (!year) return undefined;
-	const at = new Date(Date.UTC(Number(year), Number(month) - 1, Number(date)));
-	return at.toISOString().slice(0, 10) === day ? at : undefined;
-}
-
 const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
 	timeZone: 'UTC',
 	month: 'short',
@@ -259,7 +235,7 @@ const MONTH_DAY = new Intl.DateTimeFormat('en-US', {
 
 /** A day as people read it, without its year: `Dec 25`. Nothing for what is not a day. */
 export function toCampaignDay(day: string) {
-	const at = toDate(day);
+	const at = toLiveDate(day);
 	return at ? MONTH_DAY.format(at) : '';
 }
 
@@ -267,7 +243,7 @@ export function toCampaignDay(day: string) {
  * A Campaign's days in plain words: `Dec 1 to Dec 25, every year` for a yearly one, `Dec 10 to Dec 12, 2026` for a
  * one-time one, each year named when it runs over New Year, and one day alone when it starts and ends on it.
  */
-export function toCampaignDays({ kind, start, end }: DaysType) {
+export function toCampaignDays({ kind, start, end }: LiveDaysType) {
 	const [from, to] = [toCampaignDay(start), toCampaignDay(end)];
 	const [startYear, endYear] = [start.slice(0, 4), end.slice(0, 4)];
 	if (kind === 'yearly') return `${from === to ? from : `${from} to ${to}`}, every year`;
@@ -298,7 +274,7 @@ export function toCampaignAudience(campaign: AudienceType, signatures: CampaignS
 export function toCampaignProblem(save: CampaignScheduleType) {
 	if (!save.name.trim()) return 'Give the campaign a name.';
 	if (!save.banner) return 'Pick the campaign’s banner.';
-	const [start, end] = [toDate(save.start), toDate(save.end)];
+	const [start, end] = [toLiveDate(save.start), toLiveDate(save.end)];
 	if (!start || !end) return 'Pick the day it starts and the day it ends.';
 	if (end < start) return 'It ends before it starts.';
 	const aYearOn = new Date(start);

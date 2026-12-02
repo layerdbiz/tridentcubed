@@ -126,7 +126,8 @@
 		const options = optionsOf('banner', photos);
 		const company = signature.parts?.company;
 		if (!company) return options;
-		const note = company.label === 'Company banner' ? undefined : company.label;
+		// Its own name, when it is one of the panel's banners, is said beside it.
+		const note = signature.parts?.banners.find((each) => each.source === company.source)?.label;
 		return [
 			{ value: COMPANY_BANNER, label: 'Company banner', note, image: company.preview },
 			...options

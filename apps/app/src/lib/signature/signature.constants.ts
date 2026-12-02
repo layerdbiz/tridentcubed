@@ -40,11 +40,11 @@ export const CAMPAIGN_COMPANY = 'default';
 /** How the company banner is named among banners: the `id` of the banner a signature shows when it follows it. */
 export const COMPANY_BANNER = 'company';
 
-/** How a live record names whose signature it is: a person's Team record id after this. */
-export const LIVE_TEAM = 'team:';
-
-/** How a live record names a shared mailbox's signature: the mailbox's slug after this. */
-export const LIVE_MAILBOX = 'mailbox:';
+/**
+ * How a live record, and a Campaign, name whose signature it is: `team:<Team record id>` for a person's,
+ * `mailbox:<slug>` for a shared mailbox's. Built and read in one place (`toLiveOwner`, `toLiveOwnerParts`).
+ */
+export const LIVE_OWNER = /^(team|mailbox):([\w-]{1,80})$/;
 
 /** A signature's name in its go addresses: its live record's id, which never changes. */
 export const LIVE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
@@ -52,8 +52,11 @@ export const LIVE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f
 /** Where a signature's banner link goes on the go address (#603): `/visit/<signature>`, on to the banner showing now. */
 export const LIVE_VISIT = '/visit/';
 
-/** Where a banner's link goes when the banner showing has none, or no banner shows. */
-export const VISIT_HOME = 'https://tridentcubed.com';
+/**
+ * Where a banner takes a reader when it has no link of its own: one someone uploads, until they give it one, and a
+ * signature's banner link on the go address when the banner showing has none, or no banner shows.
+ */
+export const BANNER_HOME = 'https://tridentcubed.com';
 
 /** How long a mail app may keep a Live picture, in seconds: an hour (#579 may change it). */
 export const LIVE_KEPT = 60 * 60;
@@ -158,9 +161,6 @@ export const DEFAULT_BANNER = {
 	name: 'trident-cubed-map.png',
 	href: 'https://tridentcubed.com'
 };
-
-/** Where a banner someone uploads takes a reader, until they give it a link of its own. */
-export const UPLOAD_BANNER_LINK = 'https://tridentcubed.com';
 
 /**
  * The signature Google Sheets the website reads through Sheetari (#62): the shared addresses under each person, the

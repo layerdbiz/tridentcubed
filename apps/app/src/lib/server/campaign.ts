@@ -2,7 +2,7 @@
 // `signature_campaign` table (db/signature-campaign.schema.ts). The company banner is its `default` row: the banner
 // and link every signature shows when it has no banner of its own; with no row it is the Trident Cubed map. A
 // Campaign is a `once` or `yearly` row: a banner scheduled over the signatures it is for, from its first day to its
-// last. Only an Admin changes either (the one permission check, `checkSignature`'s campaign rule).
+// last. Only an Admin changes either (the one permission check, `checkCampaign`).
 //
 // Every live record keeps a copy of both (`company` and `campaigns`, live.ts), which is what a reader's mail app is
 // answered from. So a signature opened or saved is given them (`readCover`), and an Admin's change makes the new
@@ -27,14 +27,8 @@ import {
 	toCampaignProblem,
 	toCampaignRanks
 } from '#lib/signature/signature.campaign.js';
-import {
-	CAMPAIGN_COMPANY,
-	LIVE_MAILBOX,
-	LIVE_TEAM,
-	UPLOAD,
-	UPLOAD_FILE
-} from '#lib/signature/signature.constants.js';
-import { toLiveAddresses } from '#lib/signature/signature.live.js';
+import { CAMPAIGN_COMPANY, UPLOAD, UPLOAD_FILE } from '#lib/signature/signature.constants.js';
+import { toLiveAddresses, toLiveOwner, toLiveOwnerParts } from '#lib/signature/signature.live.js';
 import type {
 	CampaignPartsType,
 	CampaignSaveType,
@@ -56,7 +50,7 @@ import {
 import type { ActorType, ClaimsType, TransactionType } from './db/claims';
 import { signatureCampaign, team } from './db/schema';
 import { type LiveCheckType, type LiveCoverType, rewriteLive } from './live';
-import { checkSignature, type VerdictType } from './permission';
+import { checkCampaign, type VerdictType } from './permission';
 import { keepUpload, type SignatureRequestType, toGoOrigin, toMadePicture } from './picture';
 import { resetGo } from './purge';
 import { isSheetsRead, readSheets } from './sheets';
@@ -224,9 +218,9 @@ async function readSignatures(
 			.orderBy(asc(team.rank), asc(team.name))
 	);
 	return [
-		...people.map(({ id, name }) => ({ owner: `${LIVE_TEAM}${id}`, name, isMailbox: false })),
+		...people.map(({ id, name }) => ({ owner: toLiveOwner('team', id), name, isMailbox: false })),
 		...sheets.mailboxes.map(({ slug, name }) => ({
-			owner: `${LIVE_MAILBOX}${slug}`,
+			owner: toLiveOwner('mailbox', slug),
 			name,
 			isMailbox: true
 		}))
@@ -243,7 +237,7 @@ export async function readCampaignParts(
 	sheets: SheetsType,
 	cover: CoverType
 ): Promise<{ campaigns?: CampaignPartsType }> {
-	if (!checkSignature(actor, { isOwn: false, isCampaign: true }).isAllowed) return {};
+	if (!checkCampaign(actor).isAllowed) return {};
 	const signatures = await readSignatures(claims, actor, sheets);
 	return { campaigns: toCampaignParts(sheets, cover.company, cover.scheduled, signatures) };
 }
@@ -276,7 +270,7 @@ const REFUSED = {
 } as const;
 
 function isMailbox(owner: string) {
-	return owner.startsWith(LIVE_MAILBOX);
+	return toLiveOwnerParts(owner)?.kind === 'mailbox';
 }
 
 /**
@@ -472,7 +466,7 @@ export async function saveCampaign(
 	save: CampaignSaveType,
 	request: SignatureRequestType
 ): Promise<VerdictType> {
-	const verdict = checkSignature(actor, { isOwn: false, isCampaign: true });
+	const verdict = checkCampaign(actor);
 	const organizationId = actor.organizationId;
 	if (!verdict.isAllowed || !organizationId) return verdict;
 	if (save.kind === CAMPAIGN_COMPANY)
@@ -490,7 +484,7 @@ export async function uploadCampaign(
 	actor: ActorType,
 	upload: { type: string; bytes: Uint8Array }
 ): Promise<CampaignUploadAnswerType> {
-	const verdict = checkSignature(actor, { isOwn: false, isCampaign: true });
+	const verdict = checkCampaign(actor);
 	if (!verdict.isAllowed) return verdict;
 	const kept = await keepUpload(server.store, { ...upload, kind: 'banner' });
 	if (!kept.isAllowed) return kept;

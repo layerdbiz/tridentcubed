@@ -25,7 +25,7 @@ import {
 	LIVE_PICTURE_FILE,
 	SIGNATURE_FOLDER,
 	SIGNATURE_PICTURE_FILE,
-	VISIT_HOME
+	BANNER_HOME
 } from '#lib/signature/signature.constants.js';
 import { toLiveBanner, toLiveCaching, toLiveSwitch } from '#lib/signature/signature.live.js';
 import type { ClaimsType } from './db/claims';
@@ -93,9 +93,9 @@ export async function answerLive(server: GoServerType, id: string, file: string,
 // A link as a `location` header takes it: a web, mail or phone link, as a signature's links are kept
 // (`toSignatureLink`); the website for anything else.
 function toLocation(link: string | undefined) {
-	if (!link || !URL.canParse(link)) return VISIT_HOME;
+	if (!link || !URL.canParse(link)) return BANNER_HOME;
 	const url = new URL(link);
-	return /^(https?|mailto|tel):$/.test(url.protocol) ? url.href : VISIT_HOME;
+	return /^(https?|mailto|tel):$/.test(url.protocol) ? url.href : BANNER_HOME;
 }
 
 /**

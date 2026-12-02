@@ -10,6 +10,8 @@ import {
 	toLiveCaching,
 	toLiveDay,
 	toLiveLook,
+	toLiveOwner,
+	toLiveOwnerParts,
 	toLiveRunning,
 	toLiveSwitch,
 	toLiveShownHtml
@@ -310,5 +312,38 @@ describe('a campaign’s days', () => {
 		expect(isLiveRunning(EXPO, '2027-12-11')).toBe(false);
 		expect(isLiveRunning(CHRISTMAS, '2031-12-25')).toBe(true);
 		expect(isLiveRunning(CHRISTMAS, '2031-12-26')).toBe(false);
+	});
+});
+
+describe('whose signature a live record is', () => {
+	it('names a person by their Team record id and a shared mailbox by its slug', () => {
+		expect(toLiveOwner('team', '83fa2adb-ad5b-5514-9713-f380a3cc4180')).toBe(
+			'team:83fa2adb-ad5b-5514-9713-f380a3cc4180'
+		);
+		expect(toLiveOwner('mailbox', 'project-group')).toBe('mailbox:project-group');
+	});
+
+	it('reads a name back as whose it is', () => {
+		expect(toLiveOwnerParts('team:83fa2adb-ad5b-5514-9713-f380a3cc4180')).toEqual({
+			kind: 'team',
+			id: '83fa2adb-ad5b-5514-9713-f380a3cc4180'
+		});
+		expect(toLiveOwnerParts('mailbox:project-group')).toEqual({
+			kind: 'mailbox',
+			id: 'project-group'
+		});
+	});
+
+	it('reads nothing from what is not one', () => {
+		for (const name of [
+			'',
+			'team:',
+			'crew:ann',
+			'team:ann bob',
+			'mailbox:a/b',
+			`team:${'a'.repeat(81)}`
+		]) {
+			expect(toLiveOwnerParts(name)).toBeUndefined();
+		}
 	});
 });

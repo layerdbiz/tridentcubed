@@ -8,6 +8,7 @@ import {
 	LIVE_CLOCK,
 	LIVE_KEPT,
 	LIVE_KEPT_CLOUDFLARE,
+	LIVE_OWNER,
 	LIVE_PICTURES,
 	LIVE_VISIT
 } from './signature.constants';
@@ -33,17 +34,31 @@ function toClock(at: Date) {
 	return { day: `${parts.year}-${parts.month}-${parts.day}`, hour: Number(parts.hour) };
 }
 
+// UTC's midnight on a day (`YYYY-MM-DD`), or so many days on from it, whatever its numbers say: a 30th of February
+// runs on into March.
+function toUtc(day: string, daysOn = 0) {
+	const [year, month, date] = day.split('-').map(Number);
+	return Date.UTC(year, month - 1, date + daysOn);
+}
+
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+
+/** A day (`YYYY-MM-DD`) as a date, when it is a real one (`2026-02-30` is none). */
+export function toLiveDate(day: string) {
+	if (!DAY.test(day)) return undefined;
+	const at = new Date(toUtc(day));
+	return at.toISOString().slice(0, 10) === day ? at : undefined;
+}
+
 // The day after a day, both `YYYY-MM-DD`.
 function toNextDay(day: string) {
-	const [year, month, date] = day.split('-').map(Number);
-	return new Date(Date.UTC(year, month - 1, date + 1)).toISOString().slice(0, 10);
+	return new Date(toUtc(day, 1)).toISOString().slice(0, 10);
 }
 
 // The moment a day starts on the team's clock: five or six hours after UTC's midnight, whichever reads midnight
 // there (the clocks change at two in the morning, so a day always has one).
 function toMidnight(day: string) {
-	const [year, month, date] = day.split('-').map(Number);
-	const utc = Date.UTC(year, month - 1, date);
+	const utc = toUtc(day);
 	for (const hours of [5, 6]) {
 		const at = new Date(utc + hours * HOUR_MS);
 		const clock = toClock(at);
@@ -57,17 +72,32 @@ export function toLiveDay(at: Date) {
 	return toClock(at).day;
 }
 
+/** A Campaign's days: what kind it is, its first day and its last. */
+export type LiveDaysType = Pick<LiveCampaignType, 'kind' | 'start' | 'end'>;
+
+/**
+ * A Campaign's days as stretches that can be compared, each a first and a last day: a one-time one's own days
+ * (`YYYY-MM-DD`), a yearly one's month and day (`MM-DD`), cut in two where its last day comes before its first in
+ * the year, which is how it runs over New Year.
+ */
+export function toLiveStretches({ kind, start, end }: LiveDaysType): [string, string][] {
+	if (kind === 'once') return [[start, end]];
+	const [from, to] = [start.slice(5), end.slice(5)];
+	return from <= to
+		? [[from, to]]
+		: [
+				[from, '12-31'],
+				['01-01', to]
+			];
+}
+
 /**
  * Whether a Campaign runs on a day (`YYYY-MM-DD`): from its first day to its last. A yearly one compares the month
- * and day only, and one whose last day comes before its first in the year runs over New Year.
+ * and day only, over New Year too (`toLiveStretches`).
  */
-export function isLiveRunning(
-	campaign: Pick<LiveCampaignType, 'kind' | 'start' | 'end'>,
-	day: string
-) {
-	if (campaign.kind === 'once') return campaign.start <= day && day <= campaign.end;
-	const [start, end, on] = [campaign.start, campaign.end, day].map((each) => each.slice(5));
-	return start <= end ? start <= on && on <= end : on >= start || on <= end;
+export function isLiveRunning(campaign: LiveDaysType, day: string) {
+	const on = campaign.kind === 'once' ? day : day.slice(5);
+	return toLiveStretches(campaign).some(([from, to]) => from <= on && on <= to);
 }
 
 // The Campaign in a record's list that wins on a day: the first one running then.
@@ -142,6 +172,20 @@ export function toLiveCaching(now: Date, switchAt?: Date) {
 		'cache-control': `public, max-age=${Math.min(LIVE_KEPT, left)}`,
 		'cloudflare-cdn-cache-control': `public, max-age=${Math.min(LIVE_KEPT_CLOUDFLARE, left)}`
 	};
+}
+
+/** Whose signature a live record is: a person's, by their Team record id, or a shared mailbox's, by its slug. */
+export type LiveOwnerType = { kind: 'team' | 'mailbox'; id: string };
+
+/** A signature's owner as its live record and a Campaign name it: `team:<Team record id>`, `mailbox:<slug>`. */
+export function toLiveOwner(kind: LiveOwnerType['kind'], id: string) {
+	return `${kind}:${id}`;
+}
+
+/** An owner's name read back as whose signature it is; nothing for what is not one. */
+export function toLiveOwnerParts(owner: string): LiveOwnerType | undefined {
+	const [, kind, id] = owner.match(LIVE_OWNER) ?? [];
+	return kind === 'team' || kind === 'mailbox' ? { kind, id } : undefined;
 }
 
 /** A signature's go addresses, on `origin`: its Live photo and banner, and its banner's link. They never change. */

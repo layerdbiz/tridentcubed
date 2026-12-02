@@ -22,10 +22,8 @@ import { cleanEdit } from '#lib/photo/photo.edit.js';
 import {
 	COMPANY_LOGO,
 	FIXED_PICTURES,
-	LIVE_MAILBOX,
-	LIVE_TEAM,
 	MAX_UPLOADS,
-	UPLOAD_BANNER_LINK
+	BANNER_HOME
 } from '#lib/signature/signature.constants.js';
 import { toCampaignRunning } from '#lib/signature/signature.campaign.js';
 import type {
@@ -38,7 +36,12 @@ import type {
 	SignaturePhotoType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
-import { type LiveLookType, toLiveAddresses, toLiveLook } from '#lib/signature/signature.live.js';
+import {
+	type LiveLookType,
+	toLiveAddresses,
+	toLiveLook,
+	toLiveOwner
+} from '#lib/signature/signature.live.js';
 import {
 	type MadeLookType,
 	type MadePictureType,
@@ -269,7 +272,7 @@ async function answerPerson(
 	]);
 	const look = toPersonLook(record, sheets, picks);
 	const made = await makeLook(server.store, look, withFiles(server, actor, request));
-	const owner = `${LIVE_TEAM}${record.id}`;
+	const owner = toLiveOwner('team', record.id);
 	const given = { sheets, cover };
 	const kept = await keepLive(server, actor, owner, look, made, given, request);
 	const { look: live, running } = kept;
@@ -314,7 +317,7 @@ export async function readSignature(
 			makeLook(server.store, look, request),
 			readCover(server, actor, sheets, request)
 		]);
-		const owner = `${LIVE_MAILBOX}${mailbox.slug}`;
+		const owner = toLiveOwner('mailbox', mailbox.slug);
 		const given = { sheets, cover: first };
 		const kept = await keepLive(server, actor, owner, look, made, given, request);
 		const { look: live, running, cover } = kept;
@@ -571,7 +574,7 @@ export async function uploadSignature(
 			photoList: list
 		});
 	} else {
-		const banner = { id: randomUUID(), source, link: UPLOAD_BANNER_LINK };
+		const banner = { id: randomUUID(), source, link: BANNER_HOME };
 		await writePicks(server.claims, actor, record.id, { banners: [banner], bannerList: list });
 	}
 	return readSignature(server, actor, { person: record.id }, request);

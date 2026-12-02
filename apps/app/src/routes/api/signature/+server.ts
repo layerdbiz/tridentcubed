@@ -19,7 +19,13 @@
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
-import { CAMPAIGN_COMPANY, REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
+import {
+	CAMPAIGN_COMPANY,
+	REPORT_CROP_RATIOS,
+	MAX_LINK,
+	MAX_UPLOAD_BYTES,
+	toLiveOwnerParts
+} from '#lib';
 import { saveCampaign, uploadCampaign } from '#lib/server/campaign.js';
 import { readUpload, UPLOAD_TYPES } from '#lib/server/picture.js';
 import { readSignature, saveSignature, uploadSignature } from '#lib/server/signature.js';
@@ -99,7 +105,12 @@ const SAVE = v.object({
 // A campaign's own id, and the signatures it names: a person's (`team:<Team record id>`) or a shared mailbox's.
 const CAMPAIGN_ID = v.pipe(v.string(), v.uuid());
 const OWNERS = v.pipe(
-	v.array(v.pipe(v.string(), v.regex(/^(team|mailbox):[\w-]{1,80}$/))),
+	v.array(
+		v.pipe(
+			v.string(),
+			v.check((owner) => Boolean(toLiveOwnerParts(owner)))
+		)
+	),
 	v.maxLength(1000)
 );
 // A day as a date input gives it, or empty: the server says which day is missing or not a real one.
