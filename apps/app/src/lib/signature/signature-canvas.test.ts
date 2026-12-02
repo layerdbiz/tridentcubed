@@ -1,0 +1,126 @@
+// The Email Signature's Preview (#354, #605). A signature's photo and banner are Live pictures: the signature holds
+// addresses that never change, and the server says which picture each shows now. The Preview draws those pictures, so
+// a change shows at once, while Copy copies the signature with the live addresses themselves, on an older browser
+// too, which copies a selection of the drawn signature.
+import { fireEvent, render, screen } from '@testing-library/svelte';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import { toState } from '../../test-state.svelte';
+import SignatureCanvas from './signature-canvas.svelte';
+import { withLook, type LookState } from '#lib';
+
+const GO = 'https://go.example';
+const ID = '11111111-2222-4333-8444-555555555555';
+const LIVE = { photo: `${GO}/live/${ID}/photo.png`, banner: `${GO}/live/${ID}/banner.png` };
+const FIXED = {
+	photo: `${GO}/fixed/photo.aaaaaaaaaaaaaaaaaaaaaaaa.png`,
+	banner: `${GO}/fixed/banner.bbbbbbbbbbbbbbbbbbbbbbbb.png`
+};
+const VISIT = `${GO}/visit/${ID}`;
+const ICON = `${GO}/fixed/phone.cccccccccccccccccccccccc.png`;
+// The signature as the library's Email writes it, as far as its pictures go.
+const HTML =
+	`<table class="email-signature"><tr><td><img src="${LIVE.photo}" alt="Ada" />` +
+	`<img src="${ICON}" alt="Phone" />` +
+	`<a href="${VISIT}"><img src="${LIVE.banner}" alt="Trident Cubed" width="600" /></a></td></tr></table>`;
+const SHOWN = { [LIVE.photo]: FIXED.photo, [LIVE.banner]: FIXED.banner };
+
+afterEach(() => {
+	vi.unstubAllGlobals();
+	// The newer way to copy, which a test may have given this browser: gone again for the next test.
+	Reflect.deleteProperty(navigator, 'clipboard');
+});
+
+// jsdom neither loads a frame's page (`srcdoc`) nor knows an element's words (`innerText`), so this does what a
+// browser does: writes the page into the frame, and reads the words from its text.
+function loadFrame(frame: HTMLIFrameElement) {
+	const page = frame.contentDocument;
+	const view = frame.contentWindow as (Window & typeof globalThis) | null;
+	if (!page || !view) throw new Error('The signature’s frame has no page.');
+	page.open();
+	page.write(frame.getAttribute('srcdoc') ?? '');
+	page.close();
+	view.focus = () => {};
+	Object.defineProperty(view.HTMLElement.prototype, 'innerText', {
+		configurable: true,
+		get(this: HTMLElement) {
+			return this.textContent ?? '';
+		}
+	});
+}
+
+function draw() {
+	const say = vi.fn();
+	const look = () => toState({ say }) as unknown as LookState;
+	const { container } = render(withLook(SignatureCanvas, look), {
+		props: { html: HTML, shown: SHOWN }
+	});
+	const frame = container.querySelector('iframe');
+	if (!frame) throw new Error('The signature’s frame is not drawn.');
+	loadFrame(frame);
+	return { say, frame };
+}
+
+// The addresses of the pictures the frame draws, in order.
+function picturesOf(frame: HTMLIFrameElement) {
+	return [...(frame.contentDocument?.querySelectorAll('img') ?? [])].map((picture) =>
+		picture.getAttribute('src')
+	);
+}
+
+describe('the Email Signature’s Preview', () => {
+	it('draws the picture each live address shows now', () => {
+		const { frame } = draw();
+		const page = frame.getAttribute('srcdoc') ?? '';
+
+		expect(page).toContain(`src="${FIXED.photo}"`);
+		expect(page).toContain(`src="${FIXED.banner}"`);
+		expect(page).not.toContain(LIVE.photo);
+		expect(page).not.toContain(LIVE.banner);
+		// The icon and the banner's link are as the signature has them.
+		expect(page).toContain(`src="${ICON}"`);
+		expect(page).toContain(`href="${VISIT}"`);
+	});
+
+	it('copies the signature with its live addresses, not the pictures it draws', async () => {
+		const written: Record<string, Blob>[] = [];
+		vi.stubGlobal(
+			'ClipboardItem',
+			class {
+				constructor(items: Record<string, Blob>) {
+					written.push(items);
+				}
+			}
+		);
+		Object.defineProperty(navigator, 'clipboard', {
+			configurable: true,
+			value: { write: vi.fn(async () => undefined) }
+		});
+		const { say } = draw();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Copy the signature' }));
+		await vi.waitFor(() => expect(say).toHaveBeenCalled());
+
+		expect(say).toHaveBeenCalledWith('Signature copied: paste it into Outlook');
+		expect(written).toHaveLength(1);
+		expect(await written[0]['text/html'].text()).toBe(HTML);
+	});
+
+	it('copies the live addresses on an older browser too, then draws the shown pictures again', async () => {
+		const { say, frame } = draw();
+		expect(picturesOf(frame)).toEqual([FIXED.photo, ICON, FIXED.banner]);
+		// The older way: the browser copies whatever is selected in the frame when it is told to.
+		let copied: (string | null)[] = [];
+		const document = frame.contentDocument as Document;
+		document.execCommand = vi.fn(() => {
+			copied = picturesOf(frame);
+			return true;
+		});
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Copy the signature' }));
+		await vi.waitFor(() => expect(say).toHaveBeenCalled());
+
+		expect(say).toHaveBeenCalledWith('Signature copied: paste it into Outlook');
+		expect(copied).toEqual([LIVE.photo, ICON, LIVE.banner]);
+		expect(picturesOf(frame)).toEqual([FIXED.photo, ICON, FIXED.banner]);
+	});
+});

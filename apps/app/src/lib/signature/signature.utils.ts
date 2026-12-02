@@ -26,6 +26,7 @@ import {
 	UPLOAD_BANNER_LINK,
 	WEBSITE_ICONS
 } from './signature.constants';
+import type { LiveLookType } from './signature.live';
 import type {
 	ChoiceType,
 	GroupEmailType,
@@ -118,8 +119,8 @@ export type SavedPicksType = {
 	groupEmails?: string[] | null;
 };
 
-/** A banner as the signature shows it, before it is copied: its picture, where it goes and what it is called. */
-export type LookBannerType = { picture: PictureSourceType; href: string; alt: string };
+/** A banner as the signature shows it, before it is copied: its picture and where it goes. */
+export type LookBannerType = { picture: PictureSourceType; href: string };
 
 /** The pictures a signature shows, before they are copied: its photo with where it goes, and its banners in order. */
 export type SignatureLookType = {
@@ -129,15 +130,17 @@ export type SignatureLookType = {
 };
 
 /**
- * A picture copied to the signature address: where it is, its file's name in the store's signatures folder (named by
- * what it was made from), and its size in pixels.
+ * A picture copied into the file store: its file's name in the store's signatures folder (named by what it was made
+ * from), and its size in pixels.
  */
-export type MadePictureType = { address: string; file: string; width: number; height: number };
+export type MadePictureType = { file: string; width: number; height: number };
 
-/** The addresses a signature's pictures were copied to: a banner not made is left out of its place. */
-export type MadeLookType = {
-	photo?: string;
-	banners?: (MadePictureType | undefined)[];
+/**
+ * The addresses a signature's pictures are at. Its photo and its banner are Live pictures (#605): addresses that
+ * never change, the banner with its link, each from the signature's live record (`toLiveLook`); the banner is left
+ * out when the record has none to show, the photo when none was ever made. Its icons and logos are Fixed pictures.
+ */
+export type MadeLookType = Pick<LiveLookType, 'photo' | 'banner'> & {
 	icons: Partial<Record<keyof typeof WEBSITE_ICONS, string>>;
 };
 
@@ -461,17 +464,8 @@ export function toPersonBanner(
 	return { id: 'sheet', source, link: choice?.link || UPLOAD_BANNER_LINK };
 }
 
-// A banner's name: the company banner's, else what an upload is.
-function toBannerLabel(source: string, sheets: SheetsType) {
-	return toBannerChoices(sheets).find((each) => each.source === source)?.label;
-}
-
 function toLookBanner(banner: SignatureBannerType, sheets: SheetsType): LookBannerType {
-	return {
-		picture: toPicture(banner.source, 'banner', sheets, banner.edit),
-		href: banner.link,
-		alt: toBannerLabel(banner.source, sheets) ?? 'Trident Cubed'
-	};
+	return { picture: toPicture(banner.source, 'banner', sheets, banner.edit), href: banner.link };
 }
 
 /** The pictures a person's signature shows, from what they saved, the Sheet and the defaults. */
@@ -688,12 +682,6 @@ export function toSignatureLink(typed: string) {
 	}
 }
 
-/** The size a banner shows at in the signature: as wide as the signature at most, never wider than it was made. */
-export function toShownSize(made: { width: number; height: number }) {
-	const width = Math.min(BANNER_WIDTH, made.width);
-	return { width, height: Math.round((width * made.height) / made.width) };
-}
-
 /** The website's icons and logos every signature shows, to copy like any picture. */
 export function toIconPictures() {
 	return Object.entries(WEBSITE_ICONS).map(([name, source]) => ({
@@ -715,8 +703,12 @@ export function toSharedAddresses(group: string, own: string) {
 	return kept.join(', ');
 }
 
-// The parts every signature shares: its pictures at the addresses they were copied to, where its photo goes, and the
-// social links. A banner shows at its own shape, as wide as the signature at most.
+// What a banner is called in a signature: the company, since the Live picture behind it changes.
+const BANNER_ALT = 'Trident Cubed';
+
+// The parts every signature shares: its pictures at their addresses, where its photo goes, and the social links. Its
+// one banner is a Live picture (#605), as wide as the signature and with no height, so a banner of any shape fits
+// when the picture changes; its link goes through the go address, on to the link of the banner showing then.
 function toPictureParts(
 	look: SignatureLookType,
 	made: MadeLookType,
@@ -726,12 +718,9 @@ function toPictureParts(
 	return {
 		src: made.photo || COMPANY_LOGO,
 		href: look.photoLink,
-		banners: look.banners.flatMap((banner, index) => {
-			const picture = made.banners?.[index];
-			return picture
-				? [{ href: banner.href, src: picture.address, alt: banner.alt, ...toShownSize(picture) }]
-				: [];
-		}),
+		banners: made.banner
+			? [{ href: made.banner.href, src: made.banner.src, alt: BANNER_ALT, width: BANNER_WIDTH }]
+			: [],
 		socialLinks: sheets.social,
 		icons,
 		...(logo ? { logoImage: logo } : {})

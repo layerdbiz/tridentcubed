@@ -99,15 +99,15 @@ function refuse(reason: string, status: number) {
 	return json({ isAllowed: false, reason }, { status, headers: NO_STORE });
 }
 
-// The server's parts, and the request's for a signature (its icons and logo built on the go address, #604), or why
-// signatures cannot be made here.
+// The server's parts, and the request's for a signature (its go addresses built on the go address, #604, and a changed
+// Live picture reset on Cloudflare with its settings, #605), or why signatures cannot be made here.
 async function readParts(locals: App.Locals, url: URL) {
 	if (!locals.actor?.organizationId) return refuse('Sign in first.', 401);
 	const { settings, claims, store } = await getServer();
 	if (!claims || !store) {
 		return refuse('Signatures cannot be made yet: storage is not set up.', 503);
 	}
-	const asking = { origin: url.origin, go: settings.go?.origin, fetch };
+	const asking = { origin: url.origin, go: settings.go, fetch };
 	return { actor: locals.actor, server: { claims, store }, asking };
 }
 

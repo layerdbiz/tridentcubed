@@ -27,8 +27,32 @@ export const FIXED_PICTURE_FILE = /^[a-z]+\.([0-9a-f]{24}\.png)$/;
  */
 export const LIVE_PICTURES = '/live/';
 
+/** A Live picture's file name under its signature: the photo or the banner. */
+export const LIVE_PICTURE_FILE = /^(photo|banner)\.png$/;
+
+/** How a live record names whose signature it is: a person's Team record id after this. */
+export const LIVE_TEAM = 'team:';
+
+/** How a live record names a shared mailbox's signature: the mailbox's slug after this. */
+export const LIVE_MAILBOX = 'mailbox:';
+
+/** A signature's name in its go addresses: its live record's id, which never changes. */
+export const LIVE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
 /** Where a signature's banner link goes on the go address (#603): `/visit/<signature>`, on to the banner showing now. */
 export const VISIT = '/visit/';
+
+/** Where a banner's link goes when the banner showing has none, or no banner shows. */
+export const VISIT_HOME = 'https://tridentcubed.com';
+
+/** How long a mail app may keep a Live picture, in seconds: an hour (#579 may change it). */
+export const LIVE_KEPT = 60 * 60;
+
+/** How long Cloudflare keeps a Live picture at most, in seconds: a day, so a missed reset mends itself by the next. */
+export const LIVE_KEPT_CLOUDFLARE = 24 * 60 * 60;
+
+/** The clock a Campaign's days run on, midnight to midnight: the team's own. */
+export const LIVE_CLOCK = 'America/Chicago';
 
 /** Where the server keeps them in the file store, beside the app's own files. */
 export const SIGNATURE_FOLDER = 'signatures';

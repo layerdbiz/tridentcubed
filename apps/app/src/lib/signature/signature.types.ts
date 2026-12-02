@@ -56,15 +56,47 @@ export type SignaturePartsType = {
 	groupEmails: string[];
 };
 
-/** One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not. */
+/**
+ * One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not.
+ * Its photo and banner are Live pictures (#605): `shown` gives, for each live address in it, the Fixed picture that
+ * address shows now, which the Preview draws while Copy copies the live address.
+ */
 export type SignatureAnswerType =
 	| {
 			isAllowed: true;
 			signature: SignatureType;
+			shown: Record<string, string>;
 			mailboxes: MailboxType[];
 			parts?: SignaturePartsType;
 	  }
 	| { isAllowed: false; reason: string };
+
+/** A banner a live record can show: its made picture's file in the store's signatures folder, and where it goes. */
+export type LiveBannerType = { file: string; link: string };
+
+/**
+ * A Campaign as a live record keeps it (#603): a banner that covers the signature's own from the first of its days to
+ * the last, midnight to midnight Central time. A `yearly` one repeats its month and day every year, whatever year its
+ * dates were written in, and may run over New Year.
+ */
+export type LiveCampaignType = LiveBannerType & {
+	id: string;
+	kind: 'once' | 'yearly';
+	/** Its first and last day, each `YYYY-MM-DD`. */
+	start: string;
+	end: string;
+};
+
+/**
+ * What a signature's Live pictures show (#603, #605): its made photo's file, its own banner (none: it follows the
+ * company banner), the company banner (`fallback`), and the Campaigns that cover it, in the order they win.
+ */
+export type LiveRecordType = {
+	photo: string | null;
+	banner: LiveBannerType | null;
+	fallback: LiveBannerType | null;
+	campaigns: LiveCampaignType[];
+};
 
 /** Which signature: a Team record's (by id), a shared mailbox's (by slug), or, with neither, the User's own. */
 export type SignatureAskType = { person?: string; mailbox?: string };

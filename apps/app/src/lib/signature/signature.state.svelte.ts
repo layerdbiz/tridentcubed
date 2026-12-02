@@ -122,6 +122,11 @@ export class SignatureState {
 	readonly parts = $derived(this.allowed?.parts);
 	/** The signature's HTML, for the Preview to show and copy. */
 	readonly html = $derived(this.signature && this.email ? this.email.getHTML() : '');
+	/**
+	 * Each live address in the signature, to the picture it shows now (#605): the Preview draws these, so a new photo
+	 * or banner shows the moment its save answers, while Copy keeps the live addresses.
+	 */
+	readonly shown = $derived(this.allowed?.shown ?? {});
 
 	constructor(person: () => string) {
 		this.#person = person;

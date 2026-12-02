@@ -13,6 +13,13 @@
 // the same made file at `/fixed/<icon>.<name>.png`, on GO_ORIGIN when it is set (lib/server/go.ts answers it). A photo is always a circle (Justin, 2026-11-27: "it should always
 // be a circle"), except a website signature photo already drawn in its circle. A picture that cannot be read or made
 // is left out: the company logo shows instead of a photo, no banner, and the website's own icon.
+//
+// The photo and the banner are Live pictures (#605): the signature points at `/live/<signature>/photo.png`,
+// `/live/<signature>/banner.png` and `/visit/<signature>` on the go address, which never change, and its live record
+// (lib/server/live.ts) says which made files they show. Each time a signature is opened or saved its pictures are
+// made first, then its live record is written; a record that changed resets its two addresses on Cloudflare
+// (lib/server/purge.ts), so emails already sent show the new picture. The answer also says what each live address
+// shows now, as a Fixed picture (`shown`), which the Preview draws.
 import { createHash, randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import sharp, { type OutputInfo, type Sharp } from 'sharp';
@@ -28,6 +35,8 @@ import {
 	CIRCLE_SIZE,
 	COMPANY_LOGO,
 	FIXED_PICTURES,
+	LIVE_MAILBOX,
+	LIVE_TEAM,
 	MAX_UPLOAD_BYTES,
 	MAX_UPLOADS,
 	PICTURE_SIZES,
@@ -35,7 +44,6 @@ import {
 	PROFILE,
 	SHEETS,
 	SIGNATURE_FOLDER,
-	SIGNATURE_PICTURES,
 	UPLOAD,
 	UPLOAD_BANNER_LINK,
 	UPLOAD_FILE,
@@ -52,6 +60,7 @@ import type {
 	SignaturePhotoType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
+import { type LiveLookType, toLiveAddresses, toLiveLook } from '#lib/signature/signature.live.js';
 import {
 	type MadeLookType,
 	type MadePictureType,
@@ -81,22 +90,31 @@ import { toStartFile } from '#lib/start/files.server.js';
 import type { ActorType, ClaimsType } from './db/claims';
 import { groupEmail, signature as signatures, team } from './db/schema';
 import { readFile } from './files';
+import { writeLive } from './live';
 import { checkSignature } from './permission';
+import { resetGo } from './purge';
+import type { GoSettingsType } from './settings';
 import type { FileStoreType } from './store';
 
 type SignatureServerType = { claims: ClaimsType; store: FileStoreType };
 
 /**
- * What reading a signature needs from its request: where the app is, where its go addresses are built (GO_ORIGIN;
- * unset, the app's own `origin`), a way to fetch, and a way to read one of the app's own files (`/files/<id>`) as the
- * person asking, for a profile picture picked as the photo.
+ * What reading a signature needs from its request: where the app is, the go address its go addresses are built on
+ * with Cloudflare's reset settings (`settings.go`; unset, they are built on the app's own `origin` and nothing is
+ * reset), a way to fetch, and a way to read one of the app's own files (`/files/<id>`) as the person asking, for a
+ * profile picture picked as the photo.
  */
 export type SignatureRequestType = {
 	origin: string;
-	go?: string;
+	go?: GoSettingsType;
 	fetch: typeof fetch;
 	readFile?: (id: string) => Promise<Uint8Array | undefined>;
 };
+
+// Where a signature's go addresses are built: the go address, else the app's own.
+function toGoOrigin(request: SignatureRequestType) {
+	return request.go?.origin ?? request.origin;
+}
 
 // The request, able to read the app's own files as `actor`.
 function withFiles(
@@ -327,8 +345,8 @@ async function readSource(store: FileStoreType, source: string, request: Signatu
 const made = new Map<string, { width: number; height: number }>();
 
 /**
- * Where a signature shows this picture, and its size: the app's public signature address, the picture made the first
- * time it is asked for. Nothing when it cannot be read or made.
+ * A picture a signature shows, made into the file store the first time it is asked for: its file there and its size.
+ * Nothing when it cannot be read or made.
  */
 export async function toMadePicture(
 	store: FileStoreType,
@@ -337,15 +355,14 @@ export async function toMadePicture(
 ): Promise<MadePictureType | undefined> {
 	if (!picture?.source) return undefined;
 	const name = toPictureName(picture);
-	const address = new URL(`${SIGNATURE_PICTURES}${name}`, request.origin).href;
 	const path = `${SIGNATURE_FOLDER}/${name}`;
 	const known = made.get(path);
-	if (known) return { address, file: name, ...known };
+	if (known) return { file: name, ...known };
 	const kept = await store.read(path).catch(() => undefined);
 	const keptSize = kept && toPngSize(kept);
 	if (keptSize) {
 		made.set(path, keptSize);
-		return { address, file: name, ...keptSize };
+		return { file: name, ...keptSize };
 	}
 	try {
 		const bytes = await readSource(store, picture.source, request);
@@ -354,41 +371,38 @@ export async function toMadePicture(
 		await store.write(path, png, 'image/png');
 		const size = toPngSize(png) ?? { width: 0, height: 0 };
 		made.set(path, size);
-		return { address, file: name, ...size };
+		return { file: name, ...size };
 	} catch {
 		return undefined;
 	}
 }
 
-/** Where a signature shows this picture, made the first time it is asked for; nothing when it cannot be. */
-export async function toPictureAddress(
-	store: FileStoreType,
-	picture: PictureSourceType | undefined,
-	request: SignatureRequestType
-) {
-	return (await toMadePicture(store, picture, request))?.address;
-}
-
 /** A made picture's Fixed picture address on the go address (#604): `<go>/fixed/<name>.<file>`. */
 function toFixedAddress(request: SignatureRequestType, name: string, file: string) {
-	return new URL(`${FIXED_PICTURES}${name}.${file}`, request.go ?? request.origin).href;
+	return new URL(`${FIXED_PICTURES}${name}.${file}`, toGoOrigin(request)).href;
 }
 
-// Every picture a signature shows, copied: the photo (the company logo's when it cannot be made), the banners and the
-// website's icons and logos at their Fixed picture addresses (one left out when it cannot be made: no banner, the
-// website's own icon).
+/** A signature's pictures as they were made: its photo and its one banner, and its icons' Fixed picture addresses. */
+type MadeType = {
+	photo?: MadePictureType;
+	banner?: MadePictureType;
+	icons: MadeLookType['icons'];
+};
+
+// Every picture a signature shows, made: the photo (the company logo's when it cannot be made), its one banner and
+// the website's icons and logos at their Fixed picture addresses (one left out when it cannot be made: the website's
+// own icon).
 async function makeLook(
 	store: FileStoreType,
 	look: SignatureLookType,
 	request: SignatureRequestType
-): Promise<MadeLookType> {
+): Promise<MadeType> {
 	const icons = toIconPictures();
-	const [photo, banners, made] = await Promise.all([
-		toPictureAddress(store, look.photo, request).then(
-			(address) =>
-				address ?? toPictureAddress(store, { source: COMPANY_LOGO, kind: 'photo' }, request)
+	const [photo, banner, made] = await Promise.all([
+		toMadePicture(store, look.photo, request).then(
+			(picture) => picture ?? toMadePicture(store, { source: COMPANY_LOGO, kind: 'photo' }, request)
 		),
-		Promise.all(look.banners.map((banner) => toMadePicture(store, banner.picture, request))),
+		toMadePicture(store, look.banners[0]?.picture, request),
 		Promise.all(icons.map((icon) => toMadePicture(store, icon.picture, request)))
 	]);
 	const shown: MadeLookType['icons'] = {};
@@ -396,7 +410,35 @@ async function makeLook(
 		const picture = made[index];
 		if (picture) shown[icon.name] = toFixedAddress(request, icon.name, picture.file);
 	}
-	return { photo, banners, icons: shown };
+	return { photo, banner, icons: shown };
+}
+
+/**
+ * Writes a signature's live record as its pictures were just made, and resets its two live addresses on Cloudflare
+ * when a record already there now shows something else (#605). `owner` is whose signature it is: `team:<Team record
+ * id>` or `mailbox:<slug>`. Answers the live addresses the signature points at, and what each shows now.
+ */
+async function keepLive(
+	server: SignatureServerType,
+	actor: ActorType,
+	owner: string,
+	look: SignatureLookType,
+	made: MadeType,
+	request: SignatureRequestType
+): Promise<LiveLookType> {
+	const [banner] = look.banners;
+	const { record, isChanged } = await writeLive(server.claims, actor, owner, {
+		photo: made.photo?.file,
+		// With no banner picked it has none of its own; one that could not be made just now is left as it is, so a
+		// banner in emails already sent is never blanked by a failed read.
+		banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null
+	});
+	const origin = toGoOrigin(request);
+	if (isChanged) {
+		const { photo, banner: bannerAddress } = toLiveAddresses(origin, record.id);
+		await resetGo(request.go, [photo, bannerAddress], request.fetch);
+	}
+	return toLiveLook(record, origin, new Date());
 }
 
 const RECORD_COLUMNS = {
@@ -480,8 +522,10 @@ async function answerPerson(
 	]);
 	const look = toPersonLook(record, sheets, picks);
 	const made = await makeLook(server.store, look, withFiles(server, actor, request));
+	const live = await keepLive(server, actor, `${LIVE_TEAM}${record.id}`, look, made, request);
 	return {
-		signature: toPersonSignature(record, sheets, look, made, picks),
+		signature: toPersonSignature(record, sheets, look, { ...live, icons: made.icons }, picks),
+		shown: live.shown,
 		parts: toPersonParts(record, sheets, picks, added)
 	};
 }
@@ -510,9 +554,12 @@ export async function readSignature(
 		if (!mailbox) return { isAllowed: false, reason: 'That shared mailbox is not in the Sheet.' };
 		const look = toMailboxLook(mailbox, sheets);
 		const made = await makeLook(server.store, look, request);
+		const owner = `${LIVE_MAILBOX}${mailbox.slug}`;
+		const live = await keepLive(server, actor, owner, look, made, request);
 		return {
 			isAllowed: true,
-			signature: toMailboxSignature(mailbox, sheets, look, made),
+			signature: toMailboxSignature(mailbox, sheets, look, { ...live, icons: made.icons }),
+			shown: live.shown,
 			mailboxes
 		};
 	}

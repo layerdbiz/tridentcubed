@@ -94,7 +94,12 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                routes/signature/[file] answers a signature's pictures to anyone, since every
                                reader's mail app loads them signed out, and routes/fixed/[file] its icons and
                                logos on the go address (#604, lib/server/go.ts: GO_ORIGIN, else the app's
-                               own address; on the go host nothing else answers); the screen is the Team member's
+                               own address; on the go host nothing else answers); its photo and banner are
+                               Live pictures (#605): routes/live/[id]/[file] and routes/visit/[id] answer
+                               addresses that never change from the signature's live record
+                               (lib/server/live.ts, the `signature_live` table, read with no one signed in),
+                               signature.live.ts says which banner shows now and how long an answer is kept,
+                               and lib/server/purge.ts resets a changed one on Cloudflare; the screen is the Team member's
                                own record: its Edit holds lib/signature/signature-edit.svelte (the photo
                                and banner panels, lib/photo/photo-panel.svelte, and the group emails), its Preview
                                lib/signature/signature-canvas.svelte (the report's canvas, Copy in the zoom bar)

@@ -192,6 +192,7 @@ export * from "./shell/shell.utils.ts";
 export { default as SignatureCanvas } from "./signature/signature-canvas.svelte";
 export { default as SignatureEdit } from "./signature/signature-edit.svelte";
 export * from "./signature/signature.constants.ts";
+export * from "./signature/signature.live.ts";
 export * from "./signature/signature.state.svelte.ts";
 export * from "./signature/signature.types.ts";
 export * from "./signature/signature.utils.ts";
