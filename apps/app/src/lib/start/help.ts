@@ -201,6 +201,11 @@ export const HELP: readonly HelpType[] = [
 		text: 'On, it leaves its group’s pages and prints on pages right after them, with everything else popped out. The group’s Per page still lays them out.'
 	},
 	{
+		key: 'photo.place',
+		label: 'Place',
+		text: 'Where the photo was taken, when its file does not say. Move the map until the pin sits on the spot, then tap Set Place. Tick other photos in the strip to give them the same spot.'
+	},
+	{
 		key: 'selection.description',
 		label: 'Description',
 		text: 'One description for every photo you selected. It takes the place of what each one had and prints with each photo in the report.'

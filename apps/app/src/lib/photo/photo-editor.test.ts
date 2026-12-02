@@ -1,7 +1,9 @@
 // The photo pop-up's More (#376): the library's menu, holding a red Delete. Delete still asks first, and only a yes
 // takes the photo out of its group. Escape with the menu open shuts the menu and leaves the pop-up open.
 // Its Details (#592): the i swaps Rotate and Flip for Preview, the photo on a map where it was taken with the facts
-// under the strip, and Metadata, every field as it arrived and as it is kept, to copy out.
+// under the strip, and Metadata, every field as it arrived and as it is kept, to copy out. A photo whose file says no
+// place (#593) still shows, marked No map data found, the stage's others with a place as small pins; Place, a move of
+// the map and Set Place give it the spot under the pin, and the photos ticked in the strip too.
 // Its editor (#295): a back arrow until something changes, then the X and the ✓; undo and redo; Original back to the
 // whole picture; a PDF with All pages on as its pages stacked in the picture and the page on screen alone on the
 // strip, with it off its pages side by side there; a change going to every page or to that one; Open in the ⋮. Pop
@@ -12,6 +14,8 @@ import { type GroupType, withLook, withRows, type LookState, type RowsState } fr
 import PhotoPopup from './photo-editor.svelte';
 
 const FILE_ID = '5e6f7a8b-9c0d-4e1f-8a2b-3c4d5e6f7a8b';
+// Two files that say when they were taken but not where (#593).
+const UNPLACED = ['6a7b8c9d-0e1f-4a2b-8c3d-4e5f6a7b8c9d', '7b8c9d0e-1f2a-4b3c-9d4e-5f6a7b8c9d0e'];
 
 vi.mock('#lib/files/files.state.svelte.js', () => ({
 	fileDetailsOf: (address: string) =>
@@ -30,7 +34,17 @@ vi.mock('#lib/files/files.state.svelte.js', () => ({
 						longitude: -95.369803
 					}
 				}
-			: undefined,
+			: UNPLACED.some((id) => address.includes(id))
+				? {
+						name: 'site.jpg',
+						original: { type: 'image/jpeg', size: 800_000, width: 1920, height: 1080 },
+						saved: { type: 'image/webp', size: 90_000, width: 1920, height: 1080 },
+						carried: 'all',
+						hasFieldList: false,
+						isOriginalKept: false,
+						taken: { from: 'file', at: '2026-11-26T12:00:00.000Z' }
+					}
+				: undefined,
 	fieldListOf: () => ({
 		exif: { Make: { value: 'Google', description: 'Google' }, Model: { description: 'Pixel 9' } },
 		gps: { Latitude: 29.760427 }
@@ -44,19 +58,31 @@ vi.mock('#lib/pdf/pdf.state.svelte.js', () => ({
 	pageCountOf: () => undefined
 }));
 
-// The map library needs WebGL, which jsdom lacks: a stand-in keeps where each map was asked to start and where
-// its markers were put.
+// The map library needs WebGL, which jsdom lacks: a stand-in keeps where each map was asked to start, where it is
+// now (a test moves it as a finger would) and where its markers were put.
 const { maps } = vi.hoisted(() => ({
-	maps: [] as { options: Record<string, unknown>; markers: unknown[] }[]
+	maps: [] as {
+		options: Record<string, unknown>;
+		markers: unknown[];
+		center: [number, number];
+	}[]
 }));
 vi.mock('maplibre-gl', () => {
 	class FakeMap {
 		options: Record<string, unknown>;
 		markers: unknown[] = [];
+		center: [number, number];
 		touchZoomRotate = { disableRotation() {} };
 		constructor(options: Record<string, unknown>) {
 			this.options = options;
+			this.center = options.center as [number, number];
 			maps.push(this);
+		}
+		getCenter() {
+			return { lng: this.center[0], lat: this.center[1] };
+		}
+		cameraForBounds() {
+			return { zoom: 13 };
 		}
 		on() {
 			return this;
@@ -70,7 +96,9 @@ vi.mock('maplibre-gl', () => {
 		getLayer() {
 			return undefined;
 		}
-		jumpTo() {}
+		jumpTo(to: { center?: [number, number] }) {
+			if (to.center) this.center = to.center;
+		}
 		resize() {}
 		remove() {}
 	}
@@ -105,9 +133,12 @@ const HELP: Record<string, string> = {
 
 type QuestionType = { title: string; note?: string; onyes: () => void };
 
-// The editor as the app draws it, in its look and rows states; the rows give only the Help texts.
+// The editor as the app draws it, in its look and rows states; the rows give only the Help texts, and no city.
 function draw(look: LookState, props: Record<string, unknown>) {
-	const rows = { helpOf: (key: string) => HELP[key] ?? '' } as unknown as RowsState;
+	const rows = {
+		helpOf: (key: string) => HELP[key] ?? '',
+		placeOf: () => undefined
+	} as unknown as RowsState;
 	render(
 		withRows(
 			withLook(PhotoPopup, () => look),
@@ -271,6 +302,86 @@ describe("the photo editor's Details", () => {
 			'false'
 		);
 		expect(screen.getByRole('button', { name: 'Rotate' })).toBeTruthy();
+	});
+});
+
+describe('placing a photo with no map data', () => {
+	const HOUSTON = [-95.369803, 29.760427];
+	const QUAY = { latitude: 29.730914, longitude: -95.27511 };
+
+	// A stage of the photos named, opened on the first with its Details' map drawn.
+	async function openOn(photos: Record<string, unknown>[]) {
+		const look = { asking: false, confirm: vi.fn() } as unknown as LookState;
+		const group = { photos } as unknown as GroupType;
+		const onsave = vi.fn();
+		draw(look, { group, id: photos[0].id, word: 'stage', onsave, onclose: vi.fn() });
+		const count = maps.length;
+		await fireEvent.click(screen.getByRole('button', { name: 'Details' }));
+		await waitFor(() => expect(maps.length).toBe(count + 1));
+		return {
+			group,
+			onsave,
+			map: maps.at(-1)!,
+			region: screen.getByRole('region', { name: 'Map' })
+		};
+	}
+
+	const unplaced = (at: number) => ({
+		id: `u${at}`,
+		src: `/files/${UNPLACED[at]}`,
+		description: ''
+	});
+	const placed = { id: 'p', src: `/files/${FILE_ID}`, description: '' };
+
+	it('shows it the same size, marked No map data found, among the stage’s photos that have a place', async () => {
+		const { map, region } = await openOn([unplaced(0), placed]);
+
+		expect(within(region).getByText('No map data found')).toBeTruthy();
+		await waitFor(() => expect(map.center).toEqual(HOUSTON));
+		expect(map.markers).toContainEqual(HOUSTON);
+		expect(screen.getByRole('button', { name: 'Place' })).toBeTruthy();
+	});
+
+	it('puts it where the map is moved to on Set Place, kept on the ✓', async () => {
+		const { group, onsave, map, region } = await openOn([unplaced(0), placed]);
+		await fireEvent.click(screen.getByRole('button', { name: 'Place' }));
+		map.center = [QUAY.longitude, QUAY.latitude];
+		await fireEvent.click(screen.getByRole('button', { name: 'Set Place' }));
+
+		expect(within(region).queryByText('No map data found')).toBeNull();
+		expect(screen.getByRole('button', { name: 'Move' })).toBeTruthy();
+		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+		expect(group.photos.map((photo) => photo.place)).toEqual([QUAY, undefined]);
+		expect(onsave).toHaveBeenCalled();
+	});
+
+	it('gives the photos ticked in the strip the same spot at once', async () => {
+		const { group, map } = await openOn([unplaced(0), unplaced(1), placed]);
+		await fireEvent.click(screen.getByRole('button', { name: 'Place' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'photo 2' }));
+		map.center = [QUAY.longitude, QUAY.latitude];
+		await fireEvent.click(screen.getByRole('button', { name: 'Set Place for 2' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Save' }));
+
+		expect(group.photos.map((photo) => photo.place)).toEqual([QUAY, QUAY, undefined]);
+	});
+
+	it('never moves a place the file gave, and lets one set by hand be moved', async () => {
+		await openOn([placed, { ...unplaced(0), place: QUAY }]);
+		expect(screen.queryByRole('button', { name: 'Place' })).toBeNull();
+		expect(screen.queryByRole('button', { name: 'Move' })).toBeNull();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'photo 2' }));
+		await waitFor(() => expect(screen.getByRole('button', { name: 'Move' })).toBeTruthy());
+	});
+
+	it('stops placing on Cancel, and nothing changes', async () => {
+		await openOn([unplaced(0), placed]);
+		await fireEvent.click(screen.getByRole('button', { name: 'Place' }));
+		await fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+
+		expect(screen.getByRole('button', { name: 'Place' })).toBeTruthy();
+		expect(screen.queryByRole('button', { name: 'Save' })).toBeNull();
 	});
 });
 

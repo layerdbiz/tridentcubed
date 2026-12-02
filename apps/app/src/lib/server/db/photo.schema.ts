@@ -98,7 +98,13 @@ export const photo = pgTable(
 		 * #295, #585: any number but 0 is popped out, onto pages after its stage's: saved as 1, and a 2 or 4 saved before
 		 * reads the same. 0 stays in the stage's pages.
 		 */
-		ownLayout: integer('own_layout').default(0).notNull()
+		ownLayout: integer('own_layout').default(0).notNull(),
+		/**
+		 * #593: where it was taken, set by hand on the photo editor's Details map for one whose file says no place;
+		 * nothing for the rest. A place the file gives stays in the file's own metadata.
+		 */
+		latitude: doublePrecision('latitude'),
+		longitude: doublePrecision('longitude')
 	},
 	(table) => [index('photo_project_idx').on(table.projectId), organizationPolicy('photo')]
 ).enableRLS();

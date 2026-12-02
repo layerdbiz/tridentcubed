@@ -44,6 +44,9 @@
 	// many stayed the same, changed or were left out, and Copy all fields. The switches leave their row, which keeps
 	// its room, so the counter and the strip stay put; the tools stay, and a tap on one leaves the Details. They follow
 	// the attachment open; a PDF or a video says what its own file is.
+	// #593 (Justin, 2026-12-02): one whose file says no place can be put on the map by hand (photo-map.svelte), the
+	// attachments ticked in the strip meanwhile with it; the spot waits for the ✓ like every other change, and shows
+	// in Metadata as added by us. A place the file gives is never moved.
 	import { tick, untrack } from 'svelte';
 	import type { Attachment } from 'svelte/attachments';
 	import { fade } from 'svelte/transition';
@@ -58,6 +61,7 @@
 		toFieldText,
 		toFileId,
 		toMapLink,
+		toPlaceLabel,
 		toTakenFromLabel,
 		toTypeLabel,
 		type FileDetailsType,
@@ -95,6 +99,8 @@
 		type HandleType
 	} from './photo.edit';
 	import { toPhotoFieldRows, toPhotoMapDate } from './photo.details';
+	import type { PhotoMapPinType, PhotoMapPlaceType } from './photo-map.svelte';
+	import type PhotoMapView from './photo-map.svelte';
 	import { PhotoPinch } from './photo.pinch.svelte';
 	import { pictureAspectOf } from './photo.shapes';
 	import { Button, Help, Menu, mq, type MenuOptionType } from '@layerd/ui';
@@ -154,7 +160,14 @@
 
 	// Everything the pop-up changes, for every attachment of the stage, worked on as a copy: the ✓ keeps it, the X
 	// leaves it. Undo and redo step through it. A PDF's pages each have their own edit here.
-	type WorkType = { edit: EditType; pages: EditType[]; words: string; ownLayout: number };
+	// Its place is one put there by hand (#593).
+	type WorkType = {
+		edit: EditType;
+		pages: EditType[];
+		words: string;
+		ownLayout: number;
+		place?: PhotoMapPlaceType;
+	};
 
 	function copyOf<T>(value: T): T {
 		return value === undefined ? value : JSON.parse(JSON.stringify(value));
@@ -166,7 +179,8 @@
 			edit: copyOf(editOf(photo)),
 			pages: Array.from({ length: count }, (_, at) => copyOf(editOf(photo, at + 1))),
 			words: photo.description,
-			ownLayout: photo.ownLayout ?? 0
+			ownLayout: photo.ownLayout ?? 0,
+			...(photo.place ? { place: { ...photo.place } } : {})
 		};
 	}
 
@@ -190,6 +204,10 @@
 	let moreBox = $state<HTMLElement>();
 	let isDetailsOpen = $state(false);
 	let detailsView = $state<'preview' | 'metadata'>('preview');
+	// #593: the map being moved to a spot, and the other attachments ticked in the strip to get it too.
+	let isPlacing = $state(false);
+	let ticked = $state<string[]>([]);
+	let mapView = $state<PhotoMapView>();
 	let copiedAt = $state(0);
 	let stageWidth = $state(0);
 	let stageHeight = $state(0);
@@ -213,7 +231,7 @@
 	const stageAspect = $derived(stageAspectOf(group, placed));
 
 	// #343: the file the Details are about: a photo's own, or a PDF's or a video's (not the picture made of it).
-	const detailsAddress = $derived(photo ? (photo.kind ? (photo.source ?? '') : photo.src) : '');
+	const detailsAddress = $derived(photo ? addressOf(photo) : '');
 	const details = $derived(isDetailsOpen ? fileDetailsOf(detailsAddress) : undefined);
 	// Every field the original had, read only once the Details are open on a file that kept them.
 	const fields = $derived(details?.hasFieldList ? fieldListOf(detailsAddress) : undefined);
@@ -229,12 +247,65 @@
 		details ? toPhotoFieldRows(details, fieldGroups, addedOf(details)) : []
 	);
 
+	// #593: where the one open was taken, or was put; whether it can be put somewhere by hand (its file says no
+	// place, and is no upload still on its way), and whether it was; the stage's others with a place, small on the
+	// map; and the project's city, where the map waits when none has one.
+	const here = $derived(photo && isDetailsOpen ? placeOf(photo) : undefined);
+	const canPlace = $derived(
+		Boolean(photo) &&
+			!isReadingDetails &&
+			!detailsAddress.startsWith('blob:') &&
+			!(photo && filePlaceOf(photo))
+	);
+	const isSet = $derived(canPlace && Boolean(mine?.place));
+	const others = $derived<PhotoMapPinType[]>(
+		isDetailsOpen
+			? items.flatMap((each) => {
+					const at = each.id === openId ? undefined : placeOf(each);
+					return at
+						? [
+								{
+									id: each.id,
+									src: pictureOf(each, 1, 200),
+									edit: editIn(each),
+									kind: each.kind ?? 'photo',
+									...at
+								}
+							]
+						: [];
+				})
+			: []
+	);
+	const home = $derived.by(() => {
+		const city = rows.placeOf(look.project?.location ?? '');
+		return city ? { latitude: city.lat, longitude: city.lng } : undefined;
+	});
+	const canTick = $derived(items.some((each) => each.id !== openId && !placeOf(each)));
+
 	// The pop-up closes once its attachment has gone.
 	$effect(() => {
 		if (!photo) onclose();
 	});
 
 	// ---- What is shown. ----
+
+	/** The app address of an attachment's own file: a photo's, or a PDF's or a video's (not the picture made of it). */
+	function addressOf(each: PhotoType) {
+		return each.kind ? (each.source ?? '') : each.src;
+	}
+
+	/** Where an attachment's file says it was taken, read once the Details are open; nothing when it does not say. */
+	function filePlaceOf(each: PhotoType): PhotoMapPlaceType | undefined {
+		const taken = isDetailsOpen ? fileDetailsOf(addressOf(each))?.taken : undefined;
+		return taken?.latitude !== undefined && taken.longitude !== undefined
+			? { latitude: taken.latitude, longitude: taken.longitude }
+			: undefined;
+	}
+
+	/** Where an attachment was taken, else where it was put by hand (#593). */
+	function placeOf(each: PhotoType) {
+		return filePlaceOf(each) ?? work[each.id]?.place;
+	}
 
 	/** The picture of an attachment, or of a PDF's page (from 1), drawn here at `width` for a PDF's page. */
 	function pictureOf(each: PhotoType, page = 1, width = 1600) {
@@ -384,6 +455,8 @@
 			} else each.edit = cleanEdit(done.edit);
 			each.description = done.words;
 			each.ownLayout = (done.ownLayout || undefined) as PhotoType['ownLayout'];
+			if (done.place) each.place = { ...done.place };
+			else delete each.place;
 		}
 		onsave();
 		onclose();
@@ -400,6 +473,7 @@
 	function goTo(next: number, page = 0, isSwiped = false) {
 		const target = items[next];
 		if (!target || isGliding) return;
+		stopPlacing();
 		if (next === index && (page === pageAt || !isSwiped)) {
 			pageAt = page;
 			return;
@@ -674,13 +748,61 @@
 		if (about.taken.from === 'device' || about.taken.from === 'file-device')
 			added.push({ name: 'Time and place', value: toTakenFromLabel(about.taken.from) });
 		if (about.isOriginalKept) added.push({ name: 'Original', value: 'Kept too, as it arrived' });
+		if (mine?.place && about.taken.latitude === undefined)
+			added.push({
+				name: 'Place',
+				value: `${toPlaceLabel({ from: '', ...mine.place })} · set by hand`
+			});
 		return added;
 	}
 
 	// A tool tapped while the Details are open leaves them for it.
 	function pickTool(picked: 'crop' | 'text') {
+		stopPlacing();
 		isDetailsOpen = false;
 		tool = picked;
+	}
+
+	// ---- Placing one with no place (#593). ----
+
+	function stopPlacing() {
+		isPlacing = false;
+		ticked = [];
+	}
+
+	// Place, or Move: the map moves under the photo, held still, until Set Place or Cancel.
+	function startPlacing() {
+		ticked = [];
+		isPlacing = true;
+	}
+
+	// Set Place: the spot under the photo's tail goes to the one open and every one ticked, as one change that waits
+	// for the ✓.
+	function setPlace() {
+		const at = mapView?.takeSpot();
+		if (!at) return;
+		remember();
+		for (const each of [openId, ...ticked]) {
+			const kept = work[each];
+			if (kept) kept.place = { ...at };
+		}
+		stopPlacing();
+	}
+
+	// A tap on the strip while placing ticks one with no place, or unticks it; otherwise it goes to it.
+	function pickAt(at: number, page = 0) {
+		if (!isPlacing) return goTo(at, page);
+		const each = items[at];
+		if (!each || each.id === openId || placeOf(each)) return;
+		ticked = ticked.includes(each.id)
+			? ticked.filter((id) => id !== each.id)
+			: [...ticked, each.id];
+	}
+
+	// A tap on another's pin on the map goes to it.
+	function pickPinned(id: string) {
+		const at = items.findIndex((each) => each.id === id);
+		if (at >= 0) goTo(at);
 	}
 
 	// Every field as plain text, onto the clipboard; "Copied" shows for a moment.
@@ -706,7 +828,8 @@
 		const isInField = (event.target as HTMLElement | null)?.closest?.('input, textarea');
 		if (event.key === 'Escape') {
 			event.preventDefault();
-			if (!isEdited) onclose();
+			if (isPlacing) stopPlacing();
+			else if (!isEdited) onclose();
 			return;
 		}
 		if (isInField) return;
@@ -946,8 +1069,10 @@
 								: 'text-neutral-500 hover:text-on-shade'}"
 							aria-pressed={isOn}
 							data-details-view={each.id}
-							onclick={() => (detailsView = each.id)}
-							><span class="{each.icon} size-5 {isOn ? PICKED : ''}"></span>{each.word}</button
+							onclick={() => {
+								stopPlacing();
+								detailsView = each.id;
+							}}><span class="{each.icon} size-5 {isOn ? PICKED : ''}"></span>{each.word}</button
 						>
 					{/each}
 				{:else if mine}
@@ -982,7 +1107,10 @@
 						aria-label="Details"
 						title="Details"
 						aria-pressed={isDetailsOpen}
-						onclick={() => (isDetailsOpen = !isDetailsOpen)}
+						onclick={() => {
+							stopPlacing();
+							isDetailsOpen = !isDetailsOpen;
+						}}
 					/>
 				{/if}
 				<div
@@ -1251,18 +1379,19 @@
 				<!-- #592: the Details in the picture's place, the map or every field. -->
 				{#if detailsView === 'preview'}
 					<PhotoMap
-						place={details &&
-						details.taken.latitude !== undefined &&
-						details.taken.longitude !== undefined
-							? { latitude: details.taken.latitude, longitude: details.taken.longitude }
-							: undefined}
+						place={here}
 						src={pictureOf(photo, pageAt + 1, 400)}
 						edit={editIn(photo, pageAt + 1)}
 						kind={photo.kind ?? 'photo'}
 						type={details ? toTypeLabel(details.original.type) : ''}
 						date={details ? toPhotoMapDate(details.taken.at) : ''}
-						link={details ? toMapLink(details.taken) : ''}
+						link={here ? toMapLink({ from: '', ...here }) : ''}
 						isReading={isReadingDetails}
+						{others}
+						{home}
+						{isPlacing}
+						onpick={pickPinned}
+						bind:this={mapView}
 					/>
 				{:else}
 					<PhotoFields
@@ -1289,7 +1418,44 @@
 				data-editor-switches
 			>
 				{#if isDetailsOpen}
-					<!-- #592 (Justin, 2026-12-02: the switches "don't belong on that screen"): the row stays, empty. -->
+					<!-- #592 (Justin, 2026-12-02: the switches "don't belong on that screen"): the row stays, empty, but for
+					     #593's Place under the map of one whose file says no place, and Cancel and Set Place while it is placed. -->
+					{#if detailsView === 'preview' && isPlacing}
+						<Button
+							sm
+							ghost
+							invert
+							class="rounded-full ring-1 ring-on-shade/20"
+							label="Cancel"
+							onclick={stopPlacing}
+						/>
+						<Button
+							sm
+							class="rounded-full bg-primary text-on-shade"
+							icon="icon-[mdi--map-marker-check-outline]"
+							label={ticked.length ? `Set Place · ${ticked.length + 1}` : 'Set Place'}
+							aria-label={ticked.length ? `Set Place for ${ticked.length + 1}` : 'Set Place'}
+							onclick={setPlace}
+						/>
+					{:else if detailsView === 'preview' && canPlace}
+						<span class="flex items-center gap-1.5">
+							<Button
+								sm
+								ghost={isSet}
+								invert={isSet}
+								class="rounded-full {isSet
+									? 'ring-1 ring-on-shade/20'
+									: 'bg-primary text-on-shade'}"
+								icon={isSet ? 'icon-[mdi--cursor-move]' : 'icon-[mdi--map-marker-plus-outline]'}
+								label={isSet ? 'Move' : 'Place'}
+								onclick={startPlacing}
+							/>{#if rows.helpOf('photo.place')}<Help
+									label="Place"
+									text={rows.helpOf('photo.place')}
+									class="text-neutral-500 hover:text-on-shade [&>.help-icon]:icon-[mdi--help-circle-outline] hover:[&>.help-icon]:icon-[mdi--help-circle]"
+								/>{/if}
+						</span>
+					{/if}
 				{:else}
 					{#if isPdf && pageCount > 1}
 						{@render editorSwitch(
@@ -1352,6 +1518,20 @@
 			/>
 		</div>
 
+		<!-- #593: while placing, each with no place shows whether it gets the spot too; one with a place cannot. -->
+		{#snippet tickMark(each: PhotoType)}
+			{#if isPlacing && each.id !== openId && !placeOf(each)}
+				{@const isTicked = ticked.includes(each.id)}
+				<span
+					class="pointer-events-none absolute top-0.5 right-0.5 grid size-4 place-items-center rounded-full {isTicked
+						? 'bg-primary text-on-shade'
+						: 'bg-shade/60 ring-1 ring-on-shade/80'}"
+					data-ticked={isTicked}
+					>{#if isTicked}<span class="icon-[mdi--check-bold] size-3"></span>{/if}</span
+				>
+			{/if}
+		{/snippet}
+
 		{#snippet pageThumb(each: PhotoType, page: number)}
 			{#if pictureOf(each, page + 1, 200)}
 				<Picture
@@ -1389,7 +1569,7 @@
 								<!-- All pages off: one box round its pages, in white while it is open, the page on screen in blue; a
 							     swipe goes through them one by one too. -->
 								<div
-									class="flex h-12 shrink-0 items-center gap-1 rounded-lg bg-on-shade/[0.07] px-1 transition {isOpen
+									class="relative flex h-12 shrink-0 items-center gap-1 rounded-lg bg-on-shade/[0.07] px-1 transition {isOpen
 										? 'ring-2 ring-surface ring-offset-2 ring-offset-[#05070b]'
 										: 'opacity-55 ring-1 ring-on-shade/15 hover:opacity-90'}"
 									role="group"
@@ -1407,9 +1587,10 @@
 											aria-current={isHere}
 											data-current={isHere || undefined}
 											data-strip-page={page + 1}
-											onclick={() => goTo(at, page)}>{@render pageThumb(each, page)}</button
+											onclick={() => pickAt(at, page)}>{@render pageThumb(each, page)}</button
 										>
 									{/each}
+									{@render tickMark(each)}
 								</div>
 							{:else}
 								<!-- All pages on (or a page alone): the page on screen, with how many there are. -->
@@ -1423,11 +1604,11 @@
 									data-current={isOpen || undefined}
 									data-strip-pdf={at}
 									data-strip-page={top + 1}
-									onclick={() => goTo(at, top)}
+									onclick={() => pickAt(at, top)}
 									>{@render pageThumb(each, top)}{#if count > 1}<span
 											class="absolute right-0.5 bottom-0.5 rounded-[3px] bg-shade/70 px-0.5 text-[8px] leading-tight font-semibold text-on-shade tabular-nums"
 											>{top + 1}/{count}</span
-										>{/if}</button
+										>{/if}{@render tickMark(each)}</button
 								>
 							{/if}
 						{:else}
@@ -1440,7 +1621,7 @@
 								aria-current={isOpen}
 								data-current={isOpen || undefined}
 								data-go={at}
-								onclick={() => goTo(at)}
+								onclick={() => pickAt(at)}
 							>
 								{#if each.src}
 									<Picture
@@ -1455,6 +1636,7 @@
 										><span class="icon-[mdi--play] size-3.5"></span></span
 									>
 								{/if}
+								{@render tickMark(each)}
 							</button>
 						{/if}
 					{/each}
@@ -1462,7 +1644,24 @@
 			</div>
 		{/if}
 
-		{#if isDetailsOpen && photo}
+		{#if isDetailsOpen && photo && isPlacing}
+			<!-- #593: while it is placed, how, in the facts' room, so nothing above moves. -->
+			<div
+				class="mb-2 flex h-[114px] shrink-0 flex-col items-center justify-center gap-2 px-5 text-center text-[13px] leading-5 text-base-400"
+				data-placing-hint
+			>
+				<p class="flex items-center gap-2">
+					<span class="icon-[mdi--gesture-swipe] size-[18px] shrink-0"></span>Move the map until the
+					photo’s tail is on the spot.
+				</p>
+				{#if canTick}
+					<p class="flex items-center gap-2">
+						<span class="icon-[mdi--checkbox-marked-circle-outline] size-[18px] shrink-0"
+						></span>Tick others in the strip to give them the same spot.
+					</p>
+				{/if}
+			</div>
+		{:else if isDetailsOpen && photo}
 			<!-- #592: what the Details say, in the room the shapes and the dial take while editing. -->
 			<PhotoFacts
 				view={detailsView}
@@ -1473,6 +1672,7 @@
 				{fields}
 				groups={fieldGroups}
 				rows={fieldRows}
+				placed={isSet ? mine?.place : undefined}
 				oncopy={copyFields}
 				isCopied={Boolean(copiedAt)}
 				class="mb-2 h-[114px]"
