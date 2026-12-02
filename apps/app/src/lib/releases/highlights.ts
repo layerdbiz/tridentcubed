@@ -249,7 +249,7 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				points: [
 					'Admins: put a banner on everyone’s signature for set days, like Christmas, once or every year. Add one under Campaigns in any signature’s Banners.',
 					'Cover everyone and untick anyone to leave them out, or pick only a few, like the crew going to a trade show.',
-					'When a campaign ends, each signature shows its usual banner again, in emails already sent too.'
+					'While a campaign covers your signature, a note in your Banners and Preview names it and its last day. Your usual banner comes back after.'
 				]
 			},
 			{

@@ -135,6 +135,8 @@ export class SignatureState {
 	readonly shown = $derived(this.allowed?.shown ?? {});
 	/** The Campaigns as an Admin sees and changes them (#606); none for anyone else. */
 	readonly campaigns = $derived(this.allowed?.campaigns);
+	/** The Campaign whose banner the signature shows now (#608), for its note; none while its usual banner shows. */
+	readonly running = $derived(this.allowed?.running);
 
 	constructor(person: () => string) {
 		this.#person = person;

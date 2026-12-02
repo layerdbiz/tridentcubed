@@ -14,7 +14,8 @@
 // (lib/server/live.ts) says which made files they show. Each time a signature is opened or saved its pictures are
 // made first, then its live record is written; a record that changed resets its two addresses on Cloudflare
 // (lib/server/purge.ts), so emails already sent show the new picture. The answer also says what each live address
-// shows now, as a Fixed picture (`shown`), which the Preview draws.
+// shows now, as a Fixed picture (`shown`), which the Preview draws, and the Campaign whose banner it shows now
+// (`running`, #608), which anyone who may open the signature is told, an Admin or not.
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { cleanEdit } from '#lib/photo/photo.edit.js';
@@ -26,7 +27,9 @@ import {
 	MAX_UPLOADS,
 	UPLOAD_BANNER_LINK
 } from '#lib/signature/signature.constants.js';
+import { toCampaignRunning } from '#lib/signature/signature.campaign.js';
 import type {
+	CampaignRunningType,
 	GroupEmailType,
 	PanelPictureType,
 	SignatureAnswerType,
@@ -127,8 +130,8 @@ async function makeLook(
  * when a record already there now shows something else (#605). `owner` is whose signature it is: `team:<Team record
  * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.fallback`, #606), which it
  * shows with no banner of its own, and the Campaigns that cover it (`cover.covering`, #607), so a signature first
- * opened after a Campaign was added gets it too. Answers the live addresses the signature points at, and what each
- * shows now.
+ * opened after a Campaign was added gets it too. Answers the live addresses the signature points at and what each
+ * shows now (`look`), and the Campaign its banner shows now, for the note whoever opened it reads (`running`, #608).
  */
 async function keepLive(
 	server: SignatureServerType,
@@ -138,7 +141,7 @@ async function keepLive(
 	made: MadeType,
 	cover: CoverType,
 	request: SignatureRequestType
-): Promise<LiveLookType> {
+): Promise<{ look: LiveLookType; running?: Omit<CampaignRunningType, 'isOwn'> }> {
 	const [banner] = look.banners;
 	const { record, isChanged } = await writeLive(server.claims, actor, owner, {
 		photo: made.photo?.file,
@@ -153,7 +156,11 @@ async function keepLive(
 		const { photo, banner: bannerAddress } = toLiveAddresses(origin, record.id);
 		await resetGo(request.go, [photo, bannerAddress], request.fetch);
 	}
-	return toLiveLook(record, origin, new Date());
+	const now = new Date();
+	return {
+		look: toLiveLook(record, origin, now),
+		running: toCampaignRunning(record, cover.scheduled, now)
+	};
 }
 
 const RECORD_COLUMNS = {
@@ -239,11 +246,12 @@ async function answerPerson(
 	const look = toPersonLook(record, sheets, picks);
 	const made = await makeLook(server.store, look, withFiles(server, actor, request));
 	const owner = `${LIVE_TEAM}${record.id}`;
-	const live = await keepLive(server, actor, owner, look, made, cover, request);
+	const { look: live, running } = await keepLive(server, actor, owner, look, made, cover, request);
 	return {
 		signature: toPersonSignature(record, sheets, look, { ...live, icons: made.icons }, picks),
 		shown: live.shown,
-		parts: toPersonParts(record, sheets, picks, added, cover.company)
+		parts: toPersonParts(record, sheets, picks, added, cover.company),
+		...(running ? { running: { ...running, isOwn: record.userId === actor.userId } } : {})
 	};
 }
 
@@ -278,13 +286,16 @@ export async function readSignature(
 			readCover(server, actor, sheets, request)
 		]);
 		const owner = `${LIVE_MAILBOX}${mailbox.slug}`;
-		const live = await keepLive(server, actor, owner, look, made, cover, request);
+		const kept = await keepLive(server, actor, owner, look, made, cover, request);
+		const { look: live, running } = kept;
 		return {
 			isAllowed: true,
 			signature: toMailboxSignature(mailbox, sheets, look, { ...live, icons: made.icons }),
 			shown: live.shown,
 			mailboxes,
-			...(await readCampaignParts(server.claims, actor, sheets, cover))
+			...(await readCampaignParts(server.claims, actor, sheets, cover)),
+			// A shared mailbox is nobody's own.
+			...(running ? { running: { ...running, isOwn: false } } : {})
 		};
 	}
 

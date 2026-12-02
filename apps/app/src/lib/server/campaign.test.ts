@@ -523,6 +523,28 @@ describe('an Admin scheduling a campaign', () => {
 		]);
 	});
 
+	it('is told to whoever opens a signature it covers, by its name and last day, with nothing else of the campaigns (#608)', async () => {
+		const own = allowed(await readSignature(server, member, {}, request));
+		const byAdmin = allowed(await readSignature(server, admin, { person: memberRecord }, request));
+
+		// Breakbulk runs today only; Christmas, which it covers, shows again tomorrow.
+		expect(own.running).toEqual({
+			name: 'Breakbulk',
+			until: day(0),
+			next: 'Christmas',
+			hasBanner: false,
+			isOwn: true
+		});
+		expect(own.campaigns).toBeUndefined();
+		expect(byAdmin.running).toEqual({ ...own.running, isOwn: false });
+		expect(allowed(await readSignature(server, admin, {}, request)).running).toEqual({
+			name: 'Christmas',
+			until: day(1),
+			hasBanner: true,
+			isOwn: true
+		});
+	});
+
 	it('gives way to the next in line when its days are moved, resetting only the signatures that changed', async () => {
 		const id = await idOf('Breakbulk');
 		resets.length = 0;
@@ -543,6 +565,20 @@ describe('an Admin scheduling a campaign', () => {
 		resets.length = 0;
 		await save({ ...BREAKBULK, id, start: day(40), end: day(41) });
 		expect(resets).toEqual([[bannerAt(ids.engineering)]]);
+	});
+
+	it('is not told to a signature it leaves out, nor before its days come (#608)', async () => {
+		const engineering = await readSignature(server, admin, { mailbox: 'engineering' }, request);
+		const own = allowed(await readSignature(server, member, {}, request));
+
+		// Christmas leaves Engineering out, and Breakbulk, which it is picked for, is weeks away.
+		expect(allowed(engineering).running).toBeUndefined();
+		expect(own.running).toEqual({
+			name: 'Christmas',
+			until: day(1),
+			hasBanner: false,
+			isOwn: true
+		});
 	});
 
 	it('wins over another of its kind where they share a signature, unless the Admin picks the other', async () => {

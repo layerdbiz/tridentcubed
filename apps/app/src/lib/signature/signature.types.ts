@@ -126,6 +126,22 @@ export type CampaignSaveType =
 	| CampaignScheduleType
 	| { kind: 'delete'; id: string };
 
+/**
+ * The Campaign whose banner a signature shows now (#608): what the note in its Banners and beside its Preview says.
+ * Anyone who may open the signature is given it, and nothing else of the Campaigns.
+ */
+export type CampaignRunningType = {
+	name: string;
+	/** The last day it shows, `YYYY-MM-DD`: its own last day, or the day before another Campaign covers it. */
+	until: string;
+	/** The Campaign that shows the day after, by its name; none when the signature's usual banner comes back. */
+	next?: string;
+	/** Whether the signature has a banner of its own to come back; with none, the company banner does. */
+	hasBanner: boolean;
+	/** Whether the signature is the reader's own. */
+	isOwn: boolean;
+};
+
 /** A banner uploaded for a campaign, as a choice to pick; or why not. It joins no one's banner panel. */
 export type CampaignUploadAnswerType =
 	| { isAllowed: true; banner: ChoiceType }
@@ -135,7 +151,7 @@ export type CampaignUploadAnswerType =
  * One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not.
  * Its photo and banner are Live pictures (#605): `shown` gives, for each live address in it, the Fixed picture that
  * address shows now, which the Preview draws while Copy copies the live address. An Admin's also carries the
- * Campaigns (`campaigns`, #606).
+ * Campaigns (`campaigns`, #606), and anyone's the Campaign its banner shows now (`running`, #608).
  */
 export type SignatureAnswerType =
 	| {
@@ -145,6 +161,7 @@ export type SignatureAnswerType =
 			mailboxes: MailboxType[];
 			parts?: SignaturePartsType;
 			campaigns?: CampaignPartsType;
+			running?: CampaignRunningType;
 	  }
 	| { isAllowed: false; reason: string };
 

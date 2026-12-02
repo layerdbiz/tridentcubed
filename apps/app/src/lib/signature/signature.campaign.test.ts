@@ -1,6 +1,7 @@
 // Campaigns (#606, #607): what an Admin sees of them, the company banner and the banners one can be set to; and the
 // scheduled ones' rules: who one covers, which ones a signature's live record lists and in what order, which ones
-// clash and for whom, how a pick between two is kept, and how one reads in the list.
+// clash and for whom, how a pick between two is kept, and how one reads in the list; and the one a signature shows
+// now, as the note its owner reads (#608).
 import { describe, expect, it } from 'vite-plus/test';
 import {
 	isCampaignFor,
@@ -10,9 +11,11 @@ import {
 	toCampaignDays,
 	toCampaignLive,
 	toCampaignNames,
+	toCampaignNote,
 	toCampaignParts,
 	toCampaignProblem,
-	toCampaignRanks
+	toCampaignRanks,
+	toCampaignRunning
 } from './signature.campaign';
 import { DEFAULT_BANNER } from './signature.constants';
 import type { CampaignSignatureType, CampaignType } from './signature.types';
@@ -369,5 +372,72 @@ describe('what an Admin sees of the scheduled campaigns', () => {
 			'drive:1Breakbulk',
 			UPLOAD
 		]);
+	});
+});
+
+describe('the campaign a signature shows now (#608)', () => {
+	const OWN = { file: 'own.png', link: 'https://own.example' };
+	const COMPANY = { file: 'company.png', link: 'https://tridentcubed.com' };
+	// Midday on the team's clock.
+	const at = (day: string) => new Date(`${day}T18:00:00Z`);
+	function record(campaigns: CampaignType[], banner: typeof OWN | null = OWN) {
+		const made = campaigns.map((each) => ({ ...each, file: `${each.id}.png` }));
+		return { photo: null, banner, fallback: COMPANY, campaigns: toCampaignLive(made, ANN) };
+	}
+
+	it('is named, with the last day it shows', () => {
+		expect(toCampaignRunning(record([CHRISTMAS]), [CHRISTMAS, EXPO], at('2026-12-05'))).toEqual({
+			name: 'Christmas',
+			until: '2026-12-25',
+			hasBanner: true
+		});
+	});
+
+	it('shows only until another campaign covers it, which is named as what comes next', () => {
+		const both = record([CHRISTMAS, EXPO]);
+
+		expect(toCampaignRunning(both, [CHRISTMAS, EXPO], at('2026-12-05'))).toEqual({
+			name: 'Christmas',
+			until: '2026-12-09',
+			next: 'Breakbulk',
+			hasBanner: true
+		});
+		expect(toCampaignRunning(both, [CHRISTMAS, EXPO], at('2026-12-11'))).toEqual({
+			name: 'Breakbulk',
+			until: '2026-12-12',
+			next: 'Christmas',
+			hasBanner: true
+		});
+	});
+
+	it('says when the signature has no banner of its own to come back', () => {
+		const running = toCampaignRunning(record([CHRISTMAS], null), [CHRISTMAS], at('2026-12-05'));
+
+		expect(running?.hasBanner).toBe(false);
+	});
+
+	it('is none while no campaign runs, for a signature none covers, and for one that is gone', () => {
+		const leftOut = campaign({ leftOut: [ANN] });
+
+		expect(toCampaignRunning(record([CHRISTMAS]), [CHRISTMAS], at('2026-12-26'))).toBeUndefined();
+		expect(toCampaignRunning(record([leftOut]), [leftOut], at('2026-12-05'))).toBeUndefined();
+		expect(toCampaignRunning(record([CHRISTMAS]), [], at('2026-12-05'))).toBeUndefined();
+	});
+
+	it('reads as a short note: its name, its last day and what comes back after', () => {
+		const running = { name: 'Christmas', until: '2026-12-25', hasBanner: true, isOwn: true };
+
+		expect(toCampaignNote(running)).toBe(
+			'Christmas is showing until Dec 25. Your own banner comes back after.'
+		);
+		expect(toCampaignNote({ ...running, isOwn: false })).toBe(
+			'Christmas is showing until Dec 25. This signature’s own banner comes back after.'
+		);
+		expect(toCampaignNote({ ...running, hasBanner: false })).toBe(
+			'Christmas is showing until Dec 25. The company banner comes back after.'
+		);
+		expect(toCampaignNote({ ...running, until: '2026-12-09', next: 'Breakbulk' })).toBe(
+			'Christmas is showing until Dec 9. Breakbulk shows after.'
+		);
 	});
 });

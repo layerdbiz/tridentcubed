@@ -5,15 +5,19 @@
 // they win (`toCampaignLive`): a one-time Campaign before a yearly one, and between two of a kind the higher rank.
 // Two of a kind clash when their days overlap and they share a signature (`toCampaignClashes`); the Admin picks
 // which one wins, and the save turns the pick into ranks (`toCampaignRanks`). Which one runs on a day is the live
-// record's rule (signature.live.ts).
+// record's rule (signature.live.ts); the one a signature shows now is told to whoever opens it as a short note
+// (`toCampaignRunning`, `toCampaignNote`, #608).
 import { UPLOAD } from './signature.constants';
+import { toLiveRunning } from './signature.live';
 import type {
 	CampaignPartsType,
+	CampaignRunningType,
 	CampaignScheduleType,
 	CampaignSignatureType,
 	CampaignType,
 	ChoiceType,
 	LiveCampaignType,
+	LiveRecordType,
 	SignatureBannerType
 } from './signature.types';
 import { type SheetsType, toBannerChoices, toOriginal, toPreview } from './signature.utils';
@@ -284,4 +288,40 @@ export function toCampaignProblem(save: CampaignScheduleType) {
 	}
 	if (!save.isEveryone && !save.picked.length) return 'Pick at least one signature.';
 	return '';
+}
+
+/**
+ * The Campaign whose banner a signature's live record shows at `now` (#608), by the name the Admin gave it, with the
+ * last day it shows and what comes back after. None while no Campaign runs for it, and none for one no longer kept.
+ */
+export function toCampaignRunning(
+	record: LiveRecordType,
+	campaigns: Pick<CampaignType, 'id' | 'name'>[],
+	now: Date
+): Omit<CampaignRunningType, 'isOwn'> | undefined {
+	const running = toLiveRunning(record, now);
+	const nameOf = (id?: string) => campaigns.find((each) => each.id === id)?.name;
+	const name = nameOf(running?.campaign.id);
+	if (!running || !name) return undefined;
+	const next = nameOf(running.next?.id);
+	return {
+		name,
+		until: running.until,
+		...(next ? { next } : {}),
+		hasBanner: Boolean(record.banner)
+	};
+}
+
+/**
+ * The note a running Campaign's signature reads: `Christmas is showing until Dec 25. Your own banner comes back
+ * after.` What comes back is the Campaign that follows, the signature's own banner, or the company banner.
+ */
+export function toCampaignNote(running: CampaignRunningType) {
+	const owner = running.isOwn ? 'Your' : 'This signature’s';
+	const after = running.next
+		? `${running.next} shows after.`
+		: running.hasBanner
+			? `${owner} own banner comes back after.`
+			: 'The company banner comes back after.';
+	return `${running.name} is showing until ${toCampaignDay(running.until)}. ${after}`;
 }
