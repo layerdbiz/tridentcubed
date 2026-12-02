@@ -251,11 +251,7 @@
 {/if}
 <!-- #402: while its panel is selecting, a photo's ⋮ goes: the Selection bar acts on them all. -->
 <div
-	class="absolute {isFramed
-		? 'top-0.5 right-0.5'
-		: isRound
-			? 'top-0 right-0'
-			: 'top-1 right-1'} {isSelecting ? 'hidden' : ''}"
+	class="absolute {isFramed ? 'top-0.5 right-0.5' : 'top-0 right-0'} {isSelecting ? 'hidden' : ''}"
 	data-no-drag
 >
 	<Menu
@@ -266,21 +262,22 @@
 		{onpick}
 	>
 		{#snippet trigger()}
-			<!-- A circle leaves the corner empty, so its ⋮ sits on a dark dot of its own. -->
-			<!-- In a frame, the ⋮ is grey on the grey, in the corner the circle leaves empty. -->
+			<!-- The ⋮ is as small as the corner icons, 16px, its tap room the same 28px (Justin, 2026-12-01: "make those
+			     3 dots smaller too"). A circle leaves the corner empty, so its ⋮ sits on a dark dot of its own; in a
+			     frame, the ⋮ is grey on the grey, in the corner the circle leaves empty. -->
 			{#if isFramed}
 				<span class="flex size-7 items-center justify-center text-base-500"
-					><span class="icon-[mdi--dots-vertical] size-5"></span></span
+					><span class="icon-[mdi--dots-vertical] size-4"></span></span
+				>
+			{:else if isRound}
+				<span class="flex size-7 items-center justify-center text-on-shade"
+					><span class="flex size-6 items-center justify-center rounded-full bg-shade/55 shadow"
+						><span class="icon-[mdi--dots-vertical] size-4"></span></span
+					></span
 				>
 			{:else}
-				<span
-					class="flex size-7 items-center justify-center text-on-shade {isRound
-						? 'rounded-full bg-shade/55 shadow'
-						: ''}"
-					><span
-						class="icon-[mdi--dots-vertical] {isRound
-							? 'size-5'
-							: 'size-6 drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]'}"
+				<span class="flex size-7 items-center justify-center text-on-shade"
+					><span class="icon-[mdi--dots-vertical] size-4 drop-shadow-[0_1px_2px_rgb(0_0_0/0.7)]"
 					></span></span
 				>
 			{/if}
