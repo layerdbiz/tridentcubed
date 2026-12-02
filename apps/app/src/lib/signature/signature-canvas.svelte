@@ -6,18 +6,24 @@
 	// button is Copy, in Download's place: it copies the signature, styling and all, for Outlook's signature box.
 	// Code shows the signature's HTML on the page in its place, and Copy then copies that (a default: Justin is not
 	// sure yet what Code is for).
+	// The signature's photo and banner are Live pictures (#605): it holds addresses that never change, so the frame
+	// draws the picture each shows now (`shown`), which changes the moment a save answers, while Copy and Code keep
+	// the live addresses, which is what a pasted signature must hold.
 	import { untrack } from 'svelte';
 	import { Button } from '@layerd/ui';
-	import { getLook, Viewport, ReportZoom as ZoomBar } from '#lib';
+	import { getLook, toShownHtml, Viewport, ReportZoom as ZoomBar } from '#lib';
 
 	let {
 		html,
+		shown = {},
 		left = 0,
 		top = 0,
 		isLeft = false
 	}: {
-		// The signature as the library's Email writes it.
+		// The signature as the library's Email writes it, and as it is copied.
 		html: string;
+		// Each live address in it, to the picture that address shows now.
+		shown?: Record<string, string>;
 		// Room taken over the canvas: the Edit column at the left (desktop), the header on top (phone).
 		left?: number;
 		top?: number;
@@ -51,8 +57,9 @@
 
 	// The frame's own page: nothing round the signature, as in a message. It never scrolls: the frame is as tall as
 	// the signature (Justin, 2026-11-28: a phone showed "a vertical scrolling bar, and that just doesn't look good").
+	// It draws the picture each live address shows now, not the live address, which a browser may keep for an hour.
 	const page = $derived(
-		`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:#fff;font-family:Arial,sans-serif}</style></head><body>${html}</body></html>`
+		`<!doctype html><html><head><meta charset="utf-8"><style>html,body{margin:0;padding:0;overflow:hidden;background:#fff;font-family:Arial,sans-serif}</style></head><body>${toShownHtml(html, shown)}</body></html>`
 	);
 
 	// A frame's page is loaded once its pictures are, so it is measured then, and again whenever it grows or shrinks
@@ -114,7 +121,24 @@
 		selectAndCopy();
 	}
 
-	// An older browser copies a selection of the signature's own frame instead.
+	// Points each picture the frame draws back at its live address, and answers how to draw them again.
+	function swapLive(signature: ParentNode) {
+		const liveOf = new Map(Object.entries(shown).map(([live, fixed]) => [fixed, live]));
+		const swapped: { picture: HTMLImageElement; src: string }[] = [];
+		for (const picture of signature.querySelectorAll('img')) {
+			const src = picture.getAttribute('src') ?? '';
+			const live = liveOf.get(src);
+			if (!live) continue;
+			swapped.push({ picture, src });
+			picture.setAttribute('src', live);
+		}
+		return () => {
+			for (const { picture, src } of swapped) picture.setAttribute('src', src);
+		};
+	}
+
+	// An older browser copies a selection of the signature's own frame instead: its pictures point at their live
+	// addresses while it is copied, then draw what they show again.
 	function selectAndCopy() {
 		const document = frame?.contentDocument;
 		const view = frame?.contentWindow;
@@ -126,8 +150,14 @@
 		range.selectNodeContents(signature);
 		selection.removeAllRanges();
 		selection.addRange(range);
-		const isDone = document.execCommand('copy');
-		selection.removeAllRanges();
+		const drawShown = swapLive(signature);
+		let isDone = false;
+		try {
+			isDone = document.execCommand('copy');
+		} finally {
+			drawShown();
+			selection.removeAllRanges();
+		}
 		if (!isDone) throw new Error('The browser did not copy.');
 	}
 

@@ -35,7 +35,6 @@ import {
 	toPhotoSource,
 	toPreview,
 	toSharedAddresses,
-	toShownSize,
 	toSheets
 } from './signature.utils';
 
@@ -134,10 +133,13 @@ const grace: SignatureRecordType = {
 };
 const stranger: SignatureRecordType = { ...ada, name: 'New Person', email: 'new@example.com' };
 
-const BANNER = 'https://next.app.example/signature/bbb.png';
+// A signature's pictures as the server gives them: its Live photo and banner with the banner's link (#605), and its
+// icons' Fixed pictures.
+const BANNER = 'https://next.app.example/live/11111111-2222-4333-8444-555555555555/banner.png';
+const VISIT = 'https://next.app.example/visit/11111111-2222-4333-8444-555555555555';
 const MADE: MadeLookType = {
-	photo: 'https://next.app.example/signature/aaa.png',
-	banners: [{ address: BANNER, file: 'bbb.png', width: 1200, height: 350 }],
+	photo: 'https://next.app.example/live/11111111-2222-4333-8444-555555555555/photo.png',
+	banner: { src: BANNER, href: VISIT },
 	icons: {
 		phone: 'https://next.app.example/fixed/phone.ccc.png',
 		logo: 'https://next.app.example/fixed/logo.ddd.png'
@@ -357,8 +359,7 @@ describe('the banners a signature shows', () => {
 					version: '7/30/2026',
 					edit: { turns: 2 }
 				},
-				href: 'https://expo.example',
-				alt: 'Trident cubed map'
+				href: 'https://expo.example'
 			}
 		]);
 		expect(toPersonLook(ada, sheets, { banners: [] }).banners).toEqual([]);
@@ -374,11 +375,6 @@ describe('the banners a signature shows', () => {
 			{ source: `drive:${MAP}`, link: 'https://tridentcubed.com', isOwn: false },
 			{ source: upload, link: UPLOAD_BANNER_LINK, isOwn: true }
 		]);
-	});
-
-	it('show at their own shape, as wide as the signature at most', () => {
-		expect(toShownSize({ width: 1200, height: 350 })).toEqual({ width: 600, height: 175 });
-		expect(toShownSize({ width: 400, height: 100 })).toEqual({ width: 400, height: 100 });
 	});
 
 	it('are added from every banner in the folder', () => {
@@ -483,17 +479,18 @@ describe('a person’s signature', () => {
 			href: 'https://www.linkedin.com/in/sheet',
 			src: MADE.photo,
 			slug: ada.id,
-			socialLinks: sheets.social,
-			banners: [
-				{
-					href: 'https://breakbulk.example',
-					src: BANNER,
-					alt: 'Breakbulk',
-					width: 600,
-					height: 175
-				}
-			]
+			socialLinks: sheets.social
 		});
+	});
+
+	it('points its photo and banner at their Live pictures, the banner as wide as the signature with no height', () => {
+		const signature = toPersonSignature(ada, sheets, toPersonLook(ada, sheets), MADE);
+
+		expect(signature.src).toBe(MADE.photo);
+		// No height, so a banner of any shape fits when the Live picture changes; its link follows the banner showing.
+		expect(signature.banners).toEqual([
+			{ href: VISIT, src: BANNER, alt: 'Trident Cubed', width: 600 }
+		]);
 	});
 
 	it('shows the copied icons and logo, leaving the website’s own for any not copied', () => {
@@ -548,7 +545,7 @@ describe('a shared mailbox’s signature', () => {
 			email: 'sales@example.com',
 			group: '',
 			href: 'https://example.com',
-			banners: [{ src: BANNER, alt: 'Breakbulk' }]
+			banners: [{ href: VISIT, src: BANNER, alt: 'Trident Cubed', width: 600 }]
 		});
 	});
 
@@ -561,6 +558,7 @@ describe('a shared mailbox’s signature', () => {
 			photoLink: '',
 			banners: []
 		});
-		expect(toMailboxSignature(ops, sheets, look, MADE).banners).toEqual([]);
+		// With no banner to show, its live record gives none, and the signature leaves the banner out.
+		expect(toMailboxSignature(ops, sheets, look, { icons: {} }).banners).toEqual([]);
 	});
 });

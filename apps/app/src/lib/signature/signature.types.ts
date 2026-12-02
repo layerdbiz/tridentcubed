@@ -56,11 +56,16 @@ export type SignaturePartsType = {
 	groupEmails: string[];
 };
 
-/** One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not. */
+/**
+ * One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not.
+ * Its photo and banner are Live pictures (#605): `shown` gives, for each live address in it, the Fixed picture that
+ * address shows now, which the Preview draws while Copy copies the live address.
+ */
 export type SignatureAnswerType =
 	| {
 			isAllowed: true;
 			signature: SignatureType;
+			shown: Record<string, string>;
 			mailboxes: MailboxType[];
 			parts?: SignaturePartsType;
 	  }

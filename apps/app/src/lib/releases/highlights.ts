@@ -229,6 +229,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 	'1.3.0': {
 		features: [
 			{
+				title: 'Signatures that update themselves',
+				points: [
+					'Change your signature photo or banner in the app, and emails you already sent show the new one.',
+					'A tap on your banner always opens the link of the banner showing now.',
+					'We will tell you when to copy your signature into Outlook one last time. After that, you never paste it again.'
+				]
+			},
+			{
 				title: 'Smaller updates',
 				points: [
 					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',
