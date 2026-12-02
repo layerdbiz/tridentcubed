@@ -1,7 +1,9 @@
 // The company banner (#606) on the in-process database and a local file store: a signature with no banner of its
 // own shows it, an Admin changes it (the banner made first, then every live record rewritten and the changed
 // addresses reset on Cloudflare in one go), nobody else may, and a picture uploaded for it joins no one's banner
-// panel. The Sheets, Google Drive and Cloudflare are answered by a stand-in fetch.
+// panel. Then the scheduled Campaigns (#607): one added, changed and deleted, covering everyone but those left out
+// or only those picked, a one-time one over a yearly one, the Admin's pick between two that clash, and the one reset
+// for the signatures that changed. The Sheets, Google Drive and Cloudflare are answered by a stand-in fetch.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,11 +11,12 @@ import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
 import { COMPANY_LOGO, DEFAULT_BANNER, SHEETS } from '#lib/signature/signature.constants.js';
-import type { SignatureAnswerType } from '#lib/signature/signature.types.js';
+import { toLiveDay } from '#lib/signature/signature.live.js';
+import type { CampaignScheduleType, SignatureAnswerType } from '#lib/signature/signature.types.js';
 import { saveCampaign, uploadCampaign } from './campaign';
 import type { ActorType } from './db/claims';
 import { createClaims } from './db/claims';
-import { team } from './db/schema';
+import { signatureCampaign, team } from './db/schema';
 import { answerLive, answerVisit } from './go';
 import { type SignatureRequestType, toPictureName } from './picture';
 import { readSignature, saveSignature } from './signature';
@@ -80,6 +83,10 @@ let server: { claims: ReturnType<typeof createClaims>; store: LocalStoreType };
 let member: ActorType;
 let admin: ActorType;
 let memberRecord: string;
+let adminRecord: string;
+// A Team record whose signature nobody opens until a campaign is running.
+let laterRecord: string;
+let db: Awaited<ReturnType<typeof createTestSignIn>>['db'];
 
 type AllowedType = Extract<SignatureAnswerType, { isAllowed: true }>;
 
@@ -128,12 +135,16 @@ beforeAll(async () => {
 	);
 	folder = await mkdtemp(join(tmpdir(), 'trident-campaign-'));
 	store = createLocalStore({ folder, secret: TEST_SECRET });
-	const { db, claims, signIn } = await createTestSignIn();
+	const made = await createTestSignIn();
+	const { claims, signIn } = made;
+	db = made.db;
 	server = { claims, store };
 	member = (await signIn(MEMBER_EMAIL)).actor;
 	admin = (await signIn(ADMIN_EMAIL)).actor;
-	const [own] = await db.select({ id: team.id }).from(team).where(eq(team.userId, member.userId));
-	memberRecord = own.id;
+	const people = await db.select({ id: team.id, userId: team.userId }).from(team);
+	memberRecord = people.find((each) => each.userId === member.userId)?.id ?? '';
+	adminRecord = people.find((each) => each.userId === admin.userId)?.id ?? '';
+	laterRecord = people.find((each) => ![memberRecord, adminRecord].includes(each.id))?.id ?? '';
 });
 
 afterAll(async () => {
@@ -365,5 +376,250 @@ describe('a banner uploaded for the company banner', () => {
 				bytes: new TextEncoder().encode('not a picture')
 			})
 		).toEqual({ isAllowed: false, reason: 'That picture could not be read. Try another one.' });
+	});
+});
+
+describe('an Admin scheduling a campaign', () => {
+	// A day on the team's clock, so many days from today.
+	const day = (offset: number) => toLiveDay(new Date(Date.now() + offset * 86_400_000));
+	const ENGINEERING = 'mailbox:engineering';
+	const CHRISTMAS: CampaignScheduleType = {
+		kind: 'yearly',
+		name: 'Christmas',
+		banner: SHOW,
+		link: 'xmas.example',
+		start: day(-1),
+		end: day(1),
+		isEveryone: true,
+		picked: [],
+		leftOut: [ENGINEERING]
+	};
+	const BREAKBULK: CampaignScheduleType = {
+		kind: 'once',
+		name: 'Breakbulk',
+		banner: EXPO,
+		link: 'https://breakbulk.example',
+		start: day(0),
+		end: day(0),
+		isEveryone: false,
+		picked: [],
+		leftOut: []
+	};
+	const SALE: CampaignScheduleType = {
+		kind: 'yearly',
+		name: 'Winter sale',
+		banner: MAP,
+		link: 'https://sale.example',
+		start: day(0),
+		end: day(5),
+		isEveryone: false,
+		picked: [],
+		leftOut: []
+	};
+	// Each signature's name in its go addresses, and what the one left out showed before any campaign.
+	const ids = { member: '', admin: '', engineering: '', operations: '' };
+	let leftOut: Awaited<ReturnType<typeof liveBanner>>;
+
+	const save = (campaign: Parameters<typeof saveCampaign>[2], actor = admin) =>
+		saveCampaign(server, actor, campaign, request);
+	const linkOf = async (id: string) => (await liveBanner(id)).link;
+	const bannerAt = (id: string) => `${GO}/live/${id}/banner.png`;
+
+	async function scheduled() {
+		return allowed(await readSignature(server, admin, {}, request)).campaigns?.scheduled ?? [];
+	}
+
+	async function idOf(name: string) {
+		return (await scheduled()).find((each) => each.name === name)?.id ?? '';
+	}
+
+	beforeAll(async () => {
+		const open = async (actor: ActorType, ask: { mailbox?: string }) =>
+			liveOf(allowed(await readSignature(server, actor, ask, request)));
+		ids.member = await open(member, {});
+		ids.admin = await open(admin, {});
+		ids.engineering = await open(admin, { mailbox: 'engineering' });
+		ids.operations = await open(admin, { mailbox: 'operations' });
+		leftOut = await liveBanner(ids.engineering);
+		BREAKBULK.picked = [`team:${memberRecord}`, ENGINEERING, 'team:not-on-the-team-page'];
+		SALE.picked = [`team:${memberRecord}`];
+	});
+
+	it('covers everyone but those left out while it runs, a banner of their own included, with one reset and no re-paste', async () => {
+		resets.length = 0;
+
+		expect(await save(CHRISTMAS)).toEqual({ isAllowed: true });
+
+		for (const id of [ids.member, ids.admin, ids.operations]) {
+			expect(await liveBanner(id)).toEqual({
+				status: 200,
+				bytes: await madeBytes(SHOW),
+				link: 'https://xmas.example/'
+			});
+		}
+		expect(await liveBanner(ids.engineering)).toEqual(leftOut);
+		expect(resets).toHaveLength(1);
+		expect(resets[0]).toEqual(
+			expect.arrayContaining([ids.member, ids.admin, ids.operations].map(bannerAt))
+		);
+		expect(resets[0]).not.toContain(bannerAt(ids.engineering));
+	});
+
+	it('shows in the Preview of a signature it covers, leaves that signature’s own pick alone, and covers one first opened later', async () => {
+		const own = allowed(await readSignature(server, admin, {}, request));
+		const later = allowed(await readSignature(server, admin, { person: laterRecord }, request));
+
+		expect(bannerOf(own)).toBe(madeFrom(SHOW));
+		expect(own.parts?.banner).toMatchObject({ source: EXPO, link: 'https://expo.example' });
+		expect(bannerOf(later)).toBe(madeFrom(SHOW));
+		expect(await linkOf(liveOf(later))).toBe('https://xmas.example/');
+	});
+
+	it('is listed for an Admin, with every signature to tick, and for nobody else', async () => {
+		const byAdmin = allowed(await readSignature(server, admin, {}, request));
+
+		expect(byAdmin.campaigns?.scheduled).toEqual([
+			{
+				id: expect.stringMatching(new RegExp(`^${UUID}$`)),
+				kind: 'yearly',
+				name: 'Christmas',
+				banner: SHOW,
+				link: 'https://xmas.example',
+				start: day(-1),
+				end: day(1),
+				isEveryone: true,
+				picked: [],
+				leftOut: [ENGINEERING],
+				rank: 1,
+				preview: expect.stringContaining('1ShowBanner')
+			}
+		]);
+		const signatures = byAdmin.campaigns?.signatures ?? [];
+		expect(signatures.filter((each) => !each.isMailbox).map((each) => each.owner)).toEqual(
+			expect.arrayContaining([`team:${memberRecord}`, `team:${adminRecord}`, `team:${laterRecord}`])
+		);
+		expect(signatures.filter((each) => each.isMailbox)).toEqual([
+			{ owner: ENGINEERING, name: 'Engineering', isMailbox: true },
+			{ owner: 'mailbox:operations', name: 'Operations', isMailbox: true },
+			{ owner: 'mailbox:sales', name: 'Sales', isMailbox: true }
+		]);
+		expect(allowed(await readSignature(server, member, {}, request)).campaigns).toBeUndefined();
+	});
+
+	it('wins over a yearly one as a one-time campaign, for those picked alone, and never for anyone else', async () => {
+		resets.length = 0;
+
+		expect(await save(BREAKBULK)).toEqual({ isAllowed: true });
+
+		expect(await linkOf(ids.member)).toBe('https://breakbulk.example/');
+		expect(await linkOf(ids.engineering)).toBe('https://breakbulk.example/');
+		expect(await linkOf(ids.admin)).toBe('https://xmas.example/');
+		expect(resets).toHaveLength(1);
+		expect([...resets[0]].sort()).toEqual([ids.member, ids.engineering].map(bannerAt).sort());
+		// Someone not on the Team page is never kept among those picked.
+		expect((await scheduled()).find((each) => each.name === 'Breakbulk')?.picked).toEqual([
+			`team:${memberRecord}`,
+			ENGINEERING
+		]);
+	});
+
+	it('gives way to the next in line when its days are moved, resetting only the signatures that changed', async () => {
+		const id = await idOf('Breakbulk');
+		resets.length = 0;
+
+		await save({ ...BREAKBULK, id });
+		expect(resets).toEqual([]);
+
+		expect(await save({ ...BREAKBULK, id, start: day(30), end: day(31) })).toEqual({
+			isAllowed: true
+		});
+		expect(await linkOf(ids.member)).toBe('https://xmas.example/');
+		expect(await liveBanner(ids.engineering)).toEqual(leftOut);
+		expect(resets).toHaveLength(1);
+		expect([...resets[0]].sort()).toEqual([ids.member, ids.engineering].map(bannerAt).sort());
+
+		// Moved again, nothing shows differently now; only the signature whose next switch is this campaign's start
+		// is reset, since its copy on Cloudflare was kept up to the old start.
+		resets.length = 0;
+		await save({ ...BREAKBULK, id, start: day(40), end: day(41) });
+		expect(resets).toEqual([[bannerAt(ids.engineering)]]);
+	});
+
+	it('wins over another of its kind where they share a signature, unless the Admin picks the other', async () => {
+		expect(await save(SALE)).toEqual({ isAllowed: true });
+		expect(await linkOf(ids.member)).toBe('https://sale.example/');
+		expect(await linkOf(ids.admin)).toBe('https://xmas.example/');
+
+		const [sale, christmas] = [await idOf('Winter sale'), await idOf('Christmas')];
+		expect(await save({ ...SALE, id: sale, losesTo: [christmas] })).toEqual({ isAllowed: true });
+		expect(await linkOf(ids.member)).toBe('https://xmas.example/');
+
+		// The pick holds while the campaign is saved again with it, and turns when it is saved without.
+		await save({ ...SALE, id: sale, name: 'Sale', losesTo: [christmas] });
+		expect(await linkOf(ids.member)).toBe('https://xmas.example/');
+		await save({ ...SALE, id: sale });
+		expect(await linkOf(ids.member)).toBe('https://sale.example/');
+	});
+
+	it('is deleted by keeping its row with a deleted time, and the next in line shows again', async () => {
+		const christmas = await idOf('Christmas');
+		resets.length = 0;
+
+		expect(await save({ kind: 'delete', id: christmas })).toEqual({ isAllowed: true });
+
+		const [row] = await db
+			.select({ deletedAt: signatureCampaign.deletedAt })
+			.from(signatureCampaign)
+			.where(eq(signatureCampaign.id, christmas));
+		expect(row.deletedAt).toBeInstanceOf(Date);
+		expect((await scheduled()).map((each) => each.name)).toEqual(['Breakbulk', 'Winter sale']);
+		expect(await linkOf(ids.member)).toBe('https://sale.example/');
+		expect(await linkOf(ids.admin)).toBe('https://expo.example/');
+		expect(resets).toHaveLength(1);
+		expect(resets[0]).toContain(bannerAt(ids.admin));
+		expect(await save({ kind: 'delete', id: christmas })).toEqual({
+			isAllowed: false,
+			reason: 'That campaign is not there any more.'
+		});
+	});
+
+	it('is refused to anyone but an Admin, by the one permission check', async () => {
+		const before = await scheduled();
+		resets.length = 0;
+		const refused = { isAllowed: false, reason: expect.stringContaining('Only an Admin') };
+
+		expect(await save({ ...SALE, name: 'Mine' }, member)).toEqual(refused);
+		expect(await save({ ...SALE, id: before[1].id, name: 'Mine' }, member)).toEqual(refused);
+		expect(await save({ kind: 'delete', id: before[1].id }, member)).toEqual(refused);
+
+		expect(await scheduled()).toEqual(before);
+		expect(resets).toEqual([]);
+	});
+
+	it('takes only what can be kept, and changes nothing when its banner cannot be made', async () => {
+		const before = await scheduled();
+		resets.length = 0;
+		const refused = (reason: string) => ({ isAllowed: false, reason });
+
+		expect(await save({ ...SALE, name: ' ' })).toEqual(refused('Give the campaign a name.'));
+		expect(await save({ ...SALE, banner: 'drive:1NotInTheFolder' })).toEqual(
+			refused('That banner is not one to pick.')
+		);
+		expect(await save({ ...SALE, link: 'not an address' })).toEqual(
+			refused('That banner link is not an address.')
+		);
+		expect(await save({ ...SALE, end: day(-3) })).toEqual(refused('It ends before it starts.'));
+		expect(await save({ ...SALE, picked: ['team:not-on-the-team-page'] })).toEqual(
+			refused('Pick at least one signature.')
+		);
+		expect(await save({ ...SALE, banner: 'drive:1GoneBanner' })).toEqual(
+			refused('That banner could not be read. Try another one.')
+		);
+		expect(await save({ ...SALE, id: '00000000-0000-4000-8000-000000000000' })).toEqual(
+			refused('That campaign is not there any more.')
+		);
+
+		expect(await scheduled()).toEqual(before);
+		expect(resets).toEqual([]);
 	});
 });

@@ -17,19 +17,22 @@ const BANNER = { file: 'bbbbbbbbbbbbbbbbbbbbbbbb.png', link: 'https://tridentcub
 const COMPANY = { file: 'eeeeeeeeeeeeeeeeeeeeeeee.png', link: 'https://tridentcubed.com' };
 const NEW_COMPANY = { file: 'ffffffffffffffffffffffff.png', link: 'https://expo.example' };
 const THIRD = '33333333-3333-4333-8333-333333333333';
+const FOURTH = '44444444-4444-4444-8444-444444444444';
 const NOBODY = { userId: '', organizationId: null };
 
 let claims: ClaimsType;
 const ours = { userId: randomUUID(), organizationId: OURS };
 const theirs = { userId: randomUUID(), organizationId: THEIRS };
 const third = { userId: randomUUID(), organizationId: THIRD };
+const fourth = { userId: randomUUID(), organizationId: FOURTH };
 
 beforeAll(async () => {
 	const db = await createMemoryDatabase();
 	await db.insert(schema.organization).values([
 		{ id: OURS, name: 'Ours', slug: 'ours' },
 		{ id: THEIRS, name: 'Theirs', slug: 'theirs' },
-		{ id: THIRD, name: 'Third', slug: 'third' }
+		{ id: THIRD, name: 'Third', slug: 'third' },
+		{ id: FOURTH, name: 'Fourth', slug: 'fourth' }
 	]);
 	claims = createClaims(db);
 });
@@ -165,7 +168,7 @@ describe('giving every live record a new company banner (#606)', () => {
 		const mailbox = await writeLive(claims, third, 'mailbox:operations', pictures);
 		const outside = await writeLive(claims, ours, 'team:outside', pictures);
 
-		const changed = await rewriteLive(claims, third, NEW_COMPANY);
+		const changed = await rewriteLive(claims, third, { fallback: NEW_COMPANY });
 
 		expect(changed.map((each) => each.id).sort()).toEqual(
 			[follows.record.id, mailbox.record.id].sort()
@@ -178,18 +181,112 @@ describe('giving every live record a new company banner (#606)', () => {
 	});
 
 	it('answers none when nothing changed, and those that follow it when its link alone did', async () => {
-		expect(await rewriteLive(claims, third, NEW_COMPANY)).toEqual([]);
+		expect(await rewriteLive(claims, third, { fallback: NEW_COMPANY })).toEqual([]);
 
 		const linked = await rewriteLive(claims, third, {
-			...NEW_COMPANY,
-			link: 'https://new.example'
+			fallback: { ...NEW_COMPANY, link: 'https://new.example' }
 		});
 		expect(linked).toHaveLength(2);
 	});
 
 	it('is not done for someone with no organization', async () => {
-		await expect(rewriteLive(claims, NOBODY, NEW_COMPANY)).rejects.toThrow(
+		await expect(rewriteLive(claims, NOBODY, { fallback: NEW_COMPANY })).rejects.toThrow(
 			'A live record is written for an organization.'
 		);
+	});
+});
+
+describe('the campaigns that cover a live record (#607)', () => {
+	// The middle of a campaign's days, on the team's clock.
+	const NOW = new Date('2026-12-11T18:00:00Z');
+	const EXPO = {
+		id: 'expo',
+		kind: 'once' as const,
+		start: '2026-12-10',
+		end: '2026-12-12',
+		file: 'dddddddddddddddddddddddd.png',
+		link: 'https://expo.example'
+	};
+	const LATER = { ...EXPO, id: 'later', start: '2027-03-01', end: '2027-03-05' };
+	const pictures = { photo: PHOTO, banner: BANNER, fallback: COMPANY };
+
+	it('are kept as a write gives them, told whose record it is and what it listed before', async () => {
+		const asked: unknown[] = [];
+		const made = await writeLive(
+			claims,
+			fourth,
+			'team:new',
+			{ ...pictures, campaigns: () => [EXPO] },
+			NOW
+		);
+		expect(made.record.campaigns).toEqual([EXPO]);
+		expect(made.isChanged).toBe(false);
+
+		const again = await writeLive(
+			claims,
+			fourth,
+			'team:new',
+			{
+				campaigns: (owner, kept) => {
+					asked.push(owner, kept);
+					return [EXPO];
+				}
+			},
+			NOW
+		);
+		expect(asked.slice(-2)).toEqual(['team:new', [EXPO]]);
+		expect(again).toEqual({ record: made.record, isChanged: false });
+	});
+
+	it('change a record when its banner shows something else now, or switches at another time', async () => {
+		await writeLive(claims, fourth, 'team:kim', pictures, NOW);
+
+		const running = await writeLive(claims, fourth, 'team:kim', { campaigns: () => [EXPO] }, NOW);
+		expect(running.isChanged).toBe(true);
+
+		// Nothing else shows now, but the copy Cloudflare keeps must end when the new campaign starts.
+		const coming = await writeLive(
+			claims,
+			fourth,
+			'team:kim',
+			{ campaigns: () => [EXPO, LATER] },
+			new Date('2026-12-20T18:00:00Z')
+		);
+		expect(coming.isChanged).toBe(true);
+		expect(coming.record.campaigns).toEqual([EXPO, LATER]);
+
+		const same = await writeLive(
+			claims,
+			fourth,
+			'team:kim',
+			{ campaigns: () => [EXPO, LATER] },
+			NOW
+		);
+		expect(same.isChanged).toBe(false);
+	});
+
+	it('are rewritten for every record at once, each by whose it is, answering only the ones that changed', async () => {
+		const ann = await writeLive(claims, fourth, 'team:ann', pictures, NOW);
+		const bob = await writeLive(claims, fourth, 'team:bob', pictures, NOW);
+		const outside = await writeLive(claims, ours, 'team:ann', pictures, NOW);
+
+		const changed = await rewriteLive(
+			claims,
+			fourth,
+			{ campaigns: (owner) => (owner === 'team:ann' ? [EXPO] : []) },
+			NOW
+		);
+
+		const ids = changed.map((each) => each.id);
+		expect(ids).toContain(ann.record.id);
+		expect(ids).not.toContain(bob.record.id);
+		expect((await readLive(claims, ann.record.id))?.campaigns).toEqual([EXPO]);
+		expect((await readLive(claims, bob.record.id))?.campaigns).toEqual([]);
+		expect((await readLive(claims, outside.record.id))?.campaigns).toEqual([]);
+
+		// Taken off everyone: only the record that listed it changes.
+		const off = await rewriteLive(claims, fourth, { campaigns: () => [] }, NOW);
+		expect(off.map((each) => each.id)).toEqual([ann.record.id]);
+		expect(await rewriteLive(claims, fourth, { campaigns: () => [] }, NOW)).toEqual([]);
 	});
 });

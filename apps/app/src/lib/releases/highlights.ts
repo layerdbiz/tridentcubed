@@ -245,6 +245,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'Banner campaigns',
+				points: [
+					'Admins: put a banner on everyone’s signature for set days, like Christmas, once or every year. Add one under Campaigns in any signature’s Banners.',
+					'Cover everyone and untick anyone to leave them out, or pick only a few, like the crew going to a trade show.',
+					'When a campaign ends, each signature shows its usual banner again, in emails already sent too.'
+				]
+			},
+			{
 				title: 'Smaller updates',
 				points: [
 					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',

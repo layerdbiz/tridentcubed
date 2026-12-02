@@ -367,7 +367,12 @@ export const HELP: readonly HelpType[] = [
 		text: 'What the group is called in the list, such as Sales. Left empty, the address shows.'
 	},
 
-	// An Admin's Campaigns, in a Team record's Email Signature: the company banner.
+	// An Admin's Campaigns, in a Team record's Email Signature: the company banner and each scheduled campaign.
+	{
+		key: 'campaign.name',
+		label: 'Name',
+		text: 'What the campaign is called, such as Christmas or Breakbulk 2027. The people it covers see this name in the app.'
+	},
 	{
 		key: 'campaign.banner',
 		label: 'Banner',
@@ -377,6 +382,36 @@ export const HELP: readonly HelpType[] = [
 		key: 'campaign.link',
 		label: 'Link',
 		text: 'Where a tap on the banner takes a reader, such as the event’s page. Left empty, it goes to the website.'
+	},
+	{
+		key: 'campaign.starts',
+		label: 'Starts',
+		text: 'The first day the banner shows. It switches on at midnight, Central time.'
+	},
+	{
+		key: 'campaign.ends',
+		label: 'Ends',
+		text: 'The last day the banner shows. It still shows that whole day, then each person’s usual banner comes back.'
+	},
+	{
+		key: 'campaign.repeats',
+		label: 'Repeats',
+		text: 'Once runs on these days only. Every year comes back on the same days each year, like Christmas. A one-time campaign shows over a yearly one.'
+	},
+	{
+		key: 'campaign.for',
+		label: 'For',
+		text: 'Who gets the banner. Everyone covers all signatures and new people too. Or pick only a few, like the crew going to a trade show.'
+	},
+	{
+		key: 'campaign.signatures',
+		label: 'Signatures',
+		text: 'People and shared mailboxes. For everyone, untick anyone to leave them out. For only a few, tick the ones who get the banner.'
+	},
+	{
+		key: 'campaign.winner',
+		label: 'Which one should they see?',
+		text: 'Two campaigns run on the same days for these signatures. Pick the banner they should show. The other still shows for everyone else it covers.'
 	},
 
 	// A Transport Mode's page.

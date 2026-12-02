@@ -6,8 +6,10 @@
 // (`?kind=photo|banner&person=<id>`): keeps an uploaded photo or banner at the end of its panel, as the one in use.
 // Each answers the signature as it is now.
 //
-// An Admin's Campaigns (#606) go through here too, since their banners are made here: POST with JSON `{ person?,
-// campaign: { kind: 'default', banner, link } }` keeps the company banner and answers the signature as it is now;
+// An Admin's Campaigns (#606, #607) go through here too, since their banners are made here: POST with JSON
+// `{ person?, campaign }` and answers the signature as it is now. The campaign is the company banner (`{ kind:
+// 'default', banner, link }`), a Campaign added or, with its `id`, changed (`{ kind: 'once' | 'yearly', id?, name,
+// banner, link, start, end, isEveryone, picked, leftOut, losesTo? }`), or one deleted (`{ kind: 'delete', id }`).
 // POST with a picture and `?kind=banner&for=campaign` keeps a banner uploaded for a campaign and answers it as a
 // banner to pick, in no one's panel.
 //
@@ -94,14 +96,40 @@ const SAVE = v.object({
 	)
 });
 
-// An Admin's change to the Campaigns (#606): for now the company banner, from whichever signature they have open.
+// A campaign's own id, and the signatures it names: a person's (`team:<Team record id>`) or a shared mailbox's.
+const CAMPAIGN_ID = v.pipe(v.string(), v.uuid());
+const OWNERS = v.pipe(
+	v.array(v.pipe(v.string(), v.regex(/^(team|mailbox):[\w-]{1,80}$/))),
+	v.maxLength(1000)
+);
+// A day as a date input gives it, or empty: the server says which day is missing or not a real one.
+const DAY = v.pipe(v.string(), v.maxLength(10));
+
+// An Admin's change to the Campaigns (#606, #607), from whichever signature they have open: the company banner, a
+// Campaign added or changed, or one deleted.
 const CAMPAIGN = v.object({
 	person: PERSON,
-	campaign: v.object({
-		kind: v.literal('default'),
-		banner: v.pipe(SOURCE, v.minLength(1)),
-		link: LINK
-	})
+	campaign: v.variant('kind', [
+		v.object({
+			kind: v.literal('default'),
+			banner: v.pipe(SOURCE, v.minLength(1)),
+			link: LINK
+		}),
+		v.object({
+			kind: v.picklist(['once', 'yearly']),
+			id: v.optional(CAMPAIGN_ID),
+			name: v.pipe(v.string(), v.maxLength(120)),
+			banner: SOURCE,
+			link: LINK,
+			start: DAY,
+			end: DAY,
+			isEveryone: v.boolean(),
+			picked: OWNERS,
+			leftOut: OWNERS,
+			losesTo: v.optional(v.pipe(v.array(CAMPAIGN_ID), v.maxLength(200)))
+		}),
+		v.object({ kind: v.literal('delete'), id: CAMPAIGN_ID })
+	])
 });
 
 // A picture for a person's signature, or, with `for=campaign`, a banner for a campaign.
@@ -169,6 +197,9 @@ export const POST: RequestHandler = async ({ url, request, locals }) => {
 				? await readSignature(parts.server, parts.actor, { person }, asking)
 				: verdict;
 			return json(answer, { headers: NO_STORE });
+		}
+		if (body && typeof body === 'object' && 'campaign' in body) {
+			return refuse('That campaign cannot be saved as it is.', 400);
 		}
 		const saved = v.safeParse(SAVE, body);
 		if (!saved.success) return refuse('Say which photo, banner or group emails.', 400);

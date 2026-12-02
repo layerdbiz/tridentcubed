@@ -59,20 +59,72 @@ export type SignaturePartsType = {
 };
 
 /**
- * What an Admin sees and changes of the Campaigns (#603, #606), sent with any signature they open: the company
- * banner, which every signature with no banner of its own shows, and the banners one can be set to (`banners`: the
- * company's in the Email Banners folder, and any uploaded for a campaign).
+ * A Campaign (#603, #607): a banner an Admin schedules over the signatures it is for, from its first day to its last,
+ * both included, on the team's clock. A `yearly` one comes back every year on the same month and day; a `once` one
+ * runs those days only, and wins over a yearly one. It is for everyone but those left out (`isEveryone`, `leftOut`),
+ * new people included, or only for those picked (`picked`), each named as a live record names its owner
+ * (`team:<Team record id>`, `mailbox:<slug>`). Where two of one kind clash, the higher `rank` wins.
+ */
+export type CampaignType = {
+	id: string;
+	kind: 'once' | 'yearly';
+	name: string;
+	/** What its banner is made from, as a choice names it: `drive:<file id>` or `upload:<file>`. */
+	banner: string;
+	link: string;
+	/** Its first and last day, each `YYYY-MM-DD`. */
+	start: string;
+	end: string;
+	isEveryone: boolean;
+	picked: string[];
+	leftOut: string[];
+	rank: number;
+};
+
+/** A signature a Campaign can cover, as its tick list names it: a person's or a shared mailbox's. */
+export type CampaignSignatureType = { owner: string; name: string; isMailbox: boolean };
+
+/**
+ * What an Admin sees and changes of the Campaigns (#603, #606), sent with any signature they open: the scheduled
+ * Campaigns in the order they were added (`scheduled`, #607), each with its banner's small picture; every signature
+ * one can cover (`signatures`); the company banner, which every signature with no banner of its own shows; and the
+ * banners one can be set to (`banners`: the company's in the Email Banners folder, and any uploaded for a campaign).
  */
 export type CampaignPartsType = {
+	scheduled: (CampaignType & { preview: string })[];
+	signatures: CampaignSignatureType[];
 	company: { source: string; link: string } & ShownPartType;
 	banners: ChoiceType[];
 };
 
+/** The company banner as an Admin saves it: the banner it shows and where a tap on it goes. */
+export type CompanyBannerSaveType = { kind: 'default'; banner: string; link: string };
+
 /**
- * What an Admin saves of the Campaigns: for now the company banner (`default`), as the banner it shows and where a
- * tap on it goes.
+ * A Campaign as an Admin saves it (#607): a new one with no `id`. `losesTo` names the Campaigns of its kind that
+ * clash with it and that the Admin picked to win; over every other one it clashes with, it wins.
  */
-export type CampaignSaveType = { kind: 'default'; banner: string; link: string };
+export type CampaignScheduleType = Omit<CampaignType, 'id' | 'rank'> & {
+	id?: string;
+	losesTo?: string[];
+};
+
+/**
+ * A Campaign or the company banner as its window edits it (signature-campaign.svelte): one shape for both, the
+ * company banner (`default`) using its banner and link alone. Save sends it as a `CampaignSaveType`.
+ */
+export type CampaignDraftType = Omit<CampaignScheduleType, 'kind' | 'losesTo'> & {
+	kind: 'default' | CampaignType['kind'];
+};
+
+/**
+ * What an Admin saves of the Campaigns: the company banner (`default`), a Campaign added or changed (`once`,
+ * `yearly`), or one deleted (`delete`).
+ */
+export type CampaignSaveType =
+	| CompanyBannerSaveType
+	| CampaignScheduleType
+	| { kind: 'delete'; id: string };
 
 /** A banner uploaded for a campaign, as a choice to pick; or why not. It joins no one's banner panel. */
 export type CampaignUploadAnswerType =

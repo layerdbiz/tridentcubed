@@ -4,10 +4,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { LiveCampaignType, LiveRecordType } from './signature.types';
 import {
+	isLiveRunning,
 	toLiveAddresses,
 	toLiveBanner,
 	toLiveCaching,
+	toLiveDay,
 	toLiveLook,
+	toLiveRunning,
 	toLiveSwitch,
 	toShownHtml
 } from './signature.live';
@@ -241,5 +244,71 @@ describe('the addresses a signature points at', () => {
 			`<img src="${GO}/fixed/photo.${PHOTO}" /><a href="${GO}/visit/${ID}"><img src="${GO}/fixed/banner.${OWN.file}" /></a>`
 		);
 		expect(toShownHtml(html, {})).toBe(html);
+	});
+});
+
+describe('the campaign a live record is showing', () => {
+	it('is none when no campaign in its list runs now', () => {
+		expect(toLiveRunning(record(), at('2026-12-11T18:00:00Z'))).toBeUndefined();
+		expect(
+			toLiveRunning(record({ campaigns: [EXPO, CHRISTMAS] }), at('2026-11-30T18:00:00Z'))
+		).toBeUndefined();
+	});
+
+	it('is the one that wins now, until its last day, with nothing after it but the signature’s own banner', () => {
+		const covered = record({ campaigns: [CHRISTMAS] });
+
+		expect(toLiveRunning(covered, at('2026-12-20T18:00:00Z'))).toEqual({
+			campaign: CHRISTMAS,
+			until: '2026-12-25'
+		});
+	});
+
+	it('ends for a yearly campaign over New Year on its last day in the new year', () => {
+		const holidays = campaign({
+			id: 'holidays',
+			kind: 'yearly',
+			start: '2025-12-28',
+			end: '2026-01-03'
+		});
+		const covered = record({ campaigns: [holidays] });
+
+		expect(toLiveRunning(covered, at('2027-12-30T18:00:00Z'))?.until).toBe('2028-01-03');
+		expect(toLiveRunning(covered, at('2028-01-02T18:00:00Z'))?.until).toBe('2028-01-03');
+	});
+
+	it('names the campaign that shows next when another takes over the day after, or sooner', () => {
+		const covered = record({ campaigns: [EXPO, CHRISTMAS] });
+
+		// The one-time event ends while Christmas still runs.
+		expect(toLiveRunning(covered, at('2026-12-11T18:00:00Z'))).toEqual({
+			campaign: EXPO,
+			until: '2026-12-12',
+			next: CHRISTMAS
+		});
+		// Christmas shows only until the event covers it.
+		expect(toLiveRunning(covered, at('2026-12-05T18:00:00Z'))).toEqual({
+			campaign: CHRISTMAS,
+			until: '2026-12-09',
+			next: EXPO
+		});
+	});
+});
+
+describe('a campaign’s days', () => {
+	it('are read on the team’s clock, so a day starts at midnight Central', () => {
+		expect(toLiveDay(at('2026-12-10T05:59:59Z'))).toBe('2026-12-09');
+		expect(toLiveDay(at('2026-12-10T06:00:00Z'))).toBe('2026-12-10');
+		expect(toLiveDay(at('2026-07-04T04:59:59Z'))).toBe('2026-07-03');
+		expect(toLiveDay(at('2026-07-04T05:00:00Z'))).toBe('2026-07-04');
+	});
+
+	it('run from its first to its last, every year for a yearly one', () => {
+		expect(isLiveRunning(EXPO, '2026-12-09')).toBe(false);
+		expect(isLiveRunning(EXPO, '2026-12-10')).toBe(true);
+		expect(isLiveRunning(EXPO, '2026-12-12')).toBe(true);
+		expect(isLiveRunning(EXPO, '2027-12-11')).toBe(false);
+		expect(isLiveRunning(CHRISTMAS, '2031-12-25')).toBe(true);
+		expect(isLiveRunning(CHRISTMAS, '2031-12-26')).toBe(false);
 	});
 });

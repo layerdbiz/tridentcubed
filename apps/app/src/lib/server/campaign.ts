@@ -1,21 +1,42 @@
-// The company banner (#603, #606): the banner and link every email signature shows when it has no banner of its own,
-// kept as the `default` row of the `signature_campaign` table (db/signature-campaign.schema.ts), which the scheduled
-// Campaigns share (#607). With no row it is the Trident Cubed map. Only an Admin changes it (the one permission
-// check, `checkSignature`'s campaign rule).
+// Campaigns and the company banner (#603, #606, #607): the banners an Admin sets for email signatures, kept in the
+// `signature_campaign` table (db/signature-campaign.schema.ts). The company banner is its `default` row: the banner
+// and link every signature shows when it has no banner of its own; with no row it is the Trident Cubed map. A
+// Campaign is a `once` or `yearly` row: a banner scheduled over the signatures it is for, from its first day to its
+// last. Only an Admin changes either (the one permission check, `checkSignature`'s campaign rule).
 //
-// Every live record keeps a copy of it (`fallback`, live.ts), which is what a reader's mail app is answered from. So
-// a signature opened or saved is given it (`readCover`), and an Admin's change makes the new banner's picture first,
-// then keeps the row, rewrites every live record of the organization and resets on Cloudflare, in one go, the Live
-// banner of each signature that follows it: emails already sent show the new banner with nobody pasting again. A
-// banner that cannot be made changes nothing. Loaded only by /api/signature, since it makes pictures (picture.ts).
+// Every live record keeps a copy of both (`fallback` and `campaigns`, live.ts), which is what a reader's mail app is
+// answered from. So a signature opened or saved is given them (`readCover`), and an Admin's change makes the new
+// banner's picture first, then keeps the row, rewrites every live record of the organization and resets on
+// Cloudflare, in one go, the Live banner of each signature that now shows something else or switches at another
+// time: emails already sent show the new banner with nobody pasting again. A banner that cannot be made changes
+// nothing. Nothing runs on a timer: which Campaign shows is read from the live record each time its banner is
+// asked for, and no answer is kept past the next switch (signature.live.ts). Loaded only by /api/signature, since it
+// makes pictures (picture.ts).
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull, sql } from 'drizzle-orm';
-import { toCampaignBanners, toCampaignChoice } from '#lib/signature/signature.campaign.js';
-import { UPLOAD, UPLOAD_FILE } from '#lib/signature/signature.constants.js';
+import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
+import {
+	toCampaignBanners,
+	toCampaignChoice,
+	toCampaignLive,
+	toCampaignParts,
+	toCampaignProblem,
+	toCampaignRanks
+} from '#lib/signature/signature.campaign.js';
+import {
+	LIVE_MAILBOX,
+	LIVE_TEAM,
+	UPLOAD,
+	UPLOAD_FILE
+} from '#lib/signature/signature.constants.js';
 import { toLiveAddresses } from '#lib/signature/signature.live.js';
 import type {
+	CampaignPartsType,
 	CampaignSaveType,
+	CampaignScheduleType,
+	CampaignSignatureType,
+	CampaignType,
 	CampaignUploadAnswerType,
+	CompanyBannerSaveType,
 	LiveBannerType,
 	SignatureBannerType
 } from '#lib/signature/signature.types.js';
@@ -27,8 +48,8 @@ import {
 	toSignatureLink
 } from '#lib/signature/signature.utils.js';
 import type { ActorType, ClaimsType } from './db/claims';
-import { signatureCampaign } from './db/schema';
-import { rewriteLive } from './live';
+import { signatureCampaign, team } from './db/schema';
+import { type LiveCoverType, rewriteLive } from './live';
 import { checkSignature, type VerdictType } from './permission';
 import { keepUpload, type SignatureRequestType, toGoOrigin, toMadePicture } from './picture';
 import { resetGo } from './purge';
@@ -40,16 +61,43 @@ type CampaignServerType = { claims: ClaimsType; store: FileStoreType };
 // The company banner's row: the one of its kind not deleted, which the table's index keeps to one an organization.
 const COMPANY = 'default';
 const IS_COMPANY = sql`kind = 'default' and deleted_at is null`;
+const SCHEDULED = ['once', 'yearly'];
 
-// The company banner as an Admin set it; none when nobody has.
-async function readKept(claims: ClaimsType, actor: ActorType): Promise<KeptBannerType | undefined> {
-	const [row] = await claims.run(actor, (tx) =>
+/** What an Admin set: the company banner, none when nobody has, and the Campaigns in the order they were added. */
+type KeptType = { company?: KeptBannerType; scheduled: CampaignType[] };
+
+// Every row of the organization not deleted, read at once.
+async function readKept(claims: ClaimsType, actor: ActorType): Promise<KeptType> {
+	const rows = await claims.run(actor, (tx) =>
 		tx
-			.select({ banner: signatureCampaign.banner, link: signatureCampaign.link })
+			.select()
 			.from(signatureCampaign)
-			.where(and(eq(signatureCampaign.kind, COMPANY), isNull(signatureCampaign.deletedAt)))
+			.where(isNull(signatureCampaign.deletedAt))
+			.orderBy(asc(signatureCampaign.createdAt), asc(signatureCampaign.id))
 	);
-	return row;
+	const company = rows.find((each) => each.kind === COMPANY);
+	return {
+		company: company && { banner: company.banner, link: company.link },
+		scheduled: rows.flatMap((row): CampaignType[] =>
+			row.kind === 'once' || row.kind === 'yearly'
+				? [
+						{
+							id: row.id,
+							kind: row.kind,
+							name: row.name,
+							banner: row.banner,
+							link: row.link,
+							start: row.startsOn ?? '',
+							end: row.endsOn ?? '',
+							isEveryone: row.isEveryone,
+							picked: row.picked,
+							leftOut: row.leftOut,
+							rank: row.rank
+						}
+					]
+				: []
+		)
+	};
 }
 
 /** The company banner of `actor`'s organization: the one an Admin set, else the Trident Cubed map. */
@@ -58,7 +106,7 @@ export async function readCompanyBanner(
 	actor: ActorType,
 	sheets: SheetsType
 ): Promise<SignatureBannerType> {
-	return toCompanyBanner(sheets, await readKept(claims, actor));
+	return toCompanyBanner(sheets, (await readKept(claims, actor)).company);
 }
 
 // A banner made into the file store, as a live record keeps it; none when its picture cannot be read or made.
@@ -73,58 +121,147 @@ async function makeBanner(
 }
 
 /**
- * What the Campaigns give every signature of the organization: the company banner, and that banner made, as a live
- * record keeps it (`fallback`; none when its picture cannot be made just now, which leaves a record's as it is).
+ * What the Campaigns give every signature of the organization: the company banner, that banner made, as a live
+ * record keeps it (`fallback`; none when its picture cannot be made just now, which leaves a record's as it is), the
+ * scheduled Campaigns, and the ones that cover a signature, in the order they win, each with its banner made
+ * (`covering`, what a live record is given).
  */
-export type CoverType = { company: SignatureBannerType; fallback?: LiveBannerType };
+export type CoverType = {
+	company: SignatureBannerType;
+	fallback?: LiveBannerType;
+	scheduled: CampaignType[];
+	covering: LiveCoverType;
+};
 
-/** What a signature being opened or saved is given by the Campaigns, the company banner's picture made if need be. */
+// What is kept, with every banner's picture made if need be.
+async function makeCover(
+	store: FileStoreType,
+	kept: KeptType,
+	sheets: SheetsType,
+	request: SignatureRequestType
+): Promise<CoverType> {
+	const company = toCompanyBanner(sheets, kept.company);
+	const [fallback, ...banners] = await Promise.all([
+		makeBanner(store, company, sheets, request),
+		...kept.scheduled.map(({ id, banner, link }) =>
+			makeBanner(store, { id, source: banner, link }, sheets, request)
+		)
+	]);
+	const made = kept.scheduled.map((each, index) => ({ ...each, file: banners[index]?.file }));
+	return {
+		company,
+		fallback,
+		scheduled: kept.scheduled,
+		covering: (owner, before) => toCampaignLive(made, owner, before)
+	};
+}
+
+/** What a signature being opened or saved is given by the Campaigns, each banner's picture made if need be. */
 export async function readCover(
 	server: CampaignServerType,
 	actor: ActorType,
 	sheets: SheetsType,
 	request: SignatureRequestType
 ): Promise<CoverType> {
-	const company = await readCompanyBanner(server.claims, actor, sheets);
-	return { company, fallback: await makeBanner(server.store, company, sheets, request) };
+	return makeCover(server.store, await readKept(server.claims, actor), sheets, request);
+}
+
+// Every signature a Campaign can cover: each Team record's, in the Team page's order, then each shared mailbox's.
+async function readSignatures(
+	claims: ClaimsType,
+	actor: ActorType,
+	sheets: SheetsType
+): Promise<CampaignSignatureType[]> {
+	const people = await claims.run(actor, (tx) =>
+		tx
+			.select({ id: team.id, name: team.name })
+			.from(team)
+			.where(isNull(team.deletedAt))
+			.orderBy(asc(team.rank), asc(team.name))
+	);
+	return [
+		...people.map(({ id, name }) => ({ owner: `${LIVE_TEAM}${id}`, name, isMailbox: false })),
+		...sheets.mailboxes.map(({ slug, name }) => ({
+			owner: `${LIVE_MAILBOX}${slug}`,
+			name,
+			isMailbox: true
+		}))
+	];
+}
+
+/**
+ * The Campaigns as an Admin sees and changes them, sent with any signature they open: the scheduled ones, every
+ * signature one can cover, the company banner and the banners to pick. Nothing for anyone else.
+ */
+export async function readCampaignParts(
+	claims: ClaimsType,
+	actor: ActorType,
+	sheets: SheetsType,
+	cover: CoverType
+): Promise<{ campaigns?: CampaignPartsType }> {
+	if (!checkSignature(actor, { isOwn: false, isCampaign: true }).isAllowed) return {};
+	const signatures = await readSignatures(claims, actor, sheets);
+	return { campaigns: toCampaignParts(sheets, cover.company, cover.scheduled, signatures) };
 }
 
 function isUpload(source: string) {
 	return source.startsWith(UPLOAD) && UPLOAD_FILE.test(source.slice(UPLOAD.length));
 }
 
-/**
- * Keeps an Admin's change to the Campaigns: for now the company banner, as one of the banners offered (the Email
- * Banners folder's, the one set now, or a picture uploaded for it) and a link that is an address. Its picture is made
- * first; then every live record is given it, and the Live banner of each signature that now shows something else is
- * reset on Cloudflare, all in one call.
- */
-export async function saveCampaign(
+// Whether a banner is one a campaign or the company banner can be set to: an upload, a banner in the Email Banners
+// folder, or one already in use.
+function isOffered(source: string, sheets: SheetsType, kept: KeptType) {
+	const inUse = [
+		...(kept.company ? [kept.company.banner] : []),
+		...kept.scheduled.map((each) => each.banner)
+	];
+	return (
+		isUpload(source) || toCampaignBanners(sheets, inUse).some((each) => each.source === source)
+	);
+}
+
+const REFUSED = {
+	link: { isAllowed: false, reason: 'That banner link is not an address.' },
+	banner: { isAllowed: false, reason: 'That banner is not one to pick.' },
+	unread: { isAllowed: false, reason: 'That banner could not be read. Try another one.' },
+	gone: { isAllowed: false, reason: 'That campaign is not there any more.' }
+} as const;
+
+// Gives every live record what is kept now, and resets on Cloudflare, in one call, the Live banner of each
+// signature that shows something else or switches at another time.
+async function spread(
 	server: CampaignServerType,
 	actor: ActorType,
-	save: CampaignSaveType,
+	sheets: SheetsType,
+	request: SignatureRequestType
+) {
+	const { fallback, covering } = await readCover(server, actor, sheets, request);
+	const changed = await rewriteLive(server.claims, actor, { fallback, campaigns: covering });
+	const origin = toGoOrigin(request);
+	await resetGo(
+		request.go,
+		changed.map((each) => toLiveAddresses(origin, each.id).banner),
+		request.fetch
+	);
+}
+
+// Keeps the company banner: one of the banners offered and a link that is an address, its picture made first.
+async function saveCompany(
+	server: CampaignServerType,
+	actor: ActorType,
+	organizationId: string,
+	save: CompanyBannerSaveType,
 	request: SignatureRequestType
 ): Promise<VerdictType> {
-	const verdict = checkSignature(actor, { isOwn: false, isCampaign: true });
-	const organizationId = actor.organizationId;
-	if (!verdict.isAllowed || !organizationId) return verdict;
 	const link = toSignatureLink(save.link);
-	if (link === undefined)
-		return { isAllowed: false, reason: 'That banner link is not an address.' };
+	if (link === undefined) return REFUSED.link;
 	const [sheets, kept] = await Promise.all([
 		readSheets(request.fetch),
 		readKept(server.claims, actor)
 	]);
-	const offered = toCampaignBanners(sheets, kept ? [kept.banner] : []);
-	if (!isUpload(save.banner) && !offered.some((each) => each.source === save.banner)) {
-		return { isAllowed: false, reason: 'That banner is not one to pick.' };
-	}
-
+	if (!isOffered(save.banner, sheets, kept)) return REFUSED.banner;
 	const company = toCompanyBanner(sheets, { banner: save.banner, link });
-	const fallback = await makeBanner(server.store, company, sheets, request);
-	if (!fallback) {
-		return { isAllowed: false, reason: 'That banner could not be read. Try another one.' };
-	}
+	if (!(await makeBanner(server.store, company, sheets, request))) return REFUSED.unread;
 	await server.claims.run(actor, (tx) =>
 		tx
 			.insert(signatureCampaign)
@@ -135,14 +272,123 @@ export async function saveCampaign(
 				set: { banner: save.banner, link, updatedAt: new Date() }
 			})
 	);
-	const changed = await rewriteLive(server.claims, actor, fallback);
-	const origin = toGoOrigin(request);
-	await resetGo(
-		request.go,
-		changed.map((each) => toLiveAddresses(origin, each.id).banner),
-		request.fetch
-	);
+	await spread(server, actor, sheets, request);
 	return { isAllowed: true };
+}
+
+// Keeps a Campaign, new or changed: its name, one of the banners offered with its picture made first, a link that
+// is an address, real days, and the signatures it is for, out of the ones there are. Where it clashes with others
+// of its kind it wins, but over those the Admin picked: the ranks of its kind are set so the pick holds.
+async function saveScheduled(
+	server: CampaignServerType,
+	actor: ActorType,
+	organizationId: string,
+	save: CampaignScheduleType,
+	request: SignatureRequestType
+): Promise<VerdictType> {
+	const link = toSignatureLink(save.link);
+	if (link === undefined) return REFUSED.link;
+	const [sheets, kept] = await Promise.all([
+		readSheets(request.fetch),
+		readKept(server.claims, actor)
+	]);
+	if (save.id && !kept.scheduled.some((each) => each.id === save.id)) return REFUSED.gone;
+	const signatures = await readSignatures(server.claims, actor, sheets);
+	const known = (owners: string[]) =>
+		signatures.map((each) => each.owner).filter((owner) => owners.includes(owner));
+	const id = save.id ?? randomUUID();
+	const campaign = {
+		...save,
+		id,
+		name: save.name.trim(),
+		link,
+		picked: known(save.picked),
+		leftOut: known(save.leftOut)
+	};
+	const reason = toCampaignProblem(campaign);
+	if (reason) return { isAllowed: false, reason };
+	if (!isOffered(campaign.banner, sheets, kept)) return REFUSED.banner;
+	const banner = { id, source: campaign.banner, link };
+	if (!(await makeBanner(server.store, banner, sheets, request))) return REFUSED.unread;
+
+	const ranks = toCampaignRanks(campaign, kept.scheduled, signatures);
+	const moved = kept.scheduled.filter(
+		(each) => each.id !== id && ranks[each.id] !== undefined && ranks[each.id] !== each.rank
+	);
+	const values = {
+		kind: campaign.kind,
+		name: campaign.name,
+		banner: campaign.banner,
+		link,
+		startsOn: campaign.start,
+		endsOn: campaign.end,
+		isEveryone: campaign.isEveryone,
+		picked: campaign.picked,
+		leftOut: campaign.leftOut,
+		rank: ranks[id]
+	};
+	await server.claims.run(actor, async (tx) => {
+		await tx
+			.insert(signatureCampaign)
+			.values({ id, organizationId, ...values })
+			.onConflictDoUpdate({
+				target: signatureCampaign.id,
+				set: { ...values, updatedAt: new Date() }
+			});
+		for (const each of moved) {
+			await tx
+				.update(signatureCampaign)
+				.set({ rank: ranks[each.id], updatedAt: new Date() })
+				.where(eq(signatureCampaign.id, each.id));
+		}
+	});
+	await spread(server, actor, sheets, request);
+	return { isAllowed: true };
+}
+
+// Deletes a Campaign: its row keeps its deleted time, and every signature it covered shows its next banner in line.
+async function removeScheduled(
+	server: CampaignServerType,
+	actor: ActorType,
+	id: string,
+	request: SignatureRequestType
+): Promise<VerdictType> {
+	const removed = await server.claims.run(actor, (tx) =>
+		tx
+			.update(signatureCampaign)
+			.set({ deletedAt: new Date(), updatedAt: new Date() })
+			.where(
+				and(
+					eq(signatureCampaign.id, id),
+					inArray(signatureCampaign.kind, SCHEDULED),
+					isNull(signatureCampaign.deletedAt)
+				)
+			)
+			.returning({ id: signatureCampaign.id })
+	);
+	if (!removed.length) return REFUSED.gone;
+	await spread(server, actor, await readSheets(request.fetch), request);
+	return { isAllowed: true };
+}
+
+/**
+ * Keeps an Admin's change to the Campaigns: the company banner (`default`), a Campaign added or changed (`once`,
+ * `yearly`) or one deleted (`delete`). A banner's picture is made first; then every live record is given what is
+ * kept now, and the Live banner of each signature that shows something else, or switches at another time, is reset
+ * on Cloudflare, all in one call.
+ */
+export async function saveCampaign(
+	server: CampaignServerType,
+	actor: ActorType,
+	save: CampaignSaveType,
+	request: SignatureRequestType
+): Promise<VerdictType> {
+	const verdict = checkSignature(actor, { isOwn: false, isCampaign: true });
+	const organizationId = actor.organizationId;
+	if (!verdict.isAllowed || !organizationId) return verdict;
+	if (save.kind === 'default') return saveCompany(server, actor, organizationId, save, request);
+	if (save.kind === 'delete') return removeScheduled(server, actor, save.id, request);
+	return saveScheduled(server, actor, organizationId, save, request);
 }
 
 /**

@@ -35,7 +35,6 @@ import type {
 	SignaturePhotoType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
-import { toCampaignParts } from '#lib/signature/signature.campaign.js';
 import { type LiveLookType, toLiveAddresses, toLiveLook } from '#lib/signature/signature.live.js';
 import {
 	type MadeLookType,
@@ -59,7 +58,7 @@ import {
 	toPhotoLink,
 	toPhotoPanel
 } from '#lib/signature/signature.utils.js';
-import { type CoverType, readCompanyBanner, readCover } from './campaign';
+import { type CoverType, readCampaignParts, readCompanyBanner, readCover } from './campaign';
 import type { ActorType, ClaimsType } from './db/claims';
 import { groupEmail, signature as signatures, team } from './db/schema';
 import { readFile } from './files';
@@ -127,7 +126,9 @@ async function makeLook(
  * Writes a signature's live record as its pictures were just made, and resets its two live addresses on Cloudflare
  * when a record already there now shows something else (#605). `owner` is whose signature it is: `team:<Team record
  * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.fallback`, #606), which it
- * shows with no banner of its own. Answers the live addresses the signature points at, and what each shows now.
+ * shows with no banner of its own, and the Campaigns that cover it (`cover.covering`, #607), so a signature first
+ * opened after a Campaign was added gets it too. Answers the live addresses the signature points at, and what each
+ * shows now.
  */
 async function keepLive(
 	server: SignatureServerType,
@@ -144,7 +145,8 @@ async function keepLive(
 		// With no banner of its own it follows the company banner; one that could not be made just now is left as it
 		// is, so a banner in emails already sent is never blanked by a failed read.
 		banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null,
-		fallback: cover.fallback
+		fallback: cover.fallback,
+		campaigns: cover.covering
 	});
 	const origin = toGoOrigin(request);
 	if (isChanged) {
@@ -249,12 +251,6 @@ function toMailboxes(sheets: SheetsType, isAdmin: boolean) {
 	return isAdmin ? sheets.mailboxes.map(({ slug, name, email }) => ({ slug, name, email })) : [];
 }
 
-// The Campaigns as an Admin sees and changes them (#606), sent with any signature they open; nothing for anyone else.
-function toCampaigns(actor: ActorType, sheets: SheetsType, cover: CoverType) {
-	const isTheirs = checkSignature(actor, { isOwn: false, isCampaign: true }).isAllowed;
-	return isTheirs ? { campaigns: toCampaignParts(sheets, cover.company) } : {};
-}
-
 /**
  * One email signature, as `actor` may see it, with the shared mailboxes and the Campaigns for an Admin and a person's
  * choices.
@@ -288,15 +284,18 @@ export async function readSignature(
 			signature: toMailboxSignature(mailbox, sheets, look, { ...live, icons: made.icons }),
 			shown: live.shown,
 			mailboxes,
-			...toCampaigns(actor, sheets, cover)
+			...(await readCampaignParts(server.claims, actor, sheets, cover))
 		};
 	}
 
 	const found = await findAllowed(server, actor, ask.person, isAdmin);
 	if (!found.isAllowed) return found;
 	const cover = await readCover(server, actor, sheets, request);
-	const person = await answerPerson(server, actor, found.record, sheets, cover, request);
-	return { isAllowed: true, ...person, mailboxes, ...toCampaigns(actor, sheets, cover) };
+	const [person, campaigns] = await Promise.all([
+		answerPerson(server, actor, found.record, sheets, cover, request),
+		readCampaignParts(server.claims, actor, sheets, cover)
+	]);
+	return { isAllowed: true, ...person, mailboxes, ...campaigns };
 }
 
 // The Team record asked for, when `actor` may open and change its signature.
