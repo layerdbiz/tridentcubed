@@ -35,6 +35,7 @@ import type {
 	SignaturePhotoType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
+import { toCampaignParts } from '#lib/signature/signature.campaign.js';
 import { type LiveLookType, toLiveAddresses, toLiveLook } from '#lib/signature/signature.live.js';
 import {
 	type MadeLookType,
@@ -58,6 +59,7 @@ import {
 	toPhotoLink,
 	toPhotoPanel
 } from '#lib/signature/signature.utils.js';
+import { type CoverType, readCompanyBanner, readCover } from './campaign';
 import type { ActorType, ClaimsType } from './db/claims';
 import { groupEmail, signature as signatures, team } from './db/schema';
 import { readFile } from './files';
@@ -124,7 +126,8 @@ async function makeLook(
 /**
  * Writes a signature's live record as its pictures were just made, and resets its two live addresses on Cloudflare
  * when a record already there now shows something else (#605). `owner` is whose signature it is: `team:<Team record
- * id>` or `mailbox:<slug>`. Answers the live addresses the signature points at, and what each shows now.
+ * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.fallback`, #606), which it
+ * shows with no banner of its own. Answers the live addresses the signature points at, and what each shows now.
  */
 async function keepLive(
 	server: SignatureServerType,
@@ -132,14 +135,16 @@ async function keepLive(
 	owner: string,
 	look: SignatureLookType,
 	made: MadeType,
+	cover: CoverType,
 	request: SignatureRequestType
 ): Promise<LiveLookType> {
 	const [banner] = look.banners;
 	const { record, isChanged } = await writeLive(server.claims, actor, owner, {
 		photo: made.photo?.file,
-		// With no banner picked it has none of its own; one that could not be made just now is left as it is, so a
-		// banner in emails already sent is never blanked by a failed read.
-		banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null
+		// With no banner of its own it follows the company banner; one that could not be made just now is left as it
+		// is, so a banner in emails already sent is never blanked by a failed read.
+		banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null,
+		fallback: cover.fallback
 	});
 	const origin = toGoOrigin(request);
 	if (isChanged) {
@@ -222,6 +227,7 @@ async function answerPerson(
 	actor: ActorType,
 	record: RecordType,
 	sheets: SheetsType,
+	cover: CoverType,
 	request: SignatureRequestType
 ) {
 	const [picks, added] = await Promise.all([
@@ -230,11 +236,12 @@ async function answerPerson(
 	]);
 	const look = toPersonLook(record, sheets, picks);
 	const made = await makeLook(server.store, look, withFiles(server, actor, request));
-	const live = await keepLive(server, actor, `${LIVE_TEAM}${record.id}`, look, made, request);
+	const owner = `${LIVE_TEAM}${record.id}`;
+	const live = await keepLive(server, actor, owner, look, made, cover, request);
 	return {
 		signature: toPersonSignature(record, sheets, look, { ...live, icons: made.icons }, picks),
 		shown: live.shown,
-		parts: toPersonParts(record, sheets, picks, added)
+		parts: toPersonParts(record, sheets, picks, added, cover.company)
 	};
 }
 
@@ -242,7 +249,16 @@ function toMailboxes(sheets: SheetsType, isAdmin: boolean) {
 	return isAdmin ? sheets.mailboxes.map(({ slug, name, email }) => ({ slug, name, email })) : [];
 }
 
-/** One email signature, as `actor` may see it, with the shared mailboxes for an Admin and a person's choices. */
+// The Campaigns as an Admin sees and changes them (#606), sent with any signature they open; nothing for anyone else.
+function toCampaigns(actor: ActorType, sheets: SheetsType, cover: CoverType) {
+	const isTheirs = checkSignature(actor, { isOwn: false, isCampaign: true }).isAllowed;
+	return isTheirs ? { campaigns: toCampaignParts(sheets, cover.company) } : {};
+}
+
+/**
+ * One email signature, as `actor` may see it, with the shared mailboxes and the Campaigns for an Admin and a person's
+ * choices.
+ */
 export async function readSignature(
 	server: SignatureServerType,
 	actor: ActorType,
@@ -261,21 +277,26 @@ export async function readSignature(
 		const mailbox = sheets.mailboxes.find((each) => each.slug === ask.mailbox);
 		if (!mailbox) return { isAllowed: false, reason: 'That shared mailbox is not in the Sheet.' };
 		const look = toMailboxLook(mailbox, sheets);
-		const made = await makeLook(server.store, look, request);
+		const [made, cover] = await Promise.all([
+			makeLook(server.store, look, request),
+			readCover(server, actor, sheets, request)
+		]);
 		const owner = `${LIVE_MAILBOX}${mailbox.slug}`;
-		const live = await keepLive(server, actor, owner, look, made, request);
+		const live = await keepLive(server, actor, owner, look, made, cover, request);
 		return {
 			isAllowed: true,
 			signature: toMailboxSignature(mailbox, sheets, look, { ...live, icons: made.icons }),
 			shown: live.shown,
-			mailboxes
+			mailboxes,
+			...toCampaigns(actor, sheets, cover)
 		};
 	}
 
 	const found = await findAllowed(server, actor, ask.person, isAdmin);
 	if (!found.isAllowed) return found;
-	const person = await answerPerson(server, actor, found.record, sheets, request);
-	return { isAllowed: true, ...person, mailboxes };
+	const cover = await readCover(server, actor, sheets, request);
+	const person = await answerPerson(server, actor, found.record, sheets, cover, request);
+	return { isAllowed: true, ...person, mailboxes, ...toCampaigns(actor, sheets, cover) };
 }
 
 // The Team record asked for, when `actor` may open and change its signature.
@@ -428,8 +449,10 @@ export async function saveSignature(
 				...(edit ? { edit } : {}),
 				link
 			};
-			const defaults = toPersonBanner(record, sheets, { banner: saved.banner });
-			picks.banners = defaults && sameBanner(banner, defaults) ? null : [banner];
+			// The same as they would show with no pick, the company banner included, is kept empty, so it follows that.
+			const company = await readCompanyBanner(server.claims, actor, sheets);
+			const defaults = toPersonBanner(record, sheets, { banner: saved.banner }, company);
+			picks.banners = sameBanner(banner, defaults) ? null : [banner];
 		} else picks.banners = null;
 	}
 

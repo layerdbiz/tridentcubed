@@ -237,6 +237,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'One company banner',
+				points: [
+					'Admins: set one banner and its link for the whole company, under Campaigns in any signature’s Banners.',
+					'Every signature with no banner of its own shows it, in emails already sent too.',
+					'Want your own? Pick it as your Banner. Pick Company banner to go back.'
+				]
+			},
+			{
 				title: 'Smaller updates',
 				points: [
 					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',

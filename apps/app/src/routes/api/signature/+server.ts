@@ -3,15 +3,22 @@
 // or a picture uploaded for one, as it came, for the editor (`?upload=<file>`). POST with JSON: keeps the photo and
 // the one banner as edited, the photo and banner panels' order and edits, and the group emails (`{ person?, photo?,
 // banner?, photos?, banners?, groupEmails?, addGroup? }`, each whole). POST with a picture
-// (`?kind=photo|banner&person=<id>`): keeps an uploaded photo or banner at the end of its panel, as the one in use. Each answers the
-// signature as it is now. The work and who may ask are in #lib/server/signature.ts, how its pictures are made in
-// #lib/server/picture.ts. The
-// sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks again itself, as a remote
-// function would.
+// (`?kind=photo|banner&person=<id>`): keeps an uploaded photo or banner at the end of its panel, as the one in use.
+// Each answers the signature as it is now.
+//
+// An Admin's Campaigns (#606) go through here too, since their banners are made here: POST with JSON `{ person?,
+// campaign: { kind: 'default', banner, link } }` keeps the company banner and answers the signature as it is now;
+// POST with a picture and `?kind=banner&for=campaign` keeps a banner uploaded for a campaign and answers it as a
+// banner to pick, in no one's panel.
+//
+// The work and who may ask are in #lib/server/signature.ts and #lib/server/campaign.ts, how the pictures are made in
+// #lib/server/picture.ts. The sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks
+// again itself, as a remote function would.
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
 import { REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
+import { saveCampaign, uploadCampaign } from '#lib/server/campaign.js';
 import { readUpload, UPLOAD_TYPES } from '#lib/server/picture.js';
 import { readSignature, saveSignature, uploadSignature } from '#lib/server/signature.js';
 import type { RequestHandler } from './$types';
@@ -87,7 +94,22 @@ const SAVE = v.object({
 	)
 });
 
-const UPLOAD = v.object({ person: PERSON, kind: v.picklist(['photo', 'banner']) });
+// An Admin's change to the Campaigns (#606): for now the company banner, from whichever signature they have open.
+const CAMPAIGN = v.object({
+	person: PERSON,
+	campaign: v.object({
+		kind: v.literal('default'),
+		banner: v.pipe(SOURCE, v.minLength(1)),
+		link: LINK
+	})
+});
+
+// A picture for a person's signature, or, with `for=campaign`, a banner for a campaign.
+const UPLOAD = v.object({
+	person: PERSON,
+	kind: v.picklist(['photo', 'banner']),
+	for: v.optional(v.literal('campaign'))
+});
 
 const NO_STORE = { 'cache-control': 'private, no-store' };
 
@@ -138,7 +160,17 @@ export const POST: RequestHandler = async ({ url, request, locals }) => {
 	const type = request.headers.get('content-type')?.split(';')[0].trim() ?? '';
 
 	if (type === 'application/json') {
-		const saved = v.safeParse(SAVE, await request.json().catch(() => undefined));
+		const body: unknown = await request.json().catch(() => undefined);
+		const campaign = v.safeParse(CAMPAIGN, body);
+		if (campaign.success) {
+			const { person, campaign: save } = campaign.output;
+			const verdict = await saveCampaign(parts.server, parts.actor, save, asking);
+			const answer = verdict.isAllowed
+				? await readSignature(parts.server, parts.actor, { person }, asking)
+				: verdict;
+			return json(answer, { headers: NO_STORE });
+		}
+		const saved = v.safeParse(SAVE, body);
 		if (!saved.success) return refuse('Say which photo, banner or group emails.', 400);
 		const answer = await saveSignature(parts.server, parts.actor, saved.output, asking);
 		return json(answer, { headers: NO_STORE });
@@ -146,7 +178,8 @@ export const POST: RequestHandler = async ({ url, request, locals }) => {
 
 	const asked = v.safeParse(UPLOAD, {
 		person: url.searchParams.get('person') ?? undefined,
-		kind: url.searchParams.get('kind') ?? undefined
+		kind: url.searchParams.get('kind') ?? undefined,
+		for: url.searchParams.get('for') ?? undefined
 	});
 	if (!asked.success) return refuse('Say whether it is a photo or a banner.', 400);
 	if (!UPLOAD_TYPES[type]) return refuse('Send a JPEG, PNG or WebP picture.', 415);
@@ -154,6 +187,10 @@ export const POST: RequestHandler = async ({ url, request, locals }) => {
 		return refuse('That picture is too big. Pick a smaller one.', 413);
 	}
 	const bytes = new Uint8Array(await request.arrayBuffer());
+	if (asked.output.for === 'campaign') {
+		const answer = await uploadCampaign(parts.server, parts.actor, { type, bytes });
+		return json(answer, { headers: NO_STORE });
+	}
 	const answer = await uploadSignature(
 		parts.server,
 		parts.actor,

@@ -73,6 +73,7 @@ const REASONS = {
 	seen: 'What someone has seen is only theirs.',
 	signature: 'Only an Admin can open someone else’s email signature.',
 	mailbox: 'Only an Admin can open a shared mailbox’s email signature.',
+	campaign: 'Only an Admin can change the company banner and the campaigns.',
 	role: 'Only an Admin can change a Team role.',
 	teamEmail:
 		'Only an Admin can change the email of an Admin’s or Manager’s Team record before they sign in.',
@@ -236,14 +237,16 @@ export function checkNotifications(actor: ActorType): VerdictType {
 
 /**
  * Whether `actor` may open an email signature (#354): their own, from the Team record they are tied to, for anyone on
- * the staff; anyone else's and the shared mailboxes' for an Admin.
+ * the staff; anyone else's and the shared mailboxes' for an Admin. The company banner and the Campaigns
+ * (`isCampaign`, #606) are an Admin's alone, whichever signature they are changed from.
  */
 export function checkSignature(
 	actor: ActorType,
-	asked: { isOwn: boolean; isMailbox?: boolean }
+	asked: { isOwn: boolean; isMailbox?: boolean; isCampaign?: boolean }
 ): VerdictType {
 	if (!actor.organizationId) return { isAllowed: false, reason: REASONS.guest };
 	if (isAdmin(actor)) return { isAllowed: true };
+	if (asked.isCampaign) return { isAllowed: false, reason: REASONS.campaign };
 	if (asked.isMailbox) return { isAllowed: false, reason: REASONS.mailbox };
 	return asked.isOwn ? { isAllowed: true } : { isAllowed: false, reason: REASONS.signature };
 }

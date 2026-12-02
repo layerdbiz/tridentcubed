@@ -10,7 +10,12 @@ import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import { COMPANY_LOGO, SHEETS, WEBSITE_ICONS } from '#lib/signature/signature.constants.js';
+import {
+	COMPANY_LOGO,
+	DEFAULT_BANNER,
+	SHEETS,
+	WEBSITE_ICONS
+} from '#lib/signature/signature.constants.js';
 import type { SignatureAnswerType } from '#lib/signature/signature.types.js';
 import type { ActorType } from './db/claims';
 import { createClaims } from './db/claims';
@@ -731,14 +736,15 @@ describe('a signature’s Live pictures', () => {
 		expect(liveOf(again)).toBe(id);
 	});
 
-	it('leave the banner out of a signature with no banner at all, so no broken picture is copied', async () => {
+	it('show the company banner on a signature with no banner of its own, a shared mailbox’s too (#606)', async () => {
 		const answer = allowed(await readSignature(server, admin, { mailbox: 'engineering' }, request));
 		const id = liveOf(answer);
+		const map = toPictureName({ source: `drive:${DEFAULT_BANNER.file}`, kind: 'banner' });
 
-		expect(answer.signature.banners).toEqual([]);
-		expect(Object.keys(answer.shown)).toEqual([answer.signature.src]);
+		expect(answer.signature.banners).toHaveLength(1);
+		expect(madeOf(answer, answer.signature.banners?.[0].src)).toBe(map);
 		expect((await answerLive(server, id, 'photo.png')).status).toBe(200);
-		expect((await answerLive(server, id, 'banner.png')).status).toBe(404);
+		expect((await answerLive(server, id, 'banner.png')).status).toBe(200);
 	});
 });
 
