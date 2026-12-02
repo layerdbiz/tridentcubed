@@ -14,7 +14,8 @@
 	// A signature with no banner of its own follows the company banner (#606): its Banner then reads Company banner,
 	// the first thing to pick, with the link an Admin set, and picking one of the panel's makes that one its own.
 	// Under the banner panel an Admin, and only one, gets the Campaigns list (signature-campaigns.svelte), which the
-	// server sends to no one else.
+	// server sends to no one else. Over the banner panel, anyone whose signature a Campaign covers right now reads
+	// which one and until when (signature-running.svelte, #608).
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
 	import {
 		PanelGroup as Group,
@@ -28,6 +29,7 @@
 	} from '#lib';
 	import PhotoPanel, { type PanelSelectingType } from '#lib/photo/photo-panel.svelte';
 	import SignatureCampaigns from './signature-campaigns.svelte';
+	import SignatureRunning from './signature-running.svelte';
 	import { COMPANY_BANNER } from './signature.utils';
 	import type { SignatureState } from './signature.state.svelte';
 
@@ -285,6 +287,12 @@
 			isOpen={open.includes('signature-banners')}
 			ontoggle={() => ontoggle('signature-banners')}
 		>
+			{#if signature.running}
+				<SignatureRunning
+					running={signature.running}
+					class="mb-3"
+				/>
+			{/if}
 			{@render panel('banner', draft.banners)}
 			{#if signature.campaigns}
 				<SignatureCampaigns

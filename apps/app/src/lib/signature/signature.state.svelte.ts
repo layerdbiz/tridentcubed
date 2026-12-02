@@ -8,8 +8,9 @@
 // project's own, holding the built-in pictures and the person's uploads: dragged to reorder, held to select several,
 // tapped to crop in the photo editor. Each panel is kept here as the editor's group, its pictures named by their
 // source, and saved whole with the one picked from it.
-// An Admin's answer also carries the Campaigns (#606): the company banner, which a signature with no banner of its
-// own shows as its banner, saved and uploaded for through here too, since any signature's screen may change them.
+// An Admin's answer also carries the Campaigns (#606, #607): the scheduled ones and the company banner, which a
+// signature with no banner of its own shows as its banner, saved and uploaded for through here too, since any
+// signature's screen may change them.
 import { toFittedSize } from '#lib/files/files.utils.js';
 import { SIGNATURE_API, UPLOAD_SIDE } from '#lib/signature/signature.constants.js';
 import type {
@@ -134,6 +135,8 @@ export class SignatureState {
 	readonly shown = $derived(this.allowed?.shown ?? {});
 	/** The Campaigns as an Admin sees and changes them (#606); none for anyone else. */
 	readonly campaigns = $derived(this.allowed?.campaigns);
+	/** The Campaign whose banner the signature shows now (#608), for its note; none while its usual banner shows. */
+	readonly running = $derived(this.allowed?.running);
 
 	constructor(person: () => string) {
 		this.#person = person;
@@ -367,8 +370,9 @@ export class SignatureState {
 	}
 
 	/**
-	 * An Admin's change to the Campaigns (#606), for now the company banner: kept by the server, which answers the
-	 * signature shown as it is now. Says whether it was kept; `problem` says why not.
+	 * An Admin's change to the Campaigns (#606, #607): the company banner, a campaign added or changed, or one
+	 * deleted. Kept by the server, which answers the signature shown as it is now. Says whether it was kept;
+	 * `problem` says why not.
 	 */
 	async saveCampaign(campaign: CampaignSaveType) {
 		const person = this.signature?.id;

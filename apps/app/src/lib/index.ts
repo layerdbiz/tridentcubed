@@ -193,6 +193,7 @@ export { default as SignatureCampaign } from "./signature/signature-campaign.sve
 export { default as SignatureCampaigns, type SignatureCampaignsProps } from "./signature/signature-campaigns.svelte";
 export { default as SignatureCanvas } from "./signature/signature-canvas.svelte";
 export { default as SignatureEdit } from "./signature/signature-edit.svelte";
+export { default as SignatureRunning, type SignatureRunningProps } from "./signature/signature-running.svelte";
 export * from "./signature/signature.campaign.ts";
 export * from "./signature/signature.constants.ts";
 export * from "./signature/signature.live.ts";

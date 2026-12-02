@@ -1,11 +1,13 @@
 // The Email Signature's Preview (#354, #605). A signature's photo and banner are Live pictures: the signature holds
 // addresses that never change, and the server says which picture each shows now. The Preview draws those pictures, so
 // a change shows at once, while Copy copies the signature with the live addresses themselves, on an older browser
-// too, which copies a selection of the drawn signature.
+// too, which copies a selection of the drawn signature. While a Campaign's banner covers the signature's own, a note
+// under the page says which one and until when (#608); it is no part of what is copied.
 import { fireEvent, render, screen } from '@testing-library/svelte';
 import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
 import { toState } from '../../test-state.svelte';
 import SignatureCanvas from './signature-canvas.svelte';
+import type { CampaignRunningType } from './signature.types';
 import { withLook, type LookState } from '#lib';
 
 const GO = 'https://go.example';
@@ -48,11 +50,11 @@ function loadFrame(frame: HTMLIFrameElement) {
 	});
 }
 
-function draw() {
+function draw(running?: CampaignRunningType) {
 	const say = vi.fn();
 	const look = () => toState({ say }) as unknown as LookState;
 	const { container } = render(withLook(SignatureCanvas, look), {
-		props: { html: HTML, shown: SHOWN }
+		props: { html: HTML, shown: SHOWN, running }
 	});
 	const frame = container.querySelector('iframe');
 	if (!frame) throw new Error('The signature’s frame is not drawn.');
@@ -122,5 +124,25 @@ describe('the Email Signature’s Preview', () => {
 		expect(say).toHaveBeenCalledWith('Signature copied: paste it into Outlook');
 		expect(copied).toEqual([LIVE.photo, ICON, LIVE.banner]);
 		expect(picturesOf(frame)).toEqual([FIXED.photo, ICON, FIXED.banner]);
+	});
+
+	it('says which campaign’s banner is showing and until when, outside the signature itself', () => {
+		const { frame } = draw({
+			name: 'Christmas',
+			until: '2026-12-25',
+			hasBanner: true,
+			isOwn: true
+		});
+
+		expect(screen.getByRole('status').textContent?.trim()).toBe(
+			'Christmas is showing until Dec 25. Your own banner comes back after.'
+		);
+		expect(frame.getAttribute('srcdoc')).not.toContain('Christmas');
+	});
+
+	it('says nothing while no campaign covers the signature', () => {
+		draw();
+
+		expect(screen.queryByRole('status')).toBeNull();
 	});
 });

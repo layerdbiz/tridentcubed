@@ -52,12 +52,27 @@ function toMidnight(day: string) {
 	return new Date(utc + 6 * HOUR_MS);
 }
 
-// Whether a Campaign runs on a day: from its first day to its last. A yearly one compares the month and day only, and
-// one whose last day comes before its first in the year runs over New Year.
-function isRunning(campaign: LiveCampaignType, day: string) {
+/** The team's day at a moment, `YYYY-MM-DD`: a Campaign's days are read on it. */
+export function toLiveDay(at: Date) {
+	return toClock(at).day;
+}
+
+/**
+ * Whether a Campaign runs on a day (`YYYY-MM-DD`): from its first day to its last. A yearly one compares the month
+ * and day only, and one whose last day comes before its first in the year runs over New Year.
+ */
+export function isLiveRunning(
+	campaign: Pick<LiveCampaignType, 'kind' | 'start' | 'end'>,
+	day: string
+) {
 	if (campaign.kind === 'once') return campaign.start <= day && day <= campaign.end;
 	const [start, end, on] = [campaign.start, campaign.end, day].map((each) => each.slice(5));
 	return start <= end ? start <= on && on <= end : on >= start || on <= end;
+}
+
+// The Campaign in a record's list that wins on a day: the first one running then.
+function toWinner(record: LiveRecordType, day: string) {
+	return record.campaigns.find((each) => isLiveRunning(each, day));
 }
 
 /**
@@ -65,10 +80,34 @@ function isRunning(campaign: LiveCampaignType, day: string) {
  * banner, else the company banner; none with nothing to show.
  */
 export function toLiveBanner(record: LiveRecordType, now: Date): LiveBannerType | undefined {
-	const { day } = toClock(now);
-	const campaign = record.campaigns.find((each) => isRunning(each, day));
-	const banner = campaign ?? record.banner ?? record.fallback;
+	const banner = toWinner(record, toLiveDay(now)) ?? record.banner ?? record.fallback;
 	return banner ? { file: banner.file, link: banner.link } : undefined;
+}
+
+/** The Campaign a live record shows now, the last day it shows, and the Campaign that takes over the day after. */
+export type LiveRunningType = {
+	campaign: LiveCampaignType;
+	/** The last day it shows, `YYYY-MM-DD`: its own last day, or the day before another Campaign covers it. */
+	until: string;
+	/** The Campaign that shows the day after; none when the signature's own banner or the company's comes back. */
+	next?: LiveCampaignType;
+};
+
+/**
+ * The Campaign whose banner a live record shows at `now` (#608), and until when; none while its own banner or the
+ * company banner shows.
+ */
+export function toLiveRunning(record: LiveRecordType, now: Date): LiveRunningType | undefined {
+	let day = toLiveDay(now);
+	const campaign = toWinner(record, day);
+	if (!campaign) return undefined;
+	for (let ahead = 0; ahead < DAYS_AHEAD; ahead += 1) {
+		const after = toNextDay(day);
+		const next = toWinner(record, after);
+		if (next?.id !== campaign.id) return { campaign, until: day, ...(next ? { next } : {}) };
+		day = after;
+	}
+	return { campaign, until: day };
 }
 
 /**
@@ -77,8 +116,8 @@ export function toLiveBanner(record: LiveRecordType, now: Date): LiveBannerType 
  */
 export function toLiveSwitch(record: LiveRecordType, now: Date): Date | undefined {
 	if (!record.campaigns.length) return undefined;
-	const running = (day: string) => record.campaigns.map((each) => isRunning(each, day)).join();
-	let day = toClock(now).day;
+	const running = (day: string) => record.campaigns.map((each) => isLiveRunning(each, day)).join();
+	let day = toLiveDay(now);
 	const today = running(day);
 	for (let ahead = 0; ahead < DAYS_AHEAD; ahead += 1) {
 		day = toNextDay(day);
