@@ -367,6 +367,18 @@ export const HELP: readonly HelpType[] = [
 		text: 'What the group is called in the list, such as Sales. Left empty, the address shows.'
 	},
 
+	// An Admin's Campaigns, in a Team record's Email Signature: the company banner.
+	{
+		key: 'campaign.banner',
+		label: 'Banner',
+		text: 'The banner picture shown under each signature it is for. Pick one of the company’s banners, or add a new one with +.'
+	},
+	{
+		key: 'campaign.link',
+		label: 'Link',
+		text: 'Where a tap on the banner takes a reader, such as the event’s page. Left empty, it goes to the website.'
+	},
+
 	// A Transport Mode's page.
 	{
 		key: 'transport.name',

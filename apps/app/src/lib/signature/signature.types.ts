@@ -45,11 +45,13 @@ export type GroupEmailType = { email: string; name: string };
  * the ONE banner it shows, each picked from its panel of pictures (`photos`, `banners`: the built-in ones and the
  * person's uploads, in their order, each with its edit), and the shared addresses shown under it (`groupEmails`), out
  * of every one there is (`groups`). `isPicked` says the photo was picked or uploaded, not the one the Sheet and the
- * defaults give.
+ * defaults give. `isCompany` says the banner is the company's, shown because the signature has none of its own (#606),
+ * and `company` is the company banner it can go back to: there when a signature with no pick follows it.
  */
 export type SignaturePartsType = {
 	photo: SignaturePhotoType & ShownPartType & { isPicked: boolean };
-	banner?: SignatureBannerType & ShownPartType;
+	banner?: SignatureBannerType & ShownPartType & { isCompany?: boolean };
+	company?: { source: string; link: string } & ShownPartType;
 	photos: PanelShownType[];
 	banners: PanelShownType[];
 	groups: GroupEmailType[];
@@ -57,9 +59,31 @@ export type SignaturePartsType = {
 };
 
 /**
+ * What an Admin sees and changes of the Campaigns (#603, #606), sent with any signature they open: the company
+ * banner, which every signature with no banner of its own shows, and the banners one can be set to (`banners`: the
+ * company's in the Email Banners folder, and any uploaded for a campaign).
+ */
+export type CampaignPartsType = {
+	company: { source: string; link: string } & ShownPartType;
+	banners: ChoiceType[];
+};
+
+/**
+ * What an Admin saves of the Campaigns: for now the company banner (`default`), as the banner it shows and where a
+ * tap on it goes.
+ */
+export type CampaignSaveType = { kind: 'default'; banner: string; link: string };
+
+/** A banner uploaded for a campaign, as a choice to pick; or why not. It joins no one's banner panel. */
+export type CampaignUploadAnswerType =
+	| { isAllowed: true; banner: ChoiceType }
+	| { isAllowed: false; reason: string };
+
+/**
  * One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not.
  * Its photo and banner are Live pictures (#605): `shown` gives, for each live address in it, the Fixed picture that
- * address shows now, which the Preview draws while Copy copies the live address.
+ * address shows now, which the Preview draws while Copy copies the live address. An Admin's also carries the
+ * Campaigns (`campaigns`, #606).
  */
 export type SignatureAnswerType =
 	| {
@@ -68,6 +92,7 @@ export type SignatureAnswerType =
 			shown: Record<string, string>;
 			mailboxes: MailboxType[];
 			parts?: SignaturePartsType;
+			campaigns?: CampaignPartsType;
 	  }
 	| { isAllowed: false; reason: string };
 

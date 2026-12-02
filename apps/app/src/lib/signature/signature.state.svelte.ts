@@ -8,15 +8,20 @@
 // project's own, holding the built-in pictures and the person's uploads: dragged to reorder, held to select several,
 // tapped to crop in the photo editor. Each panel is kept here as the editor's group, its pictures named by their
 // source, and saved whole with the one picked from it.
+// An Admin's answer also carries the Campaigns (#606): the company banner, which a signature with no banner of its
+// own shows as its banner, saved and uploaded for through here too, since any signature's screen may change them.
 import { toFittedSize } from '#lib/files/files.utils.js';
 import { SIGNATURE_API, UPLOAD_SIDE } from '#lib/signature/signature.constants.js';
 import type {
+	CampaignSaveType,
+	CampaignUploadAnswerType,
+	ChoiceType,
 	PanelShownType,
 	SignatureAnswerType,
 	SignaturePartsType,
 	SignatureSaveType
 } from '#lib/signature/signature.types.js';
-import { toSignatureLink } from '#lib/signature/signature.utils.js';
+import { COMPANY_BANNER, toBannerSave, toSignatureLink } from '#lib/signature/signature.utils.js';
 import type { GroupType } from '#lib/look/look.data.js';
 import type { SelectionSourceType } from '#lib/photo/photo.selection.svelte.js';
 
@@ -100,10 +105,10 @@ export class SignatureState {
 	// Only the last thing sent is shown when it answers, so a change made while another was on its way is never lost.
 	#sent = 0;
 
-	/** What is on its way to the server: the photo, the banner or the group emails. */
-	busy = $state<SignaturePartType | ''>('');
-	/** Uploads on their way to a panel. */
-	uploading = $state<PanelKindType | ''>('');
+	/** What is on its way to the server: the photo, the banner, the group emails, or an Admin's campaign. */
+	busy = $state<SignaturePartType | 'campaign' | ''>('');
+	/** Uploads on their way: to a panel, or a banner for a campaign. */
+	uploading = $state<PanelKindType | 'campaign' | ''>('');
 	/** Why the last change did not save. */
 	problem = $state('');
 	/** The parts as they are being edited: the last answer's, changed here at once. */
@@ -127,6 +132,8 @@ export class SignatureState {
 	 * or banner shows the moment its save answers, while Copy keeps the live addresses.
 	 */
 	readonly shown = $derived(this.allowed?.shown ?? {});
+	/** The Campaigns as an Admin sees and changes them (#606); none for anyone else. */
+	readonly campaigns = $derived(this.allowed?.campaigns);
 
 	constructor(person: () => string) {
 		this.#person = person;
@@ -159,6 +166,7 @@ export class SignatureState {
 		return found;
 	}
 
+	// Sends a change and shows the signature it answers; says whether it was kept.
 	async #send(body: BodyInit, query: string, type: string) {
 		const person = this.#asked();
 		const at = ++this.#sent;
@@ -177,14 +185,16 @@ export class SignatureState {
 		} catch {
 			reason = 'That did not save. Check the connection and try again.';
 		}
-		if (at !== this.#sent) return;
+		if (at !== this.#sent) return Boolean(answer?.isAllowed);
 		this.busy = '';
-		if (answer?.isAllowed) this.#changed = { person, answer };
-		else {
-			this.problem = reason || 'That did not save. Try again.';
-			// What the server keeps comes back, the change undone.
-			if (this.parts) this.draft = draftOf(this.parts);
+		if (answer?.isAllowed) {
+			this.#changed = { person, answer };
+			return true;
 		}
+		this.problem = reason || 'That did not save. Try again.';
+		// What the server keeps comes back, the change undone.
+		if (this.parts) this.draft = draftOf(this.parts);
+		return false;
 	}
 
 	/** What a panel's picture is: its name, and whether it is the person's upload, theirs to delete. */
@@ -206,15 +216,8 @@ export class SignatureState {
 			body.photo = { source, ...(edit ? { edit } : {}), link };
 			body.photos = toList(draft.photos);
 		} else if (what === 'banner') {
-			const banner = draft.banner;
-			body.banner = banner
-				? {
-						id: banner.id,
-						source: banner.source,
-						...(banner.edit ? { edit: banner.edit } : {}),
-						link: banner.link
-					}
-				: null;
+			// None of its own while it follows the company banner.
+			body.banner = toBannerSave(draft.banner);
 			body.banners = toList(draft.banners);
 		} else body.groupEmails = draft.groupEmails;
 		void this.#send(JSON.stringify({ ...body, ...extra }), '', 'application/json');
@@ -238,10 +241,13 @@ export class SignatureState {
 		this.save('photo');
 	}
 
-	/** The one banner picked from its panel, with the edit its tile has and the link it starts with. */
+	/**
+	 * The one banner picked from its panel, with the edit its tile has and the link it starts with: the signature's
+	 * own from then on, the picture the company banner shows included.
+	 */
 	pickBanner(source: string) {
 		const draft = this.draft;
-		if (!draft || source === draft.banner?.source) return;
+		if (!draft || (source === draft.banner?.source && !draft.banner.isCompany)) return;
 		const tile = draft.banners.photos.find((each) => each.id === source);
 		const shown = this.shownOf('banner', source);
 		if (!tile || !shown) return;
@@ -254,6 +260,15 @@ export class SignatureState {
 			preview: shown.preview,
 			original: shown.original
 		};
+		this.save('banner');
+	}
+
+	/** Back to the company banner (#606): the signature keeps no banner of its own and shows whatever that is. */
+	followCompany() {
+		const draft = this.draft;
+		const company = this.parts?.company;
+		if (!draft || !company || draft.banner?.isCompany) return;
+		draft.banner = { ...company, id: COMPANY_BANNER, isCompany: true };
 		this.save('banner');
 	}
 
@@ -270,13 +285,13 @@ export class SignatureState {
 			draft.photo.edit = tile.edit;
 			return this.save('photo');
 		}
+		// The company banner a signature follows stays as the Admin set it, whatever its panel holds.
 		const banner = draft.banner;
-		const tile = banner && draft.banners.photos.find((each) => each.id === banner.source);
-		if (banner && !tile) {
-			draft.banner = undefined;
-			return this.save('banner', { banner: null });
+		if (banner && !banner.isCompany) {
+			const tile = draft.banners.photos.find((each) => each.id === banner.source);
+			if (tile) banner.edit = tile.edit;
+			else draft.banner = undefined;
 		}
-		if (banner && tile) banner.edit = tile.edit;
 		this.save('banner');
 	}
 
@@ -349,5 +364,45 @@ export class SignatureState {
 			if (this.problem) break;
 		}
 		this.uploading = '';
+	}
+
+	/**
+	 * An Admin's change to the Campaigns (#606), for now the company banner: kept by the server, which answers the
+	 * signature shown as it is now. Says whether it was kept; `problem` says why not.
+	 */
+	async saveCampaign(campaign: CampaignSaveType) {
+		const person = this.signature?.id;
+		if (!person) return false;
+		this.busy = 'campaign';
+		return this.#send(JSON.stringify({ person, campaign }), '', 'application/json');
+	}
+
+	/**
+	 * A banner from the device for a campaign (#606): kept by the server and answered as a banner to pick. It joins no
+	 * one's banner panel. Nothing when it was not kept; `problem` says why.
+	 */
+	async uploadCampaign(file: File): Promise<ChoiceType | undefined> {
+		if (!file.type.startsWith('image/')) return undefined;
+		this.uploading = 'campaign';
+		this.problem = '';
+		let answer: CampaignUploadAnswerType | undefined;
+		try {
+			const blob = await shrink(file, 'banner');
+			const query = new URLSearchParams({ kind: 'banner', for: 'campaign' });
+			const response = await fetch(`${SIGNATURE_API}?${query}`, {
+				method: 'POST',
+				body: blob,
+				headers: { 'content-type': blob.type || file.type }
+			});
+			answer = (await response.json().catch(() => undefined)) as
+				| CampaignUploadAnswerType
+				| undefined;
+		} catch {
+			// Said below.
+		}
+		this.uploading = '';
+		if (answer?.isAllowed) return answer.banner;
+		this.problem = answer?.reason ?? 'That did not upload. Check the connection and try again.';
+		return undefined;
 	}
 }

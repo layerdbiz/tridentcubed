@@ -508,6 +508,10 @@ _Avoid_: static image, asset
 A banner an Admin schedules, with its link, a start and an end, once or every year, for every Email signature or only the ones the Admin picks. While it runs it covers the banner of each signature it is for; the rest keep theirs (Justin, 2026-12-02).
 _Avoid_: promotion, banner rotation
 
+**Company banner**:
+The one banner, with its link, that every Email signature with no banner of its own shows. An Admin sets it in the Campaigns list, where it is the last row, "Everyone else"; until then it is the Trident Cubed map. A signature that picks its own banner stops following it, and follows it again by picking Company banner (#606).
+_Avoid_: default banner, fallback banner
+
 **Go address**:
 An address on go.tridentcubed.com: a Live picture, a Fixed picture or a link whose destination can change, kept the same for good so that pasted signatures and printed material never break (Justin, 2026-12-02).
 _Avoid_: img address, CDN link, short link

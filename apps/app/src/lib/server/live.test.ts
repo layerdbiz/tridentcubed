@@ -7,24 +7,29 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { type ClaimsType, createClaims } from './db/claims';
 import { createMemoryDatabase } from './db/index';
 import * as schema from './db/schema';
-import { readLive, writeLive } from './live';
+import { readLive, rewriteLive, writeLive } from './live';
 
 const OURS = '11111111-1111-4111-8111-111111111111';
 const THEIRS = '22222222-2222-4222-8222-222222222222';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 const PHOTO = 'aaaaaaaaaaaaaaaaaaaaaaaa.png';
 const BANNER = { file: 'bbbbbbbbbbbbbbbbbbbbbbbb.png', link: 'https://tridentcubed.com' };
+const COMPANY = { file: 'eeeeeeeeeeeeeeeeeeeeeeee.png', link: 'https://tridentcubed.com' };
+const NEW_COMPANY = { file: 'ffffffffffffffffffffffff.png', link: 'https://expo.example' };
+const THIRD = '33333333-3333-4333-8333-333333333333';
 const NOBODY = { userId: '', organizationId: null };
 
 let claims: ClaimsType;
 const ours = { userId: randomUUID(), organizationId: OURS };
 const theirs = { userId: randomUUID(), organizationId: THEIRS };
+const third = { userId: randomUUID(), organizationId: THIRD };
 
 beforeAll(async () => {
 	const db = await createMemoryDatabase();
 	await db.insert(schema.organization).values([
 		{ id: OURS, name: 'Ours', slug: 'ours' },
-		{ id: THEIRS, name: 'Theirs', slug: 'theirs' }
+		{ id: THEIRS, name: 'Theirs', slug: 'theirs' },
+		{ id: THIRD, name: 'Third', slug: 'third' }
 	]);
 	claims = createClaims(db);
 });
@@ -84,6 +89,26 @@ describe('a signature’s live record', () => {
 		expect((await readLive(claims, other.record.id))?.banner).toEqual(BANNER);
 	});
 
+	it('keeps the company banner it is given, and says it changed only when what it shows did (#606)', async () => {
+		const own = await writeLive(claims, ours, 'team:hal', {
+			photo: PHOTO,
+			banner: BANNER,
+			fallback: COMPANY
+		});
+		expect(own.record.fallback).toEqual(COMPANY);
+
+		// With a banner of its own it shows the same, whatever the company banner is.
+		const kept = await writeLive(claims, ours, 'team:hal', { fallback: NEW_COMPANY });
+		expect(kept.record.fallback).toEqual(NEW_COMPANY);
+		expect(kept.isChanged).toBe(false);
+
+		// With none of its own it shows the company banner, so a new one changes it.
+		await writeLive(claims, ours, 'team:ida', { photo: PHOTO, banner: null, fallback: COMPANY });
+		const swapped = await writeLive(claims, ours, 'team:ida', { fallback: NEW_COMPANY });
+		expect(swapped.isChanged).toBe(true);
+		expect((await writeLive(claims, ours, 'team:ida', {})).record.fallback).toEqual(NEW_COMPANY);
+	});
+
 	it('is not written for someone with no organization', async () => {
 		await expect(writeLive(claims, NOBODY, 'team:eve', { photo: PHOTO })).rejects.toThrow(
 			'A live record is written for an organization.'
@@ -129,5 +154,42 @@ describe('reading a live record with no one signed in', () => {
 		expect(removed).toEqual([]);
 		await expect(added).rejects.toThrow();
 		expect(await readLive(claims, record.id)).toEqual(record);
+	});
+});
+
+describe('giving every live record a new company banner (#606)', () => {
+	it('rewrites each of the organization’s records and answers those whose banner now shows something else', async () => {
+		const pictures = { photo: PHOTO, fallback: COMPANY };
+		const own = await writeLive(claims, third, 'team:own', { ...pictures, banner: BANNER });
+		const follows = await writeLive(claims, third, 'team:follows', pictures);
+		const mailbox = await writeLive(claims, third, 'mailbox:operations', pictures);
+		const outside = await writeLive(claims, ours, 'team:outside', pictures);
+
+		const changed = await rewriteLive(claims, third, NEW_COMPANY);
+
+		expect(changed.map((each) => each.id).sort()).toEqual(
+			[follows.record.id, mailbox.record.id].sort()
+		);
+		for (const { record } of [own, follows, mailbox]) {
+			expect((await readLive(claims, record.id))?.fallback).toEqual(NEW_COMPANY);
+		}
+		expect((await readLive(claims, own.record.id))?.banner).toEqual(BANNER);
+		expect((await readLive(claims, outside.record.id))?.fallback).toEqual(COMPANY);
+	});
+
+	it('answers none when nothing changed, and those that follow it when its link alone did', async () => {
+		expect(await rewriteLive(claims, third, NEW_COMPANY)).toEqual([]);
+
+		const linked = await rewriteLive(claims, third, {
+			...NEW_COMPANY,
+			link: 'https://new.example'
+		});
+		expect(linked).toHaveLength(2);
+	});
+
+	it('is not done for someone with no organization', async () => {
+		await expect(rewriteLive(claims, NOBODY, NEW_COMPANY)).rejects.toThrow(
+			'A live record is written for an organization.'
+		);
 	});
 });

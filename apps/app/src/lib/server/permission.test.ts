@@ -491,4 +491,17 @@ describe('who may open an email signature (#354)', () => {
 			expect(checkSignature(actor, { isOwn: false, isMailbox: true }).isAllowed).toBe(true);
 		}
 	});
+
+	it('keeps the company banner and the campaigns to an Admin, from their own signature too (#606)', () => {
+		for (const actor of [team, manager]) {
+			expect(checkSignature(actor, { isOwn: true, isCampaign: true })).toEqual({
+				isAllowed: false,
+				reason: 'Only an Admin can change the company banner and the campaigns.'
+			});
+		}
+		expect(checkSignature(guest, { isOwn: true, isCampaign: true }).isAllowed).toBe(false);
+		for (const actor of [admin, superAdmin]) {
+			expect(checkSignature(actor, { isOwn: false, isCampaign: true }).isAllowed).toBe(true);
+		}
+	});
 });

@@ -11,7 +11,7 @@
 // Profile Images photos; every company banner) and their own uploads, in the order they left them, each with its
 // edit. The shared addresses under it are the group emails they pick, else their Sheet row's.
 // Every picture, the website's icons too, is copied to the app's public signature address before a signature shows
-// it (#lib/server/signature.ts), so a pasted signature never points at Google Drive or at a page that redirects.
+// it (#lib/server/picture.ts), so a pasted signature never points at Google Drive or at a page that redirects.
 import { cleanEdit, type EditType } from '#lib/photo/photo.edit.js';
 import {
 	BANNER_WIDTH,
@@ -391,18 +391,34 @@ export function toPhotoSource(
 	return `${DRIVE}${named ? named.file : DEFAULT_PHOTO.file}`;
 }
 
-/** The banner a person's signature shows: their pick ('' for none), else the Sheet's, else the Trident Cubed map. */
-export function toBannerSource(
-	record: SignatureRecordType,
-	sheets: SheetsType,
-	saved?: string | null
-) {
-	if (typeof saved === 'string') return saved;
-	const row = findRow(record, sheets);
-	const named = row?.banner && sheets.banners.find((each) => each.banner === row.banner);
-	if (named) return named.src;
-	const fallback = sheets.banners.find((each) => each.banner === DEFAULT_BANNER.name);
-	return fallback?.src ?? `${DRIVE}${DEFAULT_BANNER.file}`;
+/** How the company banner is named among banners: the `id` of the banner a signature shows when it follows it. */
+export const COMPANY_BANNER = 'company';
+
+/** The company banner as an Admin set it: what its picture is made from (`drive:<id>`, `upload:<file>`) and its link. */
+export type KeptBannerType = { banner: string; link: string };
+
+/**
+ * The company banner (#606): the banner and link every signature shows when it has no banner of its own. The one an
+ * Admin set (`kept`), else the Trident Cubed map from the Email Banners folder, going where its Sheet row says.
+ */
+export function toCompanyBanner(sheets: SheetsType, kept?: KeptBannerType): SignatureBannerType {
+	if (kept) return { id: COMPANY_BANNER, source: kept.banner, link: kept.link };
+	const map = sheets.banners.find((each) => each.banner === DEFAULT_BANNER.name);
+	return {
+		id: COMPANY_BANNER,
+		source: map?.src ?? `${DRIVE}${DEFAULT_BANNER.file}`,
+		link: map?.href || DEFAULT_BANNER.href
+	};
+}
+
+/**
+ * The banner the Sheet names for a row, when it is one of the row's own. The Trident Cubed map is what the Sheet gave
+ * everyone before the app had a company banner, so a row naming it has no banner of its own and follows the company
+ * banner.
+ */
+function toNamedBanner(sheets: SheetsType, name: string | undefined) {
+	if (!name || name === DEFAULT_BANNER.name) return undefined;
+	return sheets.banners.find((each) => each.banner === name);
 }
 
 /** When the Google Drive file behind a source last changed, so an edited file is copied again under a new name. */
@@ -447,28 +463,49 @@ export function toPersonPhoto(
 }
 
 /**
- * The ONE banner under a person's signature (Justin, 2026-11-28: "I only want to allow the email signature to have one
- * banner image at a time and one link at a time"): the one they saved (the first, where an older row saved several;
- * none for an empty list), else the one they picked before there could be several, else the Sheet's, else the
- * Trident Cubed map. It goes where its Sheet row says, an upload to the website, until they give it a link.
+ * A person's own banner (#606): the one they saved (the first, where an older row saved several), else the one they
+ * picked before there could be several, else the one their Sheet row names. It goes where its Sheet row says, an
+ * upload to the website, until they give it a link. None with none of those, an empty pick included: their
+ * signature then follows the company banner.
  */
-export function toPersonBanner(
+export function toOwnBanner(
 	record: SignatureRecordType,
 	sheets: SheetsType,
 	saved: SavedPicksType = {}
 ): SignatureBannerType | undefined {
 	if (saved.banners) return saved.banners[0];
-	const source = toBannerSource(record, sheets, saved.banner);
+	const source =
+		typeof saved.banner === 'string'
+			? saved.banner
+			: toNamedBanner(sheets, findRow(record, sheets)?.banner)?.src;
 	if (!source) return undefined;
 	const choice = toBannerChoices(sheets).find((each) => each.source === source);
 	return { id: 'sheet', source, link: choice?.link || UPLOAD_BANNER_LINK };
 }
 
-function toLookBanner(banner: SignatureBannerType, sheets: SheetsType): LookBannerType {
+/**
+ * The ONE banner under a person's signature (Justin, 2026-11-28: "I only want to allow the email signature to have one
+ * banner image at a time and one link at a time"): their own, else the company banner (the Trident Cubed map until
+ * an Admin sets another), which the screen shows as theirs.
+ */
+export function toPersonBanner(
+	record: SignatureRecordType,
+	sheets: SheetsType,
+	saved: SavedPicksType = {},
+	company = toCompanyBanner(sheets)
+): SignatureBannerType {
+	return toOwnBanner(record, sheets, saved) ?? company;
+}
+
+/** A banner as a signature shows it, before it is copied: its picture, with when its Drive file last changed. */
+export function toLookBanner(banner: SignatureBannerType, sheets: SheetsType): LookBannerType {
 	return { picture: toPicture(banner.source, 'banner', sheets, banner.edit), href: banner.link };
 }
 
-/** The pictures a person's signature shows, from what they saved, the Sheet and the defaults. */
+/**
+ * The pictures a person's signature shows, from what they saved and the Sheet: its photo, and its banner when it has
+ * one of its own (with none, its live record follows the company banner, #606).
+ */
 export function toPersonLook(
 	record: SignatureRecordType,
 	sheets: SheetsType,
@@ -478,17 +515,18 @@ export function toPersonLook(
 	return {
 		photo: toPicture(photo.source, 'photo', sheets, photo.edit),
 		photoLink: photo.link,
-		banners: [toPersonBanner(record, sheets, saved)].flatMap((banner) =>
+		banners: [toOwnBanner(record, sheets, saved)].flatMap((banner) =>
 			banner ? [toLookBanner(banner, sheets)] : []
 		)
 	};
 }
 
-/** The pictures a shared mailbox's signature shows: its Sheet row's photo (the logo for none) and banner. */
+/**
+ * The pictures a shared mailbox's signature shows: its Sheet row's photo (the logo for none), and the banner the row
+ * names when that is its own (with none, its live record follows the company banner, #606).
+ */
 export function toMailboxLook(mailbox: SheetMailboxType, sheets: SheetsType): SignatureLookType {
-	const banner = mailbox.banner
-		? sheets.banners.find((each) => each.banner === mailbox.banner)
-		: undefined;
+	const banner = toNamedBanner(sheets, mailbox.banner);
 	return {
 		photo: toPicture(mailbox.src || COMPANY_LOGO, 'photo', sheets),
 		photoLink: mailbox.href,
@@ -564,6 +602,8 @@ export function toPhotoPanel(
 /**
  * A person's banner panel: every company banner and their uploads, in the order they left them, each with its edit and
  * the link it starts with. Before they ever moved one, the company's in the folder's order, then the uploads they had.
+ * Their own banner is always in it; the company banner they follow is in it only as one of the folder's, so a picture
+ * an Admin uploaded for it never joins anyone's panel (#606).
  */
 export function toBannerPanel(
 	record: SignatureRecordType,
@@ -571,7 +611,7 @@ export function toBannerPanel(
 	saved: SavedPicksType = {}
 ): PanelShownType[] {
 	const builtIns = toBannerChoices(sheets);
-	const used = toPersonBanner(record, sheets, saved);
+	const used = toOwnBanner(record, sheets, saved);
 	const list = toPanelList(saved.bannerList, builtIns, used ? [used.source] : [], () => [
 		...builtIns.map((each) => ({ source: each.source })),
 		...(saved.banners ?? [])
@@ -623,18 +663,25 @@ export function toGroupEmails(
 
 /**
  * A person's signature's photo, banner and group emails as the screen edits them: the photo and the one banner it
- * shows, each with its name and pictures, their panels of pictures to pick from, and the group emails.
+ * shows, each with its name and pictures, their panels of pictures to pick from, and the group emails. With no banner
+ * of their own the banner is the company's (`company`), shown as theirs and marked `isCompany`. The company banner
+ * comes with it too, to go back to, unless their Sheet row names a banner of their own, which an empty pick shows.
  */
 export function toPersonParts(
 	record: SignatureRecordType,
 	sheets: SheetsType,
 	saved: SavedPicksType = {},
-	added: GroupEmailType[] = []
+	added: GroupEmailType[] = [],
+	company = toCompanyBanner(sheets)
 ): SignaturePartsType {
 	const photos = toPhotoPanel(record, sheets, saved);
 	const banners = toBannerPanel(record, sheets, saved);
 	const photo = toPersonPhoto(record, sheets, saved);
-	const banner = toPersonBanner(record, sheets, saved);
+	const own = toOwnBanner(record, sheets, saved);
+	const banner = own ?? company;
+	const nameOf = (source: string) => banners.find((each) => each.source === source)?.label;
+	// It follows the company banner now, or would with no pick: unless its Sheet row names a banner of its own.
+	const follows = !own || !toOwnBanner(record, sheets, { banner: saved.banner });
 	return {
 		photo: {
 			...photo,
@@ -643,13 +690,21 @@ export function toPersonParts(
 			original: toOriginal(photo.source),
 			isPicked: Boolean(saved.photo)
 		},
-		...(banner
+		banner: {
+			...banner,
+			label: nameOf(banner.source) ?? (own ? 'Your upload' : 'Company banner'),
+			preview: toOriginal(banner.source, 1200),
+			original: toOriginal(banner.source),
+			...(own ? {} : { isCompany: true })
+		},
+		...(follows
 			? {
-					banner: {
-						...banner,
-						label: banners.find((each) => each.source === banner.source)?.label ?? 'Your upload',
-						preview: toOriginal(banner.source, 1200),
-						original: toOriginal(banner.source)
+					company: {
+						source: company.source,
+						link: company.link,
+						label: nameOf(company.source) ?? 'Company banner',
+						preview: toOriginal(company.source, 1200),
+						original: toOriginal(company.source)
 					}
 				}
 			: {}),
@@ -658,6 +713,16 @@ export function toPersonParts(
 		groups: toGroupChoices(sheets, added),
 		groupEmails: toGroupEmails(record, sheets, saved)
 	};
+}
+
+/**
+ * A signature's banner as its screen saves it: the one picked, with its edit and link, or none while it follows the
+ * company banner, which is never a banner of its own.
+ */
+export function toBannerSave(banner: SignaturePartsType['banner']): SignatureBannerType | null {
+	if (!banner || banner.isCompany) return null;
+	const { id, source, edit, link } = banner;
+	return { id, source, ...(edit ? { edit } : {}), link };
 }
 
 /**
