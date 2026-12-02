@@ -307,6 +307,24 @@ describe("the photo editor's Details", () => {
 	});
 });
 
+describe("the photo editor's Text", () => {
+	it('shows the day the photo was taken over its description, as the report prints it (#595)', async () => {
+		const look = { asking: false, confirm: vi.fn() } as unknown as LookState;
+		const group = {
+			photos: [{ id: 'a', src: `/files/${FILE_ID}`, description: '' }]
+		} as unknown as GroupType;
+		draw(look, { group, id: 'a', word: 'stage', onsave: vi.fn(), onclose: vi.fn() });
+		expect(screen.queryByText('Nov 26, 2026')).toBeNull();
+
+		await fireEvent.click(screen.getByRole('button', { name: 'Text' }));
+
+		const day = screen.getByText('Nov 26, 2026');
+		expect(day.closest('[data-photo-date]')?.nextElementSibling).toBe(
+			screen.getByRole('textbox', { name: 'Description' })
+		);
+	});
+});
+
 describe('placing a photo with no map data', () => {
 	const HOUSTON = [-95.369803, 29.760427];
 	const QUAY = { latitude: 29.730914, longitude: -95.27511 };

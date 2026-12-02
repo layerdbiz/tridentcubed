@@ -266,6 +266,13 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'Photo dates on the report',
+				points: [
+					'Each photo on the report shows the day it was taken, with a calendar icon, just above its description.',
+					'The date prints in the PDF too, and shows over the description while you type it in the photo editor.'
+				]
+			},
+			{
 				title: 'Lists fly past',
 				points: [
 					'Tap a list far away, like Facilities while on Projects, and the lists in between slide past on the way.',

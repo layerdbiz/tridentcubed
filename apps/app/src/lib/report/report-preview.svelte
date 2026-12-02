@@ -1168,6 +1168,17 @@
 		}
 	}
 
+	// #595: a photo shows the day it was taken once the server has said it, so a page waits for its photos' days
+	// before it is sent, 5 seconds at most; a day that never comes is left off, as on the Preview.
+	const DATE_WAIT_MS = 5000;
+	async function loadDates(node: HTMLElement) {
+		const until = Date.now() + DATE_WAIT_MS;
+		while (node.querySelector('[data-dating]') && Date.now() < until) {
+			await new Promise((resolve) => setTimeout(resolve, 100));
+		}
+		await tick();
+	}
+
 	// One page as it is sent: its markup as drawn, at the page's own size, its pictures slimmed. #327: an attached
 	// PDF's page goes as its empty spot; its own page is put there once the report is printed (`placementsOf`). The
 	// marks that say what kind each attachment is stay on the Preview.
@@ -1262,6 +1273,7 @@
 					`Preparing page ${at + 1} of ${count}`
 				);
 				await pause();
+				await loadDates(node);
 				await loadPictures(node);
 				if (!node.isConnected) {
 					throw new DownloadError(

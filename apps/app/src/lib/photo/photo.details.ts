@@ -48,6 +48,16 @@ export function toPhotoMapDate(at: string | undefined) {
 	return `${when.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}, ${toClockWords(when)}`;
 }
 
+/** The day it was taken, as each photo on the report shows it (#595): "Nov 14, 2026"; nothing without a time. */
+export function toPhotoDate(at: string | undefined) {
+	if (!at) return '';
+	return new Date(at).toLocaleDateString('en-US', {
+		month: 'short',
+		day: 'numeric',
+		year: 'numeric'
+	});
+}
+
 function toClockWords(when: Date) {
 	return when.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
 }
