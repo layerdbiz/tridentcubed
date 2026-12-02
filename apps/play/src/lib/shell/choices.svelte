@@ -10,9 +10,11 @@
 		options: { value: T; label: string }[];
 		picked: T[];
 		onpick: (value: T) => void;
+		/** Shown, but not to be pressed: a control that does nothing on this page. */
+		disabled?: boolean;
 	};
 
-	let { label, options, picked, onpick }: ChoicesProps = $props();
+	let { label, options, picked, onpick, disabled = false }: ChoicesProps = $props();
 </script>
 
 <div
@@ -28,6 +30,7 @@
 			primary={isPicked}
 			lite={!isPicked}
 			aria-pressed={isPicked}
+			{disabled}
 			onclick={() => onpick(option.value)}
 		/>
 	{/each}

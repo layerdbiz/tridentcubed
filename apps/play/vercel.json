@@ -16,6 +16,11 @@
 			"source": "/kit/starter",
 			"destination": "/kit",
 			"permanent": false
+		},
+		{
+			"source": "/library/:path*",
+			"destination": "/playground/:path*",
+			"permanent": false
 		}
 	]
 }

@@ -6,8 +6,5 @@
 </script>
 
 {#key data.entry.href}
-	<Board
-		entry={data.entry}
-		section="Component"
-	/>
+	<Board entry={data.entry} />
 {/key}

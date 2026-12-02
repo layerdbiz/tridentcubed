@@ -1,155 +1,185 @@
-<!-- The shell's menu (#342): a tree of the folders and files on play, built from them, so a new folder or file shows
-     here with nothing to add. Every folder starts open; a press on one shuts it, and the box at the top finds a name.
-     A press on a name opens it full screen, on its own short address, as anyone sent the link would see it; the two
-     icons beside it open it on every device (Screens) or full screen (Full) (Justin, 2026-12-01).
-     Drawn with the UI library's pieces only: its Button, Input and theme. -->
+<!-- The shell's menu (#342, #584): the logo, a search box, and a tree of the folders and files on play, built from
+     them, so a new folder or file shows here with nothing to add. Its sections fold away like the app's own menu
+     sections, and so does every folder. Everything is a folder with at least a Main inside: a press on a folder's
+     name opens its Main and unfolds it, and its arrow only folds. A press on a file's name opens it in the normal
+     view; the device icon at the far right of the row opens the same file on the devices. The open file's whole row
+     is lit as one piece. Sections start open and folders shut, but for the one the page is in, and this device keeps
+     what was last set (Justin, 2026-12-02).
+     Drawn with the UI library's pieces only: its Logo, Input, Accordion, Button and theme. -->
 <script lang="ts">
-	import { Button, Component, Input } from '@layerd/ui';
+	import { Accordion, Button, Component, Input, Logo } from '@layerd/ui';
 	import { page } from '$app/state';
+	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { readViews } from './current.svelte';
 	import { SECTIONS } from './entries';
+	import { keep, readKept } from './keep';
 	import { shutSide } from './side.svelte';
-	import { toFound, toTree, type TreeType } from './tree';
+	import { toFound, toTrail, toTree, type TreeFileType, type TreeType } from './tree';
 
-	const FILE = 'icon-[mdi--file-outline]';
-	const SCREENS = 'icon-[mdi--monitor-cellphone]';
-	const FULL = 'icon-[mdi--fullscreen]';
-	const sections = SECTIONS.map((section) => ({ ...section, tree: toTree(section.entries) }));
+	const KEEP_KEY = 'play:v3:menu';
+	const DEVICES = 'icon-[mdi--monitor-cellphone]';
+	const CHEVRON = 'icon-[mdi--chevron-down]';
+
+	// The library's Accordion, dressed from outside as the app's menu sections are: the arrow points right while shut
+	// and turns down as it slides open, and what it holds sits tight under it, with no foot.
+	const FOLD =
+		'[&>.accordion-head>.accordion-chevron]:-rotate-90 [&>.accordion-head>.accordion-chevron.rotate-180]:rotate-0 [&>.accordion-body]:space-y-0 [&>.accordion-body]:p-0 [&>.accordion-body>.accordion-foot]:hidden';
+	/** A section: its name in small capitals, the arrow right after it. */
+	const SECTION = `${FOLD} [&>.accordion-head]:gap-1 [&>.accordion-head]:px-[0.75em] [&>.accordion-head]:py-2 [&>.accordion-head>.accordion-chevron]:size-4 [&>.accordion-head>.accordion-chevron]:text-base-400`;
+	/** A folder: the arrow first, then its name. */
+	const FOLDER = `${FOLD} [&>.accordion-head]:gap-0 [&>.accordion-head]:p-0 [&>.accordion-head]:ps-[0.25em] [&>.accordion-head>.accordion-chevron]:order-first [&>.accordion-head>.accordion-chevron]:text-base-400`;
+
+	const sections = SECTIONS.map((section) => ({
+		...section,
+		key: `section:${section.kind}`,
+		tree: toTree(section.entries)
+	}));
 
 	let query = $state('');
-	/** The folders the viewer shut; every other one is open. */
-	const shut = new SvelteSet<string>();
+	/** The sections and folders that are open. */
+	const open = new SvelteSet<string>(readOpen());
 
 	const isFinding = $derived(query.trim() !== '');
 	const shown = $derived(
 		sections.map((section) => ({ ...section, tree: toFound(section.tree, query) }))
 	);
 
-	function isHere(href: string): boolean {
-		const [path, hash] = href.split('#');
-		if (page.url.pathname !== path) return false;
-		return !hash || readViews().join('.') === hash.replace(/^v=/, '');
+	/** The folders opened only to show the open page: they shut again when the page changes, and are not kept. */
+	const pageOpened = new SvelteSet<string>();
+
+	// The folders on the way to the open page are opened, so the lit row is always in view. One the viewer did not
+	// open by hand shuts again when they move on, so the folders stay shut but for the one they are in.
+	$effect(() => {
+		const path = page.url.pathname;
+		untrack(() => {
+			for (const key of pageOpened) open.delete(key);
+			pageOpened.clear();
+			for (const section of sections) {
+				const trail = toTrail(section.tree, path);
+				if (!trail.length) continue;
+				for (const key of [section.key, ...trail]) {
+					if (open.has(key)) continue;
+					open.add(key);
+					pageOpened.add(key);
+				}
+			}
+		});
+	});
+
+	$effect(() => {
+		const kept = [...open].filter((key) => !pageOpened.has(key));
+		keep(KEEP_KEY, JSON.stringify(kept));
+	});
+
+	function readOpen(): string[] {
+		try {
+			const kept: unknown = JSON.parse(readKept(KEEP_KEY) ?? '');
+			if (Array.isArray(kept)) return kept.filter((key) => typeof key === 'string');
+		} catch {
+			// Nothing kept yet: the sections start open and the folders shut.
+		}
+		return SECTIONS.map((section) => `section:${section.kind}`);
 	}
 
-	function isOpen(node: TreeType): boolean {
-		return isFinding || !shut.has(node.key);
+	/** The viewer folds or unfolds one by hand: that is kept. */
+	function set(key: string, isOpen: boolean) {
+		pageOpened.delete(key);
+		if (isOpen) open.add(key);
+		else open.delete(key);
 	}
 
-	function toAll(node: TreeType): string {
-		return `${node.href}#v=${node.files.map((file) => file.href.split('#v=')[1]).join('.')}`;
+	/** A press on a folder's name unfolds it for as long as its page is open; only its arrow is kept. */
+	function unfold(key: string) {
+		if (open.has(key)) return;
+		open.add(key);
+		pageOpened.add(key);
+	}
+
+	function isHere(file: TreeFileType): boolean {
+		return page.url.pathname === file.page && readViews().includes(file.option);
 	}
 </script>
 
-{#snippet link(label: string, href: string, icon: string)}
-	{@const here = isHere(href)}
-	<Button
-		{href}
-		{label}
-		{icon}
-		sm
-		width="full"
-		align="start"
-		ghost={!here}
-		lite={here}
+<!-- One file: its name opens it in the normal view, the device icon opens it on the devices. The row is one piece,
+     lit as one when the file is open. -->
+{#snippet row(file: TreeFileType, label: string)}
+	{@const here = isHere(file)}
+	<Component
+		class="flex items-center rounded-lg"
 		primary={here}
-		aria-current={here ? 'page' : undefined}
+		lite={here}
+	>
+		<Button
+			href={file.href}
+			{label}
+			sm
+			ghost
+			primary={here}
+			width="full"
+			align="start"
+			class="min-w-0 flex-1 [&_.btn-label]:text-start"
+			aria-current={here ? 'page' : undefined}
+			onclick={shutSide}
+		/>
+		{@render devices(file, label, here)}
+	</Component>
+{/snippet}
+
+{#snippet devices(file: TreeFileType, label: string, here: boolean)}
+	<Button
+		href={file.devices}
+		variant="icon"
+		sm
+		ghost
+		primary={here}
+		icon={DEVICES}
+		label="Devices"
+		aria-label="{label} on the devices"
+		title="See {label} on the devices"
+		class="shrink-0"
 		onclick={shutSide}
 	/>
 {/snippet}
 
-<!-- One file: its name opens it full screen; Screens opens it on every device, lit while it is open there. The short
-     links leave the shell, so the browser loads them itself (data-sveltekit-reload). -->
-{#snippet row(label: string, href: string, page: string)}
-	{@const here = isHere(href)}
-	<div class="flex items-center gap-0.5">
-		<Button
-			href={page}
-			{label}
-			icon={FILE}
-			sm
-			width="full"
-			align="start"
-			class="min-w-0 flex-1"
-			ghost={!here}
-			lite={here}
-			primary={here}
-			title="Open {label} full screen"
-			data-sveltekit-reload
-			onclick={shutSide}
-		/>
-		<Button
-			{href}
-			variant="icon"
-			sm
-			ghost={!here}
-			lite={here}
-			primary={here}
-			icon={SCREENS}
-			label="Screens"
-			aria-label="{label} on every device"
-			aria-current={here ? 'page' : undefined}
-			title="See {label} on every device"
-			class="shrink-0"
-			onclick={shutSide}
-		/>
-		<Button
-			href={page}
-			variant="icon"
-			sm
-			ghost
-			icon={FULL}
-			label="Full"
-			aria-label="{label} full screen"
-			title="Open {label} full screen"
-			class="shrink-0"
-			data-sveltekit-reload
-			onclick={shutSide}
-		/>
-	</div>
-{/snippet}
-
-{#snippet node(item: TreeType)}
-	{#if item.children.length || item.files.length}
-		{@const open = isOpen(item)}
-		<Button
-			sm
-			width="full"
-			align="start"
-			ghost
-			label={item.label}
-			icon="icon-[mdi--folder-outline]"
-			iconToggle="icon-[mdi--folder-open-outline]"
-			iconEnd="icon-[mdi--chevron-right]"
-			iconEndToggle="icon-[mdi--chevron-down]"
-			toggled={open}
-			aria-expanded={open}
-			class="font-semibold"
-			onToggle={(isNowOpen) => (isNowOpen ? shut.delete(item.key) : shut.add(item.key))}
-		/>
-		{#if open}
-			<div class="ms-[1.15em] border-s border-base-200-800 ps-[0.35em]">
-				{#if item.href && item.page && !item.files.length}
-					{@render row(item.label, item.href, item.page)}
-				{/if}
-				{#each item.files as file (file.key)}
-					{@render row(file.label, file.href, file.page)}
-				{/each}
-				{#if item.files.length > 1}
-					{@render link(
-						`All ${item.files.length} side by side`,
-						toAll(item),
-						'icon-[mdi--view-grid-outline]'
-					)}
-				{/if}
-				{#each item.children as child (child.key)}
-					{@render node(child)}
-				{/each}
-			</div>
-		{/if}
-	{:else if item.href && item.page}
-		{@render row(item.label, item.href, item.page)}
-	{/if}
+{#snippet folder(item: TreeType)}
+	{@const main = item.main}
+	<Accordion
+		sm
+		open={isFinding || open.has(item.key)}
+		ontoggle={(isOpen) => set(item.key, isOpen)}
+		icon={CHEVRON}
+		label={main ? undefined : item.label}
+		class="{FOLDER} {main ? '' : 'font-semibold [&>.accordion-head]:py-[0.5em]'}"
+	>
+		{#snippet controls()}
+			{#if main}
+				<Button
+					href={main.href}
+					label={item.label}
+					sm
+					ghost
+					width="full"
+					align="start"
+					class="min-w-0 flex-1 font-semibold [&_.btn-label]:text-start"
+					title="Open {item.label}"
+					onclick={() => {
+						unfold(item.key);
+						shutSide();
+					}}
+				/>
+				{@render devices(main, item.label, false)}
+			{/if}
+		{/snippet}
+		<div class="ms-[0.85em] border-s border-base-200-800 ps-[0.3em]">
+			{#each item.files as file (file.key)}
+				{@render row(file, file.label)}
+			{/each}
+			{#each item.children as child (child.key)}
+				{@render folder(child)}
+			{/each}
+		</div>
+	</Accordion>
 {/snippet}
 
 <Component
@@ -158,23 +188,21 @@
 	class="theme-base flex h-full w-[272px] flex-col border-e border-base-200-800"
 >
 	<div
-		class="flex shrink-0 flex-col gap-2 p-2"
-		style:padding-top="max(0.5rem, env(safe-area-inset-top, 0px))"
+		class="flex shrink-0 flex-col gap-3 px-3 pt-3 pb-2"
+		style:padding-top="max(0.75rem, env(safe-area-inset-top, 0px))"
 	>
-		<Button
-			ghost
+		<Logo
+			mode="current"
+			name="Playground"
 			href="/"
-			label="Trident Cubed Play"
-			icon="icon-[mdi--play-box-multiple-outline]"
-			width="full"
-			align="start"
-			class="font-semibold"
+			class="size-8"
 			onclick={shutSide}
 		/>
 		<Input
 			sm
 			type="search"
-			label="Find a prototype or component"
+			variant="icon text"
+			label="Search"
 			icon="icon-[mdi--magnify]"
 			bind:value={query}
 		/>
@@ -184,20 +212,31 @@
 		style:padding-bottom="max(1.5rem, env(safe-area-inset-bottom, 0px))"
 	>
 		{#each shown as section (section.kind)}
-			<section class="pb-3">
-				<h2
-					class="m-0 px-[0.75em] pt-2 pb-1 text-[11px] font-bold tracking-[0.08em] text-base-500-400 uppercase"
-				>
-					{section.label}
-				</h2>
-				{#each section.tree as item (item.key)}
-					{@render node(item)}
-				{:else}
-					<p class="m-0 px-[0.75em] text-sm text-base-500-400">
-						{isFinding ? 'Nothing found' : 'None yet'}
-					</p>
-				{/each}
-			</section>
+			<Accordion
+				open={isFinding || open.has(section.key)}
+				ontoggle={(isOpen) => set(section.key, isOpen)}
+				icon={CHEVRON}
+				class={SECTION}
+			>
+				{#snippet head()}
+					<span class="text-[11px] font-bold tracking-[0.08em] text-base-500-400 uppercase"
+						>{section.label}</span
+					>
+				{/snippet}
+				<div class="pb-2">
+					{#each section.tree as item (item.key)}
+						{#if item.isPage && item.main}
+							{@render row(item.main, item.label)}
+						{:else}
+							{@render folder(item)}
+						{/if}
+					{:else}
+						<p class="m-0 px-[0.75em] text-sm text-base-500-400">
+							{isFinding ? 'Nothing found' : 'None yet'}
+						</p>
+					{/each}
+				</div>
+			</Accordion>
 		{/each}
 	</div>
 </Component>

@@ -1,18 +1,16 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { toEntries, toLabel, toLibrary, toPages } from './catalog';
+import type { ComponentInfoType } from '../library/library';
+import { toComponents, toDocs, toEntries, toLabel, toPages, toPlayground } from './catalog';
 
 describe('toEntries', () => {
 	test('groups the html files of a folder into one entry per topic: Main, Next, then the letters', () => {
-		const entries = toEntries(
-			{
-				'/src/prototypes/menus/b.html': '/assets/b.html',
-				'/src/prototypes/menus/main.html': '/assets/main.html',
-				'/src/prototypes/menus/a.html': '/assets/a.html',
-				'/src/prototypes/menus/next.html': '/assets/next.html',
-				'/src/prototypes/kit/main.html': '/assets/kit.html'
-			},
-			'prototype'
-		);
+		const entries = toEntries({
+			'/src/prototypes/menus/b.html': '/assets/b.html',
+			'/src/prototypes/menus/main.html': '/assets/main.html',
+			'/src/prototypes/menus/a.html': '/assets/a.html',
+			'/src/prototypes/menus/next.html': '/assets/next.html',
+			'/src/prototypes/kit/main.html': '/assets/kit.html'
+		});
 
 		expect(entries.map((entry) => entry.slug)).toEqual(['kit', 'menus']);
 		expect(entries[1]).toMatchObject({
@@ -30,14 +28,11 @@ describe('toEntries', () => {
 	});
 
 	test('each file has a short address of its own: the topic for Main, then the version', () => {
-		const [entry] = toEntries(
-			{
-				'/src/prototypes/workflow/main.html': '/x.html',
-				'/src/prototypes/workflow/next.html': '/y.html',
-				'/src/prototypes/workflow/a.html': '/z.html'
-			},
-			'prototype'
-		);
+		const [entry] = toEntries({
+			'/src/prototypes/workflow/main.html': '/x.html',
+			'/src/prototypes/workflow/next.html': '/y.html',
+			'/src/prototypes/workflow/a.html': '/z.html'
+		});
 
 		expect(entry.options.map((option) => option.page)).toEqual([
 			'/workflow',
@@ -47,34 +42,17 @@ describe('toEntries', () => {
 	});
 
 	test('a prototype is versioned Main, Next and A, B, C…, so any other name stops the build', () => {
-		expect(() => toEntries({ '/src/prototypes/workflow/v3.html': '/x.html' }, 'prototype')).toThrow(
+		expect(() => toEntries({ '/src/prototypes/workflow/v3.html': '/x.html' })).toThrow(
 			'main.html, next.html or one letter'
 		);
 	});
 
-	test('reads component folders the same way', () => {
-		const [entry] = toEntries(
-			{ '/src/components/status-badge/solid.html': '/x.html' },
-			'component'
-		);
-
-		expect(entry).toMatchObject({
-			kind: 'component',
-			label: 'Status Badge',
-			href: '/component/status-badge',
-			options: [{ slug: 'solid', page: '/status-badge/solid' }]
-		});
-	});
-
 	test('a file on its own is a topic with one option, and topics may sit in folders', () => {
-		const entries = toEntries(
-			{
-				'/src/prototypes/loose.html': '/x.html',
-				'/src/prototypes/report/cover/main.html': '/y.html',
-				'/src/prototypes/report/cover/a.html': '/z.html'
-			},
-			'prototype'
-		);
+		const entries = toEntries({
+			'/src/prototypes/loose.html': '/x.html',
+			'/src/prototypes/report/cover/main.html': '/y.html',
+			'/src/prototypes/report/cover/a.html': '/z.html'
+		});
 
 		expect(entries).toMatchObject([
 			{
@@ -99,7 +77,7 @@ describe('toEntries', () => {
 			'/src/prototypes/menus/Big Menu.html': '/y.html',
 			'/src/prototypes/Old Stuff/main.html': '/z.html'
 		};
-		expect(toEntries(found, 'prototype')).toEqual([]);
+		expect(toEntries(found)).toEqual([]);
 	});
 });
 
@@ -107,14 +85,14 @@ describe('toPages', () => {
 	const files = {
 		'/src/prototypes/workflow/main.html': '<p>workflow</p>',
 		'/src/prototypes/workflow/a.html': '<p>idea a</p>',
-		'/src/components/button/pill.html': '<p>pill</p>'
+		'/src/prototypes/report/cover/main.html': '<p>cover</p>'
 	};
 
-	test('puts every prototype and component file at its short address', () => {
+	test('puts every prototype file at its short address', () => {
 		expect(Object.fromEntries(toPages(files, ['prototype']))).toEqual({
 			'/workflow': '<p>workflow</p>',
 			'/workflow/a': '<p>idea a</p>',
-			'/button/pill': '<p>pill</p>'
+			'/report/cover': '<p>cover</p>'
 		});
 	});
 
@@ -122,12 +100,12 @@ describe('toPages', () => {
 		expect(() =>
 			toPages(
 				{
-					'/src/prototypes/button/main.html': '<p>a</p>',
-					'/src/components/button.html': '<p>b</p>'
+					'/src/prototypes/button/a.html': '<p>a</p>',
+					'/src/prototypes/button/a/main.html': '<p>b</p>'
 				},
 				[]
 			)
-		).toThrow('Two files want /button');
+		).toThrow('Two files want /button/a');
 	});
 
 	test("stops the build when an address starts like one of play's own pages", () => {
@@ -135,9 +113,51 @@ describe('toPages', () => {
 	});
 });
 
-describe('toLibrary', () => {
+describe('toComponents', () => {
+	const button: ComponentInfoType = {
+		slug: 'atoms/button',
+		name: 'Button',
+		file: 'components/atoms/button/button.svelte',
+		tags: [],
+		layout: 'horizontal',
+		takes: { label: true, children: true },
+		props: [],
+		stories: [
+			{ slug: 'main', label: 'Main' },
+			{ slug: 'color', label: 'Color', prop: 'color' }
+		]
+	};
+
+	test('lists a library component in the folders the library keeps it in, one option per story', () => {
+		const [entry] = toComponents([button]);
+
+		expect(entry).toMatchObject({
+			kind: 'component',
+			slug: 'atoms/button',
+			label: 'Button',
+			path: ['atoms', 'button'],
+			href: '/component/atoms/button'
+		});
+		expect(entry.options).toEqual([
+			{
+				slug: 'main',
+				label: 'Main',
+				url: '/render#c=atoms/button&story=main',
+				page: '/render#c=atoms/button&story=main'
+			},
+			{
+				slug: 'color',
+				label: 'Color',
+				url: '/render#c=atoms/button&story=color',
+				page: '/render#c=atoms/button&story=color'
+			}
+		]);
+	});
+});
+
+describe('toPlayground', () => {
 	test('lists the play pages that were there before, each opened through the shell', () => {
-		const entries = toLibrary([
+		const entries = toPlayground([
 			'/src/routes/(play)/forms/+page.svelte',
 			'/src/routes/(play)/demo/rails-debug/+page.svelte',
 			'/src/routes/(mq)/ssr/+page.svelte',
@@ -147,15 +167,39 @@ describe('toLibrary', () => {
 
 		expect(entries.map((entry) => entry.slug)).toEqual(['demo/rails-debug', 'forms', 'ssr']);
 		expect(entries[0]).toMatchObject({
-			kind: 'library',
+			kind: 'playground',
 			label: 'Demo: Rails Debug',
 			path: ['demo', 'rails-debug'],
-			href: '/library/demo/rails-debug',
+			href: '/playground/demo/rails-debug',
 			options: [
 				{ slug: 'main', label: 'Main', url: '/demo/rails-debug', page: '/demo/rails-debug' }
 			]
 		});
 		expect(entries[2]).toMatchObject({ label: 'MQ SSR', path: ['mq', 'ssr'] });
+	});
+});
+
+describe('toDocs', () => {
+	test('lists the pages that explain play in the order they are read, Welcome as the first page', () => {
+		const entries = toDocs([
+			'/src/routes/(bare)/pages/typography/+page.svelte',
+			'/src/routes/(bare)/pages/about/+page.svelte',
+			'/src/routes/(bare)/pages/welcome/+page.svelte',
+			'/src/routes/(bare)/pages/colors/+page.svelte',
+			'/src/routes/(bare)/render/+page.svelte'
+		]);
+
+		expect(entries.map((entry) => entry.slug)).toEqual([
+			'welcome',
+			'colors',
+			'typography',
+			'about'
+		]);
+		expect(entries[0]).toMatchObject({ kind: 'docs', label: 'Welcome', href: '/' });
+		expect(entries[1]).toMatchObject({
+			href: '/docs/colors',
+			options: [{ slug: 'main', url: '/pages/colors', page: '/pages/colors' }]
+		});
 	});
 });
 

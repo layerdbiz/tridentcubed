@@ -1,10 +1,12 @@
-<!-- The play shell (#342): the menu and the page beside it. On a phone the menu slides in over the page. Its colours
-     are the UI library's theme; it brings none of its own. -->
+<!-- The play shell (#342, #584): the menu and the page beside it, with no bar across the top. On a phone the menu
+     slides in over the page. The menu's button floats at the top left of every page. Its colours are the UI
+     library's theme; it brings none of its own. -->
 <script lang="ts">
-	import { Component } from '@layerd/ui';
+	import { Button, Component } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
+	import Float from './float.svelte';
 	import Sidebar from './sidebar.svelte';
-	import { isSideShown, isWide, shutSide } from './side.svelte';
+	import { isSideShown, isWide, shutSide, toggleSide } from './side.svelte';
 
 	let { children }: { children: Snippet } = $props();
 </script>
@@ -16,9 +18,10 @@
 		{/if}
 	{:else}
 		<div
-			class="absolute inset-y-0 left-0 z-40 shadow-2xl transition-transform duration-200"
-			class:-translate-x-full={!isSideShown()}
-			class:shadow-none={!isSideShown()}
+			class={[
+				'absolute inset-y-0 left-0 z-40 transition-transform duration-200',
+				isSideShown() ? 'shadow-2xl' : '-translate-x-full shadow-none'
+			]}
 			inert={!isSideShown()}
 		>
 			<Sidebar />
@@ -32,5 +35,18 @@
 			></button>
 		{/if}
 	{/if}
-	<div class="flex min-h-0 min-w-0 flex-1 flex-col">{@render children()}</div>
+	<div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
+		{@render children()}
+		<Float side="left">
+			<Button
+				ghost
+				variant="icon"
+				icon="icon-[mdi--menu]"
+				label={isSideShown() ? 'Hide the menu' : 'Show the menu'}
+				aria-label={isSideShown() ? 'Hide the menu' : 'Show the menu'}
+				aria-expanded={isSideShown()}
+				onclick={toggleSide}
+			/>
+		</Float>
+	</div>
 </Component>

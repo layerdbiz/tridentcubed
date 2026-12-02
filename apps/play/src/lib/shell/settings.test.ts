@@ -6,7 +6,11 @@ import {
 	toFrames,
 	toggle,
 	toHash,
-	toSettingsText
+	toKept,
+	toLayout,
+	toSettingsText,
+	toThemes,
+	type SettingsType
 } from './settings';
 
 const OPTIONS = [
@@ -15,13 +19,25 @@ const OPTIONS = [
 	{ slug: 'b', label: 'B', url: '/b.html', page: '/menus/b' }
 ];
 
+function base(): SettingsType {
+	return createSettings(OPTIONS, 'prototype');
+}
+
 describe('createSettings', () => {
-	test('opens on the first option on every device, in the viewer theme', () => {
-		expect(createSettings(OPTIONS, 'dark')).toMatchObject({
+	test('opens on the first option in the normal view, in the viewer theme', () => {
+		expect(base()).toMatchObject({
 			views: ['main'],
-			screens: ['desktop', 'laptop', 'tablet', 'phone'],
-			themes: ['dark']
+			mode: 'system',
+			direction: 'across',
+			background: 'none',
+			colour: 'default',
+			screens: [],
+			devices: ['desktop', 'laptop', 'tablet', 'phone']
 		});
+	});
+
+	test('a component opens in both themes', () => {
+		expect(createSettings(OPTIONS, 'component').mode).toBe('both');
 	});
 });
 
@@ -34,21 +50,26 @@ describe('toggle', () => {
 });
 
 describe('pickScreen', () => {
-	test('Fill stands alone; a device replaces it; devices keep their order, largest first', () => {
-		expect(pickScreen(['fill'], 'phone')).toEqual(['phone']);
+	test('turns a screen on or off, largest first; the last one off is the normal view', () => {
+		expect(pickScreen([], 'phone')).toEqual(['phone']);
 		expect(pickScreen(['phone'], 'desktop')).toEqual(['desktop', 'phone']);
-		expect(pickScreen(['desktop', 'phone'], 'fill')).toEqual(['fill']);
 		expect(pickScreen(['desktop', 'phone'], 'phone')).toEqual(['desktop']);
+		expect(pickScreen(['desktop'], 'desktop')).toEqual([]);
+		expect(pickScreen(['phone'], 'paper')).toEqual(['phone', 'paper']);
 	});
 });
 
 describe('the address', () => {
 	test('carries every control and reads back the same', () => {
-		const settings = {
-			...createSettings(OPTIONS, 'light'),
+		const settings: SettingsType = {
+			...base(),
 			views: ['main', 'b'],
-			screens: ['phone' as const, 'custom' as const],
-			themes: ['light' as const, 'dark' as const],
+			mode: 'both',
+			direction: 'down',
+			background: 'grid',
+			colour: 'dracula',
+			screens: ['phone', 'custom'],
+			devices: ['phone', 'custom'],
 			width: 480,
 			height: 700,
 			isContainerOn: true,
@@ -56,60 +77,95 @@ describe('the address', () => {
 		};
 
 		const hash = toHash(settings);
-		expect(hash).toBe('v=main.b&s=phone.custom&t=light.dark&w=480x700&c=360');
-		expect(fromHash(hash, createSettings(OPTIONS, 'light'), OPTIONS)).toEqual(settings);
+		expect(hash).toBe('v=main.b&s=phone.custom&t=both&d=down&b=grid&k=dracula&w=480x700&c=360');
+		expect(fromHash(hash, base(), OPTIONS)).toEqual(settings);
+	});
+
+	test('the normal view is written as none', () => {
+		expect(toHash(base())).toBe('v=main&s=none&t=system&d=across&b=none&k=default&w=600x800&c=0');
+	});
+
+	test("the menu's two links: none is the normal view, on is the devices last shown", () => {
+		const kept = fromHash('e=tablet.phone', base(), OPTIONS);
+		expect(fromHash('#v=a&s=on', kept, OPTIONS)).toMatchObject({
+			views: ['a'],
+			screens: ['tablet', 'phone']
+		});
+		const onDevices = fromHash('s=phone', base(), OPTIONS);
+		expect(fromHash('#v=a&s=none', onDevices, OPTIONS)).toMatchObject({
+			views: ['a'],
+			screens: [],
+			devices: ['phone']
+		});
 	});
 
 	test('reads a repeated value once', () => {
-		const base = createSettings(OPTIONS, 'light');
-		expect(fromHash('v=main.main&s=phone.phone&t=dark.dark', base, OPTIONS)).toMatchObject({
+		expect(fromHash('v=main.main&s=phone.phone', base(), OPTIONS)).toMatchObject({
 			views: ['main'],
-			screens: ['phone'],
-			themes: ['dark']
+			screens: ['phone']
 		});
 	});
 
 	test('changes only what the address names, over what was kept', () => {
-		const kept = fromHash('s=phone&t=dark', createSettings(OPTIONS, 'light'), OPTIONS);
+		const kept = fromHash('s=phone&t=dark&k=retro', base(), OPTIONS);
 		expect(fromHash('#v=b', kept, OPTIONS)).toMatchObject({
 			views: ['b'],
 			screens: ['phone'],
-			themes: ['dark']
+			mode: 'dark',
+			colour: 'retro'
 		});
 	});
 
 	test('drops what it does not know and keeps the rest', () => {
-		const base = createSettings(OPTIONS, 'light');
-
-		expect(fromHash('#v=zzz.a&s=huge&t=dark', base, OPTIONS)).toMatchObject({
+		expect(fromHash('#v=zzz.a&s=huge&t=neon&k=dracula', base(), OPTIONS)).toMatchObject({
 			views: ['a'],
-			screens: ['desktop', 'laptop', 'tablet', 'phone'],
-			themes: ['dark']
+			screens: [],
+			mode: 'system',
+			colour: 'dracula'
 		});
+	});
+
+	test('what is kept leaves out the versions and whether the devices are showing', () => {
+		const settings: SettingsType = {
+			...base(),
+			views: ['b'],
+			screens: ['phone'],
+			devices: ['phone']
+		};
+		expect(toKept(settings)).toBe('t=system&d=across&b=none&k=default&e=phone&w=600x800&c=0');
+		expect(fromHash(toKept(settings), base(), OPTIONS)).toMatchObject({
+			views: ['main'],
+			screens: [],
+			devices: ['phone']
+		});
+	});
+});
+
+describe('toThemes', () => {
+	test("System is the viewer's own, Both is light then dark", () => {
+		expect(toThemes('system', 'dark')).toEqual(['dark']);
+		expect(toThemes('light', 'dark')).toEqual(['light']);
+		expect(toThemes('both', 'dark')).toEqual(['light', 'dark']);
 	});
 });
 
 describe('toFrames', () => {
 	test('shows every view in every theme on every device, the largest device first', () => {
 		const frames = toFrames(
-			{
-				...createSettings(OPTIONS, 'light'),
-				views: ['main', 'a'],
-				screens: ['tablet', 'phone'],
-				themes: ['light', 'dark']
-			},
-			OPTIONS
+			{ ...base(), views: ['main', 'a'], screens: ['tablet', 'phone'], mode: 'both' },
+			OPTIONS,
+			'light'
 		);
 
-		expect(frames.map((frame) => `${frame.name} ${frame.model}`)).toEqual([
-			'Main · Light iPad Air 11″',
-			'Main · Light iPhone 16',
-			'Main · Dark iPad Air 11″',
-			'Main · Dark iPhone 16',
-			'A · Light iPad Air 11″',
-			'A · Light iPhone 16',
-			'A · Dark iPad Air 11″',
-			'A · Dark iPhone 16'
+		expect(frames.map((frame) => `${frame.name} ${frame.label}`)).toEqual([
+			'Main · Light Tablet',
+			'Main · Light Phone',
+			'Main · Dark Tablet',
+			'Main · Dark Phone',
+			'A · Light Tablet',
+			'A · Light Phone',
+			'A · Dark Tablet',
+			'A · Dark Phone'
 		]);
 		expect(frames[1]).toMatchObject({
 			kind: 'phone',
@@ -121,39 +177,51 @@ describe('toFrames', () => {
 		});
 	});
 
-	test('a Custom screen takes its size from the sliders; Fill has no device and no size', () => {
-		const settings = {
-			...createSettings(OPTIONS, 'light'),
-			screens: ['custom' as const],
-			width: 500,
-			height: 600
-		};
-		expect(toFrames(settings, OPTIONS)[0]).toMatchObject({
+	test('a Custom screen takes its size from the sliders', () => {
+		const settings: SettingsType = { ...base(), screens: ['custom'], width: 500, height: 600 };
+		expect(toFrames(settings, OPTIONS, 'light')[0]).toMatchObject({
 			kind: 'window',
 			width: 500,
 			height: 600
 		});
+	});
 
-		const fill = { ...createSettings(OPTIONS, 'light'), screens: ['fill' as const] };
-		expect(toFrames(fill, OPTIONS)[0]).toMatchObject({ kind: null, width: null, height: null });
+	test('the normal view is one frame per view and theme, with no device and no size', () => {
+		const frames = toFrames({ ...base(), views: ['main', 'a'] }, OPTIONS, 'dark');
+		expect(frames).toMatchObject([
+			{ name: 'Main', theme: 'dark', screen: null, kind: null, width: null, height: null },
+			{ name: 'A', theme: 'dark', screen: null }
+		]);
 	});
 
 	test('names nothing when only one view in one theme is shown', () => {
-		expect(toFrames(createSettings(OPTIONS, 'light'), OPTIONS)[0].name).toBe('');
+		expect(toFrames(base(), OPTIONS, 'light')[0].name).toBe('');
+	});
+});
+
+describe('toLayout', () => {
+	test('things side by side run the way Direction says', () => {
+		expect(toLayout(3, 1, 'across')).toEqual({ columns: 3, rows: 1, flow: 'row' });
+		expect(toLayout(3, 1, 'down')).toEqual({ columns: 1, rows: 3, flow: 'column' });
+	});
+
+	test('with both themes and several versions, the themes run that way and the versions the other', () => {
+		expect(toLayout(3, 2, 'across')).toEqual({ columns: 2, rows: 3, flow: 'row' });
+		expect(toLayout(3, 2, 'down')).toEqual({ columns: 3, rows: 2, flow: 'column' });
 	});
 });
 
 describe('toSettingsText', () => {
 	test('lists every control in words, then the link', () => {
 		const text = toSettingsText(
-			{ ...createSettings(OPTIONS, 'light'), views: ['main', 'b'], screens: ['phone'] },
+			{ ...base(), views: ['main', 'b'], screens: ['phone'] },
 			OPTIONS,
 			'https://play.tridentcubed.com/prototype/menus'
 		);
 
 		expect(text).toBe(
-			'Views: Main, B · Screens: Phone · Themes: Light · Container: Off\n' +
-				'https://play.tridentcubed.com/prototype/menus#v=main.b&s=phone&t=light&w=600x800&c=0'
+			'Versions: Main, B · Theme: System · Direction: Across · Background: None · Colour theme: Default · Screens: Phone · Container: Off\n' +
+				'https://play.tridentcubed.com/prototype/menus#v=main.b&s=phone&t=system&d=across&b=none&k=default&w=600x800&c=0'
 		);
 	});
 });

@@ -45,13 +45,20 @@ describe('toBody', () => {
 		expect(body).toMatchObject({ width: 602, height: 800 + BROWSER_BAR + 2 });
 	});
 
+	test('a sheet of paper has no body and no bar: the page is the sheet', () => {
+		const body = toBody('paper', 816, 1056);
+		expect(body).toMatchObject({ width: 816, height: 1056, bar: { kind: 'none', height: 0 } });
+		expect(body.page).toEqual({ x: 0, y: 0, width: 816, height: 1056 });
+	});
+
 	test('every screen sits inside its body and every page inside its screen', () => {
 		for (const [kind, width, height] of [
 			['phone', 393, 852],
 			['tablet', 820, 1180],
 			['laptop', 1470, 956],
 			['desktop', 1920, 1080],
-			['window', 500, 500]
+			['window', 500, 500],
+			['paper', 816, 1056]
 		] as const) {
 			const body = toBody(kind, width, height);
 			expect(isInside(body.screen, body)).toBe(true);

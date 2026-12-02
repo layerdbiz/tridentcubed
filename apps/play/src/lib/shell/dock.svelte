@@ -1,5 +1,6 @@
-<!-- The controls (#342). On a desktop they float top right over the canvas, and the devices are laid out in the room
-     beside them; on a phone they rise from the bottom in the library's Dialog. Library pieces only. -->
+<!-- The controls (#342, #584). On a desktop they open top right over the page, where their button floats, and devices
+     are laid out in the room beside them; on a phone they rise from the bottom in the library's Dialog. Library
+     pieces only. -->
 <script lang="ts">
 	import { Button, Component, Dialog } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
@@ -15,7 +16,7 @@
 		<Component
 			tag="aside"
 			aria-label="Controls"
-			class="theme-base absolute top-3 right-3 z-30 flex max-h-[calc(100%-1.5rem)] w-[300px] flex-col overflow-hidden rounded-box border border-base-200-800 shadow-xl"
+			class="theme-base absolute top-2 right-2 z-30 flex max-h-[calc(100%-1rem)] w-[300px] flex-col overflow-hidden rounded-box border border-base-200-800 shadow-xl"
 		>
 			<div class="flex shrink-0 items-center gap-2 border-b border-base-200-800 py-1 ps-4 pe-1">
 				<b class="flex-1 text-sm">Controls</b>

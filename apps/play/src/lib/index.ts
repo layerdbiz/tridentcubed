@@ -1,6 +1,5 @@
 /* ROOT */
 export { default as Amount } from "./shell/amount.svelte";
-export { default as Bar } from "./shell/bar.svelte";
 export { default as Board } from "./shell/board.svelte";
 export * from "./shell/canvas.svelte.ts";
 export * from "./shell/catalog.ts";
@@ -10,11 +9,13 @@ export { default as Device } from "./shell/device.svelte";
 export * from "./shell/devices.ts";
 export { default as Dock } from "./shell/dock.svelte";
 export * from "./shell/entries.ts";
-export { default as Home } from "./shell/home.svelte";
+export { default as Float } from "./shell/float.svelte";
 export * from "./shell/keep.ts";
+export * from "./library/library.ts";
 export * from "./shell/pack.ts";
 export { default as Page } from "./shell/page.svelte";
 export * from "./shell/pinch.ts";
+export * from "./library/render.ts";
 export * from "./shell/settings.ts";
 export { default as Shell } from "./shell/shell.svelte";
 export * from "./shell/side.svelte.ts";

@@ -1,14 +1,15 @@
-<!-- One prototype on one device (#342), drawn at the device's real size: an iPhone 16, an iPad Air, a MacBook Air,
-     a monitor or a browser window. The body is drawn round the screen, the screen holds the bar the device keeps for
-     itself (status bar, notch and browser bar), and the page under it is the prototype, live. Its name sits above it,
-     the same size on screen at the fitted zoom; a press on the name zooms to this device. Every colour is the UI
-     library's theme. -->
+<!-- One page on one device (#342, #584), drawn at the device's real size: a phone, a tablet, a laptop, a monitor, a
+     browser window or a sheet of paper. The body is drawn round the screen, the screen holds the bar the device keeps
+     for itself (status bar, notch and browser bar), and the page under it is live, given the screen's true width and
+     height. Its plain name and size sit above it, the same size on screen at the fitted zoom; a press on the name
+     zooms to this device. Every colour is the UI library's theme. -->
 <script lang="ts">
 	import { Button, Icon } from '@layerd/ui';
 	import type { Canvas } from './canvas.svelte';
+	import type { KindType } from './catalog';
 	import { toLaptopBase, toLid, toPanel, toStand, type BodyType, type BoxType } from './devices';
 	import Page from './page.svelte';
-	import type { FrameType } from './settings';
+	import type { ColourType, FrameType } from './settings';
 
 	type DeviceProps = {
 		frame: FrameType;
@@ -20,13 +21,29 @@
 		fit: number;
 		/** The address the browser bar shows. */
 		address: string;
+		/** What the page is, its colour theme, and anything more for its frame's address. */
+		kind: KindType;
+		colour: ColourType;
+		extra?: string;
 		container: number | null;
 		canvas: Canvas;
 		onfocus: () => void;
 	};
 
-	let { frame, body, place, label, fit, address, container, canvas, onfocus }: DeviceProps =
-		$props();
+	let {
+		frame,
+		body,
+		place,
+		label,
+		fit,
+		address,
+		kind,
+		colour,
+		extra = '',
+		container,
+		canvas,
+		onfocus
+	}: DeviceProps = $props();
 
 	// The name keeps its size on screen as the canvas zooms in, inside the line kept for it at the fitted zoom.
 	const fontSize = $derived((label * 0.44 * fit) / Math.max(fit, canvas.scale));
@@ -179,8 +196,8 @@
 	>
 		<Button
 			ghost
-			label={frame.model}
-			title="Zoom to this {frame.model}"
+			label={frame.label}
+			title="Zoom to this {frame.label.toLowerCase()}"
 			class="shrink-0 px-[0.4em]! py-[0.25em]! font-semibold text-base-950-50"
 			onclick={onfocus}
 		/>
@@ -197,7 +214,7 @@
 			variant="icon"
 			icon="icon-[mdi--open-in-new]"
 			label="Open on its own"
-			aria-label="Open {frame.name || 'this prototype'} on its own"
+			aria-label="Open {frame.name || 'this page'} on its own"
 			title="Open on its own"
 			class="ms-auto shrink-0 p-[0.25em]!"
 		/>
@@ -287,6 +304,8 @@
 					></span>
 				</div>
 			</div>
+		{:else if body.kind === 'paper'}
+			<div class="absolute inset-0 shadow-2xl"></div>
 		{:else}
 			<div
 				class="absolute inset-0 rounded-[12px] shadow-2xl {isDark ? 'bg-base-700' : 'bg-base-300'}"
@@ -312,8 +331,11 @@
 			>
 				<Page
 					url={frame.url}
-					title="{frame.name || 'Prototype'} on {frame.model}"
+					{extra}
+					title="{frame.name || 'Page'} on {frame.label}"
+					{kind}
 					theme={frame.theme}
+					{colour}
 					{container}
 					{canvas}
 				/>
@@ -325,7 +347,7 @@
 				{@render tablet()}
 			{:else if body.bar.kind === 'notch'}
 				{@render notch()}
-			{:else}
+			{:else if body.bar.kind === 'browser'}
 				{@render browser(0)}
 			{/if}
 

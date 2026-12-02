@@ -1,9 +1,10 @@
-// The devices a prototype is shown on (#342), drawn at their real sizes in CSS pixels. Each has a body (bezel and
+// The devices a page is shown on (#342), drawn at their real sizes in CSS pixels. Each has a body (bezel and
 // buttons, a lid and base, a panel on a stand), a screen of the size the device reports, and on that screen the bar
 // the device keeps for itself (a phone's status bar, a browser's address bar), so the page gets the room a real page
-// gets there. The sizes are worked out here so the packer can lay the devices out before any is drawn.
+// gets there. A sheet of paper has no body and no bar: the page is the sheet. The sizes are worked out here so the
+// packer can lay the devices out before any is drawn.
 
-export type DeviceKindType = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'window';
+export type DeviceKindType = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'window' | 'paper';
 
 /** A box inside its parent, in CSS pixels. */
 export type BoxType = { x: number; y: number; width: number; height: number };
@@ -15,8 +16,8 @@ export type BodyType = {
 	height: number;
 	/** The glass inside the body, which holds the bar and the page. */
 	screen: BoxType & { radius: number };
-	/** The bar the device draws at the top of its screen: a status bar or a browser's. */
-	bar: { kind: 'status' | 'tablet' | 'browser' | 'notch'; height: number };
+	/** The bar the device draws at the top of its screen: a status bar or a browser's; a sheet of paper has none. */
+	bar: { kind: 'status' | 'tablet' | 'browser' | 'notch' | 'none'; height: number };
 	/** The prototype itself, inside the screen. */
 	page: BoxType;
 };
@@ -97,6 +98,17 @@ export function toBody(kind: DeviceKindType, width: number, height: number): Bod
 			screen: { x: MONITOR.side, y: MONITOR.top, width, height, radius: 0 },
 			bar: { kind: 'browser', height: BROWSER_BAR },
 			page: { x: 0, y: BROWSER_BAR, width, height: height - BROWSER_BAR }
+		};
+	}
+
+	if (kind === 'paper') {
+		return {
+			kind,
+			width,
+			height,
+			screen: { x: 0, y: 0, width, height, radius: 0 },
+			bar: { kind: 'none', height: 0 },
+			page: { x: 0, y: 0, width, height }
 		};
 	}
 

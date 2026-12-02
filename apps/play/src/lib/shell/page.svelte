@@ -1,22 +1,28 @@
-<!-- One prototype's page (#342): the HTML file in a frame, with the theme and container the controls set written
-     straight into it (it shares play's address). On the canvas, two fingers or Ctrl+wheel on the prototype zoom the
-     canvas (#361); filling the page, the prototype keeps its own. -->
+<!-- One page in a frame (#342, #584): a prototype's HTML file, a library component, or one of play's own pages, with
+     the theme, colour theme and container the controls set written straight into it (it shares play's address). On
+     the canvas, two fingers or Ctrl+wheel on the page zoom the canvas (#361); filling its room, the page keeps its
+     own. -->
 <script lang="ts">
 	import { onDestroy } from 'svelte';
 	import type { Canvas } from './canvas.svelte';
+	import type { KindType } from './catalog';
 	import { forwardGestures } from './pinch';
-	import type { ThemeType } from './settings';
+	import type { ColourType, ThemeType } from './settings';
 
 	type PageProps = {
 		url: string;
+		/** More for the frame's address, after what `url` holds: a component's props, as the panel sets them. */
+		extra?: string;
 		title: string;
+		kind: KindType;
 		theme: ThemeType;
-		/** The width the prototype's container is held to, for container queries; null leaves it alone. */
+		colour: ColourType;
+		/** The width the page's container is held to, for container queries; null leaves it alone. */
 		container: number | null;
 		canvas: Canvas | null;
 	};
 
-	let { url, title, theme, container, canvas }: PageProps = $props();
+	let { url, extra = '', title, kind, theme, colour, container, canvas }: PageProps = $props();
 
 	let iframe: HTMLIFrameElement | undefined = $state();
 	let stopGestures = () => {};
@@ -27,20 +33,26 @@
 		if (iframe && canvas) stopGestures = forwardGestures(iframe, canvas);
 	}
 
-	/** The theme for both conventions: the starter's data-theme and the UI library's color-scheme. */
+	/**
+	 * The theme, for both conventions. A prototype is a file of its own and reads `data-theme="light|dark"` (the
+	 * starter does). Every other page is drawn with the UI library, which reads the page's colour scheme for light
+	 * and dark and `data-theme` for its colour themes.
+	 */
 	function dress() {
 		const doc = toDocument();
 		if (!doc) return;
 
 		const root = doc.documentElement;
-		root.dataset.theme = theme;
 		root.style.colorScheme = theme;
+		if (kind === 'prototype') root.dataset.theme = theme;
+		else if (colour === 'default') root.removeAttribute('data-theme');
+		else root.dataset.theme = colour;
 
 		const id = 'play-container';
 		doc.getElementById(id)?.remove();
 		if (container === null) return;
 
-		// A prototype marks the box its container queries measure with data-container; without one, it is the body.
+		// A page marks the box its container queries measure with data-container; without one, it is the body.
 		const target = doc.querySelector('[data-container]') ? '[data-container]' : 'body';
 		const style = doc.createElement('style');
 		style.id = id;
@@ -57,8 +69,9 @@
 	}
 
 	$effect(() => {
-		// Dressed again when the container control moves; a new theme or screen remakes the page.
+		// Dressed again when the container or colour theme changes; a new theme or screen remakes the page.
 		void container;
+		void colour;
 		dress();
 	});
 
@@ -67,7 +80,7 @@
 
 <iframe
 	bind:this={iframe}
-	src={url}
+	src="{url}{extra}"
 	{title}
 	{onload}
 	class="block size-full border-0"

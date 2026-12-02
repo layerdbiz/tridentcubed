@@ -1,57 +1,66 @@
-// The shell's menu (#342) as a tree of the folders and files on play, built from what was found, so a new folder or
-// file shows in the menu with nothing else to change. Each row has two ways in (Justin, 2026-12-01): its own page,
-// full screen on the device in hand, and its page on every device in the shell. A topic with more than one file
-// lists each file.
+// The shell's menu (#342, #584) as a tree of the folders and files on play, built from what was found, so a new folder
+// or file shows in the menu with nothing else to change. Everything is a folder (Justin, 2026-12-02): a topic is a
+// folder holding its files, Main at least, and a press on its name opens Main. Each file has two ways in: the normal
+// view, where it fills the page, and the same file on the devices.
 import { toLabel, type EntryType } from './catalog';
 
 export type TreeFileType = {
 	key: string;
 	label: string;
-	/** The topic on every device, opened on this file. */
-	href: string;
-	/** This file on a page of its own, full screen. */
+	/** The shell page that shows it, and which of its options this file is. */
 	page: string;
+	option: string;
+	/** Opens it in the normal view: the page fills the screen. */
+	href: string;
+	/** Opens it on the devices. */
+	devices: string;
 };
 
 export type TreeType = {
 	key: string;
 	label: string;
-	/** The topic on every device, when this folder is a topic. */
-	href?: string;
-	/** The topic's one file on a page of its own, when it has only one. */
-	page?: string;
-	/** A topic's files, when it has more than one. */
+	/** A topic's files, Main first; empty for a folder that only holds other folders. */
 	files: TreeFileType[];
+	/** The file a press on the folder's name opens: its first, Main. A search may hide it from `files`. */
+	main: TreeFileType | null;
 	children: TreeType[];
+	/** A page with nothing to choose between (the docs): listed as one row, not as a folder. */
+	isPage: boolean;
 };
 
+/** The address that opens one option of a shell page: `s=none` is the normal view, `s=on` the devices. */
+export function toLink(page: string, option: string, screens: 'none' | 'on'): string {
+	return `${page}#v=${option}&s=${screens}`;
+}
+
 export function toTree(entries: EntryType[]): TreeType[] {
-	const root: TreeType = { key: '', label: '', files: [], children: [] };
+	const root: TreeType = { key: '', label: '', files: [], main: null, children: [], isPage: false };
 
 	for (const entry of entries) {
 		let node = root;
 		for (const [index, part] of entry.path.entries()) {
-			const key = entry.path.slice(0, index + 1).join('/');
+			const key = `${entry.kind}:${entry.path.slice(0, index + 1).join('/')}`;
 			let child = node.children.find((each) => each.key === key);
 			if (!child) {
-				child = { key, label: toLabel(part), files: [], children: [] };
+				child = { key, label: toLabel(part), files: [], main: null, children: [], isPage: false };
 				node.children.push(child);
 			}
 			node = child;
 		}
-		node.href = entry.href;
-		node.page = entry.options[0]?.page;
-		if (entry.options.length > 1) {
-			node.files = entry.options.map((option) => ({
-				key: `${entry.href}#${option.slug}`,
-				label: option.label,
-				href: `${entry.href}#v=${option.slug}`,
-				page: option.page
-			}));
-		}
+		node.isPage = entry.kind === 'docs';
+		node.files = entry.options.map((option) => ({
+			key: `${entry.href}#${option.slug}`,
+			label: option.label,
+			page: entry.href,
+			option: option.slug,
+			href: toLink(entry.href, option.slug, 'none'),
+			devices: toLink(entry.href, option.slug, 'on')
+		}));
+		node.main = node.files[0] ?? null;
 	}
 
-	sort(root);
+	// The docs keep the order they are read in; everything else is by name.
+	if (!entries.every((entry) => entry.kind === 'docs')) sort(root);
 	return root.children;
 }
 
@@ -66,11 +75,23 @@ export function toFound(tree: TreeType[], query: string): TreeType[] {
 			found.push(node);
 			continue;
 		}
-		const files = node.files.filter((file) => file.label.toLowerCase().includes(words));
+		const files = node.isPage
+			? []
+			: node.files.filter((file) => file.label.toLowerCase().includes(words));
 		const children = toFound(node.children, words);
 		if (files.length || children.length) found.push({ ...node, files, children });
 	}
 	return found;
+}
+
+/** The folders on the way down to a shell page, so the menu can open them: the keys of each, outermost first. */
+export function toTrail(tree: TreeType[], page: string): string[] {
+	for (const node of tree) {
+		if (node.main?.page === page) return [node.key];
+		const below = toTrail(node.children, page);
+		if (below.length) return [node.key, ...below];
+	}
+	return [];
 }
 
 function sort(node: TreeType) {

@@ -1,5 +1,10 @@
+<!-- play's first page (#584): Welcome, which says in plain words what is here and how it works. -->
 <script lang="ts">
-	import { Home } from '#lib';
+	import { Board, findEntry } from '#lib';
+
+	const entry = findEntry('docs', 'welcome');
 </script>
 
-<Home />
+{#if entry}
+	<Board {entry} />
+{/if}
