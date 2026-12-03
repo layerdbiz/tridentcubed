@@ -63,6 +63,11 @@
 		if (root.style.colorScheme !== theme) root.style.colorScheme = theme;
 		if (kind === 'prototype') {
 			if (root.dataset.theme !== theme) root.dataset.theme = theme;
+		} else if (kind === 'address') {
+			// A page opened by its address is told light or dark both ways and is otherwise left as it is: it may be
+			// a prototype's file, which reads `data-theme`, or a page drawn with the library, which reads the scheme.
+			const has = root.dataset.theme;
+			if ((has === 'light' || has === 'dark') && has !== theme) root.dataset.theme = theme;
 		} else {
 			const wanted = colour === 'default' ? null : colour;
 			if (root.getAttribute('data-theme') !== wanted) {
@@ -96,7 +101,7 @@
 		stopGuard();
 		stopGuard = () => {};
 		const root = toDocument()?.documentElement;
-		if (!root || kind === 'prototype') return;
+		if (!root || kind === 'prototype' || kind === 'address') return;
 
 		const observer = new MutationObserver(dress);
 		observer.observe(root, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });

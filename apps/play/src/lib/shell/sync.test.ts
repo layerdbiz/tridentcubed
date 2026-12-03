@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from 'vite-plus/test';
-import { fromPlace, toMarkedRule, toPlace, toShare } from './sync';
+import { fromPlace, toMarkedSelector, toPlace, toShare } from './sync';
 
 describe('an element is found again by its place in the page', () => {
 	test('which child of which child, down from the body', () => {
@@ -43,31 +43,30 @@ describe('how far along a scroll is', () => {
 	});
 });
 
-describe('a look only the browser can set is written again as a mark', () => {
-	test('hover and the three kinds of focus each get their mark', () => {
-		expect(toMarkedRule('.a:hover { color: red; }')).toBe('.a[data-play-hover] { color: red; }');
-		expect(toMarkedRule('.a:focus-visible, .a:focus { outline: 0; }')).toBe(
-			'.a[data-play-focus], .a[data-play-focus] { outline: 0; }'
+describe('a look only the browser can set also answers to a mark', () => {
+	test('hover and the three kinds of focus each answer to their mark', () => {
+		expect(toMarkedSelector('.a:hover')).toBe('.a:is(:hover, [data-play-hover])');
+		expect(toMarkedSelector('.a:focus-visible, .a:focus')).toBe(
+			'.a:is(:focus-visible, [data-play-seen]), .a:is(:focus, [data-play-focus])'
 		);
-		expect(toMarkedRule('.field:focus-within .label { top: 0; }')).toBe(
-			'.field[data-play-within] .label { top: 0; }'
+		expect(toMarkedSelector('.field:focus-within .label')).toBe(
+			'.field:is(:focus-within, [data-play-within]) .label'
 		);
 	});
 
-	test('a rule inside another, and a group that hovers, are written the same way', () => {
-		expect(toMarkedRule('.a { &:hover { @media (hover: hover) { color: red; } } }')).toBe(
-			'.a { &[data-play-hover] { @media (hover: hover) { color: red; } } }'
-		);
-		expect(toMarkedRule('.group:hover .b { opacity: 1; }')).toBe(
-			'.group[data-play-hover] .b { opacity: 1; }'
+	test('a rule for "while not in use" stays away from the frame in use and from a marked one', () => {
+		expect(toMarkedSelector('.field.empty:not(:focus-within, .bare) legend')).toBe(
+			'.field.empty:not(:is(:focus-within, [data-play-within]), .bare) legend'
 		);
 	});
 
 	test('a class that only has the word in its name is left alone, and so is a rule with neither', () => {
-		expect(toMarkedRule('.hover\\:x:hover { color: red; }')).toBe(
-			'.hover\\:x[data-play-hover] { color: red; }'
-		);
-		expect(toMarkedRule('.md\\:hover\\:x { color: red; }')).toBeNull();
-		expect(toMarkedRule('.a { color: red; }')).toBeNull();
+		expect(toMarkedSelector('.hover\\:x:hover')).toBe('.hover\\:x:is(:hover, [data-play-hover])');
+		expect(toMarkedSelector('.md\\:hover\\:x')).toBeNull();
+		expect(toMarkedSelector('.a')).toBeNull();
+	});
+
+	test('a rule done once is not done again', () => {
+		expect(toMarkedSelector('.a:is(:hover, [data-play-hover])')).toBeNull();
 	});
 });

@@ -7,7 +7,7 @@ import {
 	toggle,
 	toHash,
 	toKept,
-	toLayout,
+	toGrid,
 	toPicked,
 	toSettingsText,
 	toThemes,
@@ -29,7 +29,7 @@ describe('createSettings', () => {
 		expect(base()).toMatchObject({
 			views: ['main'],
 			mode: 'system',
-			direction: 'across',
+			layout: 'auto',
 			background: 'none',
 			colour: 'default',
 			screens: [],
@@ -66,7 +66,7 @@ describe('the address', () => {
 			...base(),
 			views: ['main', 'b'],
 			mode: 'both',
-			direction: 'down',
+			layout: 'down',
 			background: 'grid',
 			colour: 'dracula',
 			screens: ['phone', 'custom'],
@@ -83,7 +83,7 @@ describe('the address', () => {
 	});
 
 	test('the normal view is written as none', () => {
-		expect(toHash(base())).toBe('v=main&s=none&t=system&d=across&b=none&k=default&w=600x800&c=0');
+		expect(toHash(base())).toBe('v=main&s=none&t=system&d=auto&b=none&k=default&w=600x800&c=0');
 	});
 
 	test("the menu's two links: none is the normal view, on is the devices last shown", () => {
@@ -213,15 +213,15 @@ describe('toFrames', () => {
 	});
 });
 
-describe('toLayout', () => {
-	test('things side by side run the way Direction says', () => {
-		expect(toLayout(3, 1, 'across')).toEqual({ columns: 3, rows: 1, flow: 'row' });
-		expect(toLayout(3, 1, 'down')).toEqual({ columns: 1, rows: 3, flow: 'column' });
+describe('toGrid', () => {
+	test('things side by side run the way they are told', () => {
+		expect(toGrid(3, 1, 'across')).toEqual({ columns: 3, rows: 1, flow: 'row' });
+		expect(toGrid(3, 1, 'down')).toEqual({ columns: 1, rows: 3, flow: 'column' });
 	});
 
 	test('with both themes and several versions, the themes run that way and the versions the other', () => {
-		expect(toLayout(3, 2, 'across')).toEqual({ columns: 2, rows: 3, flow: 'row' });
-		expect(toLayout(3, 2, 'down')).toEqual({ columns: 3, rows: 2, flow: 'column' });
+		expect(toGrid(3, 2, 'across')).toEqual({ columns: 2, rows: 3, flow: 'row' });
+		expect(toGrid(3, 2, 'down')).toEqual({ columns: 3, rows: 2, flow: 'column' });
 	});
 });
 
@@ -234,8 +234,8 @@ describe('toSettingsText', () => {
 		);
 
 		expect(text).toBe(
-			'Versions: Main, B · Theme: System · Direction: Across · Background: None · Colour theme: Default · Screens: Phone · Container: Off\n' +
-				'https://play.tridentcubed.com/prototype/menus#v=main.b&s=phone&t=system&d=across&b=none&k=default&w=600x800&c=0'
+			'Versions: Main, B · Theme: System · Layout: Auto · Background: None · Colour theme: Default · Screens: Phone · Container: Off\n' +
+				'https://play.tridentcubed.com/prototype/menus#v=main.b&s=phone&t=system&d=auto&b=none&k=default&w=600x800&c=0'
 		);
 	});
 });

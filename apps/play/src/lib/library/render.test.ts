@@ -3,6 +3,8 @@ import type { ComponentInfoType } from './library';
 import {
 	fromRenderHash,
 	toCardUrl,
+	toHelperExtra,
+	toHelperProps,
 	toDrawn,
 	toPropValue,
 	toRenderExtra,
@@ -39,6 +41,7 @@ describe('the frame address', () => {
 			all: '',
 			story: 'color',
 			props: { label: 'Save & go', lg: true },
+			helpers: {},
 			background: 'grid',
 			isCard: false
 		});
@@ -50,6 +53,7 @@ describe('the frame address', () => {
 			all: '',
 			story: 'main',
 			props: {},
+			helpers: {},
 			background: 'none',
 			isCard: false
 		});
@@ -120,5 +124,37 @@ describe('toPropValue', () => {
 		expect(toPropValue(count, '')).toBeUndefined();
 		expect(toPropValue(count, '12')).toBe(12);
 		expect(toPropValue(count, 'twelve')).toBeUndefined();
+	});
+});
+
+describe('the helpers built into every component', () => {
+	it('ride in the address beside the props, and are read back apart from them', () => {
+		const hash = `#c=atoms/button${toRenderExtra({ label: 'Save' }, 'none', { debug: 'box', rails: 'content' })}`;
+		const request = fromRenderHash(hash);
+		expect(request.props).toEqual({ label: 'Save' });
+		expect(request.helpers).toEqual({ debug: 'box', rails: 'content' });
+		expect(toCardUrl('atoms/button', 'grid', { debug: 'auto' })).toBe(
+			'/render#c=atoms/button&story=main&bg=grid&h=%7B%22debug%22%3A%22auto%22%7D&card=1'
+		);
+	});
+
+	it('add nothing to an address when none is set', () => {
+		expect(toHelperExtra({})).toBe('');
+		expect(toHelperExtra({ rails: '', scroll: false })).toBe('');
+		expect(toCardUrl('atoms/button', 'grid')).toBe(
+			'/render#c=atoms/button&story=main&bg=grid&card=1'
+		);
+	});
+
+	it('become the props the base component takes: Debug in its own forms', () => {
+		expect(toHelperProps({ debug: 'auto' })).toEqual({ debug: true });
+		expect(toHelperProps({ debug: 'rails', rails: 'content' })).toEqual({
+			debug: { rails: true },
+			rails: 'content'
+		});
+		expect(toHelperProps({ debug: 'all' })).toEqual({
+			debug: { auto: true, box: true, grid: true, rails: true }
+		});
+		expect(toHelperProps({ debug: 'nonsense', other: 'x', gap: '' })).toEqual({});
 	});
 });

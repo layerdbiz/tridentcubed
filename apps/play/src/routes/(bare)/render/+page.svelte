@@ -18,6 +18,7 @@
 		library,
 		toCardUrl,
 		toDrawn,
+		toHelperProps,
 		toStartProps,
 		type ComponentInfoType
 	} from '#lib';
@@ -60,6 +61,8 @@
 	const shown = $derived(own.within ? findComponent(own.within) : info);
 	const example = $derived(own.within ? toExample(own.within, request.story) : own);
 	const drawn = $derived(info ? toDrawn(info, request.story, request.props) : []);
+	/** The helpers the Controls set for the whole page, as props every drawing is handed. */
+	const helpers = $derived(toHelperProps(request.helpers));
 	const isCard = $derived(request.isCard && parent !== window);
 	/** Every component of one first folder, when the address asks for them all. */
 	const everything = $derived(
@@ -156,7 +159,8 @@
 	}
 
 	/**
-	 * The props one drawing is given: its example's, its own name as its words, then the panel's; a listener on each
+	 * The props one drawing is given: its example's, its own name as its words, the panel's, then the helpers the
+	 * Controls set for every component; a listener on each
 	 * of the component's events that tells the shell when it is told; and its own name inside it when it takes no
 	 * words any other way. A pick is kept and handed back as its value, and a close takes it away, as the page that
 	 * uses the component would.
@@ -166,7 +170,12 @@
 		key: string,
 		props: Record<string, unknown>
 	): Record<string, unknown> {
-		const given: Record<string, unknown> = { ...example.props, ...toStartProps(piece), ...props };
+		const given: Record<string, unknown> = {
+			...example.props,
+			...toStartProps(piece),
+			...props,
+			...helpers
+		};
 		const tell = (name: string) => parent.postMessage({ play: 'event', name }, location.origin);
 		for (const prop of piece.props) {
 			// What the example hands over stays: a prop that may be a function is not always an event.
@@ -254,7 +263,7 @@
 					<!-- A frame of its own for each: it is drawn there as it is on a page, whatever it covers or fills. -->
 					<iframe
 						title={piece.name}
-						src={toCardUrl(piece.slug, request.background)}
+						src={toCardUrl(piece.slug, request.background, request.helpers)}
 						loading="lazy"
 						class="block w-full border-0"
 						style:height="{toHeight(piece.slug)}px"

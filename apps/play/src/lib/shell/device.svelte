@@ -3,8 +3,9 @@
      for itself (status bar, notch and browser bar), and the page under it is live, given the screen's true width and
      height. Its plain name and size sit above it, the same size on screen at the fitted zoom; a press on the name
      zooms to this device. Every colour is the UI library's theme: a page in light wears a dark body and a page in dark
-     a white one (Justin, 2026-12-02), so the device stands out from what it shows. With the screens set free its name
-     line has a handle that moves it, and the Custom screen has an edge and a corner to pull on every side. -->
+     a white one (Justin, 2026-12-02), so the device stands out from what it shows. Its name line has a handle that
+     moves it, in any layout, and the Custom screen has an edge and a corner to pull on every side. A smaller screen
+     always lies over a larger one (`depth`). -->
 <script lang="ts">
 	import { Button, Icon } from '@layerd/ui';
 	import type { Canvas } from './canvas.svelte';
@@ -29,8 +30,10 @@
 		extra?: string;
 		container: number | null;
 		canvas: Canvas;
+		/** How near the front it lies: a smaller screen is always over a larger one. */
+		depth?: number;
 		onfocus: () => void;
-		/** Given when the screens are free: moves the device by this much, in the canvas's own pixels. */
+		/** Moves the device by this much, in the canvas's own pixels. */
 		onmove?: (dx: number, dy: number) => void;
 		/** Given for the Custom screen: its new size, as an edge or a corner is pulled. */
 		onresize?: (width: number, height: number) => void;
@@ -48,6 +51,7 @@
 		extra = '',
 		container,
 		canvas,
+		depth = 1,
 		onfocus,
 		onmove = undefined,
 		onresize = undefined
@@ -70,7 +74,11 @@
 	const grip = $derived(14 / canvas.scale);
 
 	/** Follows one pointer from a press until it lifts, wherever it goes, and keeps the canvas from moving with it. */
-	function follow(event: PointerEvent, move: (now: PointerEvent, last: PointerEvent) => void) {
+	function follow(
+		event: PointerEvent,
+		move: (now: PointerEvent, last: PointerEvent) => void,
+		isRefitted = false
+	) {
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		event.preventDefault();
 		event.stopPropagation();
@@ -90,7 +98,8 @@
 			handle.removeEventListener('pointerup', onEnd);
 			handle.removeEventListener('pointercancel', onEnd);
 			canvas.isHeld = false;
-			if (canvas.isFitted) canvas.fit();
+			// A screen pulled to a new size is fitted again; one only moved leaves the view as it is.
+			if (isRefitted && canvas.isFitted) canvas.fit();
 		};
 		handle.addEventListener('pointermove', onMove);
 		handle.addEventListener('pointerup', onEnd);
@@ -108,14 +117,19 @@
 
 	/** The pulled edge goes to the pointer: the screen grows by how far the pointer is past it, measured each time. */
 	function pull(event: PointerEvent, across: number, down: number) {
-		follow(event, (now) => {
-			if (!shell || !frame.width || !frame.height) return;
-			const box = shell.getBoundingClientRect();
-			const scale = box.width / Math.max(1, body.width);
-			const wider = across > 0 ? now.clientX - box.right : across < 0 ? box.left - now.clientX : 0;
-			const taller = down > 0 ? now.clientY - box.bottom : down < 0 ? box.top - now.clientY : 0;
-			onresize?.(frame.width + wider / scale, frame.height + taller / scale);
-		});
+		follow(
+			event,
+			(now) => {
+				if (!shell || !frame.width || !frame.height) return;
+				const box = shell.getBoundingClientRect();
+				const scale = box.width / Math.max(1, body.width);
+				const wider =
+					across > 0 ? now.clientX - box.right : across < 0 ? box.left - now.clientX : 0;
+				const taller = down > 0 ? now.clientY - box.bottom : down < 0 ? box.top - now.clientY : 0;
+				onresize?.(frame.width + wider / scale, frame.height + taller / scale);
+			},
+			true
+		);
 	}
 
 	function toGripStyle(across: number, down: number): string {
@@ -294,6 +308,7 @@
 	style:top="{place.y}px"
 	style:width="{place.width}px"
 	style:height="{place.height}px"
+	style:z-index={depth}
 >
 	<figcaption
 		class="flex items-end gap-[0.5em] overflow-hidden pb-[0.3em] whitespace-nowrap text-base-600-300"

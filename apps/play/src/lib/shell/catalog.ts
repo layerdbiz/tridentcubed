@@ -12,7 +12,8 @@
 // An idea becomes Next, and Next becomes Main, only on his word.
 import type { ComponentInfoType } from '../library/library';
 
-export type KindType = 'docs' | 'prototype' | 'component' | 'playground';
+/** The four kinds the menu lists, and an address typed into the menu's box (`address.ts`). */
+export type KindType = 'docs' | 'prototype' | 'component' | 'playground' | 'address';
 
 /** One thing an entry can show: a prototype's version, a component's story, or the page itself. */
 export type OptionType = {

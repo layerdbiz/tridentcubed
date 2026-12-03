@@ -9,7 +9,12 @@ export type ScreenType = 'desktop' | 'laptop' | 'tablet' | 'phone' | 'paper' | '
 export type ThemeType = 'light' | 'dark';
 /** What the Theme control offers: the viewer's own, one of the two, or both side by side. */
 export type ModeType = 'system' | 'light' | 'dark' | 'both';
-export type DirectionType = 'across' | 'down';
+/**
+ * How things shown together are laid out (Justin, 2026-12-02): Auto finds what fills the room best, Across and Down
+ * are one row or one column, Stacked piles each version's screens on each other, and Pairs puts each screen's light
+ * beside its dark.
+ */
+export type LayoutType = 'auto' | 'across' | 'down' | 'stack' | 'pairs';
 export type BackgroundType = 'none' | 'grid' | 'checker';
 export type ColourType = 'default' | 'dracula' | 'retro' | 'corporate' | 'cyberpunk';
 
@@ -17,8 +22,8 @@ export type SettingsType = {
 	/** Option slugs, in the order they were picked. */
 	views: string[];
 	mode: ModeType;
-	/** Which way things shown side by side run. */
-	direction: DirectionType;
+	/** How things shown together are laid out. */
+	layout: LayoutType;
 	background: BackgroundType;
 	colour: ColourType;
 	/** The devices shown, largest first; none is the normal view. */
@@ -81,7 +86,13 @@ export const MODES: Record<ModeType, string> = {
 	both: 'Both'
 };
 export const THEMES: Record<ThemeType, string> = { light: 'Light', dark: 'Dark' };
-export const DIRECTIONS: Record<DirectionType, string> = { across: 'Across', down: 'Down' };
+export const LAYOUTS: Record<LayoutType, string> = {
+	auto: 'Auto',
+	across: 'Across',
+	down: 'Down',
+	stack: 'Stacked',
+	pairs: 'Light and dark pairs'
+};
 export const BACKGROUNDS: Record<BackgroundType, string> = {
 	none: 'None',
 	grid: 'Grid',
@@ -100,12 +111,15 @@ export const CONTAINER_LIMITS = { least: 120, most: 1600 };
 
 const SCREEN_KEYS = Object.keys(SCREENS) as ScreenType[];
 
-/** A page's controls before anyone touches them. Components open in both themes, as his Storybook did. */
+/**
+ * A page's controls before anyone touches them. Components open in both themes, as his Storybook did, and so does an
+ * address typed into the menu.
+ */
 export function createSettings(options: OptionType[], kind: KindType): SettingsType {
 	return {
 		views: options.length ? [options[0].slug] : [],
-		mode: kind === 'component' ? 'both' : 'system',
-		direction: 'across',
+		mode: kind === 'component' || kind === 'address' ? 'both' : 'system',
+		layout: 'auto',
 		background: 'none',
 		colour: 'default',
 		screens: [],
@@ -136,7 +150,7 @@ export function toHash(settings: SettingsType): string {
 		`v=${settings.views.join('.')}`,
 		`s=${settings.screens.join('.') || 'none'}`,
 		`t=${settings.mode}`,
-		`d=${settings.direction}`,
+		`d=${settings.layout}`,
 		`b=${settings.background}`,
 		`k=${settings.colour}`,
 		`w=${settings.width}x${settings.height}`,
@@ -155,7 +169,7 @@ export type KeptType = 't' | 'd' | 'b' | 'k' | 'e' | 'w' | 'c';
 export function toKept(settings: SettingsType, picked: Iterable<KeptType>): string {
 	const values: Record<KeptType, string> = {
 		t: settings.mode,
-		d: settings.direction,
+		d: settings.layout,
 		b: settings.background,
 		k: settings.colour,
 		e: settings.devices.join('.'),
@@ -203,7 +217,7 @@ export function fromHash(hash: string, base: SettingsType, options: OptionType[]
 	if (settings.screens.length) settings.devices = [...settings.screens];
 
 	settings.mode = pickOne(params.get('t'), MODES) ?? settings.mode;
-	settings.direction = pickOne(params.get('d'), DIRECTIONS) ?? settings.direction;
+	settings.layout = pickOne(params.get('d'), LAYOUTS) ?? settings.layout;
 	settings.background = pickOne(params.get('b'), BACKGROUNDS) ?? settings.background;
 	settings.colour = pickOne(params.get('k'), COLOURS) ?? settings.colour;
 
@@ -288,19 +302,28 @@ export function toFrames(
 }
 
 /**
- * How the normal view lays its frames out. Things shown side by side run the way Direction says; with both several
+ * How the normal view lays its frames out. Things shown side by side run across or down; with both several
  * versions and both themes, the themes run that way and the versions run the other.
  */
-export function toLayout(
+export function toGrid(
 	views: number,
 	themes: number,
-	direction: DirectionType
+	flow: 'across' | 'down'
 ): { columns: number; rows: number; flow: 'row' | 'column' } {
 	const along = themes > 1 ? themes : views;
 	const other = themes > 1 ? views : 1;
-	return direction === 'across'
+	return flow === 'across'
 		? { columns: along, rows: other, flow: 'row' }
 		: { columns: other, rows: along, flow: 'column' };
+}
+
+/**
+ * Which way the normal view runs for a layout: Across and Down as they say; every other one the way the room is
+ * longer, so two pages sit side by side on a computer and one over the other on a phone held upright.
+ */
+export function toFlow(layout: LayoutType, isRoomWide: boolean): 'across' | 'down' {
+	if (layout === 'across' || layout === 'down') return layout;
+	return isRoomWide ? 'across' : 'down';
 }
 
 /** Every control in words, for Copy settings, then the link that opens on the same view. */
@@ -318,7 +341,7 @@ export function toSettingsText(
 	const words = [
 		`Versions: ${views.join(', ')}`,
 		`Theme: ${MODES[settings.mode]}`,
-		`Direction: ${DIRECTIONS[settings.direction]}`,
+		`Layout: ${LAYOUTS[settings.layout]}`,
 		`Background: ${BACKGROUNDS[settings.background]}`,
 		`Colour theme: ${COLOURS[settings.colour]}`,
 		`Screens: ${screens.join(', ') || 'None'}`,

@@ -96,6 +96,18 @@ takes its whole width shows there as it does anywhere. The card tells the
 page how tall it is, wears the page's theme, and draws the Controls'
 background inside itself; the page around the cards has none.
 
+### Any address on the screens (`address.ts`, `/open`)
+
+Under the menu's search box, "Open an address" takes any address
+(`next.app.tridentcubed.com`, `localhost:5173`, `/pages/colors`) and opens
+`/open?u=<address>` on the screens, in light and dark (Justin, 2026-12-02).
+The last five are listed under Addresses (`play:v4:addresses`). A page on
+play's own address is dressed and moves with its other frames like any
+other. A page on another site is only shown: a browser lets no page reach
+into one from elsewhere, so it keeps its own light or dark and its frames do
+not move together, and the Controls say so. Making another app follow needs
+a small listener inside that app, which is work on `next`, on Justin's yes.
+
 ### No top bar: floating buttons
 
 `float.svelte` draws the only things play puts over a page: the menu's
@@ -113,7 +125,18 @@ the long lists (Props, Container) folded away until opened.
 
 - **Versions**: one, or several side by side.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
-- **Direction**: across or down, for things shown side by side.
+- **Layout** (`d=` in the address, `layout.ts`): how things shown together are
+  laid out. Auto is the packer (`pack.ts`): the arrangement that draws the
+  screens largest in the room, so two laptops sit side by side on a computer
+  and one over the other on a phone. Across and Down are one row or one
+  column. Stacked piles each version's screens on each other. Light and dark
+  pairs keeps each screen's light beside its dark. On the screens the control
+  starts on **Free** (Justin, 2026-12-02): every device is the viewer's to
+  drag by the handle beside its name, in any layout, and where it was put is
+  kept for every page (`play:v4:spots`, `play:v4:free`). Picking a layout
+  puts every screen back in it; dragging one says Free again. A smaller
+  screen always lies over a larger one (`depths` in `board.svelte`). In the
+  normal view Auto runs across in a wide window and down in a tall one.
 - **Background**: none, grid or checker, behind a component.
 - **Colour theme**: Default, Dracula, Retro, Corporate, Cyberpunk, the
   library's own (`data-theme` in `css/6-themes/themes.css`). Not for
@@ -128,11 +151,13 @@ the long lists (Props, Container) folded away until opened.
   The Custom screen has a grip on every edge and corner: pulling one sets its
   size on every device that shows it (`onresize` in `device.svelte`). A page
   in light wears a dark device and a page in dark a white one.
-- **Keep the screens together** (`play:v4:group`): on, the packer lays the
-  screens out, with a soft panel behind each version and theme. Off, there
-  are no panels and each device has a handle beside its name that moves it;
-  where it was put is kept for every page (`play:v4:spots`).
 - **Props**, for a component, each kind in a panel of its own: see below.
+- **Helpers**, for a component: what the base component gives every library
+  component (debug, grid, rails, rail, inset, cols, rows, gap, scroll;
+  `HELPERS` in `render.ts`), apart from a component's own props (Justin,
+  2026-12-02). They are set for every drawing, on this page and the next
+  (`play:v4:helpers`), ride in a frame's address as `h=`, and reach every
+  card on a page of all components.
 - **Container**: holds the page's container to a width, for container
   queries.
 - **Open pages on the screens**: where a press in the menu opens a page (see
@@ -149,14 +174,22 @@ the same share of the way, and a press or what is typed lands on the same
 element in each, found by its place in the page. The look an element has
 under the pointer or while it is typed in shows on the others too: only the
 browser can set `:hover` and `:focus`, so each style rule that names one is
-written again naming a mark (`data-play-hover`, `data-play-focus`,
+made to answer to a mark as well (`:hover` becomes `:is(:hover,
+[data-play-hover])`; also `data-play-focus`, `data-play-seen`,
 `data-play-within`), and the mark is set on the same element elsewhere. The
+rule itself is changed, never copied: a copy of a "while not in use" rule
+holds in the frame that is in use, which dropped a typed-in field's label. The
 cards of one component on the pages of every piece move together too: they
 join through `window.playJoin`, which `page.svelte` sets.
 
 On the canvas (`stage.svelte`, `canvas.svelte.ts`, `pinch.ts`): a drag on the
-background moves it and Ctrl+wheel zooms it by a small step a notch
-(`toWheelZoom`). Inside a device the page keeps every press, so Ctrl held and
+background moves it, a press there does nothing else (no zoom on a tap;
+Justin, 2026-12-02), and Ctrl+wheel zooms it by a small step a notch
+(`toWheelZoom`). The menu and the Controls never move the screens: they are
+laid out for the room there is when they are picked, a layout is picked or
+"Fit them all" is pressed, and a panel that opens or shuts changes neither
+where they lie nor the view; only the window itself changing size lays out
+again screens nobody moved (`room` in `board.svelte`). Inside a device the page keeps every press, so Ctrl held and
 a drag moves the canvas from there, and two fingers do on a phone. The zoom
 and place the viewer leaves the canvas on are kept for those screens
 (`play:v4:view`), so the next page opens on the same view and nothing jumps;
@@ -171,7 +204,7 @@ the whole screen, and let go lower than a quarter it closes. Nothing is laid
 over the page in either, so the page stays in use while they are open.
 
 Every control is written into the address
-(`#v=main.a&s=none&t=both&d=across&b=grid&k=dracula&w=600x800&c=0`), and an
+(`#v=main.a&s=none&t=both&d=auto&b=grid&k=dracula&w=600x800&c=0`), and an
 address wins over what was kept. `s=none` is the normal view and `s=on` the
 devices last shown: those are the menu's two links. What the viewer picks is
 kept on the device for every page (`play:v4:controls`), and only what they

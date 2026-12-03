@@ -8,13 +8,17 @@
      screens, is the Controls' choice. The small arrow at the far right of a row opens the same thing on a page of
      its own in a new tab; a phone always shows it, a desktop when the row is pointed at. The open file's whole row
      is lit as one piece. Sections start open and folders shut, but for the one the page is in, and this device
-     keeps what was folded by hand.
+     keeps what was folded by hand. Under the search box, "Open an address" takes any address, another app's or
+     the viewer's own computer's, and shows it on the screens like a page of play (`address.ts`); the last few opened
+     are listed first, under Addresses.
      Drawn with the UI library's pieces only: its Logo, Input, Accordion, Button and theme. -->
 <script lang="ts">
 	import { Accordion, Button, Chip, Component, Input, Logo } from '@layerd/ui';
+	import { goto } from '$app/navigation';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
+	import { OPEN_PAGE, toAddress, toAddressLabel, toOpenHref, toRecent } from './address';
 	import { readViews } from './current.svelte';
 	import { SECTIONS } from './entries';
 	import { keep, readKept } from './keep';
@@ -23,6 +27,9 @@
 	import { toFound, toRows, toTrail, toTree, type TreeFileType, type TreeType } from './tree';
 
 	const KEEP_KEY = 'play:v3:menu';
+	/** The addresses opened from the menu's box, the newest first. */
+	const ADDRESS_KEY = 'play:v4:addresses';
+	const ADDRESSES = 'section:address';
 	const ALONE = 'icon-[mdi--arrow-top-right]';
 	const CHEVRON = 'icon-[mdi--chevron-down]';
 	const FOLDER_SHUT = 'icon-[mdi--folder-outline]';
@@ -56,6 +63,10 @@
 	}));
 
 	let query = $state('');
+	/** What is typed into "Open an address", and whether the last try was not an address. */
+	let typed = $state('');
+	let isRefused = $state(false);
+	let recent: string[] = $state(readRecent());
 	/** The sections and folders that are open. */
 	const open = new SvelteSet<string>(readOpen());
 
@@ -99,6 +110,37 @@
 			// Nothing kept yet: the sections start open and the folders shut.
 		}
 		return SECTIONS.map((section) => `section:${section.kind}`);
+	}
+
+	function readRecent(): string[] {
+		try {
+			const kept: unknown = JSON.parse(readKept(ADDRESS_KEY) ?? '[]');
+			return Array.isArray(kept) ? kept.filter((each) => typeof each === 'string') : [];
+		} catch {
+			return [];
+		}
+	}
+
+	/** An address opens on the screens last shown, in light and dark, like a page of play. */
+	function toOpen(address: string): string {
+		return `${toOpenHref(address)}#s=on`;
+	}
+
+	function isOpenHere(address: string): boolean {
+		return page.url.pathname === OPEN_PAGE && page.url.searchParams.get('u') === address;
+	}
+
+	function openAddress(event?: Event) {
+		event?.preventDefault();
+		const address = toAddress(typed, location.origin);
+		isRefused = !address;
+		if (!address) return;
+		recent = toRecent(recent, address);
+		keep(ADDRESS_KEY, JSON.stringify(recent));
+		open.add(ADDRESSES);
+		typed = '';
+		shutSide();
+		void goto(toOpen(address));
 	}
 
 	/** The viewer folds or unfolds one by hand: that is kept. */
@@ -300,11 +342,59 @@
 				bind:value={query}
 			/>
 		</div>
+		<form onsubmit={openAddress}>
+			<Input
+				variant="icon text"
+				label="Open an address"
+				icon="icon-[mdi--web]"
+				inputmode="url"
+				autocomplete="off"
+				error={isRefused ? 'That is not an address a page opens from.' : undefined}
+				action={{
+					label: 'Open it on the screens',
+					icon: 'icon-[mdi--arrow-right]',
+					onclick: openAddress
+				}}
+				bind:value={() => typed, (value) => ((typed = String(value ?? '')), (isRefused = false))}
+			/>
+		</form>
 	</div>
 	<div
 		class="min-h-0 flex-1 overflow-y-auto overscroll-contain px-2"
 		style:padding-bottom="max(1.5rem, env(safe-area-inset-bottom, 0px))"
 	>
+		{#if recent.length && !isFinding}
+			<Accordion
+				open={open.has(ADDRESSES)}
+				ontoggle={(isOpen) => set(ADDRESSES, isOpen)}
+				icon={CHEVRON}
+				class={SECTION}
+			>
+				{#snippet head()}
+					<span class="text-[11px] font-bold tracking-[0.08em] text-base-500-400 uppercase"
+						>Addresses</span
+					>
+				{/snippet}
+				<div class="pb-2">
+					{#each recent as address (address)}
+						{@const here = isOpenHere(address)}
+						<Button
+							href={toOpen(address)}
+							label={toAddressLabel(address)}
+							sm
+							ghost
+							lite={here}
+							primary={here}
+							width="full"
+							align="start"
+							class="min-w-0 [&_.btn-label]:truncate [&_.btn-label]:text-start"
+							aria-current={here ? 'page' : undefined}
+							onclick={shutSide}
+						/>
+					{/each}
+				</div>
+			</Accordion>
+		{/if}
 		{#each shown as section (section.kind)}
 			<Accordion
 				open={isFinding || open.has(section.key)}

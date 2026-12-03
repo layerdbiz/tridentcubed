@@ -57,67 +57,78 @@ const echoes = new WeakMap<object, number>();
 
 /**
  * A page cannot be told that the pointer is over one of its elements, or that one is being typed in: only the
- * browser sets `:hover` and `:focus`. So each of a page's style rules that names one is written a second time,
- * naming a mark in its place, and the mark is what the other frames are given. The marks, by what they stand for.
+ * browser sets `:hover` and `:focus`. So each of a page's style rules that names one is made to answer to a mark as
+ * well (`:hover` becomes `:is(:hover, [mark])`), and the mark is what the other frames are given. The rule itself is
+ * changed, not copied: a copy of a rule that says "while not in use" would hold in the very frame that is in use,
+ * and the label of a field typed in would drop back (Justin, 2026-12-02). The marks, by what they stand for.
  */
-const MARKS = { hover: 'data-play-hover', focus: 'data-play-focus', within: 'data-play-within' };
-const STATES: [RegExp, string][] = [
-	[/(?<!\\):hover\b/g, `[${MARKS.hover}]`],
-	[/(?<!\\):focus-visible\b/g, `[${MARKS.focus}]`],
-	[/(?<!\\):focus-within\b/g, `[${MARKS.within}]`],
-	[/(?<!\\):focus(?![-\w])/g, `[${MARKS.focus}]`]
-];
-const HAS_STATE = /(?<!\\):(hover|focus)\b/;
+const MARKS = {
+	hover: 'data-play-hover',
+	focus: 'data-play-focus',
+	seen: 'data-play-seen',
+	within: 'data-play-within'
+};
+const STATE = /(?<!\\):(hover|focus-visible|focus-within|focus)(?![-\w])/g;
+const STATE_MARKS: Record<string, string> = {
+	hover: MARKS.hover,
+	focus: MARKS.focus,
+	'focus-visible': MARKS.seen,
+	'focus-within': MARKS.within
+};
 
-/** A style rule written again with marks in place of `:hover` and `:focus`; null when it names neither. */
-export function toMarkedRule(css: string): string | null {
-	if (!HAS_STATE.test(css)) return null;
-	return STATES.reduce((text, [state, mark]) => text.replace(state, mark), css);
+/** A rule's selector, answering to the marks as well as to `:hover` and `:focus`; null when it names neither. */
+export function toMarkedSelector(selector: string): string | null {
+	if (selector.includes('data-play-')) return null;
+	const marked = selector.replace(
+		STATE,
+		(state, name: string) => `:is(${state}, [${STATE_MARKS[name]}])`
+	);
+	return marked === selector ? null : marked;
 }
 
-type RulesType = { cssRules: CSSRuleList; insertRule(rule: string, index?: number): number };
-/** The style sheets whose rules have their marked copies. */
+type RulesType = { cssRules: CSSRuleList };
+/** The style sheets whose rules answer to the marks. */
 const copied = new WeakSet<object>();
 /** What is marked in each page now. */
 const marked = new WeakMap<Document, { hover: Element[]; focus: Element[] }>();
 
-/** Gives every style sheet of the page its marked copies, once; one loaded later gets them the next time. */
+/** Makes every style sheet of the page answer to the marks, once; one loaded later is done the next time. */
 function copyStates(doc: Document) {
 	for (const sheet of doc.styleSheets) {
 		if (copied.has(sheet)) continue;
 		copied.add(sheet);
 		try {
-			copyRules(sheet);
+			markRules(sheet);
 		} catch {
 			// A sheet from another site cannot be read: its looks are left as they are.
 		}
 	}
 }
 
-function copyRules(parent: RulesType) {
-	// From the end, so a copy put in does not move the rules still to come.
-	for (let index = parent.cssRules.length - 1; index >= 0; index -= 1) {
-		const rule = parent.cssRules[index];
+function markRules(parent: RulesType) {
+	for (const rule of parent.cssRules) {
 		if ('selectorText' in rule) {
-			const copy = toMarkedRule(rule.cssText);
-			if (!copy) continue;
+			const selector = toMarkedSelector(String(rule.selectorText));
 			try {
-				parent.insertRule(copy, index + 1);
+				if (selector) rule.selectorText = selector;
 			} catch {
-				// A rule this browser will not take a second time is left out.
+				// A selector this browser will not take is left as it was.
 			}
-		} else if ('cssRules' in rule) copyRules(rule as unknown as RulesType);
+		}
+		// A rule inside another, or inside a media query.
+		if ('cssRules' in rule && rule.cssRules) markRules(rule as unknown as RulesType);
 	}
 }
 
 /** Marks the element under the pointer, or the one typed in, and what holds it; `null` takes the marks away. */
-function mark(doc: Document, kind: 'hover' | 'focus', element: Element | null) {
+function mark(doc: Document, kind: 'hover' | 'focus', element: Element | null, isSeen = false) {
 	const now = marked.get(doc) ?? { hover: [], focus: [] };
 	marked.set(doc, now);
 	for (const each of now[kind]) {
 		if (kind === 'hover') each.removeAttribute(MARKS.hover);
 		else {
 			each.removeAttribute(MARKS.focus);
+			each.removeAttribute(MARKS.seen);
 			each.removeAttribute(MARKS.within);
 		}
 	}
@@ -126,6 +137,8 @@ function mark(doc: Document, kind: 'hover' | 'focus', element: Element | null) {
 
 	copyStates(doc);
 	if (kind === 'focus') element.setAttribute(MARKS.focus, '');
+	// The ring a browser draws only for a focus the keyboard gave, or a field's.
+	if (kind === 'focus' && isSeen) element.setAttribute(MARKS.seen, '');
 	for (let each: Element | null = element; each; each = each.parentElement) {
 		each.setAttribute(kind === 'hover' ? MARKS.hover : MARKS.within, '');
 		now[kind].push(each);
@@ -196,7 +209,19 @@ export function joinSync(doc: Document, group = ''): () => void {
 	/** The look under the pointer, and the look of the field typed in, shown on the same element elsewhere. */
 	function onState(kind: 'hover' | 'focus', target: EventTarget | null) {
 		const place = target ? toPlace(target) : null;
-		for (const other of others()) mark(other, kind, place?.length ? fromPlace(other, place) : null);
+		let isSeen = false;
+		try {
+			isSeen =
+				kind === 'focus' &&
+				target instanceof doc.defaultView!.Element &&
+				target.matches(':focus-visible');
+		} catch {
+			// An older browser without :focus-visible: no ring is passed on.
+		}
+		// This frame's own rules answer to the marks too, so they read the same in it as in the others.
+		copyStates(doc);
+		for (const other of others())
+			mark(other, kind, place?.length ? fromPlace(other, place) : null, isSeen);
 	}
 	const onOver = (event: Event) => event.isTrusted && onState('hover', event.target);
 	const onLeave = () => onState('hover', null);

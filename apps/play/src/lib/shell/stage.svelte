@@ -1,5 +1,5 @@
 <!-- The canvas the devices lie on (#342), like the app's Preview: fitted whole at first; drag glides on; scroll
-     pans; Ctrl+wheel and pinch zoom; a tap on the background zooms 2x and again fits. Pinches that start on a
+     pans; Ctrl+wheel and pinch zoom; a press on the background moves it and nothing else. Pinches that start on a
      prototype, and a drag there with Ctrl held, come in through its frame (pinch.ts) and land here the same way. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
@@ -155,12 +155,7 @@
 		isDragging = false;
 		canvas.endPinch();
 
-		const isTap = !drag.isMoved && performance.now() - drag.startTime < 350;
-		if (isTap && event.type === 'pointerup') {
-			if (canvas.isFitted) canvas.zoomAt(canvas.scale * 2, event.clientX, event.clientY);
-			else canvas.fit();
-			return;
-		}
+		// A press on the background only ever moves the canvas (Justin, 2026-12-02): a tap does nothing.
 		if (performance.now() - drag.time < 80 && Math.hypot(drag.vx, drag.vy) > 0.15)
 			canvas.glide(drag.vx, drag.vy);
 	}

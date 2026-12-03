@@ -1,4 +1,5 @@
 /* ROOT */
+export * from "./shell/address.ts";
 export { default as Amount } from "./shell/amount.svelte";
 export { default as Board } from "./shell/board.svelte";
 export * from "./shell/canvas.svelte.ts";
@@ -12,6 +13,7 @@ export * from "./shell/entries.ts";
 export { default as Examples } from "./library/examples.svelte";
 export { default as Float } from "./shell/float.svelte";
 export * from "./shell/keep.ts";
+export * from "./shell/layout.ts";
 export * from "./library/library.ts";
 export * from "./shell/pack.ts";
 export { default as Page } from "./shell/page.svelte";

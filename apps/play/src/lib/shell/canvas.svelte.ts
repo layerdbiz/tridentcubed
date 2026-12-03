@@ -20,8 +20,8 @@ export class Canvas {
 	isFitted = $state(true);
 	/** The stage's size on screen, so the board can lay the devices out to fill it. */
 	stage: SizeType = $state({ width: 1, height: 1 });
-	/** What is laid on the canvas, in canvas pixels (the board sets it). */
-	content: SizeType = { width: 1, height: 1 };
+	/** The box that holds everything laid on the canvas, in canvas pixels (the board sets it). */
+	content: SizeType & { x?: number; y?: number } = { width: 1, height: 1 };
 	/** True while a device is being moved or pulled to a new size: the view is not fitted again until it is let go. */
 	isHeld = false;
 	/** Pixels at the top that the two floating buttons sit over, left clear when fitting. */
@@ -57,7 +57,14 @@ export class Canvas {
 	fit() {
 		this.stopGlide();
 		const view = toFit(this.room, this.content, EDGE);
-		this.set({ ...view, y: view.y + this.top }, true);
+		this.set(
+			{
+				scale: view.scale,
+				x: view.x - (this.content.x ?? 0) * view.scale,
+				y: view.y + this.top - (this.content.y ?? 0) * view.scale
+			},
+			true
+		);
 	}
 
 	/** Zooms to one box on the canvas (one device), as large as the room allows, and never above real size. */
