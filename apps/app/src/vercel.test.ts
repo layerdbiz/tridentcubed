@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync, realpathSync } from 'node:fs';
+import { readdirSync, readFileSync, realpathSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -114,5 +114,103 @@ describe('the Vercel adapter traces with one shared cache', () => {
 
 	it('forgets its own entry files, which it rewrites for every function, before each trace', () => {
 		expect(adapter).toMatch(/forget_entry_files\(.*\);\s+const traced = await nodeFileTrace/);
+	});
+});
+
+// Shared files keep a day (#574). Every app serves the shared static folder (`packages/ui/static`), whose files keep
+// their names when they change, so Vercel's default sent them with `max-age=0` and a browser asked "has it changed?"
+// on every view. Vercel matches a rule's `source` as a path: its words as they are, each `( )` group a regular
+// expression (path-to-regexp). The rules use nothing else, so these tests read them the same way.
+const { headers = [] } = JSON.parse(
+	readFileSync(fileURLToPath(new URL('../vercel.json', import.meta.url)), 'utf8')
+) as { headers?: { source: string; headers: { key: string; value: string }[] }[] };
+
+const STATIC = fileURLToPath(new URL('../../../packages/ui/static/', import.meta.url));
+const DAY = 86400;
+
+/** A rule's `source` as Vercel matches it. */
+function toPattern(source: string) {
+	let pattern = '';
+	let depth = 0;
+	for (let at = 0; at < source.length; at++) {
+		const char = source[at];
+		if (char === '\\') {
+			pattern += source.slice(at, at + 2);
+			at++;
+			continue;
+		}
+		if (char === '(') depth++;
+		pattern += depth > 0 ? char : char.replace(/[.*+?^${}|[\]/]/g, '\\$&');
+		if (char === ')') depth--;
+	}
+	return new RegExp(`^${pattern}$`);
+}
+
+/** The keep times the rules give a path, one per rule that matches it. */
+function toKeeps(path: string) {
+	return headers
+		.filter((rule) => toPattern(rule.source).test(path))
+		.map(
+			(rule) => rule.headers.find((header) => header.key.toLowerCase() === 'cache-control')?.value
+		);
+}
+
+/** How many seconds a browser keeps a file the rules give one keep time. */
+function toMaxAge(keep: string | undefined) {
+	return Number(/max-age=(\d+)/.exec(keep ?? '')?.[1] ?? 0);
+}
+
+/** Every file in the shared static folder, by its address. */
+function readStatic(folder = ''): string[] {
+	return readdirSync(`${STATIC}${folder}`, { withFileTypes: true }).flatMap((entry) =>
+		entry.isDirectory() ? readStatic(`${folder}${entry.name}/`) : [`/${folder}${entry.name}`]
+	);
+}
+
+describe('how long a browser keeps a shared file', () => {
+	it('keeps every file of the shared static folder a day, by one rule only', () => {
+		const files = readStatic();
+		expect(files).toContain('/install/icon-192.png');
+		expect(files).toContain('/favicon.svg');
+
+		for (const path of files) {
+			const keeps = toKeeps(path);
+			expect(keeps, path).toHaveLength(1);
+			expect(toMaxAge(keeps[0]), path).toBe(DAY);
+		}
+	});
+
+	it('leaves the built files, the version checks, the service worker and the manifest as SvelteKit sends them', () => {
+		for (const path of [
+			'/_app/immutable/assets/cover.B1x2y3.webp',
+			'/_app/version.json',
+			'/api/history.json',
+			'/service-worker.js',
+			'/manifest.webmanifest',
+			'/offline',
+			'/'
+		])
+			expect(toKeeps(path), path).toEqual([]);
+	});
+
+	// A route whose address ends in a file's name answers with its own keep time (a Live picture's is short, and is
+	// reset on Cloudflare), and with none on a miss, so no rule may give it one. A route named by an id never ends
+	// in a file's ending.
+	it("leaves every route of the app's own that answers a file name to say how long it keeps", () => {
+		const routes = readdirSync(fileURLToPath(new URL('./routes/', import.meta.url)), {
+			recursive: true,
+			encoding: 'utf8'
+		})
+			.filter((file) => file.endsWith('+server.ts'))
+			.map((file) => file.split(/[\\/]/).slice(0, -1))
+			.filter((segments) =>
+				segments.some((segment) => /^\[(?:\.\.\.)?(?:file|path)\]$/.test(segment))
+			);
+		expect(routes.length).toBeGreaterThanOrEqual(5);
+
+		for (const segments of routes) {
+			const path = `/${segments.map((segment) => (segment.startsWith('[') ? 'logo.png' : segment)).join('/')}`;
+			expect(toKeeps(path), path).toEqual([]);
+		}
 	});
 });
