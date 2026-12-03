@@ -5,9 +5,9 @@
 <script lang="ts">
 	import { Button, Component } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
-	import Float from './float.svelte';
-	import Sidebar from './sidebar.svelte';
-	import { isSideShown, isWide, shutSide, toggleSide } from './side.svelte';
+	import Float from './shell-float.svelte';
+	import Sidebar from '../menu/menu-sidebar.svelte';
+	import { isSideShown, isWide, shutSide, toggleSide } from '../menu/menu.side.svelte';
 
 	let { children }: { children: Snippet } = $props();
 </script>

@@ -22,7 +22,7 @@
 		toStartProps,
 		type ComponentInfoType
 	} from '#lib';
-	import { toExample } from '#lib/library/examples.svelte';
+	import { toExample } from '#lib/render/render-examples.svelte';
 
 	type ModuleType = { default: PieceType<Record<string, unknown>> };
 

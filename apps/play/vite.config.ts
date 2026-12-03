@@ -1,7 +1,7 @@
 import { globSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { createAppConfig } from '@layerd/config-vite';
-import { toLibrary } from './src/lib/library/library.ts';
+import { toLibrary } from './src/lib/render/render.library.ts';
 
 // The UI library's own source, read when play is built (#584): its components become the Components section with
 // nothing copied or written by hand. A dev server reads it once, as it starts.
