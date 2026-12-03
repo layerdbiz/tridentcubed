@@ -10,7 +10,6 @@ export * from "./activity/activity.remote.ts";
 export * from "./activity/activity.types.ts";
 export * from "./activity/activity.utils.ts";
 export * from "./auth/auth.remote.ts";
-export { default as ChangeList } from "./releases/change-list.svelte";
 export { default as DashboardBoard } from "./dashboard/views/dashboard-board.svelte";
 export { default as DashboardChart } from "./dashboard/chart/dashboard-chart.svelte";
 export { default as DashboardMenus } from "./dashboard/dashboard-menus.svelte";
@@ -26,8 +25,8 @@ export * from "./files/files.utils.ts";
 export * from "./start/help.ts";
 export * from "./releases/highlights.ts";
 export * from "./releases/history.utils.ts";
-export { default as HowTo } from "./install/how-to.svelte";
 export * from "./definitions/inputs.ts";
+export { default as InstallHowTo } from "./install/install-how-to.svelte";
 export * from "./install/install.constants.ts";
 export * from "./install/install.state.svelte.ts";
 export * from "./look/look.data.ts";
@@ -152,6 +151,8 @@ export { default as RecordRow } from "./record/record-row.svelte";
 export { default as RecordTeamEdit } from "./record/record-team-edit.svelte";
 export { default as RecordView } from "./record/record-view.svelte";
 export * from "./record/record.places.ts";
+export { default as ReleasesChangeList } from "./releases/releases-change-list.svelte";
+export { default as ReleasesWhatsNew } from "./releases/releases-whats-new.svelte";
 export * from "./releases/releases.constants.ts";
 export * from "./releases/releases.state.svelte.ts";
 export * from "./releases/releases.utils.ts";
@@ -206,8 +207,7 @@ export * from "./update/update.constants.ts";
 export * from "./update/update.state.svelte.ts";
 export * from "./update/update.utils.ts";
 export * from "./video/video.utils.ts";
-export { default as WhatsNew } from "./releases/whats-new.svelte";
-export { default as WindowHead } from "./releases/window-head.svelte";
+export { default as WindowHead } from "./window/window-head.svelte";
 
 /* COMPONENTS */
 // atoms

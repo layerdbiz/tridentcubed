@@ -43,6 +43,9 @@ export default defineConfig({
 		// The look check (Justin, 2026-11-26): a component off the base component, or naming palette colours,
 		// stops the commit, the library's and the app's own (packages/tools/src/checks/look.ts, CODING_STANDARDS.md).
 		'{packages/ui,apps/app}/src/lib/components/**/*.svelte': 'node packages/tools/bin/look.js',
+		// The folders check (Justin, 2026-12-02, #619): every app's src/lib in place folders, each piece named for its
+		// place, reusable pieces in lib/components/<tier>/<name>/ (packages/tools/src/checks/folders.ts, CODING_STANDARDS.md).
+		'apps/*/src/lib/**': 'node packages/tools/bin/folders.js',
 		// The help check (Justin, 2026-11-28): an app Input, Textarea or Select with no help ? stops the commit
 		// (packages/tools/src/checks/help.ts, apps/app/AGENTS.md).
 		'apps/app/src/**/*.svelte': 'node packages/tools/bin/help.js'

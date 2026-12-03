@@ -169,11 +169,16 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
 (Justin, 2026-11-29). Shared by all:
 
 - **`packages/ui` changes only on Justin's yes** (2026-11-30): ask him
-  first. A piece the library lacks goes in
-  `apps/app/src/lib/components/<atoms|molecules|organisms>/`, on the base
+  first. A piece the library lacks goes in the app's own
+  `src/lib/components/<atoms|molecules|organisms>/`, on the base
   `Component`. Why: `packages/ui/docs/adr/0003-*.md`; how:
   `CODING_STANDARDS.md`, "Library first". A check stops a commit that
   changes the library without a `Library Yes:` line.
+- **Folders, in every app** (Justin, 2026-12-02): every app under `apps/`,
+  Play and the site included, keeps `src/lib` in place folders with each
+  piece named for its place, and reusable pieces in
+  `lib/components/<tier>/<name>/`, as the app does. The folders check stops
+  a commit that breaks it; the rules are in `CODING_STANDARDS.md`, "Folders".
 - **Components** are built on the base component, as the Button is, with
   their look set from outside (Justin, 2026-11-26): what that means is in
   `CODING_STANDARDS.md`, and the look check stops a commit that breaks it.
