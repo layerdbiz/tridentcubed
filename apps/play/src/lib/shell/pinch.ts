@@ -2,6 +2,9 @@
 // shell. The prototypes share the shell's address, so the shell listens inside each frame instead: two fingers
 // (or Ctrl+wheel, or a Safari trackpad pinch) there are turned into screen points and zoom the whole canvas, as a
 // pinch on the background does. One finger is left alone, so taps, scrolls and drags inside the prototype still work.
+// With a mouse, Ctrl held and a drag moves the canvas the same way (Justin, 2026-12-02): the quick way out of a
+// device, whose page otherwise keeps every press for itself.
+import { toWheelZoom } from './viewport';
 
 export type PinchTargetType = {
 	scale: number;
@@ -9,6 +12,7 @@ export type PinchTargetType = {
 	movePinch(clientX: number, clientY: number, distance: number): void;
 	endPinch(): void;
 	zoomAt(next: number, clientX: number, clientY: number): void;
+	panBy(dx: number, dy: number): void;
 };
 
 type PointType = { clientX: number; clientY: number };
@@ -95,6 +99,13 @@ export function forwardGestures(frame: HTMLIFrameElement, target: PinchTargetTyp
 	// While two fingers are down, the prototype's own pointer handlers do not see them move, so it does not
 	// pan or zoom itself at the same time.
 	function onPointerMove(event: PointerEvent) {
+		if (grab && event.pointerId === grab.id) {
+			hold(event);
+			const point = toShell(event);
+			target.panBy(point.x - grab.x, point.y - grab.y);
+			grab = { id: grab.id, x: point.x, y: point.y };
+			return;
+		}
 		if (isHolding && event.pointerType === 'touch') event.stopImmediatePropagation();
 	}
 
@@ -102,7 +113,35 @@ export function forwardGestures(frame: HTMLIFrameElement, target: PinchTargetTyp
 		if (!event.ctrlKey) return;
 		hold(event);
 		const point = toShell(event);
-		target.zoomAt(target.scale * Math.exp(-toPixels(event, event.deltaY) * 0.01), point.x, point.y);
+		target.zoomAt(target.scale * toWheelZoom(toPixels(event, event.deltaY)), point.x, point.y);
+	}
+
+	/** The mouse drag with Ctrl held that is moving the canvas: where it was last, on the shell's screen. */
+	let grab: { id: number; x: number; y: number } | null = null;
+	/** True from such a drag until its click has come and gone, so the page never sees that click. */
+	let isGrabClick = false;
+
+	function onPointerDown(event: PointerEvent) {
+		if (event.pointerType !== 'mouse' || event.button !== 0 || !event.ctrlKey) return;
+		hold(event);
+		const point = toShell(event);
+		grab = { id: event.pointerId, x: point.x, y: point.y };
+		isGrabClick = true;
+		(event.target as Element | null)?.setPointerCapture?.(event.pointerId);
+		inner.document.documentElement.style.cursor = 'grabbing';
+	}
+
+	function onPointerUp(event: PointerEvent) {
+		if (!grab || event.pointerId !== grab.id) return;
+		hold(event);
+		grab = null;
+		inner.document.documentElement.style.cursor = '';
+		// The click, when one follows, comes before this.
+		setTimeout(() => (isGrabClick = false));
+	}
+
+	function onClick(event: MouseEvent) {
+		if (isGrabClick || (event.ctrlKey && event.type === 'contextmenu')) hold(event);
 	}
 
 	// Safari's own pinch events: on a Mac trackpad they are the only sign of a pinch; on an iPhone they come with the
@@ -135,7 +174,12 @@ export function forwardGestures(frame: HTMLIFrameElement, target: PinchTargetTyp
 		['touchmove', onTouchMove as EventListener],
 		['touchend', onTouchEnd as EventListener],
 		['touchcancel', onTouchEnd as EventListener],
+		['pointerdown', onPointerDown as EventListener],
 		['pointermove', onPointerMove as EventListener],
+		['pointerup', onPointerUp as EventListener],
+		['pointercancel', onPointerUp as EventListener],
+		['click', onClick as EventListener],
+		['contextmenu', onClick as EventListener],
 		['wheel', onWheel as EventListener],
 		['gesturestart', onGestureStart],
 		['gesturechange', onGestureChange],

@@ -14,6 +14,7 @@
 	import Amount from './amount.svelte';
 	import { Canvas, EDGE } from './canvas.svelte';
 	import type { EntryType } from './catalog';
+	import Choice from './choice.svelte';
 	import { setViews } from './current.svelte';
 	import Device from './device.svelte';
 	import { toBody } from './devices';
@@ -52,7 +53,6 @@
 	} from './settings';
 	import { isWide, opensScreens, setOpensScreens } from './side.svelte';
 	import Stage from './stage.svelte';
-	import { isSyncOn, setSync } from './sync';
 
 	type BoardProps = { entry: EntryType };
 
@@ -66,6 +66,11 @@
 	// What the viewer sets is kept for every page, so a choice made on one page is still made on the next.
 	const KEY = 'play:v4:controls';
 	const DOCK_KEY = 'play:v4:dock';
+	/** Where the canvas was left, so the next page opens on the same zoom and place. */
+	const VIEW_KEY = 'play:v4:view';
+	/** Whether the screens are kept together, and where each was put when they are not. */
+	const GROUP_KEY = 'play:v4:group';
+	const SPOTS_KEY = 'play:v4:spots';
 	/** The strip at the top that the two floating buttons sit over: the devices are fitted under it. */
 	const FLOATS = 52;
 	/** The choice a prop's dropdown shows while the component is left to its own. */
@@ -98,7 +103,10 @@
 		if (!/(^|[#&])s=/.test(address) && opensScreens()) start.screens = [...start.devices];
 		return start;
 	}
-	let isSynced = $state(isSyncOn());
+	/** Together, laid out to fill the page; or free, each where the viewer put it. */
+	let isGrouped = $state(readKept(GROUP_KEY) !== 'free');
+	/** How far each screen was moved from where the layout put it, by its frame's key, in the canvas's pixels. */
+	let spots: Record<string, { x: number; y: number }> = $state(readSpots());
 	/** What the Props panel has set on a library component. */
 	let given: Record<string, unknown> = $state(info ? toStartProps(info) : {});
 	/** How many times the component has told each of its events, since the page opened. */
@@ -143,7 +151,7 @@
 	});
 	/** With more than one version or theme, a soft panel behind each one's devices shows which belong together. */
 	const blocks = $derived.by(() => {
-		if (!packed || settings.views.length * themes.length < 2) return [];
+		if (!packed || !isGrouped || settings.views.length * themes.length < 2) return [];
 		const margin = gap / 2 - 4;
 		const found = new Map<string, { x: number; y: number; right: number; bottom: number }>();
 		for (const [index, frame] of frames.entries()) {
@@ -168,6 +176,16 @@
 			radius: 12 / packed.scale
 		}));
 	});
+
+	/** Where each device lies: where the layout put it, moved by the viewer when the screens are free. */
+	const places = $derived(
+		(packed?.places ?? []).map((place, index) => {
+			const spot = isGrouped ? undefined : spots[frames[index]?.key ?? ''];
+			return spot ? { ...place, x: place.x + spot.x, y: place.y + spot.y } : place;
+		})
+	);
+	/** What the screens show, whatever page they show it for: the same on the next page keeps the same view. */
+	const shape = $derived(frames.map((frame) => `${frame.theme}:${frame.screen}`).join());
 
 	const viewOptions = options.map((option) => ({ value: option.slug, label: option.label }));
 	const screenOptions = toOptions(
@@ -201,6 +219,59 @@
 		setOpensScreens(isOn);
 	}
 
+	function readSpots(): Record<string, { x: number; y: number }> {
+		try {
+			const kept: unknown = JSON.parse(readKept(SPOTS_KEY) ?? '{}');
+			return kept && typeof kept === 'object'
+				? (kept as Record<string, { x: number; y: number }>)
+				: {};
+		} catch {
+			return {};
+		}
+	}
+
+	/** The views the canvas was left on, by what the screens showed (`shape`). */
+	function readLeft(): Record<string, { scale: number; x: number; y: number }> {
+		try {
+			const kept: unknown = JSON.parse(readKept(VIEW_KEY) ?? '{}');
+			return kept && typeof kept === 'object'
+				? (kept as Record<string, { scale: number; x: number; y: number }>)
+				: {};
+		} catch {
+			return {};
+		}
+	}
+
+	/** The view left on these same screens, when the viewer had moved or zoomed it. */
+	function readView(): { scale: number; x: number; y: number } | null {
+		const left = readLeft()[shape];
+		const isKnown = left && [left.scale, left.x, left.y].every((each) => Number.isFinite(each));
+		return isKnown ? { scale: left.scale, x: left.x, y: left.y } : null;
+	}
+
+	/** Keeps the view as it is now for these screens; a fitted view is not kept, so the next page fits too. */
+	function keepView() {
+		const left = readLeft();
+		if (canvas.isFitted) delete left[shape];
+		else left[shape] = canvas.view;
+		keep(VIEW_KEY, JSON.stringify(left));
+	}
+
+	function moveScreen(key: string, dx: number, dy: number) {
+		const spot = spots[key] ?? { x: 0, y: 0 };
+		spots[key] = { x: spot.x + dx, y: spot.y + dy };
+	}
+
+	/** The Custom screen pulled to a new size, on every device that shows it. */
+	function resizeScreen(width: number, height: number) {
+		const hold = (value: number) =>
+			Math.round(Math.min(SIZE_LIMITS.most, Math.max(SIZE_LIMITS.least, value)));
+		set('w', () => {
+			settings.width = hold(width);
+			settings.height = hold(height);
+		});
+	}
+
 	function setProp(prop: PropType, value: unknown) {
 		const next = toPropValue(prop, value);
 		if (next === undefined) delete given[prop.name];
@@ -215,19 +286,36 @@
 		setViews(settings.views);
 	});
 
-	// The devices change, or the room they fill does: lay them out again and fit them. A view the viewer zoomed is
-	// left where it is when only the room changes.
+	// The devices change, or the room they fill does: lay them out again and fit them. A view the viewer zoomed or
+	// moved is left where it is when only the room changes, and a page opened on the same screens as the one before
+	// opens on the view that one was left on, so nothing jumps from page to page (Justin, 2026-12-02).
 	let laidOut = '';
 	$effect(() => {
 		if (!packed) return;
 		canvas.content = { width: packed.width, height: packed.height };
-		const key = frames.map((frame) => `${frame.key}:${frame.width}x${frame.height}`).join();
+		const key = frames.map((frame) => frame.key).join();
+		const isFirst = laidOut === '';
 		const isNew = key !== laidOut;
 		laidOut = key;
 		untrack(() => {
-			if (isNew || canvas.isFitted) canvas.fit();
+			const left = isFirst ? readView() : null;
+			if (left) canvas.set(left);
+			else if (isNew || (canvas.isFitted && !canvas.isHeld)) canvas.fit();
 		});
 	});
+
+	// Where the canvas is left, once it has stopped moving.
+	let viewTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		if (isNormal) return;
+		// Read so that every move, zoom and fit is followed.
+		void [canvas.isFitted, canvas.scale, canvas.x, canvas.y, shape];
+		clearTimeout(viewTimer);
+		viewTimer = setTimeout(keepView, 200);
+	});
+
+	$effect(() => keep(GROUP_KEY, isGrouped ? 'together' : 'free'));
+	$effect(() => keep(SPOTS_KEY, JSON.stringify(spots)));
 
 	$effect(() => keep(DOCK_KEY, isDockOpen ? 'open' : 'shut'));
 
@@ -274,6 +362,9 @@
 
 	onDestroy(() => {
 		clearTimeout(copyTimer);
+		clearTimeout(viewTimer);
+		// The view is kept as it is now, in case the timer had not run yet.
+		if (!isNormal && laidOut) keepView();
 		setViews([]);
 	});
 </script>
@@ -297,68 +388,81 @@
 	</Accordion>
 {/snippet}
 
-{#snippet propsBody()}
+<!-- A component's props, each kind in a panel of its own that folds away (Justin, 2026-12-02). -->
+{#snippet propsPanels()}
+	<div class="flex items-center justify-between gap-2 border-t border-base-200-800 py-1 ps-3 pe-2">
+		<b class="text-[11px] tracking-[0.08em] text-base-500-400 uppercase">Props</b>
+		<Button
+			ghost
+			xs
+			label="Reset"
+			icon="icon-[mdi--restore]"
+			onclick={() => (given = info ? toStartProps(info) : {})}
+		/>
+	</div>
 	{#each groups as group (group.name)}
-		<div class="grid gap-2">
-			<b class="text-[11px] tracking-[0.08em] text-base-500-400 uppercase">{group.name}</b>
-			{#each group.props as prop (prop.name)}
-				{#if prop.control === 'switch'}
-					<label
-						class="flex items-center justify-between gap-3 text-sm"
-						title={prop.description}
-					>
-						<span>{prop.name}</span>
-						<Switch
+		<Accordion
+			sm
+			open={false}
+			icon="icon-[mdi--chevron-down]"
+			class="border-t border-base-200-800"
+		>
+			{#snippet head()}
+				<b class="shrink-0">{group.name}</b>
+				<span class="min-w-0 flex-1 truncate text-end text-base-500-400 tabular-nums">
+					{group.props.length}
+				</span>
+			{/snippet}
+			<div class="grid gap-2">
+				{#each group.props as prop (prop.name)}
+					{#if prop.control === 'switch'}
+						<label
+							class="flex items-center justify-between gap-3 text-sm"
+							title={prop.description}
+						>
+							<span>{prop.name}</span>
+							<Switch
+								label={prop.name}
+								bind:checked={() => given[prop.name] === true, (isOn) => setProp(prop, isOn)}
+							/>
+						</label>
+					{:else if prop.control === 'choice'}
+						<Choice
 							label={prop.name}
-							bind:checked={() => given[prop.name] === true, (isOn) => setProp(prop, isOn)}
+							options={[
+								{ value: OWN, label: 'Its own' },
+								...(prop.options ?? []).map((value) => ({ value, label: value }))
+							]}
+							value={typeof given[prop.name] === 'string' ? (given[prop.name] as string) : OWN}
+							onpick={(value) => setProp(prop, value === OWN ? undefined : value)}
 						/>
-					</label>
-				{:else if prop.control === 'choice'}
-					<Select
-						sm
-						variant="text icon"
-						label={prop.name}
-						isSearchable={false}
-						options={[
-							{ value: OWN, label: 'Its own' },
-							...(prop.options ?? []).map((value) => ({ value, label: value }))
-						]}
-						value={typeof given[prop.name] === 'string' ? (given[prop.name] as string) : OWN}
-						onpick={(value) => setProp(prop, value === OWN ? undefined : value)}
-					/>
-				{:else if prop.control === 'event'}
-					<p
-						class="m-0 flex items-center justify-between gap-3 text-sm"
-						title={prop.description}
-					>
-						<span>{prop.name}</span>
-						<span class="text-base-500-400 tabular-nums">
-							{told[prop.name] ? `told ${told[prop.name]}×` : 'not yet'}
-						</span>
-					</p>
-				{:else}
-					<Input
-						sm
-						type={prop.control === 'number' ? 'number' : 'text'}
-						label={prop.name}
-						bind:value={
-							() => (given[prop.name] === undefined ? '' : String(given[prop.name])),
-							(value) => setProp(prop, value)
-						}
-					/>
-				{/if}
-			{/each}
-		</div>
+					{:else if prop.control === 'event'}
+						<p
+							class="m-0 flex items-center justify-between gap-3 text-sm"
+							title={prop.description}
+						>
+							<span>{prop.name}</span>
+							<span class="text-base-500-400 tabular-nums">
+								{told[prop.name] ? `told ${told[prop.name]}×` : 'not yet'}
+							</span>
+						</p>
+					{:else}
+						<Input
+							sm
+							type={prop.control === 'number' ? 'number' : 'text'}
+							label={prop.name}
+							bind:value={
+								() => (given[prop.name] === undefined ? '' : String(given[prop.name])),
+								(value) => setProp(prop, value)
+							}
+						/>
+					{/if}
+				{/each}
+			</div>
+		</Accordion>
 	{:else}
-		<p class="m-0 text-sm text-base-500-400">No props a control can set.</p>
+		<p class="m-0 px-3 pb-2 text-sm text-base-500-400">No props a control can set.</p>
 	{/each}
-	<Button
-		ghost
-		sm
-		label="Reset"
-		icon="icon-[mdi--restore]"
-		onclick={() => (given = info ? toStartProps(info) : {})}
-	/>
 {/snippet}
 
 {#snippet containerBody()}
@@ -441,7 +545,7 @@
 					{/each}
 					{#each frames as frame, index (frame.key)}
 						{@const body = bodies[index]}
-						{@const place = packed.places[index]}
+						{@const place = places[index]}
 						{#if body && place}
 							<Device
 								{frame}
@@ -456,6 +560,8 @@
 								{container}
 								{canvas}
 								onfocus={() => canvas.show(place)}
+								onmove={isGrouped ? undefined : (dx, dy) => moveScreen(frame.key, dx, dy)}
+								onresize={frame.screen === 'custom' ? resizeScreen : undefined}
 							/>
 						{/if}
 					{/each}
@@ -463,19 +569,31 @@
 			</Stage>
 		{/if}
 
-		{#if !isDockOpen}
-			<Float side="right">
+		<Float side="right">
+			<div class="flex">
+				<!-- The quick way between the two views: the page filling the room, or the page on the screens. -->
 				<Button
 					ghost
 					variant="icon"
-					icon="icon-[mdi--tune-variant]"
-					label="Controls"
-					aria-label="Controls"
-					aria-expanded={false}
-					onclick={() => (isDockOpen = true)}
+					icon={isNormal ? 'icon-[mdi--monitor-cellphone]' : 'icon-[mdi--fullscreen]'}
+					label={isNormal ? 'Show on the screens' : 'Show the page alone'}
+					aria-label={isNormal ? 'Show on the screens' : 'Show the page alone'}
+					title={isNormal ? 'Show on the screens' : 'Show the page alone'}
+					onclick={() => openOnScreens(isNormal)}
 				/>
-			</Float>
-		{/if}
+				{#if !isDockOpen}
+					<Button
+						ghost
+						variant="icon"
+						icon="icon-[mdi--tune-variant]"
+						label="Controls"
+						aria-label="Controls"
+						aria-expanded={false}
+						onclick={() => (isDockOpen = true)}
+					/>
+				{/if}
+			</div>
+		</Float>
 	</div>
 
 	<Dock
@@ -486,34 +604,6 @@
 		     own theme. Here they are plain words, so that colour is the theme's ink for everything in the Controls. -->
 		<div class={INK}>
 			<div class="grid gap-2 px-3 pt-1 pb-3">
-				<div class="grid grid-cols-2 gap-2">
-					<Button
-						primary
-						sm
-						width="full"
-						icon="icon-[mdi--link-variant]"
-						label={copyNote.link || 'Client link'}
-						title="Copy the link to send: this page on its own, with no menu and no buttons"
-						onclick={() => copy('link')}
-					/>
-					<Button
-						lite
-						sm
-						width="full"
-						icon="icon-[mdi--content-copy]"
-						label={copyNote.settings || 'Settings'}
-						title="Copy this page in play, with every control as it is now"
-						onclick={() => copy('settings')}
-					/>
-				</div>
-				{#if copied}
-					<textarea
-						readonly
-						rows="3"
-						aria-label="What was copied, as text"
-						class="theme-heavy w-full resize-none rounded-box border-0 p-2 font-mono text-[11px]"
-						value={copied}></textarea>
-				{/if}
 				{#if options.length > 1}
 					<Select
 						sm
@@ -528,31 +618,22 @@
 					/>
 				{/if}
 				<div class="grid grid-cols-2 gap-2">
-					<Select
-						sm
-						variant="text icon"
+					<Choice
 						label="Theme"
-						isSearchable={false}
 						options={toOptions(MODES)}
 						value={settings.mode}
 						onpick={(mode) => set('t', () => (settings.mode = mode as ModeType))}
 					/>
-					<Select
-						sm
-						variant="text icon"
+					<Choice
 						label="Direction"
-						isSearchable={false}
 						options={toOptions(DIRECTIONS)}
 						value={settings.direction}
 						onpick={(direction) =>
 							set('d', () => (settings.direction = direction as DirectionType))}
 					/>
 					{#if isComponent}
-						<Select
-							sm
-							variant="text icon"
+						<Choice
 							label="Background"
-							isSearchable={false}
 							options={toOptions(BACKGROUNDS)}
 							value={settings.background}
 							onpick={(background) =>
@@ -560,11 +641,8 @@
 						/>
 					{/if}
 					{#if kind !== 'prototype'}
-						<Select
-							sm
-							variant="text icon"
+						<Choice
 							label="Colour theme"
-							isSearchable={false}
 							options={toOptions(COLOURS)}
 							value={settings.colour}
 							onpick={(colour) => set('k', () => (settings.colour = colour as ColourType))}
@@ -618,28 +696,56 @@
 						bind:checked={() => !isNormal, (isOn) => openOnScreens(isOn)}
 					/>
 				</label>
-				<label class="flex items-center justify-between gap-3 px-1 text-sm">
-					<span>Scroll and tap them together</span>
+				<label
+					class="flex items-center justify-between gap-3 px-1 text-sm"
+					title="On, the screens are laid out together. Off, each one is yours to move by the handle beside its name."
+				>
+					<span>Keep the screens together</span>
 					<Switch
-						label="Scroll and tap them together"
-						bind:checked={
-							() => isSynced,
-							(isOn) => {
-								isSynced = isOn;
-								setSync(isOn);
-							}
-						}
+						label="Keep the screens together"
+						bind:checked={() => isGrouped, (isOn) => (isGrouped = isOn)}
 					/>
 				</label>
 			</div>
 			{#if info}
-				{@render fold('Props', info.name, propsBody)}
+				{@render propsPanels()}
 			{/if}
 			{@render fold(
 				'Container',
 				settings.isContainerOn ? `${settings.container} px` : 'Off',
 				containerBody
 			)}
+			<!-- The two links to copy, last: they are not what the Controls are opened for. -->
+			<div class="grid gap-2 border-t border-base-200-800 px-3 pt-3 pb-3">
+				<div class="grid grid-cols-2 gap-2">
+					<Button
+						primary
+						sm
+						width="full"
+						icon="icon-[mdi--link-variant]"
+						label={copyNote.link || 'Client link'}
+						title="Copy the link to send: this page on its own, with no menu and no buttons"
+						onclick={() => copy('link')}
+					/>
+					<Button
+						lite
+						sm
+						width="full"
+						icon="icon-[mdi--content-copy]"
+						label={copyNote.settings || 'Settings'}
+						title="Copy this page in play, with every control as it is now"
+						onclick={() => copy('settings')}
+					/>
+				</div>
+				{#if copied}
+					<textarea
+						readonly
+						rows="3"
+						aria-label="What was copied, as text"
+						class="theme-heavy w-full resize-none rounded-box border-0 p-2 font-mono text-[11px]"
+						value={copied}></textarea>
+				{/if}
+			</div>
 		</div>
 	</Dock>
 </Component>

@@ -70,7 +70,12 @@ line with the section's name (Justin, 2026-12-02). A folder works like an
 accordion: a press anywhere on its row, icon or name, opens its Main and
 unfolds it, and a press on an open one folds it again; the menu stays open on
 a phone so the viewer can go on down into it. An open folder has a soft
-background and no line beside it. A press on a file's name opens it and shuts
+background, no line beside it, and its icon in the theme's blue. A folder
+that holds folders shows how many pages lie under it in a library Chip
+(`count` in `tree.ts`), and lists no row for its own single page (`toRows`):
+Atoms has no "All" row, its name opens that page. A file of the page that is
+open has a small plus that shows it beside what is showing, on the same
+screens, and a minus that takes it away again (`toBeside`). A press on a file's name opens it and shuts
 the menu on a phone. Where a press opens a page is the Controls' "Open pages
 on the screens" switch: off, the normal view; on, the devices last shown
 (`play:v4:open`, `opensScreens()` in `side.svelte.ts`). The small arrow at the
@@ -91,11 +96,12 @@ takes its whole width shows there as it does anywhere. The card tells the
 page how tall it is, wears the page's theme, and draws the Controls'
 background inside itself; the page around the cards has none.
 
-### No top bar: two floating buttons
+### No top bar: floating buttons
 
-`float.svelte` draws the only two things play puts over a page: the menu's
-button top left (`shell.svelte`) and the Controls' button top right
-(`board.svelte`). There is no bar, no strip behind them and no zoom buttons:
+`float.svelte` draws the only things play puts over a page: the menu's
+button top left (`shell.svelte`), and top right (`board.svelte`) the quick
+switch between the page alone and the page on the screens, with the Controls'
+button beside it while the Controls are shut. There is no bar, no strip behind them and no zoom buttons:
 the page or the devices take the whole room (`canvas.top` keeps the fitted
 devices clear of the buttons).
 
@@ -105,8 +111,6 @@ The same on every page, as his Storybook had them, kept small (Justin,
 2026-12-02): no describing text, each choice a library Select dropdown, and
 the long lists (Props, Container) folded away until opened.
 
-- **Client link** (the page alone) and **Settings** (this page in play with
-  every control as it is) copy a link.
 - **Versions**: one, or several side by side.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
 - **Direction**: across or down, for things shown side by side.
@@ -121,17 +125,42 @@ the long lists (Props, Container) folded away until opened.
   page inside a device has no zoom of its own; the canvas around them zooms
   (drag, scroll, Ctrl+wheel, pinch anywhere, #361). Names are generic, never
   a make or model.
-- **Props**, for a component: see below.
+  The Custom screen has a grip on every edge and corner: pulling one sets its
+  size on every device that shows it (`onresize` in `device.svelte`). A page
+  in light wears a dark device and a page in dark a white one.
+- **Keep the screens together** (`play:v4:group`): on, the packer lays the
+  screens out, with a soft panel behind each version and theme. Off, there
+  are no panels and each device has a handle beside its name that moves it;
+  where it was put is kept for every page (`play:v4:spots`).
+- **Props**, for a component, each kind in a panel of its own: see below.
 - **Container**: holds the page's container to a width, for container
   queries.
 - **Open pages on the screens**: where a press in the menu opens a page (see
   the menu).
-- **Scroll and tap them together** (`sync.ts`, on unless turned off,
-  `play:v4:sync`): with one page shown several times (light beside dark, every
-  device), a scroll moves each the same share of the way, and a press or what
-  is typed lands on the same element in each, found by its place in the page.
-  The cards of one component on the pages of every piece move together too:
-  they join through `window.playJoin`, which `page.svelte` sets.
+- **Client link** (the page alone) and **Settings** (this page in play with
+  every control as it is) copy a link. They sit last.
+
+A single-choice dropdown is `choice.svelte`: the library Select with Up and
+Down stepping to the next choice, as a plain select menu does.
+
+Frames move together, always (`sync.ts`; Justin, 2026-12-02): with one page
+shown several times (light beside dark, every device), a scroll moves each
+the same share of the way, and a press or what is typed lands on the same
+element in each, found by its place in the page. The look an element has
+under the pointer or while it is typed in shows on the others too: only the
+browser can set `:hover` and `:focus`, so each style rule that names one is
+written again naming a mark (`data-play-hover`, `data-play-focus`,
+`data-play-within`), and the mark is set on the same element elsewhere. The
+cards of one component on the pages of every piece move together too: they
+join through `window.playJoin`, which `page.svelte` sets.
+
+On the canvas (`stage.svelte`, `canvas.svelte.ts`, `pinch.ts`): a drag on the
+background moves it and Ctrl+wheel zooms it by a small step a notch
+(`toWheelZoom`). Inside a device the page keeps every press, so Ctrl held and
+a drag moves the canvas from there, and two fingers do on a phone. The zoom
+and place the viewer leaves the canvas on are kept for those screens
+(`play:v4:view`), so the next page opens on the same view and nothing jumps;
+"Fit them all" goes back to the fitted view.
 
 Where they show (`dock.svelte`): on a desktop, a panel the whole height of
 the page that slides in from the right and sits beside the page. On a phone,

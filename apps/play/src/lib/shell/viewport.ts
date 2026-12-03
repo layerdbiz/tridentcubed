@@ -34,6 +34,19 @@ export function toZoom(view: ViewType, next: number, px: number, py: number): Vi
 	return { scale: round(scale), x: round(px - surfaceX * scale), y: round(py - surfaceY * scale) };
 }
 
+/** The most one turn of the wheel counts for, and how much each pixel of it zooms. */
+const WHEEL = { most: 24, rate: 0.006 };
+
+/**
+ * How much a wheel turned with Ctrl held zooms, as a factor of the scale. One notch of a mouse wheel (about 100
+ * pixels at once) is held to a small step, about a seventh, so the view does not jump (Justin, 2026-12-02); a pinch
+ * on a trackpad comes as many small turns and keeps following the fingers.
+ */
+export function toWheelZoom(delta: number): number {
+	const turn = Math.sign(delta) * Math.min(Math.abs(delta), WHEEL.most);
+	return Math.exp(-turn * WHEEL.rate);
+}
+
 /** Two fingers that started at `start` and are now `distance` apart around (x, y). */
 export function toPinch(start: PinchStartType, x: number, y: number, distance: number): ViewType {
 	const scale = start.view.scale * (distance / Math.max(1, start.distance));

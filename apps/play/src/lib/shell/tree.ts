@@ -26,6 +26,8 @@ export type TreeType = {
 	/** The file a press on the folder's name opens: its first, Main. A search may hide it from `files`. */
 	main: TreeFileType | null;
 	children: TreeType[];
+	/** How many pages lie under it, in every folder below: the number beside a folder that holds folders. */
+	count: number;
 	/** A page with nothing to choose between (the docs): listed as one row, not as a folder. */
 	isPage: boolean;
 };
@@ -36,7 +38,15 @@ export function toLink(page: string, option: string, screens: 'none' | 'on'): st
 }
 
 export function toTree(entries: EntryType[]): TreeType[] {
-	const root: TreeType = { key: '', label: '', files: [], main: null, children: [], isPage: false };
+	const root: TreeType = {
+		key: '',
+		label: '',
+		files: [],
+		main: null,
+		children: [],
+		count: 0,
+		isPage: false
+	};
 
 	for (const entry of entries) {
 		let node = root;
@@ -44,7 +54,15 @@ export function toTree(entries: EntryType[]): TreeType[] {
 			const key = `${entry.kind}:${entry.path.slice(0, index + 1).join('/')}`;
 			let child = node.children.find((each) => each.key === key);
 			if (!child) {
-				child = { key, label: toLabel(part), files: [], main: null, children: [], isPage: false };
+				child = {
+					key,
+					label: toLabel(part),
+					files: [],
+					main: null,
+					children: [],
+					count: 0,
+					isPage: false
+				};
 				node.children.push(child);
 			}
 			node = child;
@@ -64,6 +82,7 @@ export function toTree(entries: EntryType[]): TreeType[] {
 
 	// The docs keep the order they are read in; everything else is by name.
 	if (!entries.every((entry) => entry.kind === 'docs')) sort(root);
+	count(root);
 	return root.children;
 }
 
@@ -95,6 +114,21 @@ export function toTrail(tree: TreeType[], page: string): string[] {
 		if (below.length) return [node.key, ...below];
 	}
 	return [];
+}
+
+/** Counts the pages under each folder, itself left out, and returns how many it found with it. */
+function count(node: TreeType): number {
+	node.count = 0;
+	for (const child of node.children) node.count += count(child);
+	return node.count + (node.main ? 1 : 0);
+}
+
+/**
+ * The files a folder lists under its name. One that holds other folders and has a single page of its own (Atoms,
+ * which shows every atom) lists none: a press on its name already opens that page.
+ */
+export function toRows(node: TreeType): TreeFileType[] {
+	return node.children.length && node.files.length === 1 ? [] : node.files;
 }
 
 function sort(node: TreeType) {

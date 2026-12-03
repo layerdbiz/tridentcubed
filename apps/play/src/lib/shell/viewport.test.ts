@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { toFit, toPinch, toZoom } from './viewport';
+import { toFit, toPinch, toWheelZoom, toZoom } from './viewport';
 
 describe('toFit', () => {
 	test('scales the frames to fit whole inside the stage with a margin, centred', () => {
@@ -35,5 +35,21 @@ describe('toPinch', () => {
 	test('scales by how far the fingers spread and moves with their middle', () => {
 		const start = { view: { scale: 1, x: 0, y: 0 }, x: 100, y: 100, distance: 100 };
 		expect(toPinch(start, 150, 150, 200)).toEqual({ scale: 2, x: -50, y: -50 });
+	});
+});
+
+describe('toWheelZoom', () => {
+	test('one notch of a mouse wheel is a small step, in or out', () => {
+		expect(toWheelZoom(-100)).toBeGreaterThan(1.1);
+		expect(toWheelZoom(-100)).toBeLessThan(1.2);
+		expect(toWheelZoom(100)).toBeCloseTo(1 / toWheelZoom(-100));
+		// However hard the wheel is spun, one turn is never more than that step.
+		expect(toWheelZoom(-1000)).toBe(toWheelZoom(-100));
+	});
+
+	test('a small turn, as a trackpad pinch sends, zooms a little', () => {
+		expect(toWheelZoom(-4)).toBeGreaterThan(1);
+		expect(toWheelZoom(-4)).toBeLessThan(toWheelZoom(-8));
+		expect(toWheelZoom(0)).toBe(1);
 	});
 });

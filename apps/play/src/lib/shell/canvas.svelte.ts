@@ -22,6 +22,8 @@ export class Canvas {
 	stage: SizeType = $state({ width: 1, height: 1 });
 	/** What is laid on the canvas, in canvas pixels (the board sets it). */
 	content: SizeType = { width: 1, height: 1 };
+	/** True while a device is being moved or pulled to a new size: the view is not fitted again until it is let go. */
+	isHeld = false;
 	/** Pixels at the top that the two floating buttons sit over, left clear when fitting. */
 	top = $state(0);
 	#origin = { left: 0, top: 0 };

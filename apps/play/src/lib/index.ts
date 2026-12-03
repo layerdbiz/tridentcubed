@@ -3,6 +3,7 @@ export { default as Amount } from "./shell/amount.svelte";
 export { default as Board } from "./shell/board.svelte";
 export * from "./shell/canvas.svelte.ts";
 export * from "./shell/catalog.ts";
+export { default as Choice } from "./shell/choice.svelte";
 export * from "./shell/current.svelte.ts";
 export { default as Device } from "./shell/device.svelte";
 export * from "./shell/devices.ts";

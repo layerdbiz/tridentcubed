@@ -1,10 +1,11 @@
 <!-- The canvas the devices lie on (#342), like the app's Preview: fitted whole at first; drag glides on; scroll
      pans; Ctrl+wheel and pinch zoom; a tap on the background zooms 2x and again fits. Pinches that start on a
-     prototype come in through its frame (pinch.ts) and land here the same way. -->
+     prototype, and a drag there with Ctrl held, come in through its frame (pinch.ts) and land here the same way. -->
 <script lang="ts">
 	import type { Snippet } from 'svelte';
 	import type { Canvas } from './canvas.svelte';
 	import { toPixels } from './pinch';
+	import { toWheelZoom } from './viewport';
 
 	type StageProps = { canvas: Canvas; children: Snippet };
 
@@ -42,7 +43,7 @@
 			const dx = toPixels(event, event.deltaX);
 			const dy = toPixels(event, event.deltaY);
 			if (event.ctrlKey)
-				canvas.zoomAt(canvas.scale * Math.exp(-dy * 0.01), event.clientX, event.clientY);
+				canvas.zoomAt(canvas.scale * toWheelZoom(dy), event.clientX, event.clientY);
 			else canvas.panBy(-dx, -dy);
 		}
 		let isGesture = false;
@@ -88,7 +89,7 @@
 
 	function onpointerdown(event: PointerEvent) {
 		// Links and buttons (a device's name, its Open link) keep their own presses.
-		if (!stage || (event.target as Element).closest('a, button')) return;
+		if (!stage || (event.target as Element).closest('a, button, [data-no-pan]')) return;
 		if (event.pointerType === 'mouse' && event.button !== 0) return;
 		stage.setPointerCapture(event.pointerId);
 		canvas.measure(stage);

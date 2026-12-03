@@ -11,15 +11,16 @@
      keeps what was folded by hand.
      Drawn with the UI library's pieces only: its Logo, Input, Accordion, Button and theme. -->
 <script lang="ts">
-	import { Accordion, Button, Component, Input, Logo } from '@layerd/ui';
+	import { Accordion, Button, Chip, Component, Input, Logo } from '@layerd/ui';
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { readViews } from './current.svelte';
 	import { SECTIONS } from './entries';
 	import { keep, readKept } from './keep';
+	import { toggle } from './settings';
 	import { opensScreens, shutSide, toggleSide } from './side.svelte';
-	import { toFound, toTrail, toTree, type TreeFileType, type TreeType } from './tree';
+	import { toFound, toRows, toTrail, toTree, type TreeFileType, type TreeType } from './tree';
 
 	const KEEP_KEY = 'play:v3:menu';
 	const ALONE = 'icon-[mdi--arrow-top-right]';
@@ -34,7 +35,10 @@
 	/** A section: its name in small capitals, the arrow right after it. */
 	const SECTION = `${FOLD} [&>.accordion-head]:gap-1 [&>.accordion-head]:px-3 [&>.accordion-head]:py-2 [&>.accordion-head>.accordion-chevron]:size-4 [&>.accordion-head>.accordion-chevron]:text-base-400`;
 	/** A folder: a folder icon first, its left edge under the section name's first letter, then its name. */
-	const FOLDER = `${FOLD} [&>.accordion-head]:ps-3 [&>.accordion-head>.accordion-chevron]:order-first [&>.accordion-head>.accordion-chevron]:size-[1.1em] [&>.accordion-head>.accordion-chevron]:rotate-0 [&>.accordion-head>.accordion-chevron.rotate-180]:rotate-0 [&>.accordion-head>.accordion-chevron]:text-base-500-400`;
+	const FOLDER = `${FOLD} [&>.accordion-head]:ps-3 [&>.accordion-head>.accordion-chevron]:order-first [&>.accordion-head>.accordion-chevron]:size-[1.1em] [&>.accordion-head>.accordion-chevron]:rotate-0 [&>.accordion-head>.accordion-chevron.rotate-180]:rotate-0`;
+	/** A shut folder's icon is quiet; an open one's is the theme's blue, so the open folder is seen at once. */
+	const ICON_SHUT = '[&>.accordion-head>.accordion-chevron]:text-base-500-400';
+	const ICON_OPEN = '[&>.accordion-head>.accordion-chevron]:text-primary';
 	/** A folder whose name is a link brings its own room; one with only a name gets the same room from here. */
 	const LINKED = '[&>.accordion-head]:gap-0 [&>.accordion-head]:py-0 [&>.accordion-head]:pe-0';
 	const UNLINKED =
@@ -126,12 +130,25 @@
 	function isHere(file: TreeFileType): boolean {
 		return page.url.pathname === file.page && readViews().includes(file.option);
 	}
+
+	/**
+	 * A file of the page that is open can be shown beside what is showing, on the same screens, or taken away again
+	 * (Justin, 2026-12-02): the address that does it, or nothing when it is the only one showing or belongs to
+	 * another page. Only the versions change, so the screens and every other control stay as they are.
+	 */
+	function toBeside(file: TreeFileType): string {
+		const views = readViews();
+		if (page.url.pathname !== file.page) return '';
+		if (views.length === 1 && views[0] === file.option) return '';
+		return `${file.page}#v=${toggle(views, file.option).join('.')}`;
+	}
 </script>
 
 <!-- One file: its name opens it, the arrow opens it on a page of its own. The row is one piece, lit as one when the
      file is open. -->
-{#snippet row(file: TreeFileType, label: string)}
+{#snippet row(file: TreeFileType, label: string, hasOthers = false)}
 	{@const here = isHere(file)}
+	{@const beside = hasOthers ? toBeside(file) : ''}
 	<Component
 		class="group/row flex items-center rounded-lg"
 		primary={here}
@@ -149,8 +166,34 @@
 			aria-current={here ? 'page' : undefined}
 			onclick={shutSide}
 		/>
+		{#if beside}
+			<Button
+				href={beside}
+				variant="icon"
+				xs
+				ghost
+				primary={here}
+				icon={here ? 'icon-[mdi--minus]' : 'icon-[mdi--plus]'}
+				label={here ? 'Take away' : 'Show beside'}
+				aria-label={here ? `Take ${label} away` : `Show ${label} beside what is open`}
+				title={here ? `Take ${label} away` : `Show ${label} beside what is open`}
+				class={ARROW}
+			/>
+		{/if}
 		{@render alone(file, label, here)}
 	</Component>
+{/snippet}
+
+<!-- How many pages a folder of folders holds. -->
+{#snippet amount(item: TreeType)}
+	{#if item.count && item.children.length}
+		<Chip
+			xs
+			label={String(item.count)}
+			class="shrink-0 bg-base-500/15 font-semibold text-base-600-300 tabular-nums"
+			title="{item.count} in {item.label}"
+		/>
+	{/if}
 {/snippet}
 
 {#snippet alone(file: TreeFileType, label: string, here: boolean)}
@@ -173,14 +216,20 @@
 {#snippet folder(item: TreeType)}
 	{@const main = item.main}
 	{@const isOpen = isFinding || open.has(item.key)}
+	{@const rows = toRows(item)}
 	<Accordion
 		sm
 		open={isOpen}
 		ontoggle={(next) => set(item.key, next)}
 		icon={isOpen ? FOLDER_OPEN : FOLDER_SHUT}
-		label={main ? undefined : item.label}
-		class="{FOLDER} {main ? LINKED : UNLINKED} {isOpen ? OPEN : ''}"
+		class="{FOLDER} {main ? LINKED : UNLINKED} {isOpen ? `${OPEN} ${ICON_OPEN}` : ICON_SHUT}"
 	>
+		{#snippet head()}
+			{#if !main}
+				<span class="min-w-0 flex-1">{item.label}</span>
+				{@render amount(item)}
+			{/if}
+		{/snippet}
 		{#snippet controls()}
 			{#if main}
 				<Button
@@ -190,16 +239,19 @@
 					ghost
 					width="full"
 					align="start"
+					primary={!rows.length && isHere(main)}
 					class="min-w-0 flex-1 font-semibold [&_.btn-label]:text-start"
 					title={isOpen ? `Close ${item.label}` : `Open ${item.label}`}
+					aria-current={!rows.length && isHere(main) ? 'page' : undefined}
 					onclick={(event: MouseEvent) => press(event, item.key)}
 				/>
+				{@render amount(item)}
 				{@render alone(main, item.label, false)}
 			{/if}
 		{/snippet}
 		<div class="ps-3 pe-1 pb-1">
-			{#each item.files as file (file.key)}
-				{@render row(file, file.label)}
+			{#each rows as file (file.key)}
+				{@render row(file, file.label, rows.length > 1)}
 			{/each}
 			{#each item.children as child (child.key)}
 				{@render folder(child)}

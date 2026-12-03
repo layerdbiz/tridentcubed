@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from 'vite-plus/test';
-import { fromPlace, toPlace, toShare } from './sync';
+import { fromPlace, toMarkedRule, toPlace, toShare } from './sync';
 
 describe('an element is found again by its place in the page', () => {
 	test('which child of which child, down from the body', () => {
@@ -40,5 +40,34 @@ describe('how far along a scroll is', () => {
 
 	test('a page with nowhere to scroll stays at the start', () => {
 		expect(toShare(0, 500, 500)).toBe(0);
+	});
+});
+
+describe('a look only the browser can set is written again as a mark', () => {
+	test('hover and the three kinds of focus each get their mark', () => {
+		expect(toMarkedRule('.a:hover { color: red; }')).toBe('.a[data-play-hover] { color: red; }');
+		expect(toMarkedRule('.a:focus-visible, .a:focus { outline: 0; }')).toBe(
+			'.a[data-play-focus], .a[data-play-focus] { outline: 0; }'
+		);
+		expect(toMarkedRule('.field:focus-within .label { top: 0; }')).toBe(
+			'.field[data-play-within] .label { top: 0; }'
+		);
+	});
+
+	test('a rule inside another, and a group that hovers, are written the same way', () => {
+		expect(toMarkedRule('.a { &:hover { @media (hover: hover) { color: red; } } }')).toBe(
+			'.a { &[data-play-hover] { @media (hover: hover) { color: red; } } }'
+		);
+		expect(toMarkedRule('.group:hover .b { opacity: 1; }')).toBe(
+			'.group[data-play-hover] .b { opacity: 1; }'
+		);
+	});
+
+	test('a class that only has the word in its name is left alone, and so is a rule with neither', () => {
+		expect(toMarkedRule('.hover\\:x:hover { color: red; }')).toBe(
+			'.hover\\:x[data-play-hover] { color: red; }'
+		);
+		expect(toMarkedRule('.md\\:hover\\:x { color: red; }')).toBeNull();
+		expect(toMarkedRule('.a { color: red; }')).toBeNull();
 	});
 });

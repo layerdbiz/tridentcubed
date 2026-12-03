@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import type { EntryType, KindType } from './catalog';
-import { toFound, toLink, toTrail, toTree } from './tree';
+import { toFound, toLink, toRows, toTrail, toTree } from './tree';
 
 function entry(
 	path: string[],
@@ -120,5 +120,28 @@ describe('toTrail', () => {
 		]);
 		expect(toTrail(tree, '/prototype/kit')).toEqual(['prototype:kit']);
 		expect(toTrail(tree, '/nowhere')).toEqual([]);
+	});
+});
+
+describe('a folder that holds folders', () => {
+	const tree = toTree([
+		entry(['atoms']),
+		entry(['atoms', 'button'], ['main', 'color']),
+		entry(['atoms', 'forms', 'input']),
+		entry(['atoms', 'forms', 'radio'])
+	]);
+	const [atoms] = tree;
+
+	test('says how many pages lie under it, in every folder below', () => {
+		expect(atoms.count).toBe(3);
+		expect(atoms.children.map((child) => [child.label, child.count])).toEqual([
+			['Button', 0],
+			['Forms', 2]
+		]);
+	});
+
+	test('lists no row for its one page: its name opens it', () => {
+		expect(toRows(atoms)).toEqual([]);
+		expect(toRows(atoms.children[0]).map((file) => file.option)).toEqual(['main', 'color']);
 	});
 });
