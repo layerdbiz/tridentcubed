@@ -167,6 +167,10 @@ the long lists (Props, Container) folded away until opened.
   puts every screen back in it; dragging one says Free again. A smaller
   screen always lies over a larger one (`depths` in `board/board.svelte`). In the
   normal view Auto runs across in a wide window and down in a tall one.
+- **Screen names**, on the screens: shows or hides the line above each
+  screen with its name, size, drag handle and open arrow (`play:v4:names`;
+  Justin, 2026-12-03: it gets in the way on a phone). Hidden, a screen
+  cannot be dragged.
 - **Stacked** (`p=1`), on the screens: a switch, not a layout (Justin,
   2026-12-02). It piles each version's screens in each theme on each other,
   largest at the back, and the layout then lays the piles out. Dragging one
@@ -235,7 +239,9 @@ a sheet that slides up from the bottom (`controls/controls-sheet.svelte`, play's
 the base `Component`, since the library's Dialog always covers the page):
 it opens at 40% of the screen, its grab bar slides it to three quarters or
 the whole screen, and let go lower than a quarter it closes. Nothing is laid
-over the page in either, so the page stays in use while they are open.
+over the page in either, so the page stays in use while they are open. Over
+the screens the phone's sheet lies on top of them and never shrinks or moves
+them (Justin, 2026-12-03); only the page alone keeps clear of it.
 
 Every control is written into the address
 (`#v=main.a&s=none&t=both&d=auto&b=grid&k=dracula&w=600x800&c=0`), and an

@@ -317,51 +317,54 @@
 	style:height="{place.height}px"
 	style:z-index={depth}
 >
-	<figcaption
-		class="flex items-end gap-[0.5em] overflow-hidden pb-[0.3em] whitespace-nowrap text-base-600-300"
-		style:height="{label}px"
-		style:font-size="{fontSize}px"
-	>
-		{#if onmove}
-			<!-- A plain button: the handle needs the press itself, as it starts, which the library's Button keeps. -->
-			<button
-				type="button"
-				class="grid shrink-0 cursor-grab touch-none place-items-center rounded-md border-0 bg-transparent p-[0.25em] text-current hover:bg-base-500/15 active:cursor-grabbing"
-				aria-label="Move this {frame.label.toLowerCase()}"
-				title="Drag to move this {frame.label.toLowerCase()}"
-				onpointerdown={drag}
-			>
-				<Icon
-					icon="icon-[mdi--drag]"
-					class="size-[1.2em]"
-				/>
-			</button>
-		{/if}
-		<Button
-			ghost
-			label={frame.label}
-			title="Zoom to this {frame.label.toLowerCase()}"
-			class="shrink-0 px-[0.4em]! py-[0.25em]! font-semibold text-base-950-50"
-			onclick={onfocus}
-		/>
-		{#if frame.name}<span class="name min-w-0 truncate pb-[0.25em] font-semibold">{frame.name}</span
-			>{/if}
-		<span
-			class="size shrink-0 pb-[0.25em] tabular-nums"
-			title="The page gets {pageSize}">{size}</span
+	{#if label > 0}
+		<figcaption
+			class="flex items-end gap-[0.5em] overflow-hidden pb-[0.3em] whitespace-nowrap text-base-600-300"
+			style:height="{label}px"
+			style:font-size="{fontSize}px"
 		>
-		<Button
-			ghost
-			href={frame.page}
-			external
-			variant="icon"
-			icon="icon-[mdi--open-in-new]"
-			label="Open on its own"
-			aria-label="Open {frame.name || 'this page'} on its own"
-			title="Open on its own"
-			class="ms-auto shrink-0 p-[0.25em]!"
-		/>
-	</figcaption>
+			{#if onmove}
+				<!-- A plain button: the handle needs the press itself, as it starts, which the library's Button keeps. -->
+				<button
+					type="button"
+					class="grid shrink-0 cursor-grab touch-none place-items-center rounded-md border-0 bg-transparent p-[0.25em] text-current hover:bg-base-500/15 active:cursor-grabbing"
+					aria-label="Move this {frame.label.toLowerCase()}"
+					title="Drag to move this {frame.label.toLowerCase()}"
+					onpointerdown={drag}
+				>
+					<Icon
+						icon="icon-[mdi--drag]"
+						class="size-[1.2em]"
+					/>
+				</button>
+			{/if}
+			<Button
+				ghost
+				label={frame.label}
+				title="Zoom to this {frame.label.toLowerCase()}"
+				class="shrink-0 px-[0.4em]! py-[0.25em]! font-semibold text-base-950-50"
+				onclick={onfocus}
+			/>
+			{#if frame.name}<span class="name min-w-0 truncate pb-[0.25em] font-semibold"
+					>{frame.name}</span
+				>{/if}
+			<span
+				class="size shrink-0 pb-[0.25em] tabular-nums"
+				title="The page gets {pageSize}">{size}</span
+			>
+			<Button
+				ghost
+				href={frame.page}
+				external
+				variant="icon"
+				icon="icon-[mdi--open-in-new]"
+				label="Open on its own"
+				aria-label="Open {frame.name || 'this page'} on its own"
+				title="Open on its own"
+				class="ms-auto shrink-0 p-[0.25em]!"
+			/>
+		</figcaption>
+	{/if}
 
 	<div
 		class="body relative"

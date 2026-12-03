@@ -84,6 +84,8 @@
 	const SPOTS_KEY = 'play:v4:spots';
 	/** Whether the Layout control says Free: the screens are the viewer's to place (the start). */
 	const FREE_KEY = 'play:v4:free';
+	/** Whether each screen's name line shows above it (Justin, 2026-12-03: it gets in the way on a phone). */
+	const NAMES_KEY = 'play:v4:names';
 	/** The Layout control's own choice for it. */
 	const FREE = 'free';
 	/** The helpers set for every component, kept from page to page. */
@@ -96,7 +98,9 @@
 	const INK =
 		'[--theme-color-secondary:var(--color-base-950)] [--color-secondary-400:var(--color-base-700)]';
 	/** On screen at the fitted zoom: each device's name line, and the space between devices (less on a phone). */
-	const label = $derived(isWide() ? 30 : 22);
+	let isNamed = $state(readKept(NAMES_KEY) !== 'no');
+	/** The line above each screen for its name, in screen pixels; none while the names are hidden. */
+	const label = $derived(isNamed ? (isWide() ? 30 : 22) : 0);
 	const gap = $derived(isWide() ? 28 : 20);
 
 	const dark = new MediaQuery('prefers-color-scheme: dark');
@@ -129,7 +133,10 @@
 	/** How many times the component has told each of its events, since the page opened. */
 	let told: Record<string, number> = $state({});
 	let isDockOpen = $state(readKept(DOCK_KEY) === 'open');
-	/** On a phone, the room the open Controls take at the bottom: the page keeps clear of it. */
+	/**
+	 * On a phone, the room the open Controls take at the bottom: the page alone keeps clear of it. On the screens the
+	 * sheet lies over them instead, so opening it never shrinks or moves them (Justin, 2026-12-03).
+	 */
 	let dockRest = $state(0);
 	let copyNote = $state({ link: '', settings: '' });
 	let copied = $state('');
@@ -424,7 +431,7 @@
 	let laidOut = '';
 	$effect(() => {
 		if (!packed) return;
-		const key = `${settings.layout}|${settings.isStacked}|${frames.map((frame) => frame.key).join()}`;
+		const key = `${settings.layout}|${settings.isStacked}|${isNamed}|${frames.map((frame) => frame.key).join()}`;
 		const isFirst = laidOut === '';
 		const isNew = key !== laidOut;
 		laidOut = key;
@@ -450,6 +457,7 @@
 	$effect(() => keep(SPOTS_KEY, JSON.stringify(spots)));
 	$effect(() => keep(HELPERS_KEY, JSON.stringify(helped)));
 	$effect(() => keep(FREE_KEY, isFree ? 'yes' : 'no'));
+	$effect(() => keep(NAMES_KEY, isNamed ? 'yes' : 'no'));
 
 	$effect(() => keep(DOCK_KEY, isDockOpen ? 'open' : 'shut'));
 
@@ -674,7 +682,7 @@
 <Component class="theme-heavy relative flex min-h-0 flex-1">
 	<div
 		class="relative flex min-h-0 min-w-0 flex-1"
-		style:padding-bottom="{isWide() ? 0 : dockRest}px"
+		style:padding-bottom="{isWide() || !isNormal ? 0 : dockRest}px"
 	>
 		{#if isNormal}
 			<div
@@ -857,6 +865,13 @@
 					</div>
 				{/if}
 				{#if !isNormal}
+					<label class="flex items-center justify-between gap-3 px-1 text-sm">
+						<span>Screen names</span>
+						<Switch
+							label="Screen names"
+							bind:checked={isNamed}
+						/>
+					</label>
 					<label class="flex items-center justify-between gap-3 px-1 text-sm">
 						<span>Stacked</span>
 						<Switch
