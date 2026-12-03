@@ -68,8 +68,9 @@ e2e/                           the browser test (#498, Playwright, `playwright.c
                                logs; `pnpm --filter app exec vp build`, then `pnpm test:e2e` from the root (a
                                Chromium that is not Playwright's own is named in CHROMIUM_PATH); CI runs it on dev
 src/routes/api/                server routes the app calls: export/pdf, places, convert (#294)
-src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture itself, kept
-                               on the device for good, or anything else on to a signed link (#481)
+src/routes/files/[id]/         the app's address of a file: checks the member, then sends a picture (#481) or a
+                               PDF (#573) of 4 MB or less itself, kept on the device for good, or anything else,
+                               a video too, on to a signed link
 src/routes/video/[id]/         plays a stored video: what a video's Thumbnail links to in the PDF (#327)
 src/routes/local-files/        the local folder store's signed addresses (no Supabase settings only)
 src/routes/report/             a report's link, /report/<project>/<page>: what a report page's QR code
