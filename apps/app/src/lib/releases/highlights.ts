@@ -229,6 +229,30 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 	'1.3.0': {
 		features: [
 			{
+				title: 'Signatures that update themselves',
+				points: [
+					'Change your signature photo or banner in the app, and emails you already sent show the new one.',
+					'A tap on your banner always opens the link of the banner showing now.',
+					'We will tell you when to copy your signature into Outlook one last time. After that, you never paste it again.'
+				]
+			},
+			{
+				title: 'One company banner',
+				points: [
+					'Admins: set one banner and its link for the whole company, under Campaigns in any signature’s Banners.',
+					'Every signature with no banner of its own shows it, in emails already sent too.',
+					'Want your own? Pick it as your Banner. Pick Company banner to go back.'
+				]
+			},
+			{
+				title: 'Banner campaigns',
+				points: [
+					'Admins: put a banner on everyone’s signature for set days, like Christmas, once or every year. Add one under Campaigns in any signature’s Banners.',
+					'Cover everyone and untick anyone to leave them out, or pick only a few, like the crew going to a trade show.',
+					'While a campaign covers your signature, a note in your Banners and Preview names it and its last day. Your usual banner comes back after.'
+				]
+			},
+			{
 				title: 'Smaller updates',
 				points: [
 					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',

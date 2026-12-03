@@ -36,7 +36,15 @@ export type SettingsType = {
 	 * machine as one. A production deployment never reads it.
 	 */
 	developmentSuperAdmin?: { email: string; teamEmail?: string };
+	/**
+	 * The go address (#603, #604): where a signature's pictures and links are built (GO_ORIGIN, with no trailing
+	 * slash), and Cloudflare's reset of a changed picture there (CLOUDFLARE_ZONE_ID and CLOUDFLARE_PURGE_TOKEN, both
+	 * needed). Unset: each is built on the app's own address, as the request gives it.
+	 */
+	go?: GoSettingsType;
 };
+
+export type GoSettingsType = { origin: string; purge?: { zoneId: string; token: string } };
 
 export type EnvType = Record<string, string | undefined>;
 
@@ -53,6 +61,27 @@ function toHttps(host?: string) {
 
 function toLowerEmail(email?: string) {
 	return email?.trim().toLowerCase() || undefined;
+}
+
+// A web address's origin; nothing for anything else, so a mistyped one leaves the app on its own address.
+function toWebOrigin(address?: string) {
+	if (!address) return undefined;
+	try {
+		const url = new URL(address.trim());
+		return /^https?:$/.test(url.protocol) ? url.origin : undefined;
+	} catch {
+		return undefined;
+	}
+}
+
+function toGo(env: EnvType): GoSettingsType | undefined {
+	const origin = toWebOrigin(env.GO_ORIGIN);
+	if (!origin) return undefined;
+	const purge =
+		env.CLOUDFLARE_ZONE_ID && env.CLOUDFLARE_PURGE_TOKEN
+			? { zoneId: env.CLOUDFLARE_ZONE_ID, token: env.CLOUDFLARE_PURGE_TOKEN }
+			: undefined;
+	return purge ? { origin, purge } : { origin };
 }
 
 export function readSettings(env: EnvType): SettingsType {
@@ -107,6 +136,7 @@ export function readSettings(env: EnvType): SettingsType {
 		ways,
 		storage,
 		supabase,
-		developmentSuperAdmin
+		developmentSuperAdmin,
+		go: toGo(env)
 	};
 }

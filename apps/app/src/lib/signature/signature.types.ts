@@ -1,6 +1,7 @@
 // Email signatures (#354): what the server answers the screen, and what the screen sends back.
 import type { EmailSignatureData } from '@layerd/ui';
 import type { EditType } from '#lib/photo/photo.edit.js';
+import type { CAMPAIGN_COMPANY } from './signature.constants';
 
 export type SignatureType = EmailSignatureData;
 
@@ -45,26 +46,152 @@ export type GroupEmailType = { email: string; name: string };
  * the ONE banner it shows, each picked from its panel of pictures (`photos`, `banners`: the built-in ones and the
  * person's uploads, in their order, each with its edit), and the shared addresses shown under it (`groupEmails`), out
  * of every one there is (`groups`). `isPicked` says the photo was picked or uploaded, not the one the Sheet and the
- * defaults give.
+ * defaults give. `isCompany` says the banner is the company's, shown because the signature has none of its own (#606),
+ * and `company` is the company banner it can go back to: there when a signature with no pick follows it.
  */
 export type SignaturePartsType = {
 	photo: SignaturePhotoType & ShownPartType & { isPicked: boolean };
-	banner?: SignatureBannerType & ShownPartType;
+	banner?: SignatureBannerType & ShownPartType & { isCompany?: boolean };
+	company?: { source: string; link: string } & ShownPartType;
 	photos: PanelShownType[];
 	banners: PanelShownType[];
 	groups: GroupEmailType[];
 	groupEmails: string[];
 };
 
-/** One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not. */
+/**
+ * A Campaign (#603, #607): a banner an Admin schedules over the signatures it is for, from its first day to its last,
+ * both included, on the team's clock. A `yearly` one comes back every year on the same month and day; a `once` one
+ * runs those days only, and wins over a yearly one. It is for everyone but those left out (`isEveryone`, `leftOut`),
+ * new people included, or only for those picked (`picked`), each named as a live record names its owner
+ * (`team:<Team record id>`, `mailbox:<slug>`). Where two of one kind clash, the higher `rank` wins.
+ */
+export type CampaignType = {
+	id: string;
+	kind: 'once' | 'yearly';
+	name: string;
+	/** What its banner is made from, as a choice names it: `drive:<file id>` or `upload:<file>`. */
+	banner: string;
+	link: string;
+	/** Its first and last day, each `YYYY-MM-DD`. */
+	start: string;
+	end: string;
+	isEveryone: boolean;
+	picked: string[];
+	leftOut: string[];
+	rank: number;
+};
+
+/** A signature a Campaign can cover, as its tick list names it: a person's or a shared mailbox's. */
+export type CampaignSignatureType = { owner: string; name: string; isMailbox: boolean };
+
+/**
+ * What an Admin sees and changes of the Campaigns (#603, #606), sent with any signature they open: the scheduled
+ * Campaigns in the order they were added (`scheduled`, #607), each with its banner's small picture; every signature
+ * one can cover (`signatures`); the company banner, which every signature with no banner of its own shows; and the
+ * banners one can be set to (`banners`: the company's in the Email Banners folder, and any uploaded for a campaign).
+ */
+export type CampaignPartsType = {
+	scheduled: (CampaignType & { preview: string })[];
+	signatures: CampaignSignatureType[];
+	company: { source: string; link: string } & ShownPartType;
+	banners: ChoiceType[];
+};
+
+/** The company banner as an Admin saves it: the banner it shows and where a tap on it goes. */
+export type CompanyBannerSaveType = { kind: typeof CAMPAIGN_COMPANY; banner: string; link: string };
+
+/**
+ * A Campaign as an Admin saves it (#607): a new one with no `id`. `losesTo` names the Campaigns of its kind that
+ * clash with it and that the Admin picked to win; over every other one it clashes with, it wins.
+ */
+export type CampaignScheduleType = Omit<CampaignType, 'id' | 'rank'> & {
+	id?: string;
+	losesTo?: string[];
+};
+
+/**
+ * A Campaign or the company banner as its window edits it (signature-campaign.svelte): one shape for both, the
+ * company banner (`CAMPAIGN_COMPANY`) using its banner and link alone. Save sends it as a `CampaignSaveType`.
+ */
+export type CampaignDraftType = Omit<CampaignScheduleType, 'kind' | 'losesTo'> & {
+	kind: typeof CAMPAIGN_COMPANY | CampaignType['kind'];
+};
+
+/**
+ * What an Admin saves of the Campaigns: the company banner (`CAMPAIGN_COMPANY`), a Campaign added or changed (`once`,
+ * `yearly`), or one deleted (`delete`).
+ */
+export type CampaignSaveType =
+	| CompanyBannerSaveType
+	| CampaignScheduleType
+	| { kind: 'delete'; id: string };
+
+/**
+ * The Campaign whose banner a signature shows now (#608): what the note in its Banners and beside its Preview says.
+ * Anyone who may open the signature is given it, and nothing else of the Campaigns.
+ */
+export type CampaignRunningType = {
+	name: string;
+	/** The last day it shows, `YYYY-MM-DD`: its own last day, or the day before another Campaign covers it. */
+	until: string;
+	/** The Campaign that shows the day after, by its name; none when the signature's usual banner comes back. */
+	next?: string;
+	/** Whether the signature has a banner of its own to come back; with none, the company banner does. */
+	hasBanner: boolean;
+	/** Whether the signature is the reader's own. */
+	isOwn: boolean;
+};
+
+/** A banner uploaded for a campaign, as a choice to pick; or why not. It joins no one's banner panel. */
+export type CampaignUploadAnswerType =
+	| { isAllowed: true; banner: ChoiceType }
+	| { isAllowed: false; reason: string };
+
+/**
+ * One signature, with the shared mailboxes for an Admin and, for a person's, its photo and banners to edit; or why not.
+ * Its photo and banner are Live pictures (#605): `shown` gives, for each live address in it, the Fixed picture that
+ * address shows now, which the Preview draws while Copy copies the live address. An Admin's also carries the
+ * Campaigns (`campaigns`, #606), and anyone's the Campaign its banner shows now (`running`, #608).
+ */
 export type SignatureAnswerType =
 	| {
 			isAllowed: true;
 			signature: SignatureType;
+			shown: Record<string, string>;
 			mailboxes: MailboxType[];
 			parts?: SignaturePartsType;
+			campaigns?: CampaignPartsType;
+			running?: CampaignRunningType;
 	  }
 	| { isAllowed: false; reason: string };
+
+/** A banner a live record can show: its made picture's file in the store's signatures folder, and where it goes. */
+export type LiveBannerType = { file: string; link: string };
+
+/**
+ * A Campaign as a live record keeps it (#603): a banner that covers the signature's own from the first of its days to
+ * the last, midnight to midnight Central time. A `yearly` one repeats its month and day every year, whatever year its
+ * dates were written in, and may run over New Year.
+ */
+export type LiveCampaignType = LiveBannerType & {
+	id: string;
+	kind: 'once' | 'yearly';
+	/** Its first and last day, each `YYYY-MM-DD`. */
+	start: string;
+	end: string;
+};
+
+/**
+ * What a signature's Live pictures show (#603, #605): its made photo's file, its own banner (none: it follows the
+ * company banner), the company banner (`company`), and the Campaigns that cover it, in the order they win.
+ */
+export type LiveRecordType = {
+	photo: string | null;
+	banner: LiveBannerType | null;
+	company: LiveBannerType | null;
+	campaigns: LiveCampaignType[];
+};
 
 /** Which signature: a Team record's (by id), a shared mailbox's (by slug), or, with neither, the User's own. */
 export type SignatureAskType = { person?: string; mailbox?: string };

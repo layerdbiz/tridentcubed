@@ -200,6 +200,8 @@
 	{#if signature.html}
 		<SignatureCanvas
 			html={signature.html}
+			shown={signature.shown}
+			running={signature.running}
 			{top}
 		/>
 	{:else}

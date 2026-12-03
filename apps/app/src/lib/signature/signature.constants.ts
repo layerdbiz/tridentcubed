@@ -9,6 +9,64 @@ export const SIGNATURE_PICTURES = '/signature/';
 /** A signature picture's file name: what it was made from, hashed, and always a PNG. */
 export const SIGNATURE_PICTURE_FILE = /^[0-9a-f]{24}\.png$/;
 
+/**
+ * Where a signature's Fixed pictures are answered on the go address (#604): the icons and logos, each one version of a
+ * picture that never changes, kept a year. Emails sent before it keep `SIGNATURE_PICTURES`, which still answers.
+ */
+export const FIXED_PICTURES = '/fixed/';
+
+/**
+ * A Fixed picture's file name, `<name>.<hash>.png`: a lowercase name for people reading the address, then the made
+ * picture's own name (`SIGNATURE_PICTURE_FILE`), which is the file it answers.
+ */
+export const FIXED_PICTURE_FILE = /^[a-z]+\.([0-9a-f]{24}\.png)$/;
+
+/**
+ * Where a signature's Live pictures are answered on the go address (#603): `/live/<signature>/photo.png` and
+ * `/live/<signature>/banner.png`, each the picture that signature shows now.
+ */
+export const LIVE_PICTURES = '/live/';
+
+/** A Live picture's file name under its signature: the photo or the banner. */
+export const LIVE_PICTURE_FILE = /^(photo|banner)\.png$/;
+
+/**
+ * The company banner's kind among the Campaigns (#606): what its row, and a save of it, say they are. The code calls
+ * it the company banner, as the glossary does; the value stays `default`, since the rows kept already hold it and
+ * dev.app reads the same database, where nothing kept is renamed.
+ */
+export const CAMPAIGN_COMPANY = 'default';
+
+/** How the company banner is named among banners: the `id` of the banner a signature shows when it follows it. */
+export const COMPANY_BANNER = 'company';
+
+/**
+ * How a live record, and a Campaign, name whose signature it is: `team:<Team record id>` for a person's,
+ * `mailbox:<slug>` for a shared mailbox's. Built and read in one place (`toLiveOwner`, `toLiveOwnerParts`).
+ */
+export const LIVE_OWNER = /^(team|mailbox):([\w-]{1,80})$/;
+
+/** A signature's name in its go addresses: its live record's id, which never changes. */
+export const LIVE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** Where a signature's banner link goes on the go address (#603): `/visit/<signature>`, on to the banner showing now. */
+export const LIVE_VISIT = '/visit/';
+
+/**
+ * Where a banner takes a reader when it has no link of its own: one someone uploads, until they give it one, and a
+ * signature's banner link on the go address when the banner showing has none, or no banner shows.
+ */
+export const BANNER_HOME = 'https://tridentcubed.com';
+
+/** How long a mail app may keep a Live picture, in seconds: an hour (#579 may change it). */
+export const LIVE_KEPT = 60 * 60;
+
+/** How long Cloudflare keeps a Live picture at most, in seconds: a day, so a missed reset mends itself by the next. */
+export const LIVE_KEPT_CLOUDFLARE = 24 * 60 * 60;
+
+/** The clock a Campaign's days run on, midnight to midnight: the team's own. */
+export const LIVE_CLOCK = 'America/Chicago';
+
 /** Where the server keeps them in the file store, beside the app's own files. */
 export const SIGNATURE_FOLDER = 'signatures';
 
@@ -103,9 +161,6 @@ export const DEFAULT_BANNER = {
 	name: 'trident-cubed-map.png',
 	href: 'https://tridentcubed.com'
 };
-
-/** Where a banner someone uploads takes a reader, until they give it a link of its own. */
-export const UPLOAD_BANNER_LINK = 'https://tridentcubed.com';
 
 /**
  * The signature Google Sheets the website reads through Sheetari (#62): the shared addresses under each person, the

@@ -3,21 +3,32 @@
 // or a picture uploaded for one, as it came, for the editor (`?upload=<file>`). POST with JSON: keeps the photo and
 // the one banner as edited, the photo and banner panels' order and edits, and the group emails (`{ person?, photo?,
 // banner?, photos?, banners?, groupEmails?, addGroup? }`, each whole). POST with a picture
-// (`?kind=photo|banner&person=<id>`): keeps an uploaded photo or banner at the end of its panel, as the one in use. Each answers the
-// signature as it is now. The work, who may ask and how its pictures are made are in #lib/server/signature.ts. The
-// sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks again itself, as a remote
-// function would.
+// (`?kind=photo|banner&person=<id>`): keeps an uploaded photo or banner at the end of its panel, as the one in use.
+// Each answers the signature as it is now.
+//
+// An Admin's Campaigns (#606, #607) go through here too, since their banners are made here: POST with JSON
+// `{ person?, campaign }` and answers the signature as it is now. The campaign is the company banner (`{ kind:
+// 'default', banner, link }`), a Campaign added or, with its `id`, changed (`{ kind: 'once' | 'yearly', id?, name,
+// banner, link, start, end, isEveryone, picked, leftOut, losesTo? }`), or one deleted (`{ kind: 'delete', id }`).
+// POST with a picture and `?kind=banner&for=campaign` keeps a banner uploaded for a campaign and answers it as a
+// banner to pick, in no one's panel.
+//
+// The work and who may ask are in #lib/server/signature.ts and #lib/server/campaign.ts, how the pictures are made in
+// #lib/server/picture.ts. The sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks
+// again itself, as a remote function would.
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
 import { getServer } from '#lib/server/server.js';
-import { REPORT_CROP_RATIOS, MAX_LINK, MAX_UPLOAD_BYTES } from '#lib';
 import {
-	readSignature,
-	readUpload,
-	saveSignature,
-	uploadSignature,
-	UPLOAD_TYPES
-} from '#lib/server/signature.js';
+	CAMPAIGN_COMPANY,
+	REPORT_CROP_RATIOS,
+	MAX_LINK,
+	MAX_UPLOAD_BYTES,
+	toLiveOwnerParts
+} from '#lib';
+import { saveCampaign, uploadCampaign } from '#lib/server/campaign.js';
+import { readUpload, UPLOAD_TYPES } from '#lib/server/picture.js';
+import { readSignature, saveSignature, uploadSignature } from '#lib/server/signature.js';
 import type { RequestHandler } from './$types';
 
 // Its own Vercel function: sharp loads only here, with time for a cold start and a few pictures made at once.
@@ -91,7 +102,53 @@ const SAVE = v.object({
 	)
 });
 
-const UPLOAD = v.object({ person: PERSON, kind: v.picklist(['photo', 'banner']) });
+// A campaign's own id, and the signatures it names: a person's (`team:<Team record id>`) or a shared mailbox's.
+const CAMPAIGN_ID = v.pipe(v.string(), v.uuid());
+const OWNERS = v.pipe(
+	v.array(
+		v.pipe(
+			v.string(),
+			v.check((owner) => Boolean(toLiveOwnerParts(owner)))
+		)
+	),
+	v.maxLength(1000)
+);
+// A day as a date input gives it, or empty: the server says which day is missing or not a real one.
+const DAY = v.pipe(v.string(), v.maxLength(10));
+
+// An Admin's change to the Campaigns (#606, #607), from whichever signature they have open: the company banner, a
+// Campaign added or changed, or one deleted.
+const CAMPAIGN = v.object({
+	person: PERSON,
+	campaign: v.variant('kind', [
+		v.object({
+			kind: v.literal(CAMPAIGN_COMPANY),
+			banner: v.pipe(SOURCE, v.minLength(1)),
+			link: LINK
+		}),
+		v.object({
+			kind: v.picklist(['once', 'yearly']),
+			id: v.optional(CAMPAIGN_ID),
+			name: v.pipe(v.string(), v.maxLength(120)),
+			banner: SOURCE,
+			link: LINK,
+			start: DAY,
+			end: DAY,
+			isEveryone: v.boolean(),
+			picked: OWNERS,
+			leftOut: OWNERS,
+			losesTo: v.optional(v.pipe(v.array(CAMPAIGN_ID), v.maxLength(200)))
+		}),
+		v.object({ kind: v.literal('delete'), id: CAMPAIGN_ID })
+	])
+});
+
+// A picture for a person's signature, or, with `for=campaign`, a banner for a campaign.
+const UPLOAD = v.object({
+	person: PERSON,
+	kind: v.picklist(['photo', 'banner']),
+	for: v.optional(v.literal('campaign'))
+});
 
 const NO_STORE = { 'cache-control': 'private, no-store' };
 
@@ -99,18 +156,20 @@ function refuse(reason: string, status: number) {
 	return json({ isAllowed: false, reason }, { status, headers: NO_STORE });
 }
 
-// The server's parts, or why signatures cannot be made here.
-async function readParts(locals: App.Locals) {
+// The server's parts, and the request's for a signature (its go addresses built on the go address, #604, and a changed
+// Live picture reset on Cloudflare with its settings, #605), or why signatures cannot be made here.
+async function readParts(locals: App.Locals, url: URL) {
 	if (!locals.actor?.organizationId) return refuse('Sign in first.', 401);
-	const { claims, store } = await getServer();
+	const { settings, claims, store } = await getServer();
 	if (!claims || !store) {
 		return refuse('Signatures cannot be made yet: storage is not set up.', 503);
 	}
-	return { actor: locals.actor, server: { claims, store } };
+	const asking = { origin: url.origin, go: settings.go, fetch };
+	return { actor: locals.actor, server: { claims, store }, asking };
 }
 
 export const GET: RequestHandler = async ({ url, locals }) => {
-	const parts = await readParts(locals);
+	const parts = await readParts(locals, url);
 	if (parts instanceof Response) return parts;
 	const file = url.searchParams.get('upload');
 	if (file) {
@@ -129,21 +188,31 @@ export const GET: RequestHandler = async ({ url, locals }) => {
 		mailbox: url.searchParams.get('mailbox') ?? undefined
 	});
 	if (!asked.success) return refuse('Say whose signature.', 400);
-	const answer = await readSignature(parts.server, parts.actor, asked.output, {
-		origin: url.origin,
-		fetch
-	});
+	const answer = await readSignature(parts.server, parts.actor, asked.output, parts.asking);
 	return json(answer, { headers: NO_STORE });
 };
 
 export const POST: RequestHandler = async ({ url, request, locals }) => {
-	const parts = await readParts(locals);
+	const parts = await readParts(locals, url);
 	if (parts instanceof Response) return parts;
-	const asking = { origin: url.origin, fetch };
+	const { asking } = parts;
 	const type = request.headers.get('content-type')?.split(';')[0].trim() ?? '';
 
 	if (type === 'application/json') {
-		const saved = v.safeParse(SAVE, await request.json().catch(() => undefined));
+		const body: unknown = await request.json().catch(() => undefined);
+		const campaign = v.safeParse(CAMPAIGN, body);
+		if (campaign.success) {
+			const { person, campaign: save } = campaign.output;
+			const verdict = await saveCampaign(parts.server, parts.actor, save, asking);
+			const answer = verdict.isAllowed
+				? await readSignature(parts.server, parts.actor, { person }, asking)
+				: verdict;
+			return json(answer, { headers: NO_STORE });
+		}
+		if (body && typeof body === 'object' && 'campaign' in body) {
+			return refuse('That campaign cannot be saved as it is.', 400);
+		}
+		const saved = v.safeParse(SAVE, body);
 		if (!saved.success) return refuse('Say which photo, banner or group emails.', 400);
 		const answer = await saveSignature(parts.server, parts.actor, saved.output, asking);
 		return json(answer, { headers: NO_STORE });
@@ -151,7 +220,8 @@ export const POST: RequestHandler = async ({ url, request, locals }) => {
 
 	const asked = v.safeParse(UPLOAD, {
 		person: url.searchParams.get('person') ?? undefined,
-		kind: url.searchParams.get('kind') ?? undefined
+		kind: url.searchParams.get('kind') ?? undefined,
+		for: url.searchParams.get('for') ?? undefined
 	});
 	if (!asked.success) return refuse('Say whether it is a photo or a banner.', 400);
 	if (!UPLOAD_TYPES[type]) return refuse('Send a JPEG, PNG or WebP picture.', 415);
@@ -159,6 +229,10 @@ export const POST: RequestHandler = async ({ url, request, locals }) => {
 		return refuse('That picture is too big. Pick a smaller one.', 413);
 	}
 	const bytes = new Uint8Array(await request.arrayBuffer());
+	if (asked.output.for === 'campaign') {
+		const answer = await uploadCampaign(parts.server, parts.actor, { type, bytes });
+		return json(answer, { headers: NO_STORE });
+	}
 	const answer = await uploadSignature(
 		parts.server,
 		parts.actor,

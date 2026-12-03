@@ -6,7 +6,7 @@ import {
 	COMPANY_LOGO,
 	DEFAULT_BANNER,
 	DEFAULT_PHOTO,
-	UPLOAD_BANNER_LINK,
+	BANNER_HOME,
 	WEBSITE_ICONS
 } from './signature.constants';
 import {
@@ -14,7 +14,8 @@ import {
 	type MadeLookType,
 	type SignatureRecordType,
 	toBannerChoices,
-	toBannerSource,
+	toBannerSave,
+	toCompanyBanner,
 	toDriveFile,
 	toFetchAddress,
 	toIconPictures,
@@ -22,6 +23,7 @@ import {
 	toMailboxLook,
 	toMailboxSignature,
 	toOriginal,
+	toOwnBanner,
 	toBannerPanel,
 	toGroupChoices,
 	toGroupEmails,
@@ -35,7 +37,6 @@ import {
 	toPhotoSource,
 	toPreview,
 	toSharedAddresses,
-	toShownSize,
 	toSheets
 } from './signature.utils';
 
@@ -134,13 +135,16 @@ const grace: SignatureRecordType = {
 };
 const stranger: SignatureRecordType = { ...ada, name: 'New Person', email: 'new@example.com' };
 
-const BANNER = 'https://next.app.example/signature/bbb.png';
+// A signature's pictures as the server gives them: its Live photo and banner with the banner's link (#605), and its
+// icons' Fixed pictures.
+const BANNER = 'https://next.app.example/live/11111111-2222-4333-8444-555555555555/banner.png';
+const VISIT = 'https://next.app.example/visit/11111111-2222-4333-8444-555555555555';
 const MADE: MadeLookType = {
-	photo: 'https://next.app.example/signature/aaa.png',
-	banners: [{ address: BANNER, width: 1200, height: 350 }],
+	photo: 'https://next.app.example/live/11111111-2222-4333-8444-555555555555/photo.png',
+	banner: { src: BANNER, href: VISIT },
 	icons: {
-		phone: 'https://next.app.example/signature/ccc.png',
-		logo: 'https://next.app.example/signature/ddd.png'
+		phone: 'https://next.app.example/fixed/phone.ccc.png',
+		logo: 'https://next.app.example/fixed/logo.ddd.png'
 	}
 };
 
@@ -325,26 +329,61 @@ describe('the links a signature’s photo and banners take', () => {
 });
 
 describe('the banners a signature shows', () => {
-	it('start with the one picked, none when they said so, else the Sheet’s, else the Trident Cubed map', () => {
-		expect(toBannerSource(ada, sheets, `drive:${MAP}`)).toBe(`drive:${MAP}`);
-		expect(toBannerSource(ada, sheets, '')).toBe('');
-		expect(toBannerSource(ada, sheets)).toBe(`drive:${DRIVE_ID}`);
-		expect(toBannerSource(stranger, sheets)).toBe(`drive:${MAP}`);
-		expect(
-			toBannerSource(stranger, toSheets({ people: [], mailboxes: [], banners: [], social: [] }))
-		).toBe(`drive:${DEFAULT_BANNER.file}`);
-		expect(toPersonBanner(ada, sheets)).toEqual({
+	it('are a signature’s own when picked or named in the Sheet, and the company banner with neither (#606)', () => {
+		const picked = { id: 'a', source: `drive:${MAP}`, link: 'https://expo.example' };
+		const named = {
 			id: 'sheet',
 			source: `drive:${DRIVE_ID}`,
 			link: 'https://breakbulk.example'
+		};
+
+		expect(toOwnBanner(ada, sheets, { banners: [picked] })).toBe(picked);
+		// The one pick kept before a signature could have several.
+		expect(toOwnBanner(stranger, sheets, { banner: `drive:${DRIVE_ID}` })).toEqual(named);
+		expect(toOwnBanner(ada, sheets)).toEqual(named);
+		expect(toOwnBanner(stranger, sheets)).toBeUndefined();
+		expect(toOwnBanner(ada, sheets, { banner: '' })).toBeUndefined();
+		expect(toOwnBanner(ada, sheets, { banners: [] })).toBeUndefined();
+
+		// The Trident Cubed map is what the Sheet gave everyone before, so a row naming it has none of its own.
+		const mapped = toSheets({
+			people: [{ email: 'new@example.com', banner: DEFAULT_BANNER.name }],
+			mailboxes: [{ slug: 'ops', shortname: 'Operations', banner: DEFAULT_BANNER.name }],
+			banners: [{ banner: DEFAULT_BANNER.name, fileId: MAP }],
+			social: []
 		});
-		expect(toPersonBanner(ada, sheets, { banner: '' })).toBeUndefined();
+		expect(toOwnBanner(stranger, mapped)).toBeUndefined();
+		expect(toMailboxLook(mapped.mailboxes[0], mapped).banners).toEqual([]);
+
+		expect(toPersonBanner(ada, sheets)).toEqual(named);
+		expect(toPersonBanner(stranger, sheets)).toEqual(toCompanyBanner(sheets));
+		expect(toPersonBanner(ada, sheets, { banner: '' })).toEqual(toCompanyBanner(sheets));
+		expect(toPersonLook(stranger, sheets).banners).toEqual([]);
+	});
+
+	it('follow the company banner an Admin set, which starts as the Trident Cubed map (#606)', () => {
+		const none = toSheets({ people: [], mailboxes: [], banners: [], social: [] });
+		const kept = { banner: 'upload:0123456789abcdef01234567.png', link: 'https://expo.example' };
+		const set = { id: 'company', source: kept.banner, link: 'https://expo.example' };
+
+		expect(toCompanyBanner(sheets)).toEqual({
+			id: 'company',
+			source: `drive:${MAP}`,
+			link: 'https://tridentcubed.com'
+		});
+		expect(toCompanyBanner(none)).toEqual({
+			id: 'company',
+			source: `drive:${DEFAULT_BANNER.file}`,
+			link: DEFAULT_BANNER.href
+		});
+		expect(toCompanyBanner(sheets, kept)).toEqual(set);
+		expect(toPersonBanner(stranger, sheets, {}, toCompanyBanner(sheets, kept))).toEqual(set);
 	});
 
 	it('is ONE: the first saved, with its edit and link, none for an empty list', () => {
 		const saved = [
 			{ id: 'a', source: `drive:${MAP}`, link: 'https://expo.example', edit: { turns: 2 } },
-			{ id: 'b', source: 'upload:0123456789abcdef01234567.png', link: UPLOAD_BANNER_LINK }
+			{ id: 'b', source: 'upload:0123456789abcdef01234567.png', link: BANNER_HOME }
 		];
 		const look = toPersonLook(ada, sheets, { banner: '', banners: saved });
 
@@ -357,8 +396,7 @@ describe('the banners a signature shows', () => {
 					version: '7/30/2026',
 					edit: { turns: 2 }
 				},
-				href: 'https://expo.example',
-				alt: 'Trident cubed map'
+				href: 'https://expo.example'
 			}
 		]);
 		expect(toPersonLook(ada, sheets, { banners: [] }).banners).toEqual([]);
@@ -372,13 +410,8 @@ describe('the banners a signature shows', () => {
 		expect(panel.map(({ source, link, isOwn }) => ({ source, link, isOwn }))).toEqual([
 			{ source: `drive:${DRIVE_ID}`, link: 'https://breakbulk.example', isOwn: false },
 			{ source: `drive:${MAP}`, link: 'https://tridentcubed.com', isOwn: false },
-			{ source: upload, link: UPLOAD_BANNER_LINK, isOwn: true }
+			{ source: upload, link: BANNER_HOME, isOwn: true }
 		]);
-	});
-
-	it('show at their own shape, as wide as the signature at most', () => {
-		expect(toShownSize({ width: 1200, height: 350 })).toEqual({ width: 600, height: 175 });
-		expect(toShownSize({ width: 400, height: 100 })).toEqual({ width: 400, height: 100 });
 	});
 
 	it('are added from every banner in the folder', () => {
@@ -446,6 +479,72 @@ describe('what the screen edits', () => {
 		);
 	});
 
+	it('shows the company banner as the banner of a signature with none of its own, out of its panel when uploaded (#606)', () => {
+		const upload = 'upload:0123456789abcdef01234567.png';
+		const company = toCompanyBanner(sheets, { banner: upload, link: 'https://expo.example' });
+		const map = toPersonParts(stranger, sheets);
+		const uploaded = toPersonParts(stranger, sheets, {}, [], company);
+
+		expect(map.banner).toMatchObject({
+			source: `drive:${MAP}`,
+			link: 'https://tridentcubed.com',
+			label: 'Trident cubed map',
+			isCompany: true
+		});
+		expect(uploaded.banner).toEqual({
+			id: 'company',
+			source: upload,
+			link: 'https://expo.example',
+			label: 'Company banner',
+			preview: '/api/signature?upload=0123456789abcdef01234567.png',
+			original: '/api/signature?upload=0123456789abcdef01234567.png',
+			isCompany: true
+		});
+		expect(uploaded.banners.map((each) => each.source)).toEqual([
+			`drive:${DRIVE_ID}`,
+			`drive:${MAP}`
+		]);
+		// A banner of their own is never marked the company's.
+		expect(toPersonParts(ada, sheets).banner?.isCompany).toBeUndefined();
+	});
+
+	it('offers the company banner to go back to, unless the Sheet row names a banner of its own (#606)', () => {
+		const upload = 'upload:0123456789abcdef01234567.png';
+		const company = toCompanyBanner(sheets, { banner: upload, link: 'https://expo.example' });
+		const own = { id: 'b1', source: `drive:${DRIVE_ID}`, link: 'https://own.example' };
+		const picked = toPersonParts(stranger, sheets, { banners: [own] }, [], company);
+
+		expect(picked.banner).toMatchObject(own);
+		expect(picked.banner?.isCompany).toBeUndefined();
+		expect(picked.company).toEqual({
+			source: upload,
+			link: 'https://expo.example',
+			label: 'Company banner',
+			preview: '/api/signature?upload=0123456789abcdef01234567.png',
+			original: '/api/signature?upload=0123456789abcdef01234567.png'
+		});
+		expect(toPersonParts(stranger, sheets).company).toMatchObject({
+			source: `drive:${MAP}`,
+			label: 'Trident cubed map'
+		});
+		// With no pick, their signature shows the banner their Sheet row names, never the company's.
+		expect(toPersonParts(ada, sheets, {}, [], company).company).toBeUndefined();
+	});
+
+	it('is saved as the one picked, and as none of its own while it follows the company banner (#606)', () => {
+		const company = toCompanyBanner(sheets, {
+			banner: `drive:${MAP}`,
+			link: 'https://expo.example'
+		});
+		const edit = { turns: 1 };
+		const own = { id: 'b1', source: `drive:${DRIVE_ID}`, edit, link: 'https://own.example' };
+		const picked = toPersonParts(stranger, sheets, { banners: [own] }, [], company);
+
+		expect(toBannerSave(picked.banner)).toEqual(own);
+		expect(toBannerSave(toPersonParts(stranger, sheets, {}, [], company).banner)).toBeNull();
+		expect(toBannerSave(undefined)).toBeNull();
+	});
+
 	it('offers every group email once, the Sheet’s then the app’s, and starts from the Sheet row’s', () => {
 		expect(
 			toGroupChoices(sheets, [
@@ -483,17 +582,18 @@ describe('a person’s signature', () => {
 			href: 'https://www.linkedin.com/in/sheet',
 			src: MADE.photo,
 			slug: ada.id,
-			socialLinks: sheets.social,
-			banners: [
-				{
-					href: 'https://breakbulk.example',
-					src: BANNER,
-					alt: 'Breakbulk',
-					width: 600,
-					height: 175
-				}
-			]
+			socialLinks: sheets.social
 		});
+	});
+
+	it('points its photo and banner at their Live pictures, the banner as wide as the signature with no height', () => {
+		const signature = toPersonSignature(ada, sheets, toPersonLook(ada, sheets), MADE);
+
+		expect(signature.src).toBe(MADE.photo);
+		// No height, so a banner of any shape fits when the Live picture changes; its link follows the banner showing.
+		expect(signature.banners).toEqual([
+			{ href: VISIT, src: BANNER, alt: 'Trident Cubed', width: 600 }
+		]);
 	});
 
 	it('shows the copied icons and logo, leaving the website’s own for any not copied', () => {
@@ -548,7 +648,7 @@ describe('a shared mailbox’s signature', () => {
 			email: 'sales@example.com',
 			group: '',
 			href: 'https://example.com',
-			banners: [{ src: BANNER, alt: 'Breakbulk' }]
+			banners: [{ href: VISIT, src: BANNER, alt: 'Trident Cubed', width: 600 }]
 		});
 	});
 
@@ -561,6 +661,7 @@ describe('a shared mailbox’s signature', () => {
 			photoLink: '',
 			banners: []
 		});
-		expect(toMailboxSignature(ops, sheets, look, MADE).banners).toEqual([]);
+		// With no banner to show, its live record gives none, and the signature leaves the banner out.
+		expect(toMailboxSignature(ops, sheets, look, { icons: {} }).banners).toEqual([]);
 	});
 });

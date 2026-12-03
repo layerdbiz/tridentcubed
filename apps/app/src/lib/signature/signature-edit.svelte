@@ -11,13 +11,21 @@
 	// company banner and theirs. The one in use wears a green border. Every input has its help ? (Justin: "Every input
 	// that we have ... there has to be a help icon next to it"). The photo is the signature's own, always a circle in
 	// the email, and a tap on it there goes to its link.
+	// A signature with no banner of its own follows the company banner (#606): its Banner then reads Company banner,
+	// the first thing to pick, with the link an Admin set, and picking one of the panel's makes that one its own.
+	// Under the banner panel an Admin, and only one, gets the Campaigns list (signature-campaigns.svelte), which the
+	// server sends to no one else. Over the banner panel, anyone whose signature a Campaign covers right now reads
+	// which one and until when (signature-running.svelte, #608).
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
 	import {
+		COMPANY_BANNER,
 		PanelGroup as Group,
 		getLook,
 		getRows,
 		type GroupType,
 		type PhotoType,
+		SignatureCampaigns,
+		SignatureRunning,
 		toCountLabel,
 		valuesOf,
 		type SectionType
@@ -108,6 +116,27 @@
 			label: signature.shownOf(kind, photo.id)?.label ?? 'Picture',
 			image: photo.src
 		}));
+	}
+
+	// Whether the signature follows the company banner. When it can, Company banner is offered before the panel's
+	// banners, with the picture it shows now.
+	const isFollowing = $derived(Boolean(signature.draft?.banner?.isCompany));
+
+	function bannerOptions(photos: PhotoType[]) {
+		const options = optionsOf('banner', photos);
+		const company = signature.parts?.company;
+		if (!company) return options;
+		// Its own name, when it is one of the panel's banners, is said beside it.
+		const note = signature.parts?.banners.find((each) => each.source === company.source)?.label;
+		return [
+			{ value: COMPANY_BANNER, label: 'Company banner', note, image: company.preview },
+			...options
+		];
+	}
+
+	function pickBanner(picked: string) {
+		if (picked === COMPANY_BANNER) signature.followCompany();
+		else signature.pickBanner(picked);
 	}
 
 	// An Admin's new group email, typed in its window.
@@ -207,16 +236,17 @@
 				<Select
 					label="Banner"
 					icon="icon-[mdi--image-outline]"
-					options={optionsOf('banner', draft.banners.photos)}
-					value={draft.banner?.source ?? ''}
+					options={bannerOptions(draft.banners.photos)}
+					value={isFollowing ? COMPANY_BANNER : (draft.banner?.source ?? '')}
 					help={rows.helpOf('signature.banner')}
-					onpick={(source) => signature.pickBanner(source)}
+					onpick={pickBanner}
 				/>
 				{#if draft.banner}
 					<Input
 						label="Banner link"
 						{...LINK}
 						value={draft.banner.link}
+						disabled={isFollowing}
 						help={rows.helpOf('signature.bannerLink')}
 						onchange={(event: Event) =>
 							signature.setLink('banner', (event.target as HTMLInputElement).value)}
@@ -258,7 +288,19 @@
 			isOpen={open.includes('signature-banners')}
 			ontoggle={() => ontoggle('signature-banners')}
 		>
+			{#if signature.running}
+				<SignatureRunning
+					running={signature.running}
+					class="mb-3"
+				/>
+			{/if}
 			{@render panel('banner', draft.banners)}
+			{#if signature.campaigns}
+				<SignatureCampaigns
+					{signature}
+					class="mt-4 border-t border-secondary/10 pt-4"
+				/>
+			{/if}
 		</Group>
 	</div>
 {/if}

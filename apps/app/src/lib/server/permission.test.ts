@@ -5,7 +5,7 @@ import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import type { ActorType } from './db/claims';
 import * as schema from './db/schema';
 import { TRIDENT_CUBED } from './db/seed';
-import { type ChangeType, checkPermission, checkSignature } from './permission';
+import { type ChangeType, checkCampaign, checkPermission, checkSignature } from './permission';
 import { createTestSignIn } from './testing';
 
 const ORG = TRIDENT_CUBED.id;
@@ -489,6 +489,19 @@ describe('who may open an email signature (#354)', () => {
 		for (const actor of [admin, superAdmin]) {
 			expect(checkSignature(actor, { isOwn: false }).isAllowed).toBe(true);
 			expect(checkSignature(actor, { isOwn: false, isMailbox: true }).isAllowed).toBe(true);
+		}
+	});
+
+	it('keeps the company banner and the campaigns to an Admin, from their own signature too (#606)', () => {
+		for (const actor of [team, manager]) {
+			expect(checkCampaign(actor)).toEqual({
+				isAllowed: false,
+				reason: 'Only an Admin can change the company banner and the campaigns.'
+			});
+		}
+		expect(checkCampaign(guest).isAllowed).toBe(false);
+		for (const actor of [admin, superAdmin]) {
+			expect(checkCampaign(actor).isAllowed).toBe(true);
 		}
 	});
 });

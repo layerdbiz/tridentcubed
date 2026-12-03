@@ -73,6 +73,7 @@ const REASONS = {
 	seen: 'What someone has seen is only theirs.',
 	signature: 'Only an Admin can open someone else’s email signature.',
 	mailbox: 'Only an Admin can open a shared mailbox’s email signature.',
+	campaign: 'Only an Admin can change the company banner and the campaigns.',
 	role: 'Only an Admin can change a Team role.',
 	teamEmail:
 		'Only an Admin can change the email of an Admin’s or Manager’s Team record before they sign in.',
@@ -246,4 +247,13 @@ export function checkSignature(
 	if (isAdmin(actor)) return { isAllowed: true };
 	if (asked.isMailbox) return { isAllowed: false, reason: REASONS.mailbox };
 	return asked.isOwn ? { isAllowed: true } : { isAllowed: false, reason: REASONS.signature };
+}
+
+/**
+ * Whether `actor` may see and change the company banner and the Campaigns (#606): an Admin alone, whichever
+ * signature they are changed from, their own included.
+ */
+export function checkCampaign(actor: ActorType): VerdictType {
+	if (!actor.organizationId) return { isAllowed: false, reason: REASONS.guest };
+	return isAdmin(actor) ? { isAllowed: true } : { isAllowed: false, reason: REASONS.campaign };
 }
