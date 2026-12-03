@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { readFileSync } from 'node:fs';
+import { readdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
 
@@ -67,5 +67,89 @@ describe('how Vercel builds', () => {
 	it("runs the app's own build, the one CI checks", () => {
 		expect(buildCommand).toBe('pnpm build');
 		expect(scripts.build).toBe('vp build');
+	});
+});
+
+// Shared files keep a day (#574). Every app serves the shared static folder (`packages/ui/static`), whose files keep
+// their names when they change, so Vercel's default sent them with `max-age=0` and a browser asked "has it changed?"
+// on every view. Vercel matches a rule's `source` as a path: its words as they are, each `( )` group a regular
+// expression (path-to-regexp). The rules use nothing else, so these tests read them the same way.
+const { headers = [] } = JSON.parse(
+	readFileSync(fileURLToPath(new URL('../vercel.json', import.meta.url)), 'utf8')
+) as { headers?: { source: string; headers: { key: string; value: string }[] }[] };
+
+const STATIC = fileURLToPath(new URL('../../../packages/ui/static/', import.meta.url));
+const DAY = 86400;
+
+/** A rule's `source` as Vercel matches it. */
+function toPattern(source: string) {
+	let pattern = '';
+	let depth = 0;
+	for (let at = 0; at < source.length; at++) {
+		const char = source[at];
+		if (char === '\\') {
+			pattern += source.slice(at, at + 2);
+			at++;
+			continue;
+		}
+		if (char === '(') depth++;
+		pattern += depth > 0 ? char : char.replace(/[.*+?^${}|[\]/]/g, '\\$&');
+		if (char === ')') depth--;
+	}
+	return new RegExp(`^${pattern}$`);
+}
+
+/** The keep times the rules give a path, one per rule that matches it. */
+function toKeeps(path: string) {
+	return headers
+		.filter((rule) => toPattern(rule.source).test(path))
+		.map(
+			(rule) => rule.headers.find((header) => header.key.toLowerCase() === 'cache-control')?.value
+		);
+}
+
+/** How many seconds a browser keeps a file the rules give one keep time. */
+function toMaxAge(keep: string | undefined) {
+	return Number(/max-age=(\d+)/.exec(keep ?? '')?.[1] ?? 0);
+}
+
+/** Every file in the shared static folder, by its address. */
+function readStatic(folder = ''): string[] {
+	return readdirSync(`${STATIC}${folder}`, { withFileTypes: true }).flatMap((entry) =>
+		entry.isDirectory() ? readStatic(`${folder}${entry.name}/`) : [`/${folder}${entry.name}`]
+	);
+}
+
+describe('how long a browser keeps a shared file', () => {
+	const KEEPS = { email: 30 * DAY, branding: 7 * DAY };
+
+	it('keeps every file of the shared static folder a day or longer, by one rule only', () => {
+		const files = readStatic();
+		expect(files).toContain('/services/road-transport.webp');
+		expect(files).toContain('/video/wind-blast.webm');
+
+		for (const path of files) {
+			const keeps = toKeeps(path);
+			expect(keeps, path).toHaveLength(1);
+			expect(toMaxAge(keeps[0]), path).toBeGreaterThanOrEqual(DAY);
+		}
+	});
+
+	it('keeps the email pictures 30 days and the branding pictures 7, as before', () => {
+		for (const path of ['/emails/banners/new-website.png', '/team/aaron-davis-email.png'])
+			expect(toMaxAge(toKeeps(path)[0]), path).toBe(KEEPS.email);
+		expect(toMaxAge(toKeeps('/branding/logo-dark.png')[0])).toBe(KEEPS.branding);
+		for (const path of ['/team/hector-ramirez.webp', '/branding/logo-dark.svg', '/favicon.svg'])
+			expect(toMaxAge(toKeeps(path)[0]), path).toBe(DAY);
+	});
+
+	it('leaves the built files and the version check as SvelteKit sends them', () => {
+		for (const path of [
+			'/_app/immutable/assets/hero.B1x2y3.webp',
+			'/_app/version.json',
+			'/',
+			'/about'
+		])
+			expect(toKeeps(path), path).toEqual([]);
 	});
 });

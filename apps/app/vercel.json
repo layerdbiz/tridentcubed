@@ -1,5 +1,16 @@
 {
 	"$schema": "https://openapi.vercel.sh/vercel.json",
 	"buildCommand": "pnpm build",
-	"ignoreCommand": "[ \"${VERCEL_ENV:-production}\" != \"production\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != \"next\" ]"
+	"ignoreCommand": "[ \"${VERCEL_ENV:-production}\" != \"production\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != \"next\" ]",
+	"headers": [
+		{
+			"source": "/((?!_app/|api/|fixed/|live/|local-files/|signature/|start/).*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|webm|mp4|json|geojson|woff2?))",
+			"headers": [
+				{
+					"key": "Cache-Control",
+					"value": "public, max-age=86400, stale-while-revalidate=604800"
+				}
+			]
+		}
+	]
 }
