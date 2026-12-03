@@ -1,0 +1,829 @@
+<!doctype html>
+<!--
+	PROTOTYPE, throwaway: how an Admin sets roles and permissions inside the app (Justin, 2026-12-03).
+	Ideas to flip between: a.html the token way, b.html the Discord way, c.html the table way, d.html the questions
+	way, e.html the panels way, f.html the table you tap, g.html the tree way. Each is one file made from the prototype starter's rules: it fills its screen, follows data-theme, loads nothing
+	from elsewhere and holds made-up names only. Nothing is saved. The files are built from one shared piece (the list of
+	features, the rules for a box, the drawing helpers) and one piece per idea, so they stay in step.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Roles &amp; Permissions: G, the tree way</title>
+		<style>
+/* Colours: one set, switched by the theme (from the prototype starter). */
+:root {
+	color-scheme: light dark;
+	--page: light-dark(#f4f5f7, #101318);
+	--surface: light-dark(#ffffff, #1a1f27);
+	--soft: light-dark(#f0f2f5, #222833);
+	--line: light-dark(#dfe3e9, #2b323d);
+	--text: light-dark(#141a22, #eef1f5);
+	--muted: light-dark(#5d6877, #98a3b3);
+	--brand: light-dark(#1f6feb, #6ea8ff);
+	--on-brand: light-dark(#ffffff, #0b1220);
+	--good: light-dark(#18794e, #5fd39a);
+	--wait: light-dark(#9a6700, #f0c36a);
+	--new: light-dark(#bf3989, #f778ba);
+}
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+	min-height: 100dvh;
+	overflow-x: hidden;
+	overflow-wrap: anywhere;
+	background: var(--page);
+	color: var(--text);
+	font: 16px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+	-webkit-text-size-adjust: 100%;
+}
+h1, h2, h3, p, ul { margin: 0; }
+ul { padding: 0; list-style: none; }
+button, select, input { font: inherit; color: inherit; }
+button { cursor: pointer; }
+button:disabled, select:disabled { cursor: not-allowed; opacity: 0.55; }
+small, .muted { color: var(--muted); }
+small { font-size: 13px; }
+
+.bar {
+	position: sticky; top: 0; z-index: 5;
+	display: flex; align-items: center; gap: 10px;
+	padding: 10px 16px; padding-top: max(10px, env(safe-area-inset-top));
+	background: var(--surface); border-bottom: 1px solid var(--line);
+}
+.bar h1 { flex: 1; min-width: 0; font-size: 18px; }
+.bar .back { border: 0; background: none; font-size: 22px; line-height: 1; padding: 4px 6px; }
+.tag { padding: 3px 10px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap;
+	color: var(--brand); background: color-mix(in oklab, var(--brand) 14%, transparent); }
+.wrap { max-width: 900px; margin: 0 auto; padding: 16px; padding-bottom: max(24px, env(safe-area-inset-bottom));
+	display: flex; flex-direction: column; gap: 14px; }
+.lead { color: var(--muted); font-size: 14px; }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; }
+.card > header { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+.card > header h2 { flex: 1; font-size: 15px; text-transform: uppercase; letter-spacing: 0.04em; }
+.link { border: 0; background: none; padding: 4px 6px; color: var(--brand); font-size: 14px; font-weight: 600; }
+
+/* Segmented buttons. */
+.seg { display: flex; gap: 4px; padding: 4px; border-radius: 12px; background: var(--soft); }
+.seg button { flex: 1; min-width: 0; padding: 8px 6px; border: 0; border-radius: 9px; background: none; font-weight: 600; white-space: nowrap; }
+.seg button[aria-pressed='true'] { background: var(--surface); box-shadow: 0 1px 3px rgb(0 0 0 / 0.18); }
+.seg.small button { padding: 5px 8px; font-size: 14px; }
+
+/* A chip that is on or off. */
+.chip { display: inline-flex; align-items: center; gap: 5px; padding: 6px 10px; border: 1px solid var(--line); border-radius: 999px;
+	background: var(--surface); font-size: 14px; white-space: nowrap; }
+.chip[aria-pressed='true'] { border-color: var(--brand); background: color-mix(in oklab, var(--brand) 14%, transparent); font-weight: 600; }
+.chip[aria-pressed='false'] { color: var(--muted); }
+.chip[aria-pressed='false'] .e { filter: grayscale(1); opacity: 0.55; }
+
+/* A switch. */
+.switch { flex: none; position: relative; width: 46px; height: 28px; border: 0; border-radius: 999px; background: var(--line); transition: background 0.15s; }
+.switch::after { content: ''; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.3); transition: translate 0.15s; }
+.switch[aria-checked='true'] { background: var(--good); }
+.switch[aria-checked='true']::after { translate: 18px 0; }
+
+select.pick { padding: 6px 8px; border: 1px solid var(--line); border-radius: 9px; background: var(--surface); }
+input.text { width: 100%; padding: 9px 12px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); }
+
+.new { padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; letter-spacing: 0.04em; color: #fff; background: var(--new); vertical-align: 2px; }
+.banner { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border: 1px solid var(--new); border-radius: 14px;
+	background: color-mix(in oklab, var(--new) 10%, var(--surface)); }
+.banner p { flex: 1 1 220px; font-size: 14px; }
+.pill { padding: 8px 14px; border: 0; border-radius: 999px; background: var(--brand); color: var(--on-brand); font-weight: 600; }
+.pill.quiet { background: var(--soft); color: var(--text); }
+.note { padding: 10px 14px; border-radius: 12px; background: var(--soft); font-size: 14px; }
+.demo { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border: 1px dashed var(--line); border-radius: 14px; font-size: 14px; }
+.demo p { flex: 1 1 220px; color: var(--muted); }
+
+/* A feature's row: its name, then its controls. */
+.frow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; padding: 12px 14px; border-top: 1px solid var(--line); }
+.frow:first-of-type { border-top: 0; }
+.frow.is-new { background: color-mix(in oklab, var(--new) 7%, transparent); }
+.fname { flex: 1 1 200px; min-width: 0; }
+.fname b { display: block; }
+.fctl { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+
+/* In plain words. */
+.plain { padding: 4px 14px 12px; }
+.plain li { display: flex; gap: 8px; padding: 5px 0; font-size: 14px; }
+.plain li.no { color: var(--muted); }
+details.card > summary { padding: 12px 14px; font-weight: 600; cursor: pointer; }
+
+/* The sheet: from the bottom on a phone, in the middle on a desktop. */
+.shade { position: fixed; inset: 0; z-index: 20; display: flex; align-items: flex-end; justify-content: center; background: rgb(0 0 0 / 0.45); }
+.sheet { width: 100%; max-width: 520px; max-height: 88dvh; overflow: auto; padding: 16px; padding-bottom: max(20px, env(safe-area-inset-bottom));
+	border-radius: 18px 18px 0 0; background: var(--surface); display: flex; flex-direction: column; gap: 14px; }
+.sheet header { display: flex; align-items: flex-start; gap: 10px; }
+.sheet header div { flex: 1; min-width: 0; }
+.sheet h2 { font-size: 18px; }
+.sheet .x { border: 0; background: var(--soft); width: 32px; height: 32px; border-radius: 50%; font-size: 16px; }
+.sheet .field { display: flex; flex-direction: column; gap: 6px; }
+.sheet .field > span { font-size: 13px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.sheet .chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.sheet .line { display: flex; align-items: center; gap: 12px; }
+.sheet .line span { flex: 1; }
+@media (min-width: 760px) {
+	.shade { align-items: center; }
+	.sheet { border-radius: 18px; }
+}
+
+
+.rolebar { position: sticky; top: 53px; z-index: 4; padding: 8px 0; background: var(--page); }
+.rolebar .seg button { padding: 8px 2px; font-size: 14px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 14px; font-size: 14px; }
+.key span { white-space: nowrap; }
+.key small { flex: 1 0 100%; }
+.tree { overflow: clip; }
+.row { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row.is-new { background: color-mix(in oklab, var(--new) 7%, transparent); }
+.rname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0; padding: 12px 6px 12px calc(10px + var(--d) * 18px);
+	border: 0; background: none; text-align: left; font-size: 16px; }
+.arrow { flex: none; width: 16px; font-size: 15px; text-align: center; color: var(--muted); }
+.rt { min-width: 0; }
+.rt b, .rt small { display: block; }
+.leaf .rname { padding-top: 10px; padding-bottom: 10px; font-size: 15px; }
+.rc { flex: none; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; }
+.rc:not(.cur) { display: none; }
+.ico { flex: none; width: 28px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 16px; text-align: center; }
+button.ico:hover:not(:disabled) { background: color-mix(in oklab, var(--brand) 12%, transparent); }
+.ico:disabled { opacity: 1; }
+.ico[aria-pressed='false'] { filter: grayscale(1); opacity: 0.28; }
+.ico[aria-pressed='mixed'] { opacity: 0.8; border-radius: 4px; box-shadow: inset 0 -3px 0 var(--wait); }
+.switch[aria-checked='mixed'] { background: var(--wait); }
+.switch[aria-checked='mixed']::after { translate: 9px 0; }
+.head { display: none; }
+@media (max-width: 859px) { .tree { margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; } }
+@media (min-width: 860px) {
+	.rolebar, .rnote { display: none; }
+	.head { display: flex; position: sticky; top: 53px; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); }
+	.head + .row { border-top: 0; }
+	.rc, .rc:not(.cur) { display: flex; width: 146px; justify-content: center; padding: 4px 0; border-left: 1px solid var(--line); }
+	.ico { width: 27px; }
+	.hrole { text-align: center; font-weight: 700; }
+	.hrole small { display: block; font-weight: 400; }
+}
+
+		</style>
+	</head>
+	<body>
+		<div id="app"></div>
+		<div id="sheet"></div>
+		<script>
+'use strict';
+// PROTOTYPE: throwaway code that answers "how should Admins set roles and permissions?". Nothing is saved.
+// Every name here is made up.
+
+// Justin's key (2026-11-30): what they can do, and how much they see.
+const PERMS = [
+	{ id: 'read', emoji: '👀', word: 'Read', verb: 'read' },
+	{ id: 'create', emoji: '🆕', word: 'Create', verb: 'create' },
+	{ id: 'update', emoji: '✏️', word: 'Update', verb: 'update' },
+	{ id: 'delete', emoji: '🗑️', word: 'Delete', verb: 'delete' }
+];
+const SEES = [
+	{ id: 'public', emoji: '🌐', word: 'Public', hint: 'All of them' },
+	{ id: 'limited', emoji: '⛔', word: 'Limited', hint: 'Only theirs' },
+	{ id: 'private', emoji: '🔒', word: 'Private', hint: 'None of them' }
+];
+const ALL = ['read', 'create', 'update', 'delete'];
+const THREE = ['public', 'limited', 'private'];
+const TWO = ['public', 'private'];
+
+let roles = [
+	{ id: 'admin', emoji: '🛡️', word: 'Admin', color: '#d1242f', isLocked: true, people: ['Dana Whitlock', 'Omar Reyes'] },
+	{ id: 'editor', emoji: '👔', word: 'Editor', color: '#9a6700', people: [] },
+	{ id: 'member', emoji: '👤', word: 'Member', color: '#1f6feb', people: ['Priya Nand', 'Luis Ortega', 'Hana Sato', 'Tom Becker'] }
+];
+
+// THE LIST OF FEATURES. In the real app each feature adds itself to this one list, so the screen is never written by
+// hand: a feature that joins the list shows up here by itself.
+let features = [
+	{ id: 'projects', group: 'Projects', name: 'Projects', many: 'projects', mine: 'only the projects they are assigned to', perms: ALL, sees: THREE },
+	{ id: 'inside', group: 'Projects', name: 'Inside a project', note: 'Photos, files, time log, items', many: 'photos, files and time logs', mine: 'photos, files and time logs in their own projects', perms: ALL, sees: THREE },
+	{ id: 'send', group: 'Projects', name: 'Send the report', note: 'Email the finished report to the customer', kind: 'action', say: 'send a report to the customer' },
+	{ id: 'sent', group: 'Projects', name: 'Sent reports', note: 'Open a report after it is sent', many: 'sent reports', mine: 'only their own sent reports', perms: ['read'], sees: THREE },
+	{ id: 'assign', group: 'Projects', name: 'Assign team members', kind: 'action', say: 'assign team members to a project' },
+	{ id: 'archive', group: 'Projects', name: 'Archive', note: 'Archive a project or bring it back', kind: 'action', say: 'archive a project or bring it back' },
+	{ id: 'trash', group: 'Projects', name: 'Trash', note: 'Restore or empty', kind: 'action', say: 'restore or empty the Trash' },
+	{ id: 'customers', group: 'Lists', name: 'Customers', many: 'customers', perms: ALL, sees: TWO },
+	{ id: 'contacts', group: 'Lists', name: 'Customer contacts', note: 'Phones and emails', many: 'customer contacts', perms: ALL, sees: TWO },
+	{ id: 'transport', group: 'Lists', name: 'Transport Modes', many: 'transport modes', perms: ALL, sees: TWO },
+	{ id: 'facilities', group: 'Lists', name: 'Facilities', many: 'facilities', perms: ALL, sees: TWO },
+	{ id: 'team', group: 'Team', name: 'Team list', many: 'team members', perms: ALL, sees: TWO },
+	{ id: 'profile', group: 'Team', name: 'Own profile and signature', many: 'profile', mine: 'their own profile and email signature', perms: ['read', 'update'], sees: ['limited'] },
+	{ id: 'signatures', group: 'Team', name: 'Other people’s signatures', many: 'other people’s email signatures', all: 'other people’s email signatures', perms: ['read', 'update'], sees: TWO },
+	{ id: 'roles', group: 'Team', name: 'Change a role', note: 'And use this screen', kind: 'action', say: 'change someone’s role', isAdminOnly: true },
+	{ id: 'org', group: 'Organization', name: 'Organization settings', note: 'Details and disclaimer', many: 'organization settings', all: 'the organization settings', perms: ['read', 'update'], sees: TWO },
+	{ id: 'help', group: 'Organization', name: 'Help text', note: 'The ? on each field', many: 'help text', all: 'the help text', perms: ['read', 'update'], sees: TWO },
+	{ id: 'activity', group: 'Activity', name: 'Activity Log', many: 'activity', all: 'everyone’s activity', mine: 'only their own activity', perms: ['read'], sees: THREE },
+	{ id: 'notifications', group: 'Activity', name: 'Notifications', many: 'notifications', mine: 'their own notifications', perms: ['read'], sees: ['limited'] },
+	{ id: 'online', group: 'Activity', name: 'Online list', note: 'Who is in the app now', many: 'people online', all: 'who is online', perms: ['read'], sees: TWO }
+];
+
+// Features that do not exist yet, for the "pretend a new feature was added" button.
+const COMING = [
+	{ id: 'invoices', group: 'Money', name: 'Invoices', note: 'A made-up new feature', many: 'invoices', mine: 'only their own invoices', perms: ALL, sees: THREE },
+	{ id: 'excel', group: 'Projects', name: 'Export to Excel', note: 'A made-up new feature', kind: 'action', say: 'export a project to Excel' },
+	{ id: 'vehicles', group: 'Lists', name: 'Vehicles', note: 'A made-up new feature', many: 'vehicles', perms: ALL, sees: TWO }
+];
+
+// Where each role starts: "public rcud" = sees all, may read, create, update, delete.
+const STARTS = {
+	editor: {
+		projects: 'public rcu', inside: 'public rcud', send: 'yes', sent: 'public r', assign: 'yes', archive: 'no', trash: 'no',
+		customers: 'public rcud', contacts: 'public rcud', transport: 'public rcud', facilities: 'public rcud',
+		team: 'public rcud', profile: 'limited ru', signatures: 'private', roles: 'no',
+		org: 'public ru', help: 'public r', activity: 'limited r', notifications: 'limited r', online: 'public r'
+	},
+	member: {
+		projects: 'limited ru', inside: 'limited rcud', send: 'no', sent: 'limited r', assign: 'no', archive: 'no', trash: 'no',
+		customers: 'public r', contacts: 'private', transport: 'public r', facilities: 'public r',
+		team: 'public r', profile: 'limited ru', signatures: 'private', roles: 'no',
+		org: 'private', help: 'public r', activity: 'limited r', notifications: 'limited r', online: 'public r'
+	}
+};
+const LETTERS = { r: 'read', c: 'create', u: 'update', d: 'delete' };
+
+function isAction(feature) {
+	return feature.kind === 'action';
+}
+function full(feature) {
+	if (isAction(feature)) return { on: true };
+	return { see: feature.sees.includes('public') ? 'public' : feature.sees[0], perms: [...feature.perms] };
+}
+function none(feature) {
+	if (isAction(feature)) return { on: false };
+	return { see: feature.sees.includes('private') ? 'private' : feature.sees[0], perms: [] };
+}
+function fromText(feature, text) {
+	if (!text) return none(feature);
+	if (isAction(feature)) return { on: text === 'yes' };
+	const [see, letters = ''] = text.split(' ');
+	return { see, perms: [...letters].map((letter) => LETTERS[letter]) };
+}
+
+// state[role][feature] = { see, perms } or { on }
+const state = {};
+for (const role of roles) {
+	state[role.id] = {};
+	for (const feature of features) {
+		state[role.id][feature.id] = role.isLocked ? full(feature) : fromText(feature, STARTS[role.id][feature.id]);
+	}
+}
+
+function roleOf(id) {
+	return roles.find((role) => role.id === id) ?? roles[0];
+}
+function featureOf(id) {
+	return features.find((feature) => feature.id === id);
+}
+function cell(role, feature) {
+	return state[role.id][feature.id];
+}
+function groups() {
+	return [...new Set(features.map((feature) => feature.group))];
+}
+function inGroup(group) {
+	return features.filter((feature) => feature.group === group);
+}
+/** Whether this box cannot be changed: Admin always has everything, and only an Admin changes roles. */
+function isFixed(role, feature) {
+	return Boolean(role.isLocked) || (Boolean(feature.isAdminOnly) && role.id !== 'admin');
+}
+function isOff(role, feature) {
+	const value = cell(role, feature);
+	return isAction(feature) ? !value.on : value.see === 'private' || value.perms.length === 0;
+}
+function seen(feature) {
+	feature.isNew = false;
+}
+
+function setSee(role, feature, see) {
+	if (isFixed(role, feature)) return;
+	const value = cell(role, feature);
+	value.see = see;
+	if (see === 'private') value.perms = [];
+	else if (value.perms.length === 0) value.perms = ['read'];
+	seen(feature);
+}
+function togglePerm(role, feature, perm) {
+	if (isFixed(role, feature)) return;
+	const value = cell(role, feature);
+	if (value.perms.includes(perm)) {
+		// Without Read there is nothing to create, update or delete.
+		value.perms = perm === 'read' ? [] : value.perms.filter((one) => one !== perm);
+	} else {
+		value.perms = feature.perms.filter((one) => one === perm || one === 'read' || value.perms.includes(one));
+	}
+	if (value.perms.length === 0 && feature.sees.includes('private')) value.see = 'private';
+	if (value.perms.length > 0 && value.see === 'private') value.see = feature.sees.find((see) => see !== 'private');
+	seen(feature);
+}
+function setOn(role, feature, on) {
+	if (isFixed(role, feature)) return;
+	cell(role, feature).on = on;
+	seen(feature);
+}
+function setAll(role, feature, isOn) {
+	if (isFixed(role, feature)) return;
+	const keptSee = cell(role, feature).see;
+	state[role.id][feature.id] = isOn ? full(feature) : none(feature);
+	if (isOn && !isAction(feature) && keptSee && keptSee !== 'private') cell(role, feature).see = keptSee;
+	seen(feature);
+}
+
+/** A box as the table writes it: "🌐 👀🆕✏️", "🔒", "✅" or "🚫". */
+function box(role, feature) {
+	const value = cell(role, feature);
+	if (isAction(feature)) return value.on ? '✅' : '🚫';
+	if (isOff(role, feature)) return '🔒';
+	const see = SEES.find((one) => one.id === value.see);
+	return `${see.emoji} ${PERMS.filter((perm) => value.perms.includes(perm.id)).map((perm) => perm.emoji).join('')}`;
+}
+
+function list(words) {
+	if (words.length < 2) return words.join('');
+	return `${words.slice(0, -1).join(', ')} and ${words.at(-1)}`;
+}
+/** What a role ends up with, one plain sentence per feature. */
+function plainWords(role) {
+	return features.map((feature) => {
+		const value = cell(role, feature);
+		if (isAction(feature)) {
+			return { isYes: value.on, text: `${value.on ? 'Can' : 'Cannot'} ${feature.say}.` };
+		}
+		if (isOff(role, feature)) return { isYes: false, text: `Cannot see ${feature.all ?? feature.many}.` };
+		const verbs = list(PERMS.filter((perm) => value.perms.includes(perm.id)).map((perm) => perm.verb));
+		const what = value.see === 'limited' ? (feature.mine ?? `only their own ${feature.many}`) : (feature.all ?? `all ${feature.many}`);
+		return { isYes: true, text: `Can ${verbs} ${what}.` };
+	});
+}
+
+// "A new feature was added": it joins the list, and every screen shows it without anyone drawing it.
+function addFeature() {
+	const next = COMING.find((one) => !featureOf(one.id));
+	if (!next) return;
+	const feature = { ...next, isNew: true };
+	features.push(feature);
+	// Safe start: Admins get it, nobody else does, until an Admin chooses.
+	for (const role of roles) state[role.id][feature.id] = role.isLocked ? full(feature) : none(feature);
+	render();
+}
+function addRole() {
+	const id = `role${roles.length}`;
+	const role = { id, emoji: '🙂', word: 'New role', color: '#8250df', people: [] };
+	roles.push(role);
+	state[id] = {};
+	for (const feature of features) state[id][feature.id] = structuredClone(state.member[feature.id]);
+	return role;
+}
+
+// ---------- Drawing.
+function h(tag, props, ...kids) {
+	const el = document.createElement(tag);
+	for (const [key, value] of Object.entries(props ?? {})) {
+		if (key.startsWith('aria-') || key.startsWith('data-')) el.setAttribute(key, String(value));
+		else if (value == null || value === false) continue;
+		else if (key === 'class') el.className = value;
+		else if (key.startsWith('on')) el.addEventListener(key.slice(2), value);
+		else if (key === 'style') el.setAttribute('style', value);
+		else el[key] = value;
+	}
+	for (const kid of kids.flat(Infinity)) {
+		if (kid == null || kid === false || kid === '') continue;
+		el.append(kid.nodeType ? kid : document.createTextNode(String(kid)));
+	}
+	return el;
+}
+
+/** What the screen is showing, apart from the permissions themselves. */
+const ui = { role: 'member', sheet: null, focus: null };
+
+function act(change) {
+	return () => {
+		change();
+		render();
+	};
+}
+
+function topBar() {
+	return h('header', { class: 'bar' },
+		h('button', { class: 'back', type: 'button', 'aria-label': 'Back' }, '‹'),
+		h('h1', null, 'Roles & Permissions')
+	);
+}
+/** The line under the bar: which idea this is, and how it works. */
+function lead(letter, name, text) {
+	return h('p', { class: 'lead' }, h('span', { class: 'tag' }, `${letter} · ${name}`), ' ', text);
+}
+function newBadge(feature) {
+	return feature.isNew ? h('span', { class: 'new' }, 'NEW') : null;
+}
+function banner() {
+	const fresh = features.filter((feature) => feature.isNew);
+	if (fresh.length === 0) return null;
+	return h('div', { class: 'banner' },
+		h('p', null, h('b', null, `🆕 ${list(fresh.map((feature) => feature.name))}`),
+			fresh.length === 1 ? ' was just added to the app.' : ' were just added to the app.',
+			' Until you choose, only Admins can use ', fresh.length === 1 ? 'it.' : 'them.'),
+		h('button', { class: 'pill quiet', type: 'button', onclick: act(() => fresh.forEach(seen)) }, 'Keep it that way')
+	);
+}
+function demoBox() {
+	const isDone = COMING.every((one) => featureOf(one.id));
+	return h('div', { class: 'demo' },
+		h('p', null, 'Prototype only. Nothing here is saved. Press the button to see what happens when a new feature is added to the app.'),
+		h('button', { class: 'pill', type: 'button', disabled: isDone, onclick: addFeature }, isDone ? 'No more to add' : 'Pretend a new feature was added')
+	);
+}
+function switchButton(isOn, onchange, isDisabled, label) {
+	return h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': isOn, 'aria-label': label, disabled: isDisabled, onclick: act(() => onchange(!isOn)) });
+}
+function permChip(role, feature, perm, hasWord) {
+	const isOn = cell(role, feature).perms.includes(perm.id);
+	return h('button', { class: 'chip', type: 'button', 'aria-pressed': isOn, 'aria-label': `${perm.word} ${feature.name}`, disabled: isFixed(role, feature), onclick: act(() => togglePerm(role, feature, perm.id)) },
+		h('span', { class: 'e' }, perm.emoji), hasWord ? perm.word : null);
+}
+function permChips(role, feature, hasWord) {
+	return PERMS.filter((perm) => feature.perms.includes(perm.id)).map((perm) => permChip(role, feature, perm, hasWord));
+}
+function seeOf(role, feature) {
+	return isOff(role, feature) && feature.sees.includes('private') ? 'private' : cell(role, feature).see;
+}
+function seeSelect(role, feature) {
+	if (feature.sees.length < 2) return null;
+	const select = h('select', { class: 'pick', 'aria-label': `How much of ${feature.name} they see`, disabled: isFixed(role, feature),
+		onchange: (event) => { setSee(role, feature, event.target.value); render(); } },
+		SEES.filter((see) => feature.sees.includes(see.id)).map((see) => h('option', { value: see.id }, `${see.emoji} ${see.word}`)));
+	select.value = seeOf(role, feature);
+	return select;
+}
+function seeSeg(role, feature) {
+	if (feature.sees.length < 2) return null;
+	const now = seeOf(role, feature);
+	return h('div', { class: 'seg small' }, SEES.filter((see) => feature.sees.includes(see.id)).map((see) =>
+		h('button', { type: 'button', 'aria-pressed': now === see.id, disabled: isFixed(role, feature), onclick: act(() => setSee(role, feature, see.id)) }, `${see.emoji} ${see.word}`)));
+}
+function fixedNote(role, feature) {
+	if (role.isLocked) return h('p', { class: 'note' }, '🛡️ An Admin always has everything, so nobody can lock themselves out.');
+	if (feature?.isAdminOnly) return h('p', { class: 'note' }, '🛡️ Only an Admin can do this, so nobody can promote themselves.');
+	return null;
+}
+function plainList(role) {
+	return h('ul', { class: 'plain' }, plainWords(role).map((line) => h('li', { class: line.isYes ? '' : 'no' }, h('span', null, line.isYes ? '✅' : '🚫'), h('span', null, line.text))));
+}
+
+/** The small editor for one role and one feature, used inside a sheet. */
+function editor(role, feature) {
+	if (isAction(feature)) {
+		return [
+			h('div', { class: 'line' }, h('span', null, `Can ${feature.say}`), switchButton(cell(role, feature).on, (on) => setOn(role, feature, on), isFixed(role, feature), feature.name)),
+			fixedNote(role, feature)
+		];
+	}
+	return [
+		feature.sees.length > 1 ? h('div', { class: 'field' }, h('span', null, 'Visibility'), seeSeg(role, feature)) : null,
+		h('div', { class: 'field' }, h('span', null, 'Permissions'), h('div', { class: 'chips' }, permChips(role, feature, true))),
+		fixedNote(role, feature)
+	];
+}
+function sheetView() {
+	const sheet = ui.sheet;
+	if (!sheet) return null;
+	const role = roleOf(sheet.role);
+	const feature = sheet.feature ? featureOf(sheet.feature) : null;
+	const close = act(() => { ui.sheet = null; });
+	return h('div', { class: 'shade', onclick: (event) => { if (event.target === event.currentTarget) close(); } },
+		h('section', { class: 'sheet', role: 'dialog', 'aria-modal': 'true' },
+			h('header', null,
+				h('div', null, h('h2', null, feature ? feature.name : `What ${role.emoji} ${role.word} can do`), h('small', null, feature ? `${role.emoji} ${role.word}${feature.note ? ` · ${feature.note}` : ''}` : 'In plain words')),
+				h('button', { class: 'x', type: 'button', 'aria-label': 'Close', onclick: close }, '✕')),
+			feature ? editor(role, feature) : plainList(role)
+		));
+}
+
+function render() {
+	const y = window.scrollY;
+	document.getElementById('app').replaceChildren(view());
+	document.getElementById('sheet').replaceChildren(...[sheetView()].filter(Boolean));
+	window.scrollTo(0, y);
+	if (ui.focus) {
+		const field = document.getElementById(ui.focus);
+		if (field) {
+			field.focus();
+			field.setSelectionRange?.(field.value.length, field.value.length);
+		}
+		ui.focus = null;
+	}
+}
+
+// G: the tree way (Justin's notes and picture, 2026-12-03 5:47 AM). One tree from App down. A row with an arrow opens
+// to the rows inside it, each level further in. No Public, Limited or Private anywhere: a row's icons are tapped on or
+// off (from F), one role at a time on a phone (from A), and the last level is plain sentences with a switch (from D).
+// Every project status has its own Read, Update, Delete and Archive.
+const TITLE = 'G, the tree way';
+const CSS = `
+.rolebar { position: sticky; top: 53px; z-index: 4; padding: 8px 0; background: var(--page); }
+.rolebar .seg button { padding: 8px 2px; font-size: 14px; }
+.key { display: flex; flex-wrap: wrap; gap: 4px 14px; padding: 10px 14px; font-size: 14px; }
+.key span { white-space: nowrap; }
+.key small { flex: 1 0 100%; }
+.tree { overflow: clip; }
+.row { display: flex; align-items: stretch; border-top: 1px solid var(--line); }
+.row:first-child { border-top: 0; }
+.row.is-new { background: color-mix(in oklab, var(--new) 7%, transparent); }
+.rname { flex: 1; min-width: 0; display: flex; align-items: center; gap: 6px; margin: 0; padding: 12px 6px 12px calc(10px + var(--d) * 18px);
+	border: 0; background: none; text-align: left; font-size: 16px; }
+.arrow { flex: none; width: 16px; font-size: 15px; text-align: center; color: var(--muted); }
+.rt { min-width: 0; }
+.rt b, .rt small { display: block; }
+.leaf .rname { padding-top: 10px; padding-bottom: 10px; font-size: 15px; }
+.rc { flex: none; display: flex; align-items: center; justify-content: flex-end; padding-right: 10px; }
+.rc:not(.cur) { display: none; }
+.ico { flex: none; width: 28px; height: 38px; padding: 0; border: 0; border-radius: 8px; background: none; font-size: 16px; text-align: center; }
+button.ico:hover:not(:disabled) { background: color-mix(in oklab, var(--brand) 12%, transparent); }
+.ico:disabled { opacity: 1; }
+.ico[aria-pressed='false'] { filter: grayscale(1); opacity: 0.28; }
+.ico[aria-pressed='mixed'] { opacity: 0.8; border-radius: 4px; box-shadow: inset 0 -3px 0 var(--wait); }
+.switch[aria-checked='mixed'] { background: var(--wait); }
+.switch[aria-checked='mixed']::after { translate: 9px 0; }
+.head { display: none; }
+@media (max-width: 859px) { .tree { margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; } }
+@media (min-width: 860px) {
+	.rolebar, .rnote { display: none; }
+	.head { display: flex; position: sticky; top: 53px; z-index: 3; background: var(--surface); border-bottom: 1px solid var(--line); }
+	.head + .row { border-top: 0; }
+	.rc, .rc:not(.cur) { display: flex; width: 146px; justify-content: center; padding: 4px 0; border-left: 1px solid var(--line); }
+	.ico { width: 27px; }
+	.hrole { text-align: center; font-weight: 700; }
+	.hrole small { display: block; font-weight: 400; }
+}
+`;
+
+const ACTS = [
+	{ id: 'read', emoji: '👀', word: 'Read' },
+	{ id: 'create', emoji: '🆕', word: 'Create' },
+	{ id: 'update', emoji: '✏️', word: 'Update' },
+	{ id: 'delete', emoji: '🗑️', word: 'Delete' },
+	// A stand-in picture: Justin has not picked one for Archive.
+	{ id: 'archive', emoji: '🗄️', word: 'Archive' }
+];
+// Guest has no picture yet: it is his to pick.
+const TREE_ROLES = [
+	{ id: 'admin', emoji: '🛡️', word: 'Admin', isLocked: true, has: true, small: 'Always everything' },
+	{ id: 'editor', emoji: '👔', word: 'Editor' },
+	{ id: 'member', emoji: '👤', word: 'Member' },
+	{ id: 'guest', emoji: '', word: 'Guest', isLocked: true, has: false, small: 'Nothing' }
+];
+
+/** One thing a role may do. `perm` ties it to an icon; without one it is only a switch. `e` and `m`: where Editor and Member start. */
+function line(id, perm, say, e, m, more) {
+	return { id, perm, say, e: Boolean(e), m: Boolean(m), ...more };
+}
+function node(id, name, lines, kids, note) {
+	return { id, name, lines: lines.filter(Boolean), kids: kids ?? [], note };
+}
+function crud(many, e, m) {
+	return ['read', 'create', 'update', 'delete'].map((perm, at) =>
+		line(perm, perm, `${ACTS[at].word} ${many}`, e[at] === '1', m[at] === '1'));
+}
+function readUpdate(many, e, m) {
+	return [line('read', 'read', `Read ${many}`, e[0] === '1', m[0] === '1'), line('update', 'update', `Update ${many}`, e[1] === '1', m[1] === '1')];
+}
+
+// The app's own statuses, in its order. Today a Sent, Complete or Archived project takes no more changes.
+const STATES = ['Draft', 'In Progress', 'Review', 'Ready', 'Sent', 'Revision', 'Complete', 'Archived'];
+const FROZEN = ['Sent', 'Complete', 'Archived'];
+function stateNode(name) {
+	const isOpen = !FROZEN.includes(name);
+	return node(`is-${name.toLowerCase().replace(' ', '-')}`, name, [
+		line('read', 'read', `Read ${name} projects`, true, true),
+		line('update', 'update', `Update ${name} projects`, isOpen, isOpen),
+		line('delete', 'delete', `Delete ${name} projects`, name === 'Draft', false),
+		name === 'Archived' ? null : line('archive', 'archive', `Archive ${name} projects`, false, false)
+	]);
+}
+
+// THE TREE. In the real app each feature adds itself here, under its parent, so the screen is never drawn by hand.
+const TREE = node('app', 'App', [], [
+	node('projects', 'Projects', [
+		line('create', 'create', 'Create projects', true, false),
+		line('others', null, 'Include projects they are not assigned to', true, false),
+		line('send', null, 'Send a report to the customer', true, false),
+		line('assign', null, 'Assign team members to a project', true, false),
+		line('trash', null, 'Restore or empty the Trash', false, false)
+	], [
+		node('status', 'Project status', [], STATES.map(stateNode), 'Update covers the photos, files and time log inside')
+	]),
+	node('customers', 'Customers', crud('customers', '1111', '1000'), [
+		node('contacts', 'Contacts', crud('customer contacts', '1111', '0000'), [], 'Phones and emails')
+	]),
+	node('team', 'Team', [...crud('team members', '1111', '1000'), line('roles', null, 'Change someone’s role, and use this screen', false, false, { isAdminOnly: true })], [
+		node('profile', 'Own profile and signature', readUpdate('their own profile and signature', '11', '11')),
+		node('signatures', 'Other people’s signatures', readUpdate('other people’s signatures', '00', '00'))
+	]),
+	node('transport', 'Transport Modes', crud('transport modes', '1111', '1000')),
+	node('facilities', 'Facilities', crud('facilities', '1111', '1000')),
+	node('org', 'Organization', readUpdate('the organization’s details and disclaimer', '11', '00')),
+	node('help', 'Help text', readUpdate('the help text', '10', '10'), [], 'The ? on each field'),
+	node('activity', 'Activity', [], [
+		node('log', 'Activity Log', [line('read', 'read', 'Read their own activity', true, true), line('all', null, 'Include everyone’s activity', false, false)]),
+		node('bell', 'Notifications', [line('read', 'read', 'Read their own notifications', true, true)]),
+		node('online', 'Online list', [line('read', 'read', 'Read who is in the app now', true, true)])
+	])
+]);
+// Made-up features for the "pretend a new feature was added" button.
+const TREE_COMING = [
+	{ parent: 'app', node: node('invoices', 'Invoices', crud('invoices', '0000', '0000'), [], 'A made-up new feature') },
+	{ parent: 'projects', line: line('excel', null, 'Export a project to Excel', false, false) },
+	{ parent: 'app', node: node('vehicles', 'Vehicles', crud('vehicles', '0000', '0000'), [], 'A made-up new feature') }
+];
+
+const parentOf = {};
+const byId = {};
+function walk(one, visit, parent) {
+	visit(one, parent);
+	for (const kid of one.kids) walk(kid, visit, one);
+}
+function index() {
+	walk(TREE, (one, parent) => { parentOf[one.id] = parent; byId[one.id] = one; });
+}
+index();
+/** Every [row, line] pair at or under a row. */
+function pairs(from) {
+	const found = [];
+	walk(from, (one) => one.lines.forEach((each) => found.push([one, each])));
+	return found;
+}
+function keyOf(one, each) {
+	return `${one.id}.${each.id}`;
+}
+
+// has[role][row.line] = true or false
+const has = {};
+for (const role of TREE_ROLES) {
+	has[role.id] = {};
+	for (const [one, each] of pairs(TREE)) {
+		has[role.id][keyOf(one, each)] = role.isLocked ? role.has : each.isAdminOnly ? false : role.id === 'editor' ? each.e : each.m;
+	}
+}
+ui.role = 'member';
+ui.open = new Set(['app', 'projects', 'status']);
+
+function isSet(role, each) {
+	return Boolean(role.isLocked) || (Boolean(each.isAdminOnly) && role.id !== 'admin');
+}
+function isOn(role, one, each) {
+	return has[role.id][keyOf(one, each)];
+}
+function put(role, one, each, value) {
+	if (isSet(role, each)) return;
+	has[role.id][keyOf(one, each)] = value;
+	one.isNew = false;
+	each.isNew = false;
+}
+function setLine(role, one, each, value) {
+	if (value) {
+		put(role, one, each, true);
+		// Nothing can be created, updated or deleted unseen: Read comes on here and on every row above.
+		for (let up = one; up; up = parentOf[up.id]) {
+			const read = up.lines.find((own) => own.perm === 'read');
+			if (read) put(role, up, read, true);
+		}
+	} else if (each.perm === 'read') {
+		// Not seen: everything in this row and under it goes off.
+		for (const [under, own] of pairs(one)) put(role, under, own, false);
+	} else {
+		put(role, one, each, false);
+	}
+}
+/** One icon on a row stands for that permission on everything under the row: 'true', 'false', 'mixed', or null when there is none. */
+function sum(role, from, perm) {
+	const values = pairs(from).filter(([, each]) => each.perm === perm).map(([one, each]) => isOn(role, one, each));
+	if (values.length === 0) return null;
+	if (values.every(Boolean)) return 'true';
+	return values.some(Boolean) ? 'mixed' : 'false';
+}
+function setPerm(role, from, perm, value) {
+	for (const [one, each] of pairs(from)) if (each.perm === perm) setLine(role, one, each, value);
+}
+function whole(role) {
+	const free = pairs(TREE).filter(([, each]) => !isSet(role, each));
+	if (free.length === 0) return String(Boolean(role.has));
+	if (free.every(([one, each]) => isOn(role, one, each))) return 'true';
+	return free.some(([one, each]) => isOn(role, one, each)) ? 'mixed' : 'false';
+}
+function setWhole(role, value) {
+	for (const [one, each] of pairs(TREE)) put(role, one, each, value);
+}
+
+function addToTree() {
+	const next = TREE_COMING.find((one) => (one.node ? !byId[one.node.id] : !byId[one.parent].lines.includes(one.line)));
+	if (!next) return;
+	const parent = byId[next.parent];
+	const fresh = next.node ? pairs(next.node) : [[parent, next.line]];
+	if (next.node) {
+		next.node.isNew = true;
+		parent.kids.push(next.node);
+		index();
+	} else {
+		next.line.isNew = true;
+		parent.lines.push(next.line);
+	}
+	// Safe start: Admins get it, nobody else does, until an Admin chooses.
+	for (const role of TREE_ROLES) for (const [one, each] of fresh) has[role.id][keyOf(one, each)] = role.id === 'admin';
+	for (let up = parent; up; up = parentOf[up.id]) ui.open.add(up.id);
+	render();
+}
+function freshNames() {
+	const names = [];
+	walk(TREE, (one) => {
+		if (one.isNew) names.push(one.name);
+		for (const each of one.lines) if (each.isNew) names.push(each.say);
+	});
+	return names;
+}
+function treeBanner() {
+	const names = freshNames();
+	if (names.length === 0) return null;
+	return h('div', { class: 'banner' },
+		h('p', null, h('b', null, `🆕 ${list(names)}`), names.length === 1 ? ' was just added to the app.' : ' were just added to the app.',
+			' Until you choose, only Admins can use ', names.length === 1 ? 'it.' : 'them.'),
+		h('button', { class: 'pill quiet', type: 'button', onclick: act(() => walk(TREE, (one) => { one.isNew = false; one.lines.forEach((each) => { each.isNew = false; }); })) }, 'Keep it that way'));
+}
+function treeDemo() {
+	const isDone = TREE_COMING.every((one) => (one.node ? byId[one.node.id] : byId[one.parent].lines.includes(one.line)));
+	return h('div', { class: 'demo' },
+		h('p', null, 'Prototype only. Nothing here is saved. Press the button to see what happens when a new feature is added to the app.'),
+		h('button', { class: 'pill', type: 'button', disabled: isDone, onclick: addToTree }, isDone ? 'No more to add' : 'Pretend a new feature was added'));
+}
+
+/** One box per role beside a row. A phone shows the chosen role's; a wide screen shows them all. */
+function cells(make) {
+	return TREE_ROLES.map((role) => h('div', { class: `rc${role.id === ui.role ? ' cur' : ''}` }, make(role)));
+}
+function icon(role, one, perm) {
+	const now = sum(role, one, perm.id);
+	if (now === null) return h('span', { class: 'ico' });
+	return h('button', { class: 'ico', type: 'button', title: perm.word, 'aria-pressed': now, 'aria-label': `${role.word}, ${perm.word} ${one.name}`, disabled: role.isLocked,
+		onclick: act(() => setPerm(role, one, perm.id, now !== 'true')) }, perm.emoji);
+}
+function wholeSwitch(role) {
+	const now = whole(role);
+	return h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': now, 'aria-label': `${role.word}, the whole app`, disabled: role.isLocked,
+		onclick: act(() => setWhole(role, now !== 'true')) });
+}
+function lineRow(one, each, depth) {
+	return h('div', { class: `row leaf${each.isNew ? ' is-new' : ''}`, style: `--d: ${depth}` },
+		h('div', { class: 'rname' }, h('span', { class: 'arrow' }),
+			h('span', { class: 'rt' }, each.say, ' ', newBadge(each), each.isAdminOnly ? h('small', null, '🛡️ Only an Admin, so nobody can promote themselves') : null)),
+		cells((role) => h('button', { class: 'switch', type: 'button', role: 'switch', 'aria-checked': isOn(role, one, each), 'aria-label': `${role.word}, ${each.say}`, disabled: isSet(role, each),
+			onclick: act(() => setLine(role, one, each, !isOn(role, one, each))) })));
+}
+function rows(one, depth) {
+	const isOpen = ui.open.has(one.id);
+	const flip = act(() => { if (isOpen) ui.open.delete(one.id); else ui.open.add(one.id); });
+	return [
+		h('div', { class: `row${one.isNew ? ' is-new' : ''}`, style: `--d: ${depth}` },
+			h('button', { class: 'rname', type: 'button', 'aria-expanded': isOpen, 'aria-label': `Open ${one.name}`, onclick: flip },
+				h('span', { class: 'arrow' }, isOpen ? '▾' : '▸'),
+				h('span', { class: 'rt' }, h('b', null, one.name, ' ', newBadge(one)), one.note ? h('small', null, one.note) : null)),
+			cells((role) => (one === TREE ? wholeSwitch(role) : ACTS.map((perm) => icon(role, one, perm))))),
+		isOpen ? one.lines.map((each) => lineRow(one, each, depth + 1)) : null,
+		isOpen ? one.kids.map((kid) => rows(kid, depth + 1)) : null
+	];
+}
+function roleNote(role) {
+	if (role.id === 'admin') return h('p', { class: 'note rnote' }, '🛡️ An Admin always has everything, so nobody can lock themselves out.');
+	if (role.id === 'guest') return h('p', { class: 'note rnote' }, 'A Guest signed up but is not on the team yet. The whole app is off, so they land on an empty dashboard.');
+	return null;
+}
+function view() {
+	const role = TREE_ROLES.find((one) => one.id === ui.role);
+	return h('div', null,
+		topBar(),
+		h('div', { class: 'wrap' },
+			lead('G', 'Tree way', 'Open a row to go deeper. Tap an icon to turn it on or off for everything under that row, or open the row and use the plain switches.'),
+			treeBanner(),
+			h('div', { class: 'rolebar' }, h('div', { class: 'seg' }, TREE_ROLES.map((one) =>
+				h('button', { type: 'button', 'aria-pressed': one.id === role.id, onclick: act(() => { ui.role = one.id; }) }, `${one.emoji} ${one.word}`.trim())))),
+			roleNote(role),
+			h('section', { class: 'card key' },
+				ACTS.map((perm) => h('span', null, `${perm.emoji} ${perm.word}`)),
+				h('small', null, 'Faded is off. A line under an icon means only some of what is inside is on.')),
+			h('section', { class: 'card tree' },
+				h('div', { class: 'row head' }, h('div', { class: 'rname' }),
+					TREE_ROLES.map((one) => h('div', { class: 'rc' }, h('div', { class: 'hrole' }, `${one.emoji} ${one.word}`.trim(), h('small', null, one.small ?? ' '))))),
+				rows(TREE, 0)),
+			treeDemo()));
+}
+
+render();
+		</script>
+	</body>
+</html>
