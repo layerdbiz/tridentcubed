@@ -45,6 +45,17 @@ function logoOf(customerId?: string): UploadRequestType {
 	};
 }
 
+// A PDF in a photo group or an item's attachments (#327, #573).
+function pdfOf(): UploadRequestType {
+	return {
+		for: { table: 'item_attachment', column: 'file', id: crypto.randomUUID() },
+		name: 'manifest.pdf',
+		type: 'application/pdf',
+		size: PICTURE.byteLength,
+		taken: { from: '' }
+	};
+}
+
 // A member's device: asks for the address, sends the bytes there, and keeps the app's file address.
 async function upload(actor: ActorType, request: UploadRequestType) {
 	const answer = await createUpload(test.claims, actor, store, request);
@@ -400,6 +411,29 @@ describe('who may open a file', () => {
 		expect(await answerFile(test.claims, team, store, 'not-an-id')).toBeUndefined();
 	});
 
+	it('sends its organization’s staff a PDF itself too, for their device to keep for good (#573)', async () => {
+		const { id } = await upload(team, pdfOf());
+		const { actor: other } = await test.signIn('mia@tridentcubed.com');
+
+		const answer = await answerFile(test.claims, other, store, id);
+
+		expect(answer?.status).toBe(200);
+		expect(answer?.headers.get('cache-control')).toBe('private, max-age=31536000, immutable');
+		expect(answer?.headers.get('content-type')).toBe('application/pdf');
+		expect(answer?.headers.get('x-content-type-options')).toBe('nosniff');
+		expect(new Uint8Array(await answer!.arrayBuffer())).toEqual(PICTURE);
+	});
+
+	it('sends a PDF to a signed-out visitor, a Guest and another organization nothing (#573)', async () => {
+		const { id } = await upload(team, pdfOf());
+		const { actor: guest } = await test.signIn('someone@personal.example');
+		const theirs = await addOrganization();
+
+		expect(await answerFile(test.claims, undefined, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, guest, store, id)).toBeUndefined();
+		expect(await answerFile(test.claims, theirs, store, id)).toBeUndefined();
+	});
+
 	it('sends anything a device should not keep yet on to a short-lived link, kept a few minutes (#481)', async () => {
 		const attachment = { table: 'item_attachment', column: 'file', id: crypto.randomUUID() };
 		const toConvert = await upload(team, {
@@ -409,11 +443,11 @@ describe('who may open a file', () => {
 			type: 'image/heic'
 		});
 		const bigger = await upload(team, { ...logoOf(), width: 4032, height: 3024 });
-		const pdf = await upload(team, {
+		const video = await upload(team, {
 			...logoOf(),
 			for: attachment,
-			name: 'list.pdf',
-			type: 'application/pdf'
+			name: 'deck.mp4',
+			type: 'video/mp4'
 		});
 		const heavy = await upload(team, {
 			...logoOf(),
@@ -421,8 +455,9 @@ describe('who may open a file', () => {
 			name: 'list.webp',
 			size: 5 * 1024 * 1024
 		});
+		const heavyPdf = await upload(team, { ...pdfOf(), size: 5 * 1024 * 1024 });
 
-		for (const { id } of [toConvert, bigger, pdf, heavy]) {
+		for (const { id } of [toConvert, bigger, video, heavy, heavyPdf]) {
 			const answer = await answerFile(test.claims, team, store, id);
 			expect(answer?.status).toBe(302);
 			expect(answer?.headers.get('cache-control')).toBe('private, max-age=300');
@@ -430,15 +465,20 @@ describe('who may open a file', () => {
 		}
 	});
 
-	it('sends a picture bigger than its row says on to a short-lived link too (#481)', async () => {
+	it('sends a picture or PDF bigger than its row says on to a short-lived link too (#481, #573)', async () => {
 		const answer = await createUpload(test.claims, team, store, logoOf());
 		if (!answer.isAllowed) throw new Error(answer.reason);
 		await store.receive(answer.upload.url, new Uint8Array(5 * 1024 * 1024));
 
-		const sent = await answerFile(test.claims, team, store, answer.id);
+		const pdf = await createUpload(test.claims, team, store, pdfOf());
+		if (!pdf.isAllowed) throw new Error(pdf.reason);
+		await store.receive(pdf.upload.url, new Uint8Array(5 * 1024 * 1024));
 
-		expect(sent?.status).toBe(302);
-		expect(sent?.headers.get('cache-control')).toBe('private, max-age=300');
+		for (const id of [answer.id, pdf.id]) {
+			const sent = await answerFile(test.claims, team, store, id);
+			expect(sent?.status).toBe(302);
+			expect(sent?.headers.get('cache-control')).toBe('private, max-age=300');
+		}
 	});
 
 	it('gives nothing for a link that was changed, used for the wrong thing or ran out', async () => {

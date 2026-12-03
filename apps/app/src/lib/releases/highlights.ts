@@ -256,7 +256,7 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				title: 'Smaller updates',
 				points: [
 					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',
-					'What the app needs to show a PDF downloads the first time you open one, then stays on your phone.'
+					'A PDF downloads once, the first time you open it, and then stays on your phone until you log out.'
 				]
 			},
 			{
