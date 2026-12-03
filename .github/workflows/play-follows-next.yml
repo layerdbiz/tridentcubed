@@ -1,0 +1,74 @@
+# Keeps Play up to date with next (#584; Justin, 2026-12-02): every push to next is merged into the play branch,
+# so play.tridentcubed.com shows the UI library and the app as they are on next about two minutes later, with
+# nobody merging by hand. Vercel builds Play on the push to play; next.app builds from the push to next as before.
+#
+# The other way never happens here: nothing moves from play to next. The play branch changes only apps/play
+# (root AGENTS.md, "Where work lands"); a fix to the library, the app or anything else is made on next and
+# reaches Play through this job. The last step warns when play differs from next anywhere else.
+#
+# The push is tried with the workflow's own token first, so it starts no other workflow. GitHub refuses that
+# token when the merge brings a change to a workflow file, so PROJECT_PAT is tried next; it needs the `workflow`
+# scope for that. If both are refused, or the merge has a conflict, the run fails and says what to do: a thread
+# merges next into play by hand (`git merge origin/next` on play, then push).
+name: play-follows-next
+
+on:
+  push:
+    branches: [next]
+  workflow_dispatch:
+
+# One at a time, never cancelled half way: a push that lands while one runs is merged by the next run.
+concurrency:
+  group: play-follows-next
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  merge:
+    runs-on: ubuntu-latest
+    steps:
+      # play with its whole history, so git can find where it and next last met.
+      - uses: actions/checkout@v5
+        with:
+          ref: play
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Merge next into play
+        id: merge
+        run: |
+          git fetch origin next
+          if git merge-base --is-ancestor origin/next HEAD; then
+            echo "play already holds everything on next."
+            echo "merged=false" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          SHORT=$(git rev-parse --short origin/next)
+          if ! git merge --no-edit -m "🔀 merge(play): next ($SHORT) into play" origin/next; then
+            echo "::error::next does not merge into play cleanly. Files: $(git diff --name-only --diff-filter=U | tr '\n' ' '). Merge origin/next into play by hand and push."
+            exit 1
+          fi
+          echo "merged=true" >> "$GITHUB_OUTPUT"
+      - name: Push play
+        if: steps.merge.outputs.merged == 'true'
+        env:
+          OWN_TOKEN: ${{ github.token }}
+          PROJECT_PAT: ${{ secrets.PROJECT_PAT }}
+        run: |
+          push() {
+            git push "https://x-access-token:$1@github.com/$GITHUB_REPOSITORY.git" HEAD:play
+          }
+          if push "$OWN_TOKEN"; then exit 0; fi
+          echo "The workflow's own token was refused (a workflow file changed, most likely). Trying PROJECT_PAT."
+          if [ -n "$PROJECT_PAT" ] && push "$PROJECT_PAT"; then exit 0; fi
+          echo "::error::play could not be pushed. If a workflow file changed on next, PROJECT_PAT needs the workflow scope, or a thread merges origin/next into play by hand and pushes."
+          exit 1
+      - name: Say where play differs from next outside its own app
+        run: |
+          OUTSIDE=$(git diff --name-only origin/next HEAD -- . ':!apps/play')
+          if [ -n "$OUTSIDE" ]; then
+            echo "::warning::play differs from next outside apps/play: $(echo "$OUTSIDE" | tr '\n' ' '). Make that change on next instead."
+          fi
