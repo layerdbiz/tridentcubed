@@ -10,25 +10,46 @@ export const SIGNATURE_PICTURES = '/signature/';
 export const SIGNATURE_PICTURE_FILE = /^[0-9a-f]{24}\.png$/;
 
 /**
- * Where a signature's Fixed pictures are answered on the go address (#604): the icons and logos, each one version of a
- * picture that never changes, kept a year. Emails sent before it keep `SIGNATURE_PICTURES`, which still answers.
+ * Where a person's signature is on the go address (#624): `/team/<name>/` and its three files (`LIVE_FILES`). Only
+ * those files answer to anyone: `/team` and `/team/<name>` are the app's own, behind sign-in.
  */
-export const FIXED_PICTURES = '/fixed/';
+export const LIVE_TEAM = '/team/';
 
 /**
- * A Fixed picture's file name, `<name>.<hash>.png`: a lowercase name for people reading the address, then the made
- * picture's own name (`SIGNATURE_PICTURE_FILE`), which is the file it answers.
+ * Where a group's signature is on the go address (#624), the same three files under `/email/groups/<name>/`. Nothing
+ * answers there yet: a group's signature is opened with its own ticket (#616).
  */
-export const FIXED_PICTURE_FILE = /^[a-z]+\.([0-9a-f]{24}\.png)$/;
+export const LIVE_GROUPS = '/email/groups/';
 
 /**
- * Where a signature's Live pictures are answered on the go address (#603): `/live/<signature>/photo.png` and
- * `/live/<signature>/banner.png`, each the picture that signature shows now.
+ * A signature's three files on the go address (#603, #624): its photo and its banner, Live pictures that show what
+ * its live record says now, and its banner's link, which sends a reader on to the link of the banner showing now.
  */
-export const LIVE_PICTURES = '/live/';
+export const LIVE_FILES = { photo: 'signature.png', banner: 'banner.png', link: 'banner' } as const;
 
-/** A Live picture's file name under its signature: the photo or the banner. */
-export const LIVE_PICTURE_FILE = /^(photo|banner)\.png$/;
+/**
+ * Where the shared static folder's email pictures are answered on the go address (#624): `/email/icon-phone.png` is
+ * the folder's `emails/icon-phone.png`, its email icons and BBB logo only, the folder itself left as it is.
+ */
+export const EMAIL_PICTURES = '/email/';
+
+/** The logo every signature shows, as every app serves it from the shared static folder. */
+export const SIGNATURE_LOGO = '/branding/logo-dark-horizontal.png';
+
+/**
+ * The icons and logos every signature shows, at clean addresses on the go address (#624): the email icons and the
+ * BBB logo under `EMAIL_PICTURES`, the logo at `SIGNATURE_LOGO`. A mail app keeps them a day.
+ */
+export const GO_ICONS = {
+	phone: `${EMAIL_PICTURES}icon-phone.png`,
+	email: `${EMAIL_PICTURES}icon-email.png`,
+	globe: `${EMAIL_PICTURES}icon-globe.png`,
+	linkedin: `${EMAIL_PICTURES}icon-linkedin.png`,
+	facebook: `${EMAIL_PICTURES}icon-facebook.png`,
+	whatsapp: `${EMAIL_PICTURES}icon-whatsapp.png`,
+	bbb: `${EMAIL_PICTURES}bbb-logo.png`,
+	logo: SIGNATURE_LOGO
+} as const;
 
 /**
  * The company banner's kind among the Campaigns (#606): what its row, and a save of it, say they are. The code calls
@@ -42,15 +63,16 @@ export const COMPANY_BANNER = 'company';
 
 /**
  * How a live record, and a Campaign, name whose signature it is: `team:<Team record id>` for a person's,
- * `mailbox:<slug>` for a shared mailbox's. Built and read in one place (`toLiveOwner`, `toLiveOwnerParts`).
+ * `mailbox:<slug>` for a group's (the glossary's Group; the code still says shared mailbox). Built and read in one
+ * place (`toLiveOwner`, `toLiveOwnerParts`).
  */
 export const LIVE_OWNER = /^(team|mailbox):([\w-]{1,80})$/;
 
-/** A signature's name in its go addresses: its live record's id, which never changes. */
-export const LIVE_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
-
-/** Where a signature's banner link goes on the go address (#603): `/visit/<signature>`, on to the banner showing now. */
-export const LIVE_VISIT = '/visit/';
+/**
+ * A signature's name in its go addresses (#624, signature.name.ts): lowercase letters and digits, a dash between each
+ * run, at most 60 marks and the number a taken name gets (`chris-fox-2`).
+ */
+export const LIVE_NAME = /^(?=.{1,70}$)[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * Where a banner takes a reader when it has no link of its own: one someone uploads, until they give it one, and a
@@ -79,12 +101,11 @@ export const SIGNATURE_API = '/api/signature';
 /**
  * How big each picture is made, at most: twice the size the signature shows it at, so it stays sharp on a
  * high-density screen. A photo is a 112 px circle (a website photo already shaped keeps its 112 by 132 box), a banner
- * up to 600 px wide, and an icon or logo at most 96 px high.
+ * up to 600 px wide.
  */
 export const PICTURE_SIZES = {
 	photo: { width: 224, height: 264 },
-	banner: { width: 1200, height: 1200 },
-	icon: { width: 480, height: 192 }
+	banner: { width: 1200, height: 1200 }
 } as const;
 
 /** The size of a photo's circle. */
@@ -108,21 +129,6 @@ export const MAX_LINK = 2048;
 
 /** The picture a signature shows when no photo can be made, as the website's signatures do. */
 export const COMPANY_LOGO = 'https://tridentcubed.com/branding/logo.png';
-
-/**
- * The icons and logos of the website's signature, which every signature shows: copied once to the signature address
- * like the photos, so a reader's mail app keeps them for a year and never goes through the website's redirect.
- */
-export const WEBSITE_ICONS = {
-	phone: 'https://tridentcubed.com/emails/icon-phone.png',
-	email: 'https://tridentcubed.com/emails/icon-email.png',
-	globe: 'https://tridentcubed.com/emails/icon-globe.png',
-	linkedin: 'https://tridentcubed.com/emails/icon-linkedin.png',
-	facebook: 'https://tridentcubed.com/emails/icon-facebook.png',
-	whatsapp: 'https://tridentcubed.com/emails/icon-whatsapp.png',
-	bbb: 'https://tridentcubed.com/emails/bbb-logo.png',
-	logo: 'https://tridentcubed.com/branding/logo-dark-horizontal.png'
-} as const;
 
 /** How a picture in Google Drive is named in a choice: its file id after this. */
 export const DRIVE = 'drive:';

@@ -198,6 +198,7 @@ export { default as SignatureRunning, type SignatureRunningProps } from "./signa
 export * from "./signature/signature.campaign.ts";
 export * from "./signature/signature.constants.ts";
 export * from "./signature/signature.live.ts";
+export * from "./signature/signature.name.ts";
 export * from "./signature/signature.state.svelte.ts";
 export * from "./signature/signature.types.ts";
 export * from "./signature/signature.utils.ts";

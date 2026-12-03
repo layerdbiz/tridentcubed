@@ -1,5 +1,5 @@
-// Signature pictures (#354): how a picture a signature shows is named and made, a photo in its circle, an icon as it
-// is, and each as the screen's editor left it. What a signature does with them is in signature.test.ts.
+// Signature pictures (#354): how a picture a signature shows is named and made, a photo in its circle, and each
+// as the screen's editor left it. What a signature does with them is in signature.test.ts.
 import sharp from 'sharp';
 import { beforeAll, describe, expect, it } from 'vite-plus/test';
 import { editPicture, makePicture, toPictureName } from './picture';
@@ -19,19 +19,6 @@ describe('a signature picture', () => {
 			first
 		);
 		expect(toPictureName({ source: 'drive:1A', kind: 'photo', edit: {} })).toBe(first);
-	});
-
-	it('makes an icon as it is, never larger', async () => {
-		const made = await sharp(
-			await makePicture(
-				await sharp({ create: { width: 96, height: 96, channels: 4, background: '#ff0000ff' } })
-					.png()
-					.toBuffer(),
-				'icon'
-			)
-		).metadata();
-
-		expect(made).toMatchObject({ format: 'png', width: 96, height: 96 });
 	});
 });
 

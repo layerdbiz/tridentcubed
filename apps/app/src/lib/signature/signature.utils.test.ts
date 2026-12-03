@@ -2,13 +2,7 @@
 // app does not hold yet; the photo and banners a person can pick, edit and link, which they show and what they start
 // with; and the pictures that are copied to the app's public signature address.
 import { describe, expect, it } from 'vite-plus/test';
-import {
-	COMPANY_LOGO,
-	DEFAULT_BANNER,
-	DEFAULT_PHOTO,
-	BANNER_HOME,
-	WEBSITE_ICONS
-} from './signature.constants';
+import { COMPANY_LOGO, DEFAULT_BANNER, DEFAULT_PHOTO, BANNER_HOME } from './signature.constants';
 import {
 	isTheirPhoto,
 	type MadeLookType,
@@ -18,7 +12,6 @@ import {
 	toCompanyBanner,
 	toDriveFile,
 	toFetchAddress,
-	toIconPictures,
 	toSignatureLink,
 	toMailboxLook,
 	toMailboxSignature,
@@ -135,16 +128,16 @@ const grace: SignatureRecordType = {
 };
 const stranger: SignatureRecordType = { ...ada, name: 'New Person', email: 'new@example.com' };
 
-// A signature's pictures as the server gives them: its Live photo and banner with the banner's link (#605), and its
-// icons' Fixed pictures.
-const BANNER = 'https://next.app.example/live/11111111-2222-4333-8444-555555555555/banner.png';
-const VISIT = 'https://next.app.example/visit/11111111-2222-4333-8444-555555555555';
+// A signature's pictures as the server gives them: its Live photo and banner with the banner's link (#605), by its
+// clean name (#624), and its icons and logo at their clean addresses.
+const BANNER = 'https://next.app.example/team/ada-lovelace/banner.png';
+const VISIT = 'https://next.app.example/team/ada-lovelace/banner';
 const MADE: MadeLookType = {
-	photo: 'https://next.app.example/live/11111111-2222-4333-8444-555555555555/photo.png',
+	photo: 'https://next.app.example/team/ada-lovelace/signature.png',
 	banner: { src: BANNER, href: VISIT },
 	icons: {
-		phone: 'https://next.app.example/fixed/phone.ccc.png',
-		logo: 'https://next.app.example/fixed/logo.ddd.png'
+		phone: 'https://next.app.example/email/icon-phone.png',
+		logo: 'https://next.app.example/branding/logo-dark-horizontal.png'
 	}
 };
 
@@ -601,9 +594,6 @@ describe('a person’s signature', () => {
 
 		expect(signature.icons).toEqual({ phone: MADE.icons.phone });
 		expect(signature.logoImage).toBe(MADE.icons.logo);
-		expect(toIconPictures().map((each) => each.picture)).toEqual(
-			Object.values(WEBSITE_ICONS).map((source) => ({ source, kind: 'icon' }))
-		);
 	});
 
 	it('lists each shared address once, never their own, the group emails they picked over the Sheet’s', () => {
