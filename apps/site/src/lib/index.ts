@@ -12,6 +12,7 @@ export * from "./legal/legal.ts";
 export { default as Legal } from "./legal/legal.svelte";
 export { default as LegalDialog } from "./legal/legal-dialog.svelte";
 export * from "./partners/partners.remote.ts";
+export * from "./pictures/pictures.utils.ts";
 export * from "./sections/sections.remote.ts";
 export * from "./services/services.remote.ts";
 export * from "./team/team.remote.ts";

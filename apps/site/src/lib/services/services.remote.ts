@@ -1,4 +1,5 @@
 import { prerender } from '$app/server';
+import { toPicturesLighter } from '#lib/pictures/pictures.utils.js';
 
 // ✅ Export interface for TypeScript support in components
 export interface ServiceData {
@@ -36,7 +37,7 @@ export const getServicesData = prerender(
 					id: String(item.id), // Ensure string type
 					title: item.title, // Map API fields to component props
 					description: item.description || 'Service description',
-					image: item.image || '/photos/houston-night.webp', // Fallback image
+					image: toPicturesLighter(item.image || '/photos/houston-night.webp'), // A heavy one as its lighter copy (#574)
 					label: item.label || 'Service' // Fallback label
 				}));
 

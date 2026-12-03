@@ -1,4 +1,5 @@
 import { prerender } from '$app/server';
+import { toPicturesLighter } from '#lib/pictures/pictures.utils.js';
 
 export interface TeamMember {
 	id: string;
@@ -27,7 +28,7 @@ export const getTeamData = prerender(
 				id: member.id,
 				title: member.name, // API 'name' maps to Card 'title'
 				subtitle: member.title, // API 'title' maps to Card 'subtitle'
-				image: member.src, // API 'src' maps to Card 'image'
+				image: toPicturesLighter(member.src ?? ''), // API 'src' maps to Card 'image', a heavy one as its lighter copy (#574)
 				icon: member.linkedin // API 'linkedin' maps to Card 'icon' (for LinkedIn URL)
 			}));
 
