@@ -168,8 +168,9 @@ and the monorepo pull it in.
   Appearance, Size...), each value drawn side by side.
 - **Props panel** groups the controls Content, Layout, Styles, States,
   Events (`toGroups`). An event shows how many times the component told it.
-- Play builds from the `play` branch, so a component made on `next` shows
-  here once `next` is merged into `play`.
+- Play builds from the `play` branch, which takes every push to `next` by
+  itself (`.github/workflows/play-follows-next.yml`; Justin, 2026-12-02), so
+  a component made on `next` shows here about two minutes later.
 
 ### Rules that stay
 
@@ -187,7 +188,9 @@ and the monorepo pull it in.
   never client names, jobs, photos or documents. Search engines are kept out
   by `vercel.json` (X-Robots-Tag) and the robots meta in `src/app.html`.
 - Push to the `play` branch: Vercel builds only this app, in about a minute,
-  with no GitHub checks. A prototype becomes Svelte only when it wins and
+  with no GitHub checks. The `play` branch changes only `apps/play`: a fix
+  that belongs to the library, the app or anywhere else is made on `next`,
+  and reaches play with that push (root `AGENTS.md`, "Where work lands"). A prototype becomes Svelte only when it wins and
   turns into real app code, which goes on `next`.
 - Tests: `pnpm --filter play test` (logic in `src/lib/shell/*.test.ts` and
   `src/lib/library/*.test.ts`).
