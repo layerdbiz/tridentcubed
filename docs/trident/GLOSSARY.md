@@ -513,7 +513,7 @@ A banner picked for one person's Email signature, by them or by an Admin, which 
 _Avoid_: personal banner, override
 
 **Banner library**:
-The banners an Admin uploads and names in the app, each in one folder, `banner`, `campaign` or `yearly`, under a file name built from its event's date, its name and its version (`2026-03-10_breakbulk-americas.png`, `12-25_christmas_v2.png`), each with its own default link. The app takes it with #625; until then banners come from the Google Drive "Email Banners" folder.
+The banners an Admin uploads and names in the app, each in one folder, `banner` (any time, no date), `campaign` (one time, a full date) or `yearly` (every year, a month and day), under a file name the app builds from its event's own date, its name and its version (`2026-03-10_breakbulk-americas.png`, `12-25_christmas_v2.png`, `new-website.png`; the first version has no ending), each with its own default link (#625). A name already taken in its folder is refused. Each answers at the Go address `email/banners/<folder>/<file>`, never replaced: a new picture is a new version. Everyone picks from it in their Banner drop-down, and an Admin for a Campaign and the Default banner; picking one brings its link. The ten Google Drive "Email Banners" Justin approved were copied in once, under their new names; the Drive banners still show beside the library until he says otherwise.
 _Avoid_: banner folder, assets
 
 **Go address**:

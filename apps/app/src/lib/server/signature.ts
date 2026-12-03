@@ -19,6 +19,10 @@
 // show the new picture. The answer also says what each live address shows now, at the made picture's own address
 // (`shown`), which the Preview draws, and the Campaign whose banner it shows now (`running`, #608), which anyone who
 // may open the signature is told, an Admin or not.
+//
+// The Banner library (#625, banner.ts) is offered to everyone before the Drive banners, which still list and still
+// work; an Admin is sent the library itself, and opening any signature as an Admin copies in the approved Drive banners
+// not copied yet (`fillBanners`).
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { cleanEdit } from '#lib/photo/photo.edit.js';
@@ -69,11 +73,12 @@ import {
 	readCompanyBanner,
 	readCover
 } from './campaign';
+import { fillBanners, readBanners } from './banner';
 import type { ActorType, ClaimsType } from './db/claims';
 import { groupEmail, signature as signatures, team } from './db/schema';
 import { readFile } from './files';
 import { writeLive } from './live';
-import { checkSignature } from './permission';
+import { checkCampaign, checkSignature } from './permission';
 import { keepUpload, type SignatureRequestType, toGoOrigin, toMadePicture } from './picture';
 import { resetGo } from './purge';
 import { readSheets } from './sheets';
@@ -260,7 +265,7 @@ async function answerPerson(
 		readPicks(server.claims, actor, record.id),
 		readGroups(server.claims, actor)
 	]);
-	const look = toPersonLook(record, sheets, picks);
+	const look = toPersonLook(record, sheets, picks, cover.library);
 	const made = await makeLook(server.store, look, withFiles(server, actor, request));
 	const owner = toLiveOwner('team', record.id);
 	const given = { sheets, cover, nameFrom: record.name };
@@ -271,7 +276,7 @@ async function answerPerson(
 		answer: {
 			signature: toPersonSignature(record, sheets, look, { ...live, icons: made.icons }, picks),
 			shown: live.shown,
-			parts: toPersonParts(record, sheets, picks, added, kept.cover.company),
+			parts: toPersonParts(record, sheets, picks, added, kept.cover.company, kept.cover.library),
 			...(running ? { running: { ...running, isOwn: record.userId === actor.userId } } : {})
 		}
 	};
@@ -298,6 +303,10 @@ export async function readSignature(
 	}
 	const sheets = await readSheets(request.fetch);
 	const mailboxes = toMailboxes(sheets, isAdmin);
+	// An Admin's Banners hold the library, with the approved Drive banners copied in first.
+	const library = checkCampaign(actor).isAllowed
+		? { library: await fillBanners(server, actor, sheets, request) }
+		: {};
 
 	if (ask.mailbox) {
 		const mailbox = sheets.mailboxes.find((each) => each.slug === ask.mailbox);
@@ -317,6 +326,7 @@ export async function readSignature(
 			signature: toMailboxSignature(mailbox, sheets, look, { ...live, icons: made.icons }),
 			shown: live.shown,
 			mailboxes,
+			...library,
 			...(await readCampaignParts(server.claims, actor, sheets, cover)),
 			// A shared mailbox is nobody's own.
 			...(running ? { running: { ...running, isOwn: false } } : {})
@@ -328,7 +338,7 @@ export async function readSignature(
 	const first = await readCover(server, actor, sheets, request);
 	const person = await answerPerson(server, actor, found.record, sheets, first, request);
 	const campaigns = await readCampaignParts(server.claims, actor, sheets, person.cover);
-	return { isAllowed: true, ...person.answer, mailboxes, ...campaigns };
+	return { isAllowed: true, ...person.answer, mailboxes, ...library, ...campaigns };
 }
 
 // The Team record asked for, when `actor` may open and change its signature.
@@ -431,8 +441,11 @@ export async function saveSignature(
 	const found = await findAllowed(server, actor, save.person, isAdmin);
 	if (!found.isAllowed) return found;
 	const { record } = found;
-	const sheets = await readSheets(request.fetch);
-	const saved = await readPicks(server.claims, actor, record.id);
+	const [sheets, saved, library] = await Promise.all([
+		readSheets(request.fetch),
+		readPicks(server.claims, actor, record.id),
+		readBanners(server.claims, actor)
+	]);
 	const picks: SavedPicksType = {};
 
 	if (save.photos) {
@@ -441,7 +454,7 @@ export async function saveSignature(
 		picks.photoList = list;
 	}
 	if (save.banners) {
-		const list = toSavedList(save.banners, toBannerPanel(record, sheets, saved));
+		const list = toSavedList(save.banners, toBannerPanel(record, sheets, saved, library));
 		if (!list) return { isAllowed: false, reason: 'That banner is not one to pick.' };
 		picks.bannerList = list;
 	}
@@ -466,7 +479,7 @@ export async function saveSignature(
 
 	if (save.banner !== undefined) {
 		if (save.banner) {
-			const banners = picks.bannerList ?? toBannerPanel(record, sheets, saved);
+			const banners = picks.bannerList ?? toBannerPanel(record, sheets, saved, library);
 			if (!banners.some((each) => each.source === save.banner?.source)) {
 				return { isAllowed: false, reason: 'That banner is not one to pick.' };
 			}
@@ -548,11 +561,15 @@ export async function uploadSignature(
 	// It joins the end of its panel and is the one in use: a photo keeping its link, a banner going to the website
 	// until it is given a link of its own.
 	const { record } = found;
-	const [saved, sheets] = await Promise.all([
+	const [saved, sheets, library] = await Promise.all([
 		readPicks(server.claims, actor, record.id),
-		readSheets(request.fetch)
+		readSheets(request.fetch),
+		readBanners(server.claims, actor)
 	]);
-	const panel = (upload.kind === 'photo' ? toPhotoPanel : toBannerPanel)(record, sheets, saved);
+	const panel =
+		upload.kind === 'photo'
+			? toPhotoPanel(record, sheets, saved)
+			: toBannerPanel(record, sheets, saved, library);
 	if (panel.filter((each) => each.isOwn).length >= MAX_UPLOADS) {
 		return { isAllowed: false, reason: `Up to ${MAX_UPLOADS} uploads. Delete one first.` };
 	}

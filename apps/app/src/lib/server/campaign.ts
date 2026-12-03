@@ -17,6 +17,9 @@
 // land in between: a signature opened while an Admin saves, or two Admins saving at once. Every such write goes
 // through `giveCover`, which reads the Campaigns again when they changed meanwhile, so no write puts back what a
 // save just changed (the lock and the check are live.ts's).
+//
+// A campaign or the company banner may be set to a banner of the Banner library (#625, banner.ts), offered before the
+// Drive banners and made from its kept upload; so the library is read with the Campaigns.
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
@@ -41,6 +44,7 @@ import type {
 	CampaignType,
 	CampaignUploadAnswerType,
 	CompanyBannerSaveType,
+	LibraryBannerType,
 	LiveBannerType,
 	SignatureBannerType
 } from '#lib/signature/signature.types.js';
@@ -51,6 +55,7 @@ import {
 	toLookBanner,
 	toSignatureLink
 } from '#lib/signature/signature.utils.js';
+import { readBanners } from './banner';
 import type { ActorType, ClaimsType, TransactionType } from './db/claims';
 import { signatureCampaign, team } from './db/schema';
 import { type LiveCheckType, type LiveCoverType, rewriteLive } from './live';
@@ -126,9 +131,10 @@ async function makeBanner(
 	store: FileStoreType,
 	banner: SignatureBannerType,
 	sheets: SheetsType,
-	request: SignatureRequestType
+	request: SignatureRequestType,
+	library: LibraryBannerType[]
 ): Promise<LiveBannerType | undefined> {
-	const made = await toMadePicture(store, toLookBanner(banner, sheets).picture, request);
+	const made = await toMadePicture(store, toLookBanner(banner, sheets, library).picture, request);
 	return made && { file: made.file, link: banner.link };
 }
 
@@ -137,10 +143,11 @@ async function makeBanner(
  * record keeps it (`companyLive`; none when its picture cannot be made just now, which leaves a record's as it is), the
  * scheduled Campaigns, and the ones that cover a signature, in the order they win, each with its banner made
  * (`covering`, what a live record is given). `isCurrent` says, inside a write of live records, whether the Campaigns
- * are still as this was read from them.
+ * are still as this was read from them. `library` is the Banner library they were made with (#625).
  */
 export type CoverType = {
 	company: SignatureBannerType;
+	library: LibraryBannerType[];
 	companyLive?: LiveBannerType;
 	scheduled: CampaignType[];
 	covering: LiveCoverType;
@@ -152,18 +159,20 @@ async function makeCover(
 	store: FileStoreType,
 	kept: KeptType,
 	sheets: SheetsType,
-	request: SignatureRequestType
+	request: SignatureRequestType,
+	library: LibraryBannerType[]
 ): Promise<CoverType> {
 	const company = toCompanyBanner(sheets, kept.company);
 	const [companyLive, ...banners] = await Promise.all([
-		makeBanner(store, company, sheets, request),
+		makeBanner(store, company, sheets, request, library),
 		...kept.scheduled.map(({ id, banner, link }) =>
-			makeBanner(store, { id, source: banner, link }, sheets, request)
+			makeBanner(store, { id, source: banner, link }, sheets, request, library)
 		)
 	]);
 	const made = kept.scheduled.map((each, index) => ({ ...each, file: banners[index]?.file }));
 	return {
 		company,
+		library,
 		companyLive,
 		scheduled: kept.scheduled,
 		covering: (owner, before) => toCampaignLive(made, owner, before),
@@ -178,7 +187,11 @@ export async function readCover(
 	sheets: SheetsType,
 	request: SignatureRequestType
 ): Promise<CoverType> {
-	return makeCover(server.store, await readKept(server.claims, actor), sheets, request);
+	const [kept, library] = await Promise.all([
+		readKept(server.claims, actor),
+		readBanners(server.claims, actor)
+	]);
+	return makeCover(server.store, kept, sheets, request, library);
 }
 
 // How many times the Campaigns are read for one write of live records, before it gives up.
@@ -243,22 +256,29 @@ export async function readCampaignParts(
 ): Promise<{ campaigns?: CampaignPartsType }> {
 	if (!checkCampaign(actor).isAllowed) return {};
 	const signatures = await readSignatures(claims, actor, sheets);
-	return { campaigns: toCampaignParts(sheets, cover.company, cover.scheduled, signatures) };
+	const { company, scheduled, library } = cover;
+	return { campaigns: toCampaignParts(sheets, company, scheduled, signatures, library) };
 }
 
 function isUpload(source: string) {
 	return source.startsWith(UPLOAD) && UPLOAD_FILE.test(source.slice(UPLOAD.length));
 }
 
-// Whether a banner is one a campaign or the company banner can be set to: an upload, a banner in the Email Banners
-// folder, or one already in use.
-function isOffered(source: string, sheets: SheetsType, kept: KeptType) {
+// Whether a banner is one a campaign or the company banner can be set to: an upload, a library banner, a banner in the
+// Email Banners folder, or one already in use.
+function isOffered(
+	source: string,
+	sheets: SheetsType,
+	kept: KeptType,
+	library: LibraryBannerType[]
+) {
 	const inUse = [
 		...(kept.company ? [kept.company.banner] : []),
 		...kept.scheduled.map((each) => each.banner)
 	];
 	return (
-		isUpload(source) || toCampaignBanners(sheets, inUse).some((each) => each.source === source)
+		isUpload(source) ||
+		toCampaignBanners(sheets, inUse, library).some((each) => each.source === source)
 	);
 }
 
@@ -331,13 +351,14 @@ async function saveCompany(
 ): Promise<VerdictType> {
 	const link = toSignatureLink(save.link);
 	if (link === undefined) return REFUSED.link;
-	const [sheets, kept] = await Promise.all([
+	const [sheets, kept, library] = await Promise.all([
 		readSheets(request.fetch),
-		readKept(server.claims, actor)
+		readKept(server.claims, actor),
+		readBanners(server.claims, actor)
 	]);
-	if (!isOffered(save.banner, sheets, kept)) return REFUSED.banner;
+	if (!isOffered(save.banner, sheets, kept, library)) return REFUSED.banner;
 	const company = toCompanyBanner(sheets, { banner: save.banner, link });
-	if (!(await makeBanner(server.store, company, sheets, request))) return REFUSED.unread;
+	if (!(await makeBanner(server.store, company, sheets, request, library))) return REFUSED.unread;
 	await server.claims.run(actor, (tx) =>
 		tx
 			.insert(signatureCampaign)
@@ -372,9 +393,10 @@ async function saveScheduled(
 ): Promise<VerdictType> {
 	const link = toSignatureLink(save.link);
 	if (link === undefined) return REFUSED.link;
-	const [sheets, kept] = await Promise.all([
+	const [sheets, kept, library] = await Promise.all([
 		readSheets(request.fetch),
-		readKept(server.claims, actor)
+		readKept(server.claims, actor),
+		readBanners(server.claims, actor)
 	]);
 	const before = kept.scheduled.find((each) => each.id === save.id);
 	if (save.id && !before) return REFUSED.gone;
@@ -394,9 +416,9 @@ async function saveScheduled(
 	};
 	const reason = toCampaignProblem(campaign);
 	if (reason) return { isAllowed: false, reason };
-	if (!isOffered(campaign.banner, sheets, kept)) return REFUSED.banner;
+	if (!isOffered(campaign.banner, sheets, kept, library)) return REFUSED.banner;
 	const banner = { id, source: campaign.banner, link };
-	if (!(await makeBanner(server.store, banner, sheets, request))) return REFUSED.unread;
+	if (!(await makeBanner(server.store, banner, sheets, request, library))) return REFUSED.unread;
 
 	const ranks = toCampaignRanks(campaign, kept.scheduled, signatures);
 	const moved = kept.scheduled.filter(

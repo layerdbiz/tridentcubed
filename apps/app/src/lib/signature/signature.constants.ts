@@ -33,6 +33,15 @@ export const LIVE_FILES = { photo: 'signature.png', banner: 'banner.png', link: 
  */
 export const EMAIL_PICTURES = '/email/';
 
+/**
+ * Where the Banner library's banners answer on the go address (#625): `/email/banners/<folder>/<file>`, each the made
+ * PNG of one library banner, to anyone.
+ */
+export const LIBRARY_PICTURES = `${EMAIL_PICTURES}banners/`;
+
+/** How a Banner library banner is named in a choice (#625): its id after this. */
+export const LIBRARY = 'library:';
+
 /** The logo every signature shows, as every app serves it from the shared static folder. */
 export const SIGNATURE_LOGO = '/branding/logo-dark-horizontal.png';
 
