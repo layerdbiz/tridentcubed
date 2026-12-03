@@ -12,20 +12,23 @@ import type { CampaignRunningType } from './signature.types';
 import { withLook, type LookState } from '#lib';
 
 const GO = 'https://go.example';
-const ID = '11111111-2222-4333-8444-555555555555';
-const LIVE = { photo: `${GO}/live/${ID}/photo.png`, banner: `${GO}/live/${ID}/banner.png` };
-const FIXED = {
-	photo: `${GO}/fixed/photo.aaaaaaaaaaaaaaaaaaaaaaaa.png`,
-	banner: `${GO}/fixed/banner.bbbbbbbbbbbbbbbbbbbbbbbb.png`
+// The live addresses by the signature's clean name (#624), and what each shows now at the made picture's own address.
+const LIVE = {
+	photo: `${GO}/team/ada-lovelace/signature.png`,
+	banner: `${GO}/team/ada-lovelace/banner.png`
 };
-const VISIT = `${GO}/visit/${ID}`;
-const ICON = `${GO}/fixed/phone.cccccccccccccccccccccccc.png`;
+const MADE = {
+	photo: `${GO}/signature/aaaaaaaaaaaaaaaaaaaaaaaa.png`,
+	banner: `${GO}/signature/bbbbbbbbbbbbbbbbbbbbbbbb.png`
+};
+const LINK = `${GO}/team/ada-lovelace/banner`;
+const ICON = `${GO}/email/icon-phone.png`;
 // The signature as the library's Email writes it, as far as its pictures go.
 const HTML =
 	`<table class="email-signature"><tr><td><img src="${LIVE.photo}" alt="Ada" />` +
 	`<img src="${ICON}" alt="Phone" />` +
-	`<a href="${VISIT}"><img src="${LIVE.banner}" alt="Trident Cubed" width="600" /></a></td></tr></table>`;
-const SHOWN = { [LIVE.photo]: FIXED.photo, [LIVE.banner]: FIXED.banner };
+	`<a href="${LINK}"><img src="${LIVE.banner}" alt="Trident Cubed" width="600" /></a></td></tr></table>`;
+const SHOWN = { [LIVE.photo]: MADE.photo, [LIVE.banner]: MADE.banner };
 
 afterEach(() => {
 	vi.unstubAllGlobals();
@@ -75,13 +78,13 @@ describe('the Email Signature’s Preview', () => {
 		const { frame } = draw();
 		const page = frame.getAttribute('srcdoc') ?? '';
 
-		expect(page).toContain(`src="${FIXED.photo}"`);
-		expect(page).toContain(`src="${FIXED.banner}"`);
+		expect(page).toContain(`src="${MADE.photo}"`);
+		expect(page).toContain(`src="${MADE.banner}"`);
 		expect(page).not.toContain(LIVE.photo);
 		expect(page).not.toContain(LIVE.banner);
 		// The icon and the banner's link are as the signature has them.
 		expect(page).toContain(`src="${ICON}"`);
-		expect(page).toContain(`href="${VISIT}"`);
+		expect(page).toContain(`href="${LINK}"`);
 	});
 
 	it('copies the signature with its live addresses, not the pictures it draws', async () => {
@@ -110,7 +113,7 @@ describe('the Email Signature’s Preview', () => {
 
 	it('copies the live addresses on an older browser too, then draws the shown pictures again', async () => {
 		const { say, frame } = draw();
-		expect(picturesOf(frame)).toEqual([FIXED.photo, ICON, FIXED.banner]);
+		expect(picturesOf(frame)).toEqual([MADE.photo, ICON, MADE.banner]);
 		// The older way: the browser copies whatever is selected in the frame when it is told to.
 		let copied: (string | null)[] = [];
 		const document = frame.contentDocument as Document;
@@ -124,7 +127,7 @@ describe('the Email Signature’s Preview', () => {
 
 		expect(say).toHaveBeenCalledWith('Signature copied: paste it into Outlook');
 		expect(copied).toEqual([LIVE.photo, ICON, LIVE.banner]);
-		expect(picturesOf(frame)).toEqual([FIXED.photo, ICON, FIXED.banner]);
+		expect(picturesOf(frame)).toEqual([MADE.photo, ICON, MADE.banner]);
 	});
 
 	it('says which campaign’s banner is showing and until when, outside the signature itself', () => {

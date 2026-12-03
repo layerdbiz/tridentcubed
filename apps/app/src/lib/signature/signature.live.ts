@@ -1,18 +1,26 @@
 // Live pictures (#603, #605): the plain rules, tested beside. A pasted signature points at addresses that never
-// change (`/live/<signature>/photo.png`, `/live/<signature>/banner.png`, `/visit/<signature>`), and its live record
-// says what each shows. Which banner shows is one rule of the record and the time: the first Campaign in its list
-// running now, else its own banner, else the company banner. A Campaign's days run midnight to midnight on the team's
-// clock (`LIVE_CLOCK`), so the next switch is always a Central midnight, and an answer is never kept past it.
+// change, by its clean name (#624: `/team/chris-fox/signature.png`, `/team/chris-fox/banner.png`,
+// `/team/chris-fox/banner`), and its live record says what each shows. Which banner shows is one rule of the record
+// and the time: the first Campaign in its list running now, else its own banner, else the company banner. A
+// Campaign's days run midnight to midnight on the team's clock (`LIVE_CLOCK`), so the next switch is always a Central
+// midnight, and an answer is never kept past it.
 import {
-	FIXED_PICTURES,
+	GO_ICONS,
 	LIVE_CLOCK,
+	LIVE_FILES,
+	LIVE_GROUPS,
 	LIVE_KEPT,
 	LIVE_KEPT_CLOUDFLARE,
 	LIVE_OWNER,
-	LIVE_PICTURES,
-	LIVE_VISIT
+	LIVE_TEAM,
+	SIGNATURE_PICTURES
 } from './signature.constants';
-import type { LiveBannerType, LiveCampaignType, LiveRecordType } from './signature.types';
+import type {
+	LiveBannerType,
+	LiveCampaignType,
+	LiveNamesType,
+	LiveRecordType
+} from './signature.types';
 
 const HOUR_MS = 60 * 60 * 1000;
 // How far ahead a switch is looked for: every day of a year comes round once, a leap day too.
@@ -188,13 +196,37 @@ export function toLiveOwnerParts(owner: string): LiveOwnerType | undefined {
 	return kind === 'team' || kind === 'mailbox' ? { kind, id } : undefined;
 }
 
-/** A signature's go addresses, on `origin`: its Live photo and banner, and its banner's link. They never change. */
-export function toLiveAddresses(origin: string, id: string) {
+/** A signature's three go addresses: its Live photo and banner, and its banner's link. */
+export type LiveAddressesType = { photo: string; banner: string; link: string };
+
+/**
+ * A signature's go addresses under one of its names (`chris-fox`), on `origin`: a person's under `/team/<name>/`, a
+ * group's under `/email/groups/<name>/`. They never change.
+ */
+export function toLiveAddresses(
+	origin: string,
+	kind: LiveOwnerType['kind'],
+	name: string
+): LiveAddressesType {
+	const folder = `${kind === 'team' ? LIVE_TEAM : LIVE_GROUPS}${name}/`;
 	return {
-		photo: new URL(`${LIVE_PICTURES}${id}/photo.png`, origin).href,
-		banner: new URL(`${LIVE_PICTURES}${id}/banner.png`, origin).href,
-		visit: new URL(`${LIVE_VISIT}${id}`, origin).href
+		photo: new URL(`${folder}${LIVE_FILES.photo}`, origin).href,
+		banner: new URL(`${folder}${LIVE_FILES.banner}`, origin).href,
+		link: new URL(`${folder}${LIVE_FILES.link}`, origin).href
 	};
+}
+
+/**
+ * A signature's go addresses under every name it has had (`owner` says whose it is): the one it has now first, then
+ * each earlier one, which still answers; none while it has no name. What a change resets on Cloudflare.
+ */
+export function toLiveEveryAddress(
+	origin: string,
+	record: LiveNamesType & { owner: string }
+): LiveAddressesType[] {
+	const kind = toLiveOwnerParts(record.owner)?.kind;
+	if (!kind || !record.name) return [];
+	return [record.name, ...record.earlierNames].map((name) => toLiveAddresses(origin, kind, name));
 }
 
 /** What a signature points at for its photo and banner, and what those addresses show now. */
@@ -203,37 +235,51 @@ export type LiveLookType = {
 	photo?: string;
 	/** The Live banner's address and its link; none when the record has no banner to show, now or later. */
 	banner?: { src: string; href: string };
-	/** Each live address to the Fixed picture it shows now. */
+	/** Each live address to the made picture it shows now, at that picture's own address. */
 	shown: Record<string, string>;
 };
 
-// A made picture's Fixed address on `origin`: `<origin>/fixed/<name>.<file>`.
-function toFixed(origin: string, name: string, file: string) {
-	return new URL(`${FIXED_PICTURES}${name}.${file}`, origin).href;
+// A made picture at its own address on `origin`, `<origin>/signature/<file>`, which never changes what it shows.
+function toMade(origin: string, file: string) {
+	return new URL(`${SIGNATURE_PICTURES}${file}`, origin).href;
 }
 
 /**
- * The live addresses a signature copies, from its live record, with what each shows at `now` as a Fixed picture
- * (`<origin>/fixed/photo.<file>`), which the Preview draws. The banner is left out when the record has neither its
- * own, nor a company banner, nor a Campaign: its address would answer nothing, a broken picture in an email.
+ * The live addresses a signature copies, from its live record and under its name now, with what each shows at `now`
+ * at the made picture's own address (`<origin>/signature/<file>`), which the Preview draws. The banner is left out
+ * when the record has neither its own, nor a company banner, nor a Campaign: its address would answer nothing, a
+ * broken picture in an email. A record with no name yet has no addresses.
  */
 export function toLiveLook(
-	record: LiveRecordType & { id: string },
+	record: LiveRecordType & { owner: string; name: string | null },
 	origin: string,
 	now: Date
 ): LiveLookType {
-	const addresses = toLiveAddresses(origin, record.id);
 	const look: LiveLookType = { shown: {} };
+	const [addresses] = toLiveEveryAddress(origin, { ...record, earlierNames: [] });
+	if (!addresses) return look;
 	if (record.photo) {
 		look.photo = addresses.photo;
-		look.shown[addresses.photo] = toFixed(origin, 'photo', record.photo);
+		look.shown[addresses.photo] = toMade(origin, record.photo);
 	}
 	if (record.banner || record.company || record.campaigns.length) {
-		look.banner = { src: addresses.banner, href: addresses.visit };
+		look.banner = { src: addresses.banner, href: addresses.link };
 		const banner = toLiveBanner(record, now);
-		if (banner) look.shown[addresses.banner] = toFixed(origin, 'banner', banner.file);
+		if (banner) look.shown[addresses.banner] = toMade(origin, banner.file);
 	}
 	return look;
+}
+
+/**
+ * The icons and logos every signature shows, on `origin` (#624): the email icons at `/email/<file>` and the logo at
+ * the shared static folder's own address, kept a day by a mail app.
+ */
+export function toGoIcons(origin: string) {
+	const icons = {} as Record<keyof typeof GO_ICONS, string>;
+	for (const [name, path] of Object.entries(GO_ICONS)) {
+		icons[name as keyof typeof GO_ICONS] = new URL(path, origin).href;
+	}
+	return icons;
 }
 
 /** A signature's HTML with each live address swapped for the picture it shows now: what the Preview draws. */

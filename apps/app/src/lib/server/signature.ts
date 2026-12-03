@@ -5,26 +5,24 @@
 // are made with sharp (picture.ts: each one copied once into the file store as a small PNG, named by a hash of what
 // it was made from).
 //
-// The icons and logos are Fixed pictures on the go address (#604): the made file at `/fixed/<icon>.<name>.png`, on
-// GO_ORIGIN when it is set (lib/server/go.ts answers it). A picture that cannot be read or made is left out: the
-// company logo shows instead of a photo, no banner, and the website's own icon.
+// The icons and logos are at clean addresses on the go address (#624), on GO_ORIGIN when it is set, else the app's
+// own: the shared static folder's email pictures at `/email/<file>` (lib/server/go.ts answers them) and its logo at
+// its own address. A photo or banner that cannot be read or made is left out: the company logo shows instead of a
+// photo, and no banner.
 //
-// The photo and the banner are Live pictures (#605): the signature points at `/live/<signature>/photo.png`,
-// `/live/<signature>/banner.png` and `/visit/<signature>` on the go address, which never change, and its live record
-// (lib/server/live.ts) says which made files they show. Each time a signature is opened or saved its pictures are
-// made first, then its live record is written; a record that changed resets its two addresses on Cloudflare
-// (lib/server/purge.ts), so emails already sent show the new picture. The answer also says what each live address
-// shows now, as a Fixed picture (`shown`), which the Preview draws, and the Campaign whose banner it shows now
-// (`running`, #608), which anyone who may open the signature is told, an Admin or not.
+// The photo and the banner are Live pictures (#605): the signature points at addresses with its clean name in them
+// (#624: `/team/chris-fox/signature.png`, `/team/chris-fox/banner.png`, `/team/chris-fox/banner`; a group's under
+// `/email/groups/<name>/`), which never change, and its live record (lib/server/live.ts) says which made files they
+// show. The name is made from the Team record's name, or the group's short name, when the record is written. Each
+// time a signature is opened or saved its pictures are made first, then its live record is written; a record that
+// changed resets its addresses under every name it has had on Cloudflare (lib/server/purge.ts), so emails already sent
+// show the new picture. The answer also says what each live address shows now, at the made picture's own address
+// (`shown`), which the Preview draws, and the Campaign whose banner it shows now (`running`, #608), which anyone who
+// may open the signature is told, an Admin or not.
 import { randomUUID } from 'node:crypto';
 import { and, asc, eq, isNull } from 'drizzle-orm';
 import { cleanEdit } from '#lib/photo/photo.edit.js';
-import {
-	COMPANY_LOGO,
-	FIXED_PICTURES,
-	MAX_UPLOADS,
-	BANNER_HOME
-} from '#lib/signature/signature.constants.js';
+import { COMPANY_LOGO, MAX_UPLOADS, BANNER_HOME } from '#lib/signature/signature.constants.js';
 import { toCampaignRunning } from '#lib/signature/signature.campaign.js';
 import type {
 	CampaignRunningType,
@@ -38,7 +36,8 @@ import type {
 } from '#lib/signature/signature.types.js';
 import {
 	type LiveLookType,
-	toLiveAddresses,
+	toGoIcons,
+	toLiveEveryAddress,
 	toLiveLook,
 	toLiveOwner
 } from '#lib/signature/signature.live.js';
@@ -52,7 +51,6 @@ import {
 	toEmailKey,
 	toGroupChoices,
 	toGroupEmails,
-	toIconPictures,
 	toSignatureLink,
 	toMailboxLook,
 	toMailboxSignature,
@@ -98,46 +96,33 @@ function withFiles(
 	};
 }
 
-/** A made picture's Fixed picture address on the go address (#604): `<go>/fixed/<name>.<file>`. */
-function toFixedAddress(request: SignatureRequestType, name: string, file: string) {
-	return new URL(`${FIXED_PICTURES}${name}.${file}`, toGoOrigin(request)).href;
-}
-
-/** A signature's pictures as they were made: its photo and its one banner, and its icons' Fixed picture addresses. */
+/** A signature's pictures as they were made: its photo and its one banner, and its icons' and logos' addresses. */
 type MadeType = {
 	photo?: MadePictureType;
 	banner?: MadePictureType;
 	icons: MadeLookType['icons'];
 };
 
-// Every picture a signature shows, made: the photo (the company logo's when it cannot be made), its one banner and
-// the website's icons and logos at their Fixed picture addresses (one left out when it cannot be made: the website's
-// own icon).
+// Every picture a signature shows: the photo made (the company logo's when it cannot be made), its one banner made,
+// and the icons and logos at their clean addresses on the go address (#624), which are files and need no making.
 async function makeLook(
 	store: FileStoreType,
 	look: SignatureLookType,
 	request: SignatureRequestType
 ): Promise<MadeType> {
-	const icons = toIconPictures();
-	const [photo, banner, made] = await Promise.all([
+	const [photo, banner] = await Promise.all([
 		toMadePicture(store, look.photo, request).then(
 			(picture) => picture ?? toMadePicture(store, { source: COMPANY_LOGO, kind: 'photo' }, request)
 		),
-		toMadePicture(store, look.banners[0]?.picture, request),
-		Promise.all(icons.map((icon) => toMadePicture(store, icon.picture, request)))
+		toMadePicture(store, look.banners[0]?.picture, request)
 	]);
-	const shown: MadeLookType['icons'] = {};
-	for (const [index, icon] of icons.entries()) {
-		const picture = made[index];
-		if (picture) shown[icon.name] = toFixedAddress(request, icon.name, picture.file);
-	}
-	return { photo, banner, icons: shown };
+	return { photo, banner, icons: toGoIcons(toGoOrigin(request)) };
 }
 
 /**
- * Writes a signature's live record as its pictures were just made, and resets its two live addresses on Cloudflare
- * when a record already there now shows something else (#605). `owner` is whose signature it is: `team:<Team record
- * id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.companyLive`, #606), which it
+ * Writes a signature's live record as its pictures were just made, with its name made from `given.nameFrom` (#624),
+ * and resets its two live addresses under every name it has had on Cloudflare when a record already there now shows
+ * something else (#605). `owner` is whose signature it is: `team:<Team record id>` or `mailbox:<slug>`. The record is also given the company banner as made (`cover.companyLive`, #606), which it
  * shows with no banner of its own, and the Campaigns that cover it (`cover.covering`, #607), so a signature first
  * opened after a Campaign was added gets it too. Answers the live addresses the signature points at and what each
  * shows now (`look`), and the Campaign its banner shows now, for the note whoever opened it reads (`running`, #608).
@@ -151,7 +136,7 @@ async function keepLive(
 	owner: string,
 	look: SignatureLookType,
 	made: MadeType,
-	given: { sheets: SheetsType; cover: CoverType },
+	given: { sheets: SheetsType; cover: CoverType; nameFrom: string },
 	request: SignatureRequestType
 ): Promise<{
 	look: LiveLookType;
@@ -173,14 +158,19 @@ async function keepLive(
 				banner: banner ? made.banner && { file: made.banner.file, link: banner.href } : null,
 				company: current.companyLive,
 				campaigns: current.covering,
-				isCurrent: current.isCurrent
+				isCurrent: current.isCurrent,
+				nameFrom: given.nameFrom
 			})
 	);
 	const { record, isChanged } = written;
 	const origin = toGoOrigin(request);
 	if (isChanged) {
-		const { photo, banner: bannerAddress } = toLiveAddresses(origin, record.id);
-		await resetGo(request.go, [photo, bannerAddress], request.fetch);
+		const every = toLiveEveryAddress(origin, record);
+		await resetGo(
+			request.go,
+			every.flatMap((each) => [each.photo, each.banner]),
+			request.fetch
+		);
 	}
 	const now = new Date();
 	return {
@@ -273,7 +263,7 @@ async function answerPerson(
 	const look = toPersonLook(record, sheets, picks);
 	const made = await makeLook(server.store, look, withFiles(server, actor, request));
 	const owner = toLiveOwner('team', record.id);
-	const given = { sheets, cover };
+	const given = { sheets, cover, nameFrom: record.name };
 	const kept = await keepLive(server, actor, owner, look, made, given, request);
 	const { look: live, running } = kept;
 	return {
@@ -318,7 +308,8 @@ export async function readSignature(
 			readCover(server, actor, sheets, request)
 		]);
 		const owner = toLiveOwner('mailbox', mailbox.slug);
-		const given = { sheets, cover: first };
+		// A group's name is its short name, as the Sheet gives it.
+		const given = { sheets, cover: first, nameFrom: mailbox.name };
 		const kept = await keepLive(server, actor, owner, look, made, given, request);
 		const { look: live, running, cover } = kept;
 		return {

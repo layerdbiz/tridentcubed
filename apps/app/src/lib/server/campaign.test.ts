@@ -19,7 +19,7 @@ import { saveCampaign, uploadCampaign } from './campaign';
 import type { ActorType, ClaimsType } from './db/claims';
 import { createClaims } from './db/claims';
 import { signatureCampaign, team } from './db/schema';
-import { answerLive, answerVisit } from './go';
+import { answerLive } from './go';
 import { type SignatureRequestType, toPictureName } from './picture';
 import { readSignature, saveSignature } from './signature';
 import { createLocalStore, type LocalStoreType } from './store';
@@ -104,12 +104,13 @@ function allowed(answer: SignatureAnswerType) {
 	return answer;
 }
 
-// A signature's name in its go addresses: its live record's id.
+// Where a signature is on the go address (#624): `team/<name>` for a person's, `email/groups/<name>` for a group's.
 function liveOf(answer: AllowedType) {
-	return answer.signature.src?.match(new RegExp(`/live/(${UUID})/photo\\.png$`))?.[1] ?? '';
+	const where = /\/((?:team|email\/groups)\/[a-z0-9-]+)\/signature\.png$/;
+	return answer.signature.src?.match(where)?.[1] ?? '';
 }
 
-// The made file a signature's banner shows now: the one its Fixed picture names.
+// The made file a signature's banner shows now: the one the Preview draws.
 function bannerOf(answer: AllowedType) {
 	const [banner] = answer.signature.banners ?? [];
 	return answer.shown[banner?.src ?? '']?.match(/[0-9a-f]{24}\.png$/)?.[0];
@@ -120,10 +121,12 @@ function madeFrom(source: string) {
 }
 
 // What a signature's Live banner address answers, and where a tap on it goes, with no one signed in.
-async function liveBanner(id: string) {
+async function liveBanner(where: string) {
+	const kind = where.startsWith('team/') ? 'team' : 'mailbox';
+	const name = where.slice(where.lastIndexOf('/') + 1);
 	const [picture, visit] = await Promise.all([
-		answerLive(server, id, 'banner.png'),
-		answerVisit(server, id)
+		answerLive(server, kind, name, 'banner.png'),
+		answerLive(server, kind, name, 'banner')
 	]);
 	return {
 		status: picture.status,
@@ -167,8 +170,8 @@ describe('the company banner', () => {
 
 		expect(answer.signature.banners).toEqual([
 			{
-				href: `${GO}/visit/${id}`,
-				src: `${GO}/live/${id}/banner.png`,
+				href: `${GO}/${id}/banner`,
+				src: `${GO}/${id}/banner.png`,
 				alt: 'Trident Cubed',
 				width: 600
 			}
@@ -232,7 +235,7 @@ describe('an Admin changing the company banner', () => {
 		expect(await liveBanner(withOwn)).toEqual(before);
 		expect(resets).toHaveLength(1);
 		expect([...resets[0]].sort()).toEqual(
-			[`${GO}/live/${follower}/banner.png`, `${GO}/live/${mailbox}/banner.png`].sort()
+			[`${GO}/${follower}/banner.png`, `${GO}/${mailbox}/banner.png`].sort()
 		);
 	});
 
@@ -294,6 +297,35 @@ describe('an Admin changing the company banner', () => {
 			bytes: await madeBytes(MAP),
 			link: 'https://tridentcubed.com'
 		});
+	});
+
+	it('resets a follower’s banner under every name it has had, after its Team record’s name changed (#624)', async () => {
+		const [{ name }] = await db
+			.select({ name: team.name })
+			.from(team)
+			.where(eq(team.id, memberRecord));
+		await db
+			.update(team)
+			.set({ name: `${name} Reed` })
+			.where(eq(team.id, memberRecord));
+		const renamed = liveOf(allowed(await readSignature(server, member, {}, request)));
+		resets.length = 0;
+
+		await saveCampaign(server, admin, { kind: 'default', banner: EXPO, link: '' }, request);
+
+		expect(renamed).toBe('team/tynequa-shaw-reed');
+		expect(resets).toHaveLength(1);
+		expect(resets[0]).toEqual(
+			expect.arrayContaining([
+				`${GO}/team/tynequa-shaw-reed/banner.png`,
+				`${GO}/team/tynequa-shaw/banner.png`
+			])
+		);
+		await saveCampaign(server, admin, { kind: 'default', banner: MAP, link: '' }, request);
+		await db.update(team).set({ name }).where(eq(team.id, memberRecord));
+		expect(liveOf(allowed(await readSignature(server, member, {}, request)))).toBe(
+			'team/tynequa-shaw'
+		);
 	});
 
 	it('is refused to anyone but an Admin, by the one permission check', async () => {
@@ -432,7 +464,10 @@ describe('an Admin scheduling a campaign', () => {
 	const save = (campaign: Parameters<typeof saveCampaign>[2], actor = admin) =>
 		saveCampaign(server, actor, campaign, request);
 	const linkOf = async (id: string) => (await liveBanner(id)).link;
-	const bannerAt = (id: string) => `${GO}/live/${id}/banner.png`;
+	const bannerAt = (id: string) => `${GO}/${id}/banner.png`;
+	// The member's names: the one now, and the one their Team record's name gave for a while (see above), which still
+	// answers and so is reset too.
+	const memberNames = ['team/tynequa-shaw', 'team/tynequa-shaw-reed'];
 
 	async function scheduled() {
 		return allowed(await readSignature(server, admin, {}, request)).campaigns?.scheduled ?? [];
@@ -524,7 +559,7 @@ describe('an Admin scheduling a campaign', () => {
 		expect(await linkOf(ids.engineering)).toBe('https://breakbulk.example/');
 		expect(await linkOf(ids.admin)).toBe('https://xmas.example/');
 		expect(resets).toHaveLength(1);
-		expect([...resets[0]].sort()).toEqual([ids.member, ids.engineering].map(bannerAt).sort());
+		expect([...resets[0]].sort()).toEqual([...memberNames, ids.engineering].map(bannerAt).sort());
 		// Someone not on the Team page is never kept among those picked.
 		expect((await scheduled()).find((each) => each.name === 'Breakbulk')?.picked).toEqual([
 			`team:${memberRecord}`,
@@ -567,7 +602,7 @@ describe('an Admin scheduling a campaign', () => {
 		expect(await linkOf(ids.member)).toBe('https://xmas.example/');
 		expect(await liveBanner(ids.engineering)).toEqual(leftOut);
 		expect(resets).toHaveLength(1);
-		expect([...resets[0]].sort()).toEqual([ids.member, ids.engineering].map(bannerAt).sort());
+		expect([...resets[0]].sort()).toEqual([...memberNames, ids.engineering].map(bannerAt).sort());
 
 		// Moved again, nothing shows differently now; only the signature whose next switch is this campaign's start
 		// is reset, since its copy on Cloudflare was kept up to the old start.

@@ -489,31 +489,35 @@ _Avoid_: update banner, update prompt, popup
 ### Email signatures
 
 **Email signature**:
-The block a person, or a **Shared mailbox**, pastes once into Outlook: name, details, photo, banner and the company's icons and logos. Its pictures are web addresses that every reader's mail app loads.
+The block a person, or a **Group**, pastes once into Outlook: name, details, photo, banner and the company's icons and logos. Its pictures are web addresses that every reader's mail app loads.
 _Avoid_: footer, sign-off (that is the report's Closing)
 
-**Shared mailbox**:
-A team inbox with its own Email signature, such as Operations or Engineering.
-_Avoid_: group inbox, alias
+**Group**:
+A team inbox with its own Email signature, such as Operations or South America, named in its Go addresses by its short name (`operations`, `south-america`). An Admin opens, sees and copies a Group's signature from the Banners section (#616); until then the app's screens still call it a shared mailbox.
+_Avoid_: shared mailbox, group inbox, alias
 
 **Live picture**:
-An Email signature's photo or banner, whose picture can change after the signature was pasted, without anyone pasting it again (Justin, 2026-12-02).
-_Avoid_: dynamic image, swappable image
-
-**Fixed picture**:
-One version of a picture an Email signature shows, such as a logo or an icon, that never changes and stays at its address for good. A changed picture is a new Fixed picture.
-_Avoid_: static image, asset
+An Email signature's photo or banner, at a Go address that never changes, whose picture can change after the signature was pasted, without anyone pasting it again (Justin, 2026-12-02). A person's are `team/<name>/signature.png` and `team/<name>/banner.png`, a Group's the same under `email/groups/<name>/`; a tap on the banner goes through `team/<name>/banner` to the link of the banner showing now. The name is the person's Team record name in kebab-case (`chris-fox`), made once: a second person of one name gets `-2`, and when the Team record's name changes, a new name is made and every earlier one still answers (#624).
+_Avoid_: dynamic image, swappable image, fixed picture
 
 **Campaign**:
 A banner an Admin schedules under a name, with its link, a first and a last day (both included, each switching at midnight Central time), once or every year, for every Email signature, new people too, with anyone the Admin unticks left out, or only the ones the Admin picks. While it runs it covers the banner of each signature it is for; the rest keep theirs (Justin, 2026-12-02). A signature shows a running one-time Campaign first, then a yearly one, then its own banner, then the Company banner. Two of a kind clash only when their days overlap and they share a signature, and the Admin picks which one those signatures see (#607). Whoever a running Campaign covers reads its name and its last day in their Banners and under their Preview (#608).
 _Avoid_: promotion, banner rotation
 
-**Company banner**:
-The one banner, with its link, that every Email signature with no banner of its own shows. An Admin sets it in the Campaigns list, where it is the last row, "Everyone else"; until then it is the Trident Cubed map. A signature that picks its own banner stops following it, and follows it again by picking Company banner (#606).
-_Avoid_: default banner, fallback banner
+**Default banner**:
+The one banner, with its link, that every Email signature shows when nothing else applies: no One-person banner, no Campaign and no yearly banner running. Everyone starts on it; until an Admin sets it, it is the Trident Cubed map. The app takes this name with #626; until then its screens still call it the company banner, the last row of the Campaigns list, "Everyone else" (#606).
+_Avoid_: company banner, fallback banner
+
+**One-person banner**:
+A banner picked for one person's Email signature, by them or by an Admin, which wins over everything else while it shows, inside its first and last day when it has them. A person's own Banner pick is one with no days. The app takes it with #627.
+_Avoid_: personal banner, override
+
+**Banner library**:
+The banners an Admin uploads and names in the app, each in one folder, `banner`, `campaign` or `yearly`, under a file name built from its event's date, its name and its version (`2026-03-10_breakbulk-americas.png`, `12-25_christmas_v2.png`), each with its own default link. The app takes it with #625; until then banners come from the Google Drive "Email Banners" folder.
+_Avoid_: banner folder, assets
 
 **Go address**:
-An address on go.tridentcubed.com: a Live picture, a Fixed picture or a link whose destination can change, kept the same for good so that pasted signatures and printed material never break (Justin, 2026-12-02).
+An address on go.tridentcubed.com, with a clean name and no code in it, in folders that match the shared static folder's: a Live picture, an icon or logo of the static folder (`email/icon-phone.png`, `branding/logo-dark-horizontal.png`), or a link whose destination can change, kept the same for good so that pasted signatures and printed material never break (Justin, 2026-12-02, 2026-12-03). Emails sent before them keep their pictures at the app's own signature address.
 _Avoid_: img address, CDN link, short link
 
 ### Releases

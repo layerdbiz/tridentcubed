@@ -1,14 +1,17 @@
 // Live pictures (#603, #605): which banner a signature's live record shows at a given moment, when that next
-// changes, how long its answer may be kept, and the addresses a signature points at. Days run midnight to midnight
-// on the team's own clock (America/Chicago), which is six hours behind UTC in winter and five in summer.
+// changes, how long its answer may be kept, and the addresses a signature points at, by its clean name (#624). Days
+// run midnight to midnight on the team's own clock (America/Chicago), which is six hours behind UTC in winter and
+// five in summer.
 import { describe, expect, it } from 'vite-plus/test';
 import type { LiveCampaignType, LiveRecordType } from './signature.types';
 import {
 	isLiveRunning,
+	toGoIcons,
 	toLiveAddresses,
 	toLiveBanner,
 	toLiveCaching,
 	toLiveDay,
+	toLiveEveryAddress,
 	toLiveLook,
 	toLiveOwner,
 	toLiveOwnerParts,
@@ -181,71 +184,112 @@ describe('how long a Live picture’s answer is kept', () => {
 });
 
 describe('the addresses a signature points at', () => {
-	const ID = '11111111-2222-4333-8444-555555555555';
 	const GO = 'https://go.tridentcubed.com';
 	const now = at('2026-06-01T12:00:00Z');
+	const CHRIS = { owner: 'team:83fa2adb-ad5b-5514-9713-f380a3cc4180', name: 'chris-fox' };
 
-	it('are the same for good: its photo, its banner and its banner’s link', () => {
-		expect(toLiveAddresses(GO, ID)).toEqual({
-			photo: `${GO}/live/${ID}/photo.png`,
-			banner: `${GO}/live/${ID}/banner.png`,
-			visit: `${GO}/visit/${ID}`
+	it('are clean names that never change: a person’s photo, banner and banner’s link', () => {
+		expect(toLiveAddresses(GO, 'team', 'chris-fox')).toEqual({
+			photo: `${GO}/team/chris-fox/signature.png`,
+			banner: `${GO}/team/chris-fox/banner.png`,
+			link: `${GO}/team/chris-fox/banner`
 		});
 	});
 
-	it('come with what each shows now, as a Fixed picture, for the Preview to draw', () => {
-		expect(toLiveLook({ id: ID, ...record() }, GO, now)).toEqual({
-			photo: `${GO}/live/${ID}/photo.png`,
-			banner: { src: `${GO}/live/${ID}/banner.png`, href: `${GO}/visit/${ID}` },
+	it('are a group’s under the email groups folder', () => {
+		expect(toLiveAddresses(GO, 'mailbox', 'south-america')).toEqual({
+			photo: `${GO}/email/groups/south-america/signature.png`,
+			banner: `${GO}/email/groups/south-america/banner.png`,
+			link: `${GO}/email/groups/south-america/banner`
+		});
+	});
+
+	it('are under every name a signature has had, the one it has now first', () => {
+		const every = toLiveEveryAddress(GO, {
+			...CHRIS,
+			earlierNames: ['christopher-fox', 'chris-fox-smith']
+		});
+
+		expect(every.map((each) => each.photo)).toEqual([
+			`${GO}/team/chris-fox/signature.png`,
+			`${GO}/team/christopher-fox/signature.png`,
+			`${GO}/team/chris-fox-smith/signature.png`
+		]);
+		expect(toLiveEveryAddress(GO, { ...CHRIS, name: null, earlierNames: [] })).toEqual([]);
+	});
+
+	it('come with what each shows now, by the made picture’s own address, for the Preview to draw', () => {
+		expect(toLiveLook({ ...CHRIS, ...record() }, GO, now)).toEqual({
+			photo: `${GO}/team/chris-fox/signature.png`,
+			banner: { src: `${GO}/team/chris-fox/banner.png`, href: `${GO}/team/chris-fox/banner` },
 			shown: {
-				[`${GO}/live/${ID}/photo.png`]: `${GO}/fixed/photo.${PHOTO}`,
-				[`${GO}/live/${ID}/banner.png`]: `${GO}/fixed/banner.${OWN.file}`
+				[`${GO}/team/chris-fox/signature.png`]: `${GO}/signature/${PHOTO}`,
+				[`${GO}/team/chris-fox/banner.png`]: `${GO}/signature/${OWN.file}`
 			}
 		});
 	});
 
 	it('show the campaign running now', () => {
 		const look = toLiveLook(
-			{ id: ID, ...record({ campaigns: [EXPO] }) },
+			{ ...CHRIS, ...record({ campaigns: [EXPO] }) },
 			GO,
 			at('2026-12-11T18:00:00Z')
 		);
 
-		expect(look.shown[`${GO}/live/${ID}/banner.png`]).toBe(`${GO}/fixed/banner.${EXPO.file}`);
+		expect(look.shown[`${GO}/team/chris-fox/banner.png`]).toBe(`${GO}/signature/${EXPO.file}`);
 	});
 
 	it('leave the banner out when the record has none of its own, no company banner and no campaign', () => {
-		const look = toLiveLook({ id: ID, ...record({ banner: null, company: null }) }, GO, now);
+		const look = toLiveLook({ ...CHRIS, ...record({ banner: null, company: null }) }, GO, now);
 
 		expect(look.banner).toBeUndefined();
-		expect(Object.keys(look.shown)).toEqual([`${GO}/live/${ID}/photo.png`]);
+		expect(Object.keys(look.shown)).toEqual([`${GO}/team/chris-fox/signature.png`]);
 	});
 
 	it('keep the banner’s place for a campaign yet to start, drawn in the Preview only once it shows', () => {
 		const look = toLiveLook(
-			{ id: ID, ...record({ banner: null, company: null, campaigns: [EXPO] }) },
+			{ ...CHRIS, ...record({ banner: null, company: null, campaigns: [EXPO] }) },
 			GO,
 			now
 		);
 
-		expect(look.banner?.src).toBe(`${GO}/live/${ID}/banner.png`);
-		expect(look.shown[`${GO}/live/${ID}/banner.png`]).toBeUndefined();
+		expect(look.banner?.src).toBe(`${GO}/team/chris-fox/banner.png`);
+		expect(look.shown[`${GO}/team/chris-fox/banner.png`]).toBeUndefined();
 	});
 
 	it('leave the photo out when none was ever made', () => {
-		const look = toLiveLook({ id: ID, ...record({ photo: null }) }, GO, now);
+		const look = toLiveLook({ ...CHRIS, ...record({ photo: null }) }, GO, now);
 
 		expect(look.photo).toBeUndefined();
 	});
 
+	it('are none for a record with no name yet, which no address finds', () => {
+		expect(toLiveLook({ ...CHRIS, name: null, ...record() }, GO, now)).toEqual({ shown: {} });
+	});
+
 	it('are swapped for what they show in the Preview’s copy of the signature', () => {
-		const html = `<img src="${GO}/live/${ID}/photo.png" /><a href="${GO}/visit/${ID}"><img src="${GO}/live/${ID}/banner.png" /></a>`;
-		const { shown } = toLiveLook({ id: ID, ...record() }, GO, now);
+		const html = `<img src="${GO}/team/chris-fox/signature.png" /><a href="${GO}/team/chris-fox/banner"><img src="${GO}/team/chris-fox/banner.png" /></a>`;
+		const { shown } = toLiveLook({ ...CHRIS, ...record() }, GO, now);
 
 		expect(toLiveShownHtml(html, shown)).toBe(
-			`<img src="${GO}/fixed/photo.${PHOTO}" /><a href="${GO}/visit/${ID}"><img src="${GO}/fixed/banner.${OWN.file}" /></a>`
+			`<img src="${GO}/signature/${PHOTO}" /><a href="${GO}/team/chris-fox/banner"><img src="${GO}/signature/${OWN.file}" /></a>`
 		);
 		expect(toLiveShownHtml(html, {})).toBe(html);
+	});
+});
+
+describe('the icons and logos a signature shows', () => {
+	it('are clean addresses on the go address: the email icons under email, the logo as the static folder names it', () => {
+		expect(toGoIcons('https://go.tridentcubed.com')).toEqual({
+			phone: 'https://go.tridentcubed.com/email/icon-phone.png',
+			email: 'https://go.tridentcubed.com/email/icon-email.png',
+			globe: 'https://go.tridentcubed.com/email/icon-globe.png',
+			linkedin: 'https://go.tridentcubed.com/email/icon-linkedin.png',
+			facebook: 'https://go.tridentcubed.com/email/icon-facebook.png',
+			whatsapp: 'https://go.tridentcubed.com/email/icon-whatsapp.png',
+			bbb: 'https://go.tridentcubed.com/email/bbb-logo.png',
+			logo: 'https://go.tridentcubed.com/branding/logo-dark-horizontal.png'
+		});
 	});
 });
 

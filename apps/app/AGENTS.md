@@ -94,14 +94,22 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                sharp in lib/server/picture.ts and the Sheets read in lib/server/sheets.ts,
                                asked at routes/api/signature (its own Vercel function);
                                routes/signature/[file] answers a signature's pictures to anyone, since every
-                               reader's mail app loads them signed out, and routes/fixed/[file] its icons and
-                               logos on the go address (#604, lib/server/go.ts: GO_ORIGIN, else the app's
-                               own address; on the go host nothing else answers); its photo and banner are
-                               Live pictures (#605): routes/live/[id]/[file] and routes/visit/[id] answer
-                               addresses that never change from the signature's live record
-                               (lib/server/live.ts, the `signature_live` table, read with no one signed in),
-                               signature.live.ts says which banner shows now and how long an answer is kept,
-                               and lib/server/purge.ts resets a changed one on Cloudflare; the company
+                               reader's mail app loads them signed out (`/signature/<hash>.png`, kept for
+                               emails already sent); everything a copied signature holds is on the go
+                               address (#604, lib/server/go.ts: GO_ORIGIN, else the app's own address; on the
+                               go host nothing else answers), at clean names with no code in them (#624): its
+                               photo and banner are Live pictures (#605), routes/team/[name]/[file]
+                               answering `/team/<name>/signature.png`, `banner.png` and `banner` (the link of
+                               the banner showing now) from the signature's live record (lib/server/live.ts,
+                               the `signature_live` table, read by name with no one signed in; a group's
+                               addresses, `/email/groups/<name>/`, are built but answered only with #616);
+                               the name is the Team record's name, or a group's short name, in kebab-case
+                               (signature.name.ts), made once, every earlier name still answering; its email
+                               icons and BBB logo are the shared static folder's `emails/` files, answered
+                               byte for byte by routes/email/[file], and its logo is the folder's
+                               `/branding/logo-dark-horizontal.png`; signature.live.ts builds the addresses
+                               and says which banner shows now and how long an answer is kept, and
+                               lib/server/purge.ts resets a changed one on Cloudflare under every name; the company
                                banner (#606) is the banner every signature with none of its own shows, the
                                `default` row of the `signature_campaign` table an Admin sets
                                (lib/server/campaign.ts, its plain rules in signature.campaign.ts), drawn for

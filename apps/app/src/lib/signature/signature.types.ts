@@ -193,6 +193,12 @@ export type LiveRecordType = {
 	campaigns: LiveCampaignType[];
 };
 
+/**
+ * The names a signature is found by in its go addresses (#624): the one it shows now (`name`, none until its live
+ * record is first written with one) and every one it had before (`earlierNames`), which keep answering.
+ */
+export type LiveNamesType = { name: string | null; earlierNames: string[] };
+
 /** Which signature: a Team record's (by id), a shared mailbox's (by slug), or, with neither, the User's own. */
 export type SignatureAskType = { person?: string; mailbox?: string };
 

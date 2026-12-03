@@ -195,7 +195,13 @@ describe('how long a browser keeps a shared file', () => {
 
 	// A route whose address ends in a file's name answers with its own keep time (a Live picture's is short, and is
 	// reset on Cloudflare), and with none on a miss, so no rule may give it one. A route named by an id never ends
-	// in a file's ending.
+	// in a file's ending. Each is asked at the files it answers: a person's go addresses (#624) sit beside the static
+	// folder's own `team/` pictures, and the email pictures beside its `emails/` folder, which keep their day.
+	const SAMPLES: Record<string, string[]> = {
+		'team/[name]/[file]': ['/team/chris-fox/signature.png', '/team/chris-fox-2/banner.png'],
+		'email/[file]': ['/email/icon-phone.png', '/email/bbb-logo.png']
+	};
+
 	it("leaves every route of the app's own that answers a file name to say how long it keeps", () => {
 		const routes = readdirSync(fileURLToPath(new URL('./routes/', import.meta.url)), {
 			recursive: true,
@@ -207,10 +213,22 @@ describe('how long a browser keeps a shared file', () => {
 				segments.some((segment) => /^\[(?:\.\.\.)?(?:file|path)\]$/.test(segment))
 			);
 		expect(routes.length).toBeGreaterThanOrEqual(5);
+		expect(routes.map((segments) => segments.join('/'))).toEqual(
+			expect.arrayContaining(Object.keys(SAMPLES))
+		);
 
 		for (const segments of routes) {
-			const path = `/${segments.map((segment) => (segment.startsWith('[') ? 'logo.png' : segment)).join('/')}`;
-			expect(toKeeps(path), path).toEqual([]);
+			const route = segments.join('/');
+			const paths = SAMPLES[route] ?? [
+				`/${segments.map((segment) => (segment.startsWith('[') ? 'logo.png' : segment)).join('/')}`
+			];
+			for (const path of paths) expect(toKeeps(path), path).toEqual([]);
+		}
+	});
+
+	it('still keeps the static folder’s team pictures and email pictures a day, beside those routes', () => {
+		for (const path of ['/team/hector-ramirez.webp', '/emails/icon-phone.png']) {
+			expect(toKeeps(path).map(toMaxAge), path).toEqual([DAY]);
 		}
 	});
 });
