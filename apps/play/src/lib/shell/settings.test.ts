@@ -8,6 +8,7 @@ import {
 	toHash,
 	toKept,
 	toLayout,
+	toPicked,
 	toSettingsText,
 	toThemes,
 	type SettingsType
@@ -125,19 +126,32 @@ describe('the address', () => {
 		});
 	});
 
-	test('what is kept leaves out the versions and whether the devices are showing', () => {
+	test('only the controls the viewer set are kept, and never the versions or whether the devices show', () => {
 		const settings: SettingsType = {
 			...base(),
 			views: ['b'],
+			mode: 'light',
 			screens: ['phone'],
 			devices: ['phone']
 		};
-		expect(toKept(settings)).toBe('t=system&d=across&b=none&k=default&e=phone&w=600x800&c=0');
-		expect(fromHash(toKept(settings), base(), OPTIONS)).toMatchObject({
+		expect(toKept(settings, ['t', 'e'])).toBe('t=light&e=phone');
+		expect(toKept(settings, [])).toBe('');
+		expect(fromHash(toKept(settings, ['t', 'e']), base(), OPTIONS)).toMatchObject({
 			views: ['main'],
+			mode: 'light',
 			screens: [],
 			devices: ['phone']
 		});
+	});
+
+	test('a control never set keeps its own start on each page: a component still opens in both themes', () => {
+		const kept = toKept({ ...base(), colour: 'retro' }, ['k']);
+		expect(fromHash(kept, createSettings(OPTIONS, 'component'), OPTIONS)).toMatchObject({
+			mode: 'both',
+			colour: 'retro'
+		});
+		expect(toPicked(kept)).toEqual(['k']);
+		expect(toPicked('t=dark&zzz=1&c=0')).toEqual(['t', 'c']);
 	});
 });
 

@@ -31,7 +31,7 @@
 
 <Component
 	tag="main"
-	class="theme-base min-h-svh px-5 pt-20 pb-16"
+	class="theme-base min-h-svh overflow-x-clip px-5 pt-20 pb-16"
 >
 	<article class="prose mx-auto max-w-[68ch]">
 		<h1>Playground</h1>

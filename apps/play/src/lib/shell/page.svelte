@@ -27,8 +27,11 @@
 	let iframe: HTMLIFrameElement | undefined = $state();
 	let stopGestures = () => {};
 
+	let stopGuard = () => {};
+
 	function onload() {
 		dress();
+		guard();
 		stopGestures();
 		if (iframe && canvas) stopGestures = forwardGestures(iframe, canvas);
 	}
@@ -36,17 +39,26 @@
 	/**
 	 * The theme, for both conventions. A prototype is a file of its own and reads `data-theme="light|dark"` (the
 	 * starter does). Every other page is drawn with the UI library, which reads the page's colour scheme for light
-	 * and dark and `data-theme` for its colour themes.
+	 * and dark and `data-theme` for its colour themes. Each is written only when it differs, so the guard below
+	 * can call this as often as it likes.
 	 */
 	function dress() {
 		const doc = toDocument();
 		if (!doc) return;
 
 		const root = doc.documentElement;
-		root.style.colorScheme = theme;
-		if (kind === 'prototype') root.dataset.theme = theme;
-		else if (colour === 'default') root.removeAttribute('data-theme');
-		else root.dataset.theme = colour;
+		if (root.style.colorScheme !== theme) root.style.colorScheme = theme;
+		if (kind === 'prototype') {
+			if (root.dataset.theme !== theme) root.dataset.theme = theme;
+		} else {
+			const wanted = colour === 'default' ? null : colour;
+			if (root.getAttribute('data-theme') !== wanted) {
+				if (wanted) root.dataset.theme = wanted;
+				else root.removeAttribute('data-theme');
+			}
+			if (root.classList.contains('dark') || root.classList.contains('light'))
+				root.classList.remove('dark', 'light');
+		}
 
 		const id = 'play-container';
 		doc.getElementById(id)?.remove();
@@ -58,6 +70,21 @@
 		style.id = id;
 		style.textContent = `${target} { container-type: inline-size; width: ${container}px !important; max-width: 100%; margin-inline: auto !important; outline: 1px dashed; outline-offset: -1px; }`;
 		doc.head.append(style);
+	}
+
+	/**
+	 * Some library pieces set the whole page's theme when they are drawn (Metadata does). In a frame the Controls
+	 * choose the theme, so a change one of them makes to the page is put back. A prototype is left to itself.
+	 */
+	function guard() {
+		stopGuard();
+		stopGuard = () => {};
+		const root = toDocument()?.documentElement;
+		if (!root || kind === 'prototype') return;
+
+		const observer = new MutationObserver(dress);
+		observer.observe(root, { attributes: true, attributeFilter: ['style', 'class', 'data-theme'] });
+		stopGuard = () => observer.disconnect();
 	}
 
 	function toDocument(): Document | null {
@@ -75,7 +102,10 @@
 		dress();
 	});
 
-	onDestroy(() => stopGestures());
+	onDestroy(() => {
+		stopGestures();
+		stopGuard();
+	});
 </script>
 
 <iframe

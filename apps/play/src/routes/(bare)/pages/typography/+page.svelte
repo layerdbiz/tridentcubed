@@ -27,20 +27,20 @@
 
 <Component
 	tag="main"
-	class="theme-base min-h-svh px-5 pt-20 pb-16"
+	class="theme-base min-h-svh overflow-x-clip px-5 pt-20 pb-16"
 >
-	<div class="mx-auto grid max-w-[1000px] gap-10">
-		<article class="prose max-w-[68ch]">
+	<div class="mx-auto grid max-w-[1000px] grid-cols-[minmax(0,1fr)] gap-10">
+		<article class="prose max-w-[68ch] min-w-0 [&_pre]:overflow-x-auto">
 			<h1>Typography</h1>
 			<p class="lead">The fonts the theme sets, the sizes, and how ordinary writing looks.</p>
 		</article>
 
-		<section class="grid gap-4">
+		<section class="grid grid-cols-[minmax(0,1fr)] gap-4">
 			<h2 class="m-0 text-xl font-bold">Fonts</h2>
-			<div class="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-3">
+			<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
 				{#each FONTS as font (font.name)}
-					<div class="rounded-box border border-base-200-800 p-4">
-						<p class="m-0 text-3xl {font.class}">Aa Bb Cc 123</p>
+					<div class="min-w-0 rounded-box border border-base-200-800 p-4">
+						<p class="m-0 truncate text-3xl {font.class}">Aa Bb Cc 123</p>
 						<b class="mt-2 block">{font.name}</b>
 						<span class="text-sm text-base-500-400">{font.use}</span>
 						<code class="block text-[11px] text-base-500-400">{font.class}</code>
@@ -49,7 +49,7 @@
 			</div>
 		</section>
 
-		<section class="grid gap-3">
+		<section class="grid grid-cols-[minmax(0,1fr)] gap-3">
 			<h2 class="m-0 text-xl font-bold">Sizes</h2>
 			{#each SIZES as size (size)}
 				<div class="flex items-baseline gap-4 border-b border-base-200-800 pb-2">
@@ -59,7 +59,7 @@
 			{/each}
 		</section>
 
-		<article class="prose max-w-[68ch]">
+		<article class="prose max-w-[68ch] min-w-0 [&_pre]:overflow-x-auto">
 			<h2>Ordinary writing</h2>
 			<p>
 				Put the <code>prose</code> class on a block of plain HTML and it reads like a well set page:

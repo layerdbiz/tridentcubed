@@ -29,6 +29,7 @@ describe('the frame address', () => {
 
 		expect(fromRenderHash(hash)).toEqual({
 			slug: 'atoms/button',
+			all: '',
 			story: 'color',
 			props: { label: 'Save & go', lg: true },
 			background: 'grid'
@@ -38,11 +39,17 @@ describe('the frame address', () => {
 	it('draws Main as it comes when the address says nothing more, or is cut short', () => {
 		expect(fromRenderHash('#c=atoms/button')).toEqual({
 			slug: 'atoms/button',
+			all: '',
 			story: 'main',
 			props: {},
 			background: 'none'
 		});
 		expect(fromRenderHash('#c=atoms/button&p=%7B%22label').props).toEqual({});
+		expect(fromRenderHash('#all=atoms&bg=grid')).toMatchObject({
+			slug: '',
+			all: 'atoms',
+			background: 'grid'
+		});
 	});
 });
 

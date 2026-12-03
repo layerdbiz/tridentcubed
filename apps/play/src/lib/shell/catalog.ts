@@ -115,10 +115,24 @@ function toPage(slug: string, option: string): string {
 /**
  * The library's components, each in the folders the library keeps it in (`atoms/button`), with one option per story:
  * Main, then one for each prop that takes a short list of values. The frame that draws one is `/render`, told which
- * component and story in its address.
+ * component and story in its address. Each first folder (Atoms, Molecules, Organisms) is a page too: every component
+ * in it, drawn at once.
  */
 export function toComponents(library: ComponentInfoType[]): EntryType[] {
-	return library.map((component) => {
+	const tiers = [...new Set(library.map((component) => component.slug.split('/')[0]))];
+	const all: EntryType[] = tiers.map((tier) => {
+		const url = `/render#all=${tier}`;
+		return {
+			kind: 'component',
+			slug: tier,
+			label: toLabel(tier),
+			path: [tier],
+			href: `/component/${tier}`,
+			options: [{ slug: 'main', label: 'All', url, page: url }]
+		};
+	});
+
+	const each: EntryType[] = library.map((component) => {
 		const path = component.slug.split('/');
 		return {
 			kind: 'component',
@@ -132,6 +146,8 @@ export function toComponents(library: ComponentInfoType[]): EntryType[] {
 			})
 		};
 	});
+
+	return [...all, ...each];
 }
 
 /** Justin's own test pages, from the route files, each with one option: the page itself. */

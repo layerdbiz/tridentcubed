@@ -129,7 +129,7 @@ describe('toComponents', () => {
 	};
 
 	test('lists a library component in the folders the library keeps it in, one option per story', () => {
-		const [entry] = toComponents([button]);
+		const entry = toComponents([button]).find((each) => each.slug === 'atoms/button')!;
 
 		expect(entry).toMatchObject({
 			kind: 'component',
@@ -152,6 +152,18 @@ describe('toComponents', () => {
 				page: '/render#c=atoms/button&story=color'
 			}
 		]);
+	});
+	test('each first folder is a page too: every component in it at once', () => {
+		const [tier] = toComponents([button, { ...button, slug: 'atoms/chip', name: 'Chip' }]);
+
+		expect(tier).toEqual({
+			kind: 'component',
+			slug: 'atoms',
+			label: 'Atoms',
+			path: ['atoms'],
+			href: '/component/atoms',
+			options: [{ slug: 'main', label: 'All', url: '/render#all=atoms', page: '/render#all=atoms' }]
+		});
 	});
 });
 

@@ -13,6 +13,7 @@
 	  2. Light and dark come from data-theme="light|dark" on <html>, which play sets. With none set, follow the device.
 	  3. Made-up names and numbers only. Anyone with the link can open play.
 	  4. One file, nothing loaded from elsewhere: styles and scripts live in the file.
+	     The page scrolls up and down only, never sideways.
 	  5. Versions are files: main.html is the one agreed on, next.html the agreed change being made, a.html, b.html…
 	     ideas to try.
 -->
@@ -55,6 +56,9 @@
 				display: flex;
 				flex-direction: column;
 				min-height: 100dvh;
+				/* The page scrolls up and down only: long words break instead of pushing it wider than its screen. */
+				overflow-x: hidden;
+				overflow-wrap: anywhere;
 				background: var(--page);
 				color: var(--text);
 				font:

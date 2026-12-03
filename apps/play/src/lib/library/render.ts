@@ -6,6 +6,8 @@ import type { ComponentInfoType, PropType } from './library';
 export type RenderType = {
 	/** The component, by its folders in the library: `atoms/button`. */
 	slug: string;
+	/** A first folder of the library (`atoms`) when every component in it is drawn at once; empty otherwise. */
+	all: string;
 	story: string;
 	props: Record<string, unknown>;
 	background: string;
@@ -31,6 +33,7 @@ export function fromRenderHash(hash: string): RenderType {
 	}
 	return {
 		slug: params.get('c') ?? '',
+		all: params.get('all') ?? '',
 		story: params.get('story') ?? 'main',
 		props,
 		background: params.get('bg') ?? 'none'

@@ -22,8 +22,8 @@ export class Canvas {
 	stage: SizeType = $state({ width: 1, height: 1 });
 	/** What is laid on the canvas, in canvas pixels (the board sets it). */
 	content: SizeType = { width: 1, height: 1 };
-	/** Pixels on the right that the open controls panel covers, left out when fitting. */
-	inset = $state(0);
+	/** Pixels at the top that the two floating buttons sit over, left clear when fitting. */
+	top = $state(0);
 	#origin = { left: 0, top: 0 };
 	#pinch: PinchStartType | null = null;
 	#glide = 0;
@@ -40,9 +40,9 @@ export class Canvas {
 			this.stage = { width: rect.width, height: rect.height };
 	}
 
-	/** The room the devices are fitted into: the stage, less the open panel. */
+	/** The room the devices are fitted into: the stage, less the strip under the floating buttons. */
 	get room(): SizeType {
-		return { width: Math.max(1, this.stage.width - this.inset), height: this.stage.height };
+		return { width: this.stage.width, height: Math.max(1, this.stage.height - this.top) };
 	}
 
 	set(view: ViewType, isFitted = false) {
@@ -54,14 +54,19 @@ export class Canvas {
 
 	fit() {
 		this.stopGlide();
-		this.set(toFit(this.room, this.content, EDGE), true);
+		const view = toFit(this.room, this.content, EDGE);
+		this.set({ ...view, y: view.y + this.top }, true);
 	}
 
 	/** Zooms to one box on the canvas (one device), as large as the room allows, and never above real size. */
 	show(box: { x: number; y: number; width: number; height: number }) {
 		this.stopGlide();
 		const view = toFit(this.room, box, EDGE);
-		this.set({ scale: view.scale, x: view.x - box.x * view.scale, y: view.y - box.y * view.scale });
+		this.set({
+			scale: view.scale,
+			x: view.x - box.x * view.scale,
+			y: view.y + this.top - box.y * view.scale
+		});
 	}
 
 	/** Zoom to `next` around a point on the screen (clientX, clientY). */

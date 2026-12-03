@@ -63,26 +63,37 @@ build stops if two files want one address or one starts like a play page
 ### The menu (`sidebar.svelte`, `tree.ts`)
 
 The library's Logo ("Playground"), a search Input, then four sections that
-fold away like the app's menu sections. Everything is a folder with at least
-a Main, drawn with the library's Accordion: a press on a folder's name opens
-its Main and unfolds it, and its arrow only folds. A press on a file's name
-opens it in the normal view, where it fills the page; the device icon at the
-far right of the row opens the same file on the devices. The open file's
-whole row is lit as one piece. Folders start shut but for the one the page
-is in; what the viewer folds by hand is kept on the device
-(`play:v3:menu`).
+fold away like the app's menu sections (they keep the small arrow).
+Everything under them is a folder with at least a Main, drawn with the
+library's Accordion and a folder icon, shut or open (Justin, 2026-12-02): a
+press on a folder's name opens its Main and unfolds it, and the menu stays
+open on a phone so the viewer can go on down into it; the folder icon only
+folds. A press on a file's name opens it in the normal view and shuts the
+menu on a phone; the small device icon at the far right of the row opens the
+same file on the devices. The open file's whole row is lit as one piece.
+Folders start shut but for the one the page is in; what the viewer folds by
+hand is kept on the device (`play:v3:menu`).
+
+Atoms, Molecules and Organisms are pages too: `/component/atoms` shows every
+piece of that folder at once, each in a card that opens it (`catalog.ts`
+adds the entry, `/render#all=atoms` draws it).
 
 ### No top bar: two floating buttons
 
 `float.svelte` draws the only two things play puts over a page: the menu's
 button top left (`shell.svelte`) and the Controls' button top right
-(`board.svelte`). There is no bar and no zoom buttons.
+(`board.svelte`). There is no bar, no strip behind them and no zoom buttons:
+the page or the devices take the whole room (`canvas.top` keeps the fitted
+devices clear of the buttons).
 
-### The Controls (`board.svelte`, `settings.ts`, `dock.svelte`)
+### The Controls (`board.svelte`, `settings.ts`, `dock.svelte`, `sheet.svelte`)
 
-The same on every page, as his Storybook had them:
+The same on every page, as his Storybook had them, kept small (Justin,
+2026-12-02): no describing text, each choice a library Select dropdown, and
+the long lists (Props, Container) folded away until opened.
 
-- **Copy client link** (the page alone) and **Copy settings**.
+- **Client link** (the page alone) and **Settings** (this page in play with
+  every control as it is) copy a link.
 - **Versions**: one, or several side by side.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
 - **Direction**: across or down, for things shown side by side.
@@ -101,12 +112,30 @@ The same on every page, as his Storybook had them:
 - **Container**: holds the page's container to a width, for container
   queries.
 
+Where they show (`dock.svelte`): on a desktop, a panel the whole height of
+the page that slides in from the right and sits beside the page. On a phone,
+a sheet that slides up from the bottom (`sheet.svelte`, play's own piece on
+the base `Component`, since the library's Dialog always covers the page):
+it opens at 40% of the screen, its grab bar slides it to three quarters or
+the whole screen, and let go lower than a quarter it closes. Nothing is laid
+over the page in either, so the page stays in use while they are open.
+
 Every control is written into the address
 (`#v=main.a&s=none&t=both&d=across&b=grid&k=dracula&w=600x800&c=0`), and an
 address wins over what was kept. `s=none` is the normal view and `s=on` the
-devices last shown: those are the menu's two links. What is kept is kept per
-kind (`play:v3:<kind>`), so a component stays in both themes while a
-prototype stays in the viewer's own.
+devices last shown: those are the menu's two links. What the viewer picks is
+kept on the device for every page (`play:v4:controls`), and only what they
+picked: a control never touched keeps each page's own start, so a component
+still opens in both themes. Whether the Controls are open (`play:v4:dock`)
+and how tall the phone's sheet is (`play:v4:sheet`) are kept too.
+
+### Pages scroll up and down only
+
+Nothing on play scrolls sideways (Justin, 2026-12-02): a docs page, a
+drawing and a starter prototype each keep to their screen's width, and
+something wider (a table, a line of code) scrolls inside its own box. In a
+frame the Controls choose the theme: `page.svelte` puts back any change a
+drawn piece makes to the page's theme (the library's Metadata does).
 
 ### Components from the library (`src/lib/library/`)
 
@@ -131,7 +160,9 @@ and the monorepo pull it in.
   `c=atoms/button&story=color&p=<props as JSON>&bg=grid`. The Props panel
   changes only that address, so nothing reloads. A component that needs more
   than the panel can give (a list, a snippet) says so in plain words instead
-  of breaking the page.
+  of breaking the page. `#all=atoms` draws every piece of one folder, each in
+  a card; one that opens over the whole page (the Dialog) is named there
+  instead of drawn.
 - **Stories** are a component's menu files: Main, then his `@story` notes,
   or else one for each prop that takes a short list of values (Color,
   Appearance, Size...), each value drawn side by side.
@@ -144,11 +175,11 @@ and the monorepo pull it in.
 
 - **Colours are the UI library's.** Justin's rule (2026-11-26): the shell
   brings no colours of its own. Its chrome is `@layerd/ui` pieces (Logo,
-  Button, Input, Switch, Accordion, Dialog, Component) and the theme's
+  Button, Input, Select, Switch, Accordion, Component) and the theme's
   classes (`theme-base`, `theme-heavy`, `bg-base-200-800`...). The library is
   frozen (Justin, 2026-11-30): never change `packages/ui` without his yes; a
   piece it lacks is built in this app from the library's base `Component`
-  (`float.svelte`), and a library piece is dressed from outside with classes
+  (`float.svelte`, `sheet.svelte`), and a library piece is dressed from outside with classes
   (the menu's Accordion).
 - The first link, `/kit/starter`, forwards to `/kit`, and the old
   `/library/...` addresses forward to `/playground/...` (`vercel.json`).

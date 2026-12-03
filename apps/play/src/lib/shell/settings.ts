@@ -144,17 +144,36 @@ export function toHash(settings: SettingsType): string {
 	].join('&');
 }
 
-/** What is kept between pages of one kind: every control but the versions and whether the devices are showing. */
-export function toKept(settings: SettingsType): string {
-	return [
-		`t=${settings.mode}`,
-		`d=${settings.direction}`,
-		`b=${settings.background}`,
-		`k=${settings.colour}`,
-		`e=${settings.devices.join('.')}`,
-		`w=${settings.width}x${settings.height}`,
-		`c=${settings.isContainerOn ? settings.container : 0}`
-	].join('&');
+/** The controls this browser keeps, by the letter each has in the address. */
+export type KeptType = 't' | 'd' | 'b' | 'k' | 'e' | 'w' | 'c';
+
+/**
+ * What is kept in this browser, for every page: only the controls the viewer has set themselves (`picked`), so one
+ * never touched keeps its own start on each page (a component still opens in both themes). The versions are a page's
+ * own and are not kept, nor whether the devices are showing: the menu's two links say that.
+ */
+export function toKept(settings: SettingsType, picked: Iterable<KeptType>): string {
+	const values: Record<KeptType, string> = {
+		t: settings.mode,
+		d: settings.direction,
+		b: settings.background,
+		k: settings.colour,
+		e: settings.devices.join('.'),
+		w: `${settings.width}x${settings.height}`,
+		c: String(settings.isContainerOn ? settings.container : 0)
+	};
+	const kept = new Set(picked);
+	return (Object.keys(values) as KeptType[])
+		.filter((key) => kept.has(key))
+		.map((key) => `${key}=${values[key]}`)
+		.join('&');
+}
+
+/** The controls a kept line holds: the ones the viewer set. */
+export function toPicked(kept: string): KeptType[] {
+	const known: KeptType[] = ['t', 'd', 'b', 'k', 'e', 'w', 'c'];
+	const params = new URLSearchParams(kept);
+	return known.filter((key) => params.has(key));
 }
 
 /**

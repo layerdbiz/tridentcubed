@@ -39,6 +39,9 @@
 				margin: 0;
 			}
 			body {
+				/* The page scrolls up and down only: long words break instead of pushing it wider than its screen. */
+				overflow-x: hidden;
+				overflow-wrap: anywhere;
 				background: var(--desk);
 				color: var(--text);
 				font:
@@ -66,6 +69,7 @@
 			}
 			header {
 				display: flex;
+				flex-wrap: wrap;
 				justify-content: space-between;
 				align-items: flex-end;
 				gap: 16px;
