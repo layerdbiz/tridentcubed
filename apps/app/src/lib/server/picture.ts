@@ -1,6 +1,6 @@
 // Signature pictures (#354): how every picture an email signature shows is made. A pasted signature keeps each
-// picture as a web address that every reader's mail app loads, signed out, so each one, the website's icons and logos
-// too, is copied once into the file store as a small PNG at twice the size it shows, named by a hash of what it was
+// picture as a web address that every reader's mail app loads, signed out, so each photo and banner
+// is copied once into the file store as a small PNG at twice the size it shows, named by a hash of what it was
 // made from and how: a name never changes, and a new photo gets a new name. A photo is always a circle (Justin,
 // 2026-11-27: "it should always be a circle"), except a website signature photo already drawn in its circle. A
 // picture that cannot be read or made is left out. A person's signature (signature.ts) and the company banner
@@ -161,8 +161,7 @@ export async function editPicture(bytes: Uint8Array | Buffer, edit: EditType, ke
 }
 
 /**
- * The signature picture made from `bytes`, as a PNG at twice its shown size: a photo in its circle, a banner, or an
- * icon or logo as it is. An `edit` from the screen's editor is made first; a photo's frame keeps square unless the
+ * The signature picture made from `bytes`, as a PNG at twice its shown size: a photo in its circle or a banner. An `edit` from the screen's editor is made first; a photo's frame keeps square unless the
  * edit picks another shape.
  */
 export async function makePicture(
@@ -170,7 +169,7 @@ export async function makePicture(
 	kind: SignatureKindType,
 	edit?: EditType
 ) {
-	const isEdited = Boolean(edit && hasEdit(edit) && kind !== 'icon');
+	const isEdited = Boolean(edit && hasEdit(edit));
 	const source =
 		isEdited && edit ? await editPicture(bytes, edit, kind === 'photo' ? 1 : undefined) : bytes;
 	if (kind === 'photo' && (isEdited || !(await isShaped(source)))) {
@@ -180,8 +179,7 @@ export async function makePicture(
 	const sized = sharp(source)
 		.rotate()
 		.resize({ width, height, fit: 'inside', withoutEnlargement: true });
-	const png = kind === 'icon' ? sized.png({ compressionLevel: 9 }) : sized.png(PALETTE);
-	return new Uint8Array(await png.toBuffer());
+	return new Uint8Array(await sized.png(PALETTE).toBuffer());
 }
 
 /** A PNG's size, read from its header; none for what is not a PNG. */

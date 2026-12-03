@@ -11,7 +11,7 @@
 // switch (`toLiveCaching`); a changed record resets Cloudflare's copy under every name (purge.ts). The link is kept
 // by nobody.
 //
-// A signature's email icons and BBB logo are the shared static folder's own files (`emails/`), answered byte for byte
+// A signature's email icons and BBB logo are the shared static folder's own files (`emails/`), those only, answered byte for byte
 // at `/email/<file>` and kept a day by a mail app and by Cloudflare: a new build is what changes them. They are
 // brought in as plain files, with no query, so SvelteKit's image tool leaves them as they are, and read with
 // SvelteKit's `read`, which works the same in dev and on Vercel. The logo is the static folder's file at its own
@@ -53,11 +53,11 @@ const KEPT_A_DAY = {
 	'cloudflare-cdn-cache-control': 'public, max-age=86400'
 };
 
-// The shared static folder's own top-level email pictures, by file name: each the address the build gave it, which
+// The shared static folder's email icons and BBB logo, by file name: each the address the build gave it, which
 // `read` turns back into its bytes.
 const EMAIL_FILES = new Map(
 	Object.entries(
-		import.meta.glob<string>('@layerd/ui/static/emails/*.{png,jpg,jpeg,gif,webp}', {
+		import.meta.glob<string>('@layerd/ui/static/emails/{icon-*,bbb-logo}.png', {
 			eager: true,
 			import: 'default'
 		})
@@ -95,7 +95,7 @@ export async function answerSignature(store: FileStoreType | undefined, file: st
 }
 
 /**
- * An email picture's answer (`/email/icon-phone.png`): the shared static folder's own top-level file of that name in
+ * An email picture's answer (`/email/icon-phone.png`): the shared static folder's email icon or BBB logo of that name in
  * `emails/`, byte for byte, kept a day; "Not found" for any other name.
  */
 export async function answerEmail(file: string, read: GoReadType) {

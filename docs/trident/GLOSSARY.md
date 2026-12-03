@@ -501,7 +501,7 @@ An Email signature's photo or banner, at a Go address that never changes, whose 
 _Avoid_: dynamic image, swappable image, fixed picture
 
 **Campaign**:
-A banner an Admin schedules under a name, with its link, a first and a last day (both included, each switching at midnight Central time), once or every year, for every Email signature, new people too, with anyone the Admin unticks left out, or only the ones the Admin picks. While it runs it covers the banner of each signature it is for; the rest keep theirs (Justin, 2026-12-02). A signature shows a running one-time Campaign first, then a yearly one, then its own banner, then the Company banner. Two of a kind clash only when their days overlap and they share a signature, and the Admin picks which one those signatures see (#607). Whoever a running Campaign covers reads its name and its last day in their Banners and under their Preview (#608).
+A banner an Admin schedules under a name, with its link, a first and a last day (both included, each switching at midnight Central time), once or every year, for every Email signature, new people too, with anyone the Admin unticks left out, or only the ones the Admin picks. While it runs it covers the banner of each signature it is for; the rest keep theirs (Justin, 2026-12-02). A signature shows a running one-time Campaign first, then a yearly one, then its own banner, then the Default banner. Two of a kind clash only when their days overlap and they share a signature, and the Admin picks which one those signatures see (#607). Whoever a running Campaign covers reads its name and its last day in their Banners and under their Preview (#608).
 _Avoid_: promotion, banner rotation
 
 **Default banner**:

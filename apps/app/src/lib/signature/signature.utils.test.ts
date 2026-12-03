@@ -2,13 +2,7 @@
 // app does not hold yet; the photo and banners a person can pick, edit and link, which they show and what they start
 // with; and the pictures that are copied to the app's public signature address.
 import { describe, expect, it } from 'vite-plus/test';
-import {
-	COMPANY_LOGO,
-	DEFAULT_BANNER,
-	DEFAULT_PHOTO,
-	BANNER_HOME,
-	WEBSITE_ICONS
-} from './signature.constants';
+import { COMPANY_LOGO, DEFAULT_BANNER, DEFAULT_PHOTO, BANNER_HOME } from './signature.constants';
 import {
 	isTheirPhoto,
 	type MadeLookType,
@@ -18,7 +12,6 @@ import {
 	toCompanyBanner,
 	toDriveFile,
 	toFetchAddress,
-	toIconPictures,
 	toSignatureLink,
 	toMailboxLook,
 	toMailboxSignature,
@@ -601,9 +594,6 @@ describe('a person’s signature', () => {
 
 		expect(signature.icons).toEqual({ phone: MADE.icons.phone });
 		expect(signature.logoImage).toBe(MADE.icons.logo);
-		expect(toIconPictures().map((each) => each.picture)).toEqual(
-			Object.values(WEBSITE_ICONS).map((source) => ({ source, kind: 'icon' }))
-		);
 	});
 
 	it('lists each shared address once, never their own, the group emails they picked over the Sheet’s', () => {

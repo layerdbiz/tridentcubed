@@ -29,7 +29,7 @@ export const LIVE_FILES = { photo: 'signature.png', banner: 'banner.png', link: 
 
 /**
  * Where the shared static folder's email pictures are answered on the go address (#624): `/email/icon-phone.png` is
- * the folder's `emails/icon-phone.png`, its own top-level picture files only, the folder itself left as it is.
+ * the folder's `emails/icon-phone.png`, its email icons and BBB logo only, the folder itself left as it is.
  */
 export const EMAIL_PICTURES = '/email/';
 
@@ -101,12 +101,11 @@ export const SIGNATURE_API = '/api/signature';
 /**
  * How big each picture is made, at most: twice the size the signature shows it at, so it stays sharp on a
  * high-density screen. A photo is a 112 px circle (a website photo already shaped keeps its 112 by 132 box), a banner
- * up to 600 px wide, and an icon or logo at most 96 px high.
+ * up to 600 px wide.
  */
 export const PICTURE_SIZES = {
 	photo: { width: 224, height: 264 },
-	banner: { width: 1200, height: 1200 },
-	icon: { width: 480, height: 192 }
+	banner: { width: 1200, height: 1200 }
 } as const;
 
 /** The size of a photo's circle. */
@@ -130,21 +129,6 @@ export const MAX_LINK = 2048;
 
 /** The picture a signature shows when no photo can be made, as the website's signatures do. */
 export const COMPANY_LOGO = 'https://tridentcubed.com/branding/logo.png';
-
-/**
- * The icons and logos of the website's signature, as `toIconPictures` copies them to the signature address like the
- * photos. Signatures copied since #624 point at `GO_ICONS` instead.
- */
-export const WEBSITE_ICONS = {
-	phone: 'https://tridentcubed.com/emails/icon-phone.png',
-	email: 'https://tridentcubed.com/emails/icon-email.png',
-	globe: 'https://tridentcubed.com/emails/icon-globe.png',
-	linkedin: 'https://tridentcubed.com/emails/icon-linkedin.png',
-	facebook: 'https://tridentcubed.com/emails/icon-facebook.png',
-	whatsapp: 'https://tridentcubed.com/emails/icon-whatsapp.png',
-	bbb: 'https://tridentcubed.com/emails/bbb-logo.png',
-	logo: 'https://tridentcubed.com/branding/logo-dark-horizontal.png'
-} as const;
 
 /** How a picture in Google Drive is named in a choice: its file id after this. */
 export const DRIVE = 'drive:';

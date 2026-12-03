@@ -143,10 +143,12 @@ describe('an email picture of the shared static folder on the go address', () =>
 		expect(asked.at(-1)).toMatch(/\/emails\/bbb-logo\.png$/);
 	});
 
-	it('answers "Not found", kept by nobody, for anything but the folder’s own top-level pictures', async () => {
+	it('answers "Not found", kept by nobody, for anything but the folder’s icons and BBB logo', async () => {
 		const before = asked.length;
 		for (const file of [
 			'icon-fax.png',
+			'profile.png',
+			'email-logo.png',
 			'Icon-Phone.png',
 			'icon-phone.png.map',
 			'banners',

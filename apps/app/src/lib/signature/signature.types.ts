@@ -218,8 +218,8 @@ export type SignatureSaveType = {
 	addGroup?: GroupEmailType;
 };
 
-/** What a signature picture is: a photo (always a circle), a banner, or one of the website's icons and logos. */
-export type SignatureKindType = 'photo' | 'banner' | 'icon';
+/** What a signature picture is: a photo (always a circle) or a banner. */
+export type SignatureKindType = 'photo' | 'banner';
 
 /**
  * What a signature picture is made from and what kind it is; `version` changes when the file behind the same source
