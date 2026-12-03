@@ -170,7 +170,9 @@ export function toLiveSwitch(record: LiveRecordType, now: Date): Date | undefine
 
 /**
  * How long a Live picture's answer is kept, as its headers say it: an hour by a mail app, a day by Cloudflare, each
- * shorter when the next switch comes sooner. Never `s-maxage`, so Vercel keeps nothing.
+ * shorter when the next switch comes sooner, and never by Vercel. Vercel keeps a `public, max-age` answer by itself,
+ * with or without `s-maxage`, and a changed record resets only Cloudflare's copy: Cloudflare would then fetch
+ * Vercel's old copy and keep that for a day. So Vercel is told in its own header to keep nothing.
  */
 export function toLiveCaching(now: Date, switchAt?: Date) {
 	const left = switchAt
@@ -178,7 +180,8 @@ export function toLiveCaching(now: Date, switchAt?: Date) {
 		: Infinity;
 	return {
 		'cache-control': `public, max-age=${Math.min(LIVE_KEPT, left)}`,
-		'cloudflare-cdn-cache-control': `public, max-age=${Math.min(LIVE_KEPT_CLOUDFLARE, left)}`
+		'cloudflare-cdn-cache-control': `public, max-age=${Math.min(LIVE_KEPT_CLOUDFLARE, left)}`,
+		'vercel-cdn-cache-control': 'no-store'
 	};
 }
 

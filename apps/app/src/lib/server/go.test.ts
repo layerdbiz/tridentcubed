@@ -179,6 +179,8 @@ describe('a Live picture on the go address', () => {
 		expect(response.headers.get('content-type')).toBe('image/png');
 		expect(response.headers.get('cache-control')).toBe('public, max-age=3600');
 		expect(response.headers.get('cloudflare-cdn-cache-control')).toBe('public, max-age=86400');
+		// Vercel would keep a `public, max-age` answer too, and nothing resets its copy.
+		expect(response.headers.get('vercel-cdn-cache-control')).toBe('no-store');
 		expect(response.headers.get('access-control-allow-origin')).toBe('*');
 		expect([...response.headers.values()].join()).not.toContain('s-maxage');
 	});
