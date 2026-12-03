@@ -58,7 +58,8 @@ const KEPT_A_DAY = {
 	'cloudflare-cdn-cache-control': 'public, max-age=86400'
 };
 
-// A library banner, never replaced: a day by a mail app and a browser, a year by Cloudflare, nothing by Vercel.
+// A library banner, never replaced: a day by a mail app and a browser, a year by Cloudflare. Vercel keeps its day
+// too, which hides nothing, since the file at an address never changes.
 const KEPT_FOR_GOOD = {
 	'cache-control': 'public, max-age=86400',
 	'cloudflare-cdn-cache-control': 'public, max-age=31536000'
