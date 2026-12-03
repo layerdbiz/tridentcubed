@@ -21,3 +21,4 @@ export * from './signature.schema';
 export * from './group-email.schema';
 export * from './signature-live.schema';
 export * from './signature-campaign.schema';
+export * from './signature-banner.schema';

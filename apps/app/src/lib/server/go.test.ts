@@ -3,7 +3,9 @@
 // database with no one signed in and kept an hour by a mail app, a day by Cloudflare, never past the next switch;
 // `/team/<name>/banner` sends a reader on to the link of the banner showing now. An email picture (`/email/<file>`)
 // is the shared static folder's own file, kept a day. A picture at the address emails sent before the go address keep
-// (`/signature/<hash>.png`) answers as it always did. Every "Not found" is kept by nobody.
+// (`/signature/<hash>.png`) answers as it always did. A Banner library banner (`/email/banners/<folder>/<file>`, #625)
+// is its made PNG, kept a day by a mail app and a year by Cloudflare, since a library file is never replaced. Every
+// "Not found" is kept by nobody.
 import { readFileSync } from 'node:fs';
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
@@ -15,7 +17,7 @@ import type { LiveCampaignType } from '#lib/signature/signature.types.js';
 import { type ClaimsType, createClaims } from './db/claims';
 import { createMemoryDatabase, type DatabaseType } from './db/index';
 import * as schema from './db/schema';
-import { answerEmail, answerLive, answerSignature } from './go';
+import { answerBanner, answerEmail, answerLive, answerSignature } from './go';
 import { writeLive } from './live';
 import { createLocalStore, type LocalStoreType } from './store';
 
@@ -164,6 +166,61 @@ describe('an email picture of the shared static folder on the go address', () =>
 			expect(response.headers.get('cache-control')).toBe('no-store');
 		}
 		expect(asked.length).toBe(before);
+	});
+});
+
+describe('a Banner library banner on the go address', () => {
+	async function makeBanner(folder: string, file: string, made: string) {
+		await db.insert(schema.signatureBanner).values({
+			id: crypto.randomUUID(),
+			organizationId: ORGANIZATION,
+			folder,
+			name: file,
+			file,
+			link: 'https://show.example',
+			source: 'upload:0123456789abcdef01234567.png',
+			made
+		});
+	}
+
+	it('answers its made picture to anyone, kept a day by a mail app and a year by Cloudflare', async () => {
+		await makeBanner('campaign', '2026-06-16_breakbulk-europe.png', OWN.file);
+
+		const response = await answerBanner(server, 'campaign', '2026-06-16_breakbulk-europe.png');
+
+		expect(response.status).toBe(200);
+		expect(await bytesOf(response)).toEqual(OWN.bytes);
+		expect(response.headers.get('content-type')).toBe('image/png');
+		expect(response.headers.get('cache-control')).toBe('public, max-age=86400');
+		expect(response.headers.get('cloudflare-cdn-cache-control')).toBe('public, max-age=31536000');
+		expect(response.headers.get('access-control-allow-origin')).toBe('*');
+		expect([...response.headers.values()].join()).not.toContain('s-maxage');
+	});
+
+	it('answers "Not found", kept by nobody, for anything else', async () => {
+		await makeBanner('yearly', '12-25_christmas.png', 'ffffffffffffffffffffffff.png');
+		const asks: [string, string][] = [
+			['banner', '2026-06-16_breakbulk-europe.png'],
+			['campaign', '2026-06-16_breakbulk-europe'],
+			['campaign', 'nothing.png'],
+			['uploads', '0123456789abcdef01234567.png'],
+			// Its made picture is not in the store.
+			['yearly', '12-25_christmas.png']
+		];
+
+		for (const [folder, file] of asks) {
+			const response = await answerBanner(server, folder, file);
+
+			expect(response.status, `${folder}/${file}`).toBe(404);
+			expect(await response.json()).toEqual({ message: 'Not found.' });
+			expect(response.headers.get('cache-control')).toBe('no-store');
+		}
+		expect(
+			(await answerBanner({ store }, 'campaign', '2026-06-16_breakbulk-europe.png')).status
+		).toBe(404);
+		expect(
+			(await answerBanner({ claims }, 'campaign', '2026-06-16_breakbulk-europe.png')).status
+		).toBe(404);
 	});
 });
 

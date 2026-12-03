@@ -10,6 +10,9 @@
 // pictures, the built-in ones always there (the Trident logos, their profile picture, their email photo, their
 // Profile Images photos; every company banner) and their own uploads, in the order they left them, each with its
 // edit. The shared addresses under it are the group emails they pick, else their Sheet row's.
+// The Banner library (#625) the app keeps is offered before the Drive banners, which still list and still work; a
+// library banner is picked as `library:<id>`, shown at its clean address and made from its kept upload
+// (signature.banner.ts).
 // Every picture, the website's icons too, is copied to the app's public signature address before a signature shows
 // it (#lib/server/picture.ts), so a pasted signature never points at Google Drive or at a page that redirects.
 import { cleanEdit, type EditType } from '#lib/photo/photo.edit.js';
@@ -27,10 +30,12 @@ import {
 	BANNER_HOME,
 	GO_ICONS
 } from './signature.constants';
+import { toBannerChoice, toBannerId, toBannerSource } from './signature.banner';
 import type { LiveLookType } from './signature.live';
 import type {
 	ChoiceType,
 	GroupEmailType,
+	LibraryBannerType,
 	MailboxType,
 	PanelPictureType,
 	PanelShownType,
@@ -359,8 +364,14 @@ export function toPhotoChoices(record: SignatureRecordType, sheets: SheetsType):
 	return toUnique(choices);
 }
 
-/** The company's banners anyone can add: every banner in the Email Banners folder, or the Trident Cubed map. */
-export function toBannerChoices(sheets: SheetsType): ChoiceType[] {
+/**
+ * The company's banners anyone can add: each banner in the Banner library (#625), then every banner in the Email
+ * Banners folder, or the Trident Cubed map.
+ */
+export function toBannerChoices(
+	sheets: SheetsType,
+	library: LibraryBannerType[] = []
+): ChoiceType[] {
 	const banners = sheets.banners.length
 		? sheets.banners
 		: [
@@ -370,14 +381,15 @@ export function toBannerChoices(sheets: SheetsType): ChoiceType[] {
 					src: `${DRIVE}${DEFAULT_BANNER.file}`
 				}
 			];
-	return toUnique(
-		banners.map((banner) => ({
+	return toUnique([
+		...library.map(toBannerChoice),
+		...banners.map((banner) => ({
 			source: banner.src,
 			label: toLabel(banner.banner),
 			preview: toPreview(banner.src, 600),
 			link: banner.href
 		}))
-	);
+	]);
 }
 
 /** The photo a person's signature shows: their pick, else their website photo, Profile Images photo or the logo. */
@@ -496,26 +508,36 @@ export function toPersonBanner(
 	return toOwnBanner(record, sheets, saved) ?? company;
 }
 
-/** A banner as a signature shows it, before it is copied: its picture, with when its Drive file last changed. */
-export function toLookBanner(banner: SignatureBannerType, sheets: SheetsType): LookBannerType {
-	return { picture: toPicture(banner.source, 'banner', sheets, banner.edit), href: banner.link };
+/**
+ * A banner as a signature shows it, before it is copied: its picture, with when its Drive file last changed, or a
+ * library banner's made from its kept upload (#625).
+ */
+export function toLookBanner(
+	banner: SignatureBannerType,
+	sheets: SheetsType,
+	library: LibraryBannerType[] = []
+): LookBannerType {
+	const source = toBannerSource(banner.source, library);
+	return { picture: toPicture(source, 'banner', sheets, banner.edit), href: banner.link };
 }
 
 /**
  * The pictures a person's signature shows, from what they saved and the Sheet: its photo, and its banner when it has
- * one of its own (with none, its live record follows the company banner, #606).
+ * one of its own (with none, its live record follows the company banner, #606). A library banner is made from its
+ * kept upload (#625).
  */
 export function toPersonLook(
 	record: SignatureRecordType,
 	sheets: SheetsType,
-	saved: SavedPicksType = {}
+	saved: SavedPicksType = {},
+	library: LibraryBannerType[] = []
 ): SignatureLookType {
 	const photo = toPersonPhoto(record, sheets, saved);
 	return {
 		photo: toPicture(photo.source, 'photo', sheets, photo.edit),
 		photoLink: photo.link,
 		banners: [toOwnBanner(record, sheets, saved)].flatMap((banner) =>
-			banner ? [toLookBanner(banner, sheets)] : []
+			banner ? [toLookBanner(banner, sheets, library)] : []
 		)
 	};
 }
@@ -598,8 +620,16 @@ export function toPhotoPanel(
 	}));
 }
 
+// A banner's small picture and the big one the editor opens: a library banner's at its clean address and its kept
+// upload (#625), any other as `toOriginal` gives them.
+function toBannerShown(source: string, library: LibraryBannerType[]) {
+	const banner = library.find((each) => each.id === toBannerId(source));
+	if (!banner) return { preview: toOriginal(source, 1200), original: toOriginal(source) };
+	return { preview: toBannerChoice(banner).preview, original: toOriginal(banner.source) };
+}
+
 /**
- * A person's banner panel: every company banner and their uploads, in the order they left them, each with its edit and
+ * A person's banner panel: every company banner, the library's first (#625), and their uploads, in the order they left them, each with its edit and
  * the link it starts with. Before they ever moved one, the company's in the folder's order, then the uploads they had.
  * Their own banner is always in it; the company banner they follow is in it only as one of the folder's, so a picture
  * an Admin uploaded for it never joins anyone's panel (#606).
@@ -607,9 +637,10 @@ export function toPhotoPanel(
 export function toBannerPanel(
 	record: SignatureRecordType,
 	sheets: SheetsType,
-	saved: SavedPicksType = {}
+	saved: SavedPicksType = {},
+	library: LibraryBannerType[] = []
 ): PanelShownType[] {
-	const builtIns = toBannerChoices(sheets);
+	const builtIns = toBannerChoices(sheets, library);
 	const used = toOwnBanner(record, sheets, saved);
 	const list = toPanelList(saved.bannerList, builtIns, used ? [used.source] : [], () => [
 		...builtIns.map((each) => ({ source: each.source })),
@@ -622,8 +653,7 @@ export function toBannerPanel(
 		return {
 			...each,
 			label: choice?.label ?? 'Your upload',
-			preview: toOriginal(each.source, 1200),
-			original: toOriginal(each.source),
+			...toBannerShown(each.source, library),
 			link: choice?.link || BANNER_HOME,
 			isOwn: each.source.startsWith(UPLOAD)
 		};
@@ -665,16 +695,18 @@ export function toGroupEmails(
  * shows, each with its name and pictures, their panels of pictures to pick from, and the group emails. With no banner
  * of their own the banner is the company's (`company`), shown as theirs and marked `isCompany`. The company banner
  * comes with it too, to go back to, unless their Sheet row names a banner of their own, which an empty pick shows.
+ * A banner of the Banner library (`library`, #625) shows at its clean address and opens as its kept upload.
  */
 export function toPersonParts(
 	record: SignatureRecordType,
 	sheets: SheetsType,
 	saved: SavedPicksType = {},
 	added: GroupEmailType[] = [],
-	company = toCompanyBanner(sheets)
+	company = toCompanyBanner(sheets),
+	library: LibraryBannerType[] = []
 ): SignaturePartsType {
 	const photos = toPhotoPanel(record, sheets, saved);
-	const banners = toBannerPanel(record, sheets, saved);
+	const banners = toBannerPanel(record, sheets, saved, library);
 	const photo = toPersonPhoto(record, sheets, saved);
 	const own = toOwnBanner(record, sheets, saved);
 	const banner = own ?? company;
@@ -692,8 +724,7 @@ export function toPersonParts(
 		banner: {
 			...banner,
 			label: nameOf(banner.source) ?? (own ? 'Your upload' : 'Company banner'),
-			preview: toOriginal(banner.source, 1200),
-			original: toOriginal(banner.source),
+			...toBannerShown(banner.source, library),
 			...(own ? {} : { isCompany: true })
 		},
 		...(isFollowing
@@ -702,8 +733,7 @@ export function toPersonParts(
 						source: company.source,
 						link: company.link,
 						label: nameOf(company.source) ?? 'Company banner',
-						preview: toOriginal(company.source, 1200),
-						original: toOriginal(company.source)
+						...toBannerShown(company.source, library)
 					}
 				}
 			: {}),

@@ -253,6 +253,14 @@ export const HIGHLIGHTS: Record<string, HighlightsType> = {
 				]
 			},
 			{
+				title: 'A banner library',
+				points: [
+					'Admins: add banners to the app under Banner library in any signature’s Banners. Pick a folder, a name, a date and a link.',
+					'The app names each file for you, so banners sort by the day of their event.',
+					'Pick a library banner as your Banner and its link comes with it. The Google Drive banners are still there too.'
+				]
+			},
+			{
 				title: 'Smaller updates',
 				points: [
 					'After an update, the app downloads only what changed, so updates are quicker and use less phone data.',

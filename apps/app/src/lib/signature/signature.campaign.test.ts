@@ -19,7 +19,7 @@ import {
 	toCampaignRunning
 } from './signature.campaign';
 import { DEFAULT_BANNER } from './signature.constants';
-import type { CampaignSignatureType, CampaignType } from './signature.types';
+import type { CampaignSignatureType, CampaignType, LibraryBannerType } from './signature.types';
 import { toCompanyBanner, toSheets } from './signature.utils';
 
 const UPLOAD = 'upload:0123456789abcdef01234567.png';
@@ -96,6 +96,55 @@ describe('what an Admin sees of the campaigns', () => {
 			'drive:1Map',
 			'drive:1Breakbulk',
 			UPLOAD
+		]);
+	});
+});
+
+describe('the Banner library in what an Admin picks a campaign’s banner from (#625)', () => {
+	const EUROPE: LibraryBannerType = {
+		id: 'eeeeeeee-eeee-4eee-8eee-eeeeeeeeeeee',
+		folder: 'campaign',
+		name: 'Breakbulk Europe',
+		date: '2026-06-16',
+		version: 1,
+		file: '2026-06-16_breakbulk-europe.png',
+		link: 'https://europe.example',
+		source: UPLOAD
+	};
+	const PICK = `library:${EUROPE.id}`;
+
+	it('offers each library banner first, with its own link, then every Drive banner as before', () => {
+		expect(toCampaignBanners(sheets, [], [EUROPE])).toEqual([
+			{
+				source: PICK,
+				label: '2026-06-16_breakbulk-europe.png',
+				preview: '/email/banners/campaign/2026-06-16_breakbulk-europe.png',
+				link: 'https://europe.example'
+			},
+			...toCampaignBanners(sheets)
+		]);
+	});
+
+	it('shows a company banner or a campaign set to one with its name and its pictures', () => {
+		const company = toCompanyBanner(sheets, { banner: PICK, link: EUROPE.link });
+		const expo = { ...campaign({ id: 'expo', banner: PICK }), preview: '' };
+
+		const parts = toCampaignParts(sheets, company, [expo], [], [EUROPE]);
+
+		expect(parts.company).toEqual({
+			source: PICK,
+			link: 'https://europe.example',
+			label: '2026-06-16_breakbulk-europe.png',
+			preview: '/email/banners/campaign/2026-06-16_breakbulk-europe.png',
+			original: '/api/signature?upload=0123456789abcdef01234567.png'
+		});
+		expect(parts.scheduled[0].preview).toBe(
+			'/email/banners/campaign/2026-06-16_breakbulk-europe.png'
+		);
+		expect(parts.banners.map((each) => each.source)).toEqual([
+			PICK,
+			'drive:1Map',
+			'drive:1Breakbulk'
 		]);
 	});
 });

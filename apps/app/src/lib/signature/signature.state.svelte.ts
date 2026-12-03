@@ -10,10 +10,11 @@
 // source, and saved whole with the one picked from it.
 // An Admin's answer also carries the Campaigns (#606, #607): the scheduled ones and the company banner, which a
 // signature with no banner of its own shows as its banner, saved and uploaded for through here too, since any
-// signature's screen may change them.
+// signature's screen may change them. It carries the Banner library too (#625), which an Admin adds a banner to here.
 import { toFittedSize } from '#lib/files/files.utils.js';
 import { SIGNATURE_API, UPLOAD_SIDE } from '#lib/signature/signature.constants.js';
 import type {
+	BannerDraftType,
 	CampaignSaveType,
 	CampaignUploadAnswerType,
 	ChoiceType,
@@ -109,8 +110,8 @@ export class SignatureState {
 
 	/** What is on its way to the server: the photo, the banner, the group emails, or an Admin's campaign. */
 	busy = $state<SignaturePartType | 'campaign' | ''>('');
-	/** Uploads on their way: to a panel, or a banner for a campaign. */
-	uploading = $state<PanelKindType | 'campaign' | ''>('');
+	/** Uploads on their way: to a panel, a banner for a campaign, or a banner for the library. */
+	uploading = $state<PanelKindType | 'campaign' | 'library' | ''>('');
 	/** Why the last change did not save. */
 	problem = $state('');
 	/** The parts as they are being edited: the last answer's, changed here at once. */
@@ -138,6 +139,8 @@ export class SignatureState {
 	readonly campaigns = $derived(this.allowed?.campaigns);
 	/** The Campaign whose banner the signature shows now (#608), for its note; none while its usual banner shows. */
 	readonly running = $derived(this.allowed?.running);
+	/** The Banner library (#625), an Admin's; none for anyone else. */
+	readonly library = $derived(this.allowed?.library);
 
 	constructor(person: () => string) {
 		this.#person = person;
@@ -380,6 +383,34 @@ export class SignatureState {
 		if (!person) return false;
 		this.busy = 'campaign';
 		return this.#send(JSON.stringify({ person, campaign }), '', 'application/json');
+	}
+
+	/**
+	 * An Admin's new banner for the Banner library (#625): its picture from the device, with its folder, name, date,
+	 * version and link. The server builds its file name and keeps it, answering the signature shown with the library as
+	 * it is now. Answers why it was not kept, or nothing when it was.
+	 */
+	async addBanner(file: File, draft: BannerDraftType) {
+		const person = this.signature?.id;
+		if (!person) return 'Open a signature first.';
+		this.uploading = 'library';
+		const blob = await shrink(file, 'banner');
+		const query = new URLSearchParams({
+			kind: 'banner',
+			for: 'library',
+			person,
+			folder: draft.folder,
+			name: draft.name,
+			date: draft.date,
+			version: String(draft.version),
+			link: draft.link
+		});
+		const isKept = await this.#send(blob, `?${query}`, blob.type || file.type);
+		this.uploading = '';
+		const reason = isKept ? '' : this.problem;
+		// Said in the window it was sent from, not under the signature.
+		this.problem = '';
+		return reason;
 	}
 
 	/**

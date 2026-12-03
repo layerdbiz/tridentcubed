@@ -32,6 +32,7 @@ import {
 	toSharedAddresses,
 	toSheets
 } from './signature.utils';
+import type { LibraryBannerType } from './signature.types';
 
 const DRIVE_ID = '1AbCdEfGhIjKlMnOpQrStUv';
 const ADA_PHOTO = '1AdaPhotoInProfileImages';
@@ -422,6 +423,100 @@ describe('the banners a signature shows', () => {
 				link: 'https://tridentcubed.com'
 			}
 		]);
+	});
+});
+
+describe('the Banner library beside the Drive banners (#625)', () => {
+	const CHRISTMAS: LibraryBannerType = {
+		id: 'aaaaaaaa-aaaa-4aaa-8aaa-aaaaaaaaaaaa',
+		folder: 'yearly',
+		name: 'Christmas',
+		date: '12-25',
+		version: 1,
+		file: '12-25_christmas.png',
+		link: 'https://christmas.example',
+		source: 'upload:aaaaaaaaaaaaaaaaaaaaaaaa.png'
+	};
+	const LIBRARY = [CHRISTMAS];
+	const PICK = `library:${CHRISTMAS.id}`;
+
+	it('offers each library banner first, by its file name with its own link, and every Drive banner still after', () => {
+		expect(toBannerChoices(sheets, LIBRARY)).toEqual([
+			{
+				source: PICK,
+				label: '12-25_christmas.png',
+				preview: '/email/banners/yearly/12-25_christmas.png',
+				link: 'https://christmas.example'
+			},
+			...toBannerChoices(sheets)
+		]);
+	});
+
+	it('puts them in a person’s banner panel, at their clean address, each bringing its link', () => {
+		const panel = toBannerPanel(ada, sheets, {}, LIBRARY);
+
+		expect(panel[0]).toEqual({
+			source: PICK,
+			label: '12-25_christmas.png',
+			preview: '/email/banners/yearly/12-25_christmas.png',
+			original: '/api/signature?upload=aaaaaaaaaaaaaaaaaaaaaaaa.png',
+			link: 'https://christmas.example',
+			isOwn: false
+		});
+		expect(panel.slice(1).map((each) => each.source)).toEqual([
+			`drive:${DRIVE_ID}`,
+			`drive:${MAP}`
+		]);
+	});
+
+	it('shows a picked one as the signature’s banner, made from its kept upload with its edit', () => {
+		const saved = {
+			banners: [{ id: 'b', source: PICK, edit: { turns: 1 }, link: CHRISTMAS.link }]
+		};
+
+		expect(toPersonParts(ada, sheets, saved, [], undefined, LIBRARY).banner).toEqual({
+			id: 'b',
+			source: PICK,
+			edit: { turns: 1 },
+			link: 'https://christmas.example',
+			label: '12-25_christmas.png',
+			preview: '/email/banners/yearly/12-25_christmas.png',
+			original: '/api/signature?upload=aaaaaaaaaaaaaaaaaaaaaaaa.png'
+		});
+		expect(toPersonLook(ada, sheets, saved, LIBRARY).banners).toEqual([
+			{
+				picture: { source: CHRISTMAS.source, kind: 'banner', edit: { turns: 1 } },
+				href: 'https://christmas.example'
+			}
+		]);
+	});
+
+	it('leaves a Drive banner picked as it always worked, with its Drive file and when it changed', () => {
+		const saved = {
+			banners: [{ id: 'b', source: `drive:${MAP}`, link: 'https://tridentcubed.com' }]
+		};
+
+		expect(toPersonLook(ada, sheets, saved, LIBRARY).banners).toEqual([
+			{
+				picture: { source: `drive:${MAP}`, kind: 'banner', version: '7/30/2026' },
+				href: 'https://tridentcubed.com'
+			}
+		]);
+		expect(toPersonParts(ada, sheets, saved, [], undefined, LIBRARY).banner).toMatchObject({
+			label: 'Trident cubed map',
+			preview: `https://lh3.googleusercontent.com/d/${MAP}=w1200`
+		});
+	});
+
+	it('shows a company banner set to a library banner with that banner’s name and pictures', () => {
+		const company = toCompanyBanner(sheets, { banner: PICK, link: CHRISTMAS.link });
+
+		expect(toPersonParts(stranger, sheets, {}, [], company, LIBRARY).banner).toMatchObject({
+			source: PICK,
+			label: '12-25_christmas.png',
+			preview: '/email/banners/yearly/12-25_christmas.png',
+			isCompany: true
+		});
 	});
 });
 
