@@ -154,6 +154,7 @@ details.card > summary { padding: 12px 14px; font-weight: 600; cursor: pointer; 
 .head { position: sticky; top: 114px; z-index: 3; border-top: 0; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 17px; }
 .head + .row { border-top: 0; }
 .head .rc { padding-top: 7px; padding-bottom: 7px; }
+.head .rc > span { height: 24px; line-height: 24px; }
 .head .word { font-size: 12px; font-weight: 700; color: var(--muted); }
 .hrole { display: none; grid-column: 1 / -1; }
 @media (max-width: 999px) { .tbl { margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; } }
@@ -161,8 +162,8 @@ details.card > summary { padding: 12px 14px; font-weight: 600; cursor: pointer; 
 	.rolebar, .rnote { display: none; }
 	.head { top: 53px; }
 	.rc, .rc:not(.cur) { display: grid; grid-template-columns: repeat(6, 28px); padding: 0 6px; border-left: 1px solid var(--line); }
-	.hrole { display: block; padding-bottom: 4px; text-align: center; font-size: 14px; font-weight: 700; }
-	.hrole small { display: block; font-weight: 400; }
+	.hrole { display: block; height: 42px; overflow: hidden; text-align: center; font-size: 14px; font-weight: 700; line-height: 20px; }
+	.hrole small { display: block; font-weight: 400; line-height: 18px; }
 	.rc input { width: 18px; height: 18px; }
 }
 
@@ -547,6 +548,7 @@ const CSS = `
 .head { position: sticky; top: 114px; z-index: 3; border-top: 0; border-bottom: 1px solid var(--line); background: var(--surface); font-size: 17px; }
 .head + .row { border-top: 0; }
 .head .rc { padding-top: 7px; padding-bottom: 7px; }
+.head .rc > span { height: 24px; line-height: 24px; }
 .head .word { font-size: 12px; font-weight: 700; color: var(--muted); }
 .hrole { display: none; grid-column: 1 / -1; }
 @media (max-width: 999px) { .tbl { margin: 0 -16px; border-radius: 0; border-left: 0; border-right: 0; } }
@@ -554,8 +556,8 @@ const CSS = `
 	.rolebar, .rnote { display: none; }
 	.head { top: 53px; }
 	.rc, .rc:not(.cur) { display: grid; grid-template-columns: repeat(6, 28px); padding: 0 6px; border-left: 1px solid var(--line); }
-	.hrole { display: block; padding-bottom: 4px; text-align: center; font-size: 14px; font-weight: 700; }
-	.hrole small { display: block; font-weight: 400; }
+	.hrole { display: block; height: 42px; overflow: hidden; text-align: center; font-size: 14px; font-weight: 700; line-height: 20px; }
+	.hrole small { display: block; font-weight: 400; line-height: 18px; }
 	.rc input { width: 18px; height: 18px; }
 }
 `;
