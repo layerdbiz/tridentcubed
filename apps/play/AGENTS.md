@@ -101,7 +101,10 @@ background inside itself; the page around the cards has none.
 Under the menu's search box, "Open an address" takes any address
 (`next.app.tridentcubed.com`, `localhost:5173`, `/pages/colors`) and opens
 `/open?u=<address>` on the screens, in light and dark (Justin, 2026-12-02).
-The last five are listed under Addresses (`play:v4:addresses`). A page on
+The box shows the address on the screens; Enter puts a new one there, and
+the screens always open fitted, all in view. The last five are listed under
+Addresses (`play:v4:addresses`), each with a cross that takes it off the
+list. A page on
 play's own address is dressed and moves with its other frames like any
 other. A page on another site is only shown: a browser lets no page reach
 into one from elsewhere, so it keeps its own light or dark and its frames do
@@ -129,14 +132,17 @@ the long lists (Props, Container) folded away until opened.
   laid out. Auto is the packer (`pack.ts`): the arrangement that draws the
   screens largest in the room, so two laptops sit side by side on a computer
   and one over the other on a phone. Across and Down are one row or one
-  column. Stacked piles each version's screens on each other. Light and dark
-  pairs keeps each screen's light beside its dark. On the screens the control
+  column. On the screens the control
   starts on **Free** (Justin, 2026-12-02): every device is the viewer's to
   drag by the handle beside its name, in any layout, and where it was put is
   kept for every page (`play:v4:spots`, `play:v4:free`). Picking a layout
   puts every screen back in it; dragging one says Free again. A smaller
   screen always lies over a larger one (`depths` in `board.svelte`). In the
   normal view Auto runs across in a wide window and down in a tall one.
+- **Stacked** (`p=1`), on the screens: a switch, not a layout (Justin,
+  2026-12-02). It piles each version's screens in each theme on each other,
+  largest at the back, and the layout then lays the piles out. Dragging one
+  screen of a pile moves the whole pile.
 - **Background**: none, grid or checker, behind a component.
 - **Colour theme**: Default, Dracula, Retro, Corporate, Cyberpunk, the
   library's own (`data-theme` in `css/6-themes/themes.css`). Not for

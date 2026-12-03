@@ -138,10 +138,25 @@
 		recent = toRecent(recent, address);
 		keep(ADDRESS_KEY, JSON.stringify(recent));
 		open.add(ADDRESSES);
-		typed = '';
 		shutSide();
 		void goto(toOpen(address));
 	}
+
+	/** An address is taken off the list (Justin, 2026-12-02): the page open stays as it is. */
+	function forget(address: string) {
+		recent = recent.filter((each) => each !== address);
+		keep(ADDRESS_KEY, JSON.stringify(recent));
+	}
+
+	// The box shows the address on the screens, so what is in it is what is showing; typing a new one and pressing
+	// Enter puts that one on the screens instead.
+	$effect(() => {
+		const here = page.url.pathname === OPEN_PAGE ? page.url.searchParams.get('u') : null;
+		untrack(() => {
+			typed = here ? toAddressLabel(here) : '';
+			isRefused = false;
+		});
+	});
 
 	/** The viewer folds or unfolds one by hand: that is kept. */
 	function set(key: string, isOpen: boolean) {
@@ -378,19 +393,37 @@
 				<div class="pb-2">
 					{#each recent as address (address)}
 						{@const here = isOpenHere(address)}
-						<Button
-							href={toOpen(address)}
-							label={toAddressLabel(address)}
-							sm
-							ghost
-							lite={here}
+						{@const label = toAddressLabel(address)}
+						<Component
+							class="group/row flex items-center rounded-lg"
 							primary={here}
-							width="full"
-							align="start"
-							class="min-w-0 [&_.btn-label]:truncate [&_.btn-label]:text-start"
-							aria-current={here ? 'page' : undefined}
-							onclick={shutSide}
-						/>
+							lite={here}
+						>
+							<Button
+								href={toOpen(address)}
+								{label}
+								sm
+								ghost
+								primary={here}
+								width="full"
+								align="start"
+								class="min-w-0 flex-1 [&_.btn-label]:truncate [&_.btn-label]:text-start"
+								aria-current={here ? 'page' : undefined}
+								onclick={shutSide}
+							/>
+							<Button
+								variant="icon"
+								xs
+								ghost
+								primary={here}
+								icon="icon-[mdi--close]"
+								label="Remove"
+								aria-label="Remove {label} from the list"
+								title="Remove {label} from the list"
+								class="shrink-0"
+								onclick={() => forget(address)}
+							/>
+						</Component>
 					{/each}
 				</div>
 			</Accordion>

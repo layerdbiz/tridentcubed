@@ -1,9 +1,10 @@
 // The ways the screens are laid out on the canvas (#584; Justin, 2026-12-02: "it should show them in different
 // layouts"). Auto is the packer: every way of rows and columns is tried, and the one that draws the screens largest
 // in the room wins, so two phones sit side by side on a computer and one over the other on a phone. Across and Down
-// are one row or one column. Stacked piles the screens of one version in one theme on each other, the largest at the
-// back and each smaller one in front, down and to the right. Pairs keeps each screen's light beside its dark. Every
-// layout gives each screen a place of its own; the viewer may then move any of them by hand.
+// are one row or one column. Stacked is a switch of its own, with any layout (Justin, 2026-12-02): the screens of one
+// version in one theme are piled on each other, the largest at the back and each smaller one in front, down and to
+// the right, and the layout lays the piles out. Every layout gives each screen a place of its own; the viewer may
+// then move any of them by hand.
 import { toPacked, type PackedType, type PlaceType } from './pack';
 import type { LayoutType } from './settings';
 import type { SizeType } from './viewport';
@@ -11,8 +12,6 @@ import type { SizeType } from './viewport';
 export type LaidBoxType = SizeType & {
 	/** The screens that belong together: one version in one theme, on every device. */
 	group: string;
-	/** The screens that are one device in every theme. */
-	pair: string;
 };
 
 type LineType = SizeType & { places: PlaceType[] };
@@ -22,37 +21,20 @@ const OUT = { across: 0.22, down: 0.08 };
 
 /**
  * Lays `boxes` out in `room`. `gap` and `label` are screen pixels at the fitted scale: the space between boxes, and
- * the line above each box for its name.
+ * the line above each box for its name. `isStacked` piles each group first.
  */
 export function toLaid(
 	boxes: LaidBoxType[],
 	room: SizeType,
 	layout: LayoutType,
 	gap = 0,
-	label = 0
+	label = 0,
+	isStacked = false
 ): PackedType {
 	if (!boxes.length) return { scale: 1, width: 0, height: 0, places: [] };
 
-	if (layout === 'pairs') {
-		// The packer keeps the boxes of a group next to each other, so each pair is handed to it as one.
-		const order = boxes
-			.map((box, index) => ({ box, index }))
-			.toSorted(
-				(a, b) =>
-					boxes.findIndex((each) => each.pair === a.box.pair) -
-						boxes.findIndex((each) => each.pair === b.box.pair) || a.index - b.index
-			);
-		const packed = toPacked(
-			order.map((each) => each.box),
-			room,
-			gap,
-			label,
-			order.map((each) => each.box.pair)
-		);
-		const places: PlaceType[] = [];
-		for (const [at, each] of order.entries()) places[each.index] = packed.places[at];
-		return { ...packed, places };
-	}
+	if (isStacked)
+		return settle((space, line) => toPiles(boxes, room, layout, space, line), room, gap, label);
 
 	if (layout === 'across' || layout === 'down')
 		return settle(
@@ -66,9 +48,6 @@ export function toLaid(
 			gap,
 			label
 		);
-
-	if (layout === 'stack')
-		return settle((space, line) => toPiles(boxes, room, space, line), room, gap, label);
 
 	return toPacked(
 		boxes,
@@ -123,8 +102,14 @@ function toLine(boxes: SizeType[], way: 'across' | 'down', gap: number): LineTyp
 	return { width, height, places };
 }
 
-/** Each group's screens in a pile, and the piles in the row or column that draws them larger. */
-function toPiles(boxes: LaidBoxType[], room: SizeType, gap: number, label: number): LineType {
+/** Each group's screens in a pile, and the piles in a row, a column, or for Auto whichever draws them larger. */
+function toPiles(
+	boxes: LaidBoxType[],
+	room: SizeType,
+	layout: LayoutType,
+	gap: number,
+	label: number
+): LineType {
 	const groups = [...new Set(boxes.map((box) => box.group))];
 	const piles = groups.map((group) =>
 		toPile(
@@ -141,7 +126,14 @@ function toPiles(boxes: LaidBoxType[], room: SizeType, gap: number, label: numbe
 
 	const across = toLine(piles, 'across', gap);
 	const down = toLine(piles, 'down', gap);
-	const line = toScale(across, room) >= toScale(down, room) ? across : down;
+	const line =
+		layout === 'across'
+			? across
+			: layout === 'down'
+				? down
+				: toScale(across, room) >= toScale(down, room)
+					? across
+					: down;
 
 	const places: PlaceType[] = [];
 	for (const [at, pile] of piles.entries()) {

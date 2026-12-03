@@ -11,10 +11,9 @@ export type ThemeType = 'light' | 'dark';
 export type ModeType = 'system' | 'light' | 'dark' | 'both';
 /**
  * How things shown together are laid out (Justin, 2026-12-02): Auto finds what fills the room best, Across and Down
- * are one row or one column, Stacked piles each version's screens on each other, and Pairs puts each screen's light
- * beside its dark.
+ * are one row or one column. Stacking is a switch of its own that works with each of them.
  */
-export type LayoutType = 'auto' | 'across' | 'down' | 'stack' | 'pairs';
+export type LayoutType = 'auto' | 'across' | 'down';
 export type BackgroundType = 'none' | 'grid' | 'checker';
 export type ColourType = 'default' | 'dracula' | 'retro' | 'corporate' | 'cyberpunk';
 
@@ -24,6 +23,11 @@ export type SettingsType = {
 	mode: ModeType;
 	/** How things shown together are laid out. */
 	layout: LayoutType;
+	/**
+	 * Whether the screens of one version in one theme are piled on each other, and stay together when one is dragged
+	 * (Justin, 2026-12-02). The layout then lays the piles out.
+	 */
+	isStacked: boolean;
 	background: BackgroundType;
 	colour: ColourType;
 	/** The devices shown, largest first; none is the normal view. */
@@ -89,9 +93,7 @@ export const THEMES: Record<ThemeType, string> = { light: 'Light', dark: 'Dark' 
 export const LAYOUTS: Record<LayoutType, string> = {
 	auto: 'Auto',
 	across: 'Across',
-	down: 'Down',
-	stack: 'Stacked',
-	pairs: 'Light and dark pairs'
+	down: 'Down'
 };
 export const BACKGROUNDS: Record<BackgroundType, string> = {
 	none: 'None',
@@ -120,6 +122,7 @@ export function createSettings(options: OptionType[], kind: KindType): SettingsT
 		views: options.length ? [options[0].slug] : [],
 		mode: kind === 'component' || kind === 'address' ? 'both' : 'system',
 		layout: 'auto',
+		isStacked: false,
 		background: 'none',
 		colour: 'default',
 		screens: [],
@@ -151,6 +154,7 @@ export function toHash(settings: SettingsType): string {
 		`s=${settings.screens.join('.') || 'none'}`,
 		`t=${settings.mode}`,
 		`d=${settings.layout}`,
+		`p=${settings.isStacked ? 1 : 0}`,
 		`b=${settings.background}`,
 		`k=${settings.colour}`,
 		`w=${settings.width}x${settings.height}`,
@@ -159,7 +163,7 @@ export function toHash(settings: SettingsType): string {
 }
 
 /** The controls this browser keeps, by the letter each has in the address. */
-export type KeptType = 't' | 'd' | 'b' | 'k' | 'e' | 'w' | 'c';
+export type KeptType = 't' | 'd' | 'p' | 'b' | 'k' | 'e' | 'w' | 'c';
 
 /**
  * What is kept in this browser, for every page: only the controls the viewer has set themselves (`picked`), so one
@@ -170,6 +174,7 @@ export function toKept(settings: SettingsType, picked: Iterable<KeptType>): stri
 	const values: Record<KeptType, string> = {
 		t: settings.mode,
 		d: settings.layout,
+		p: settings.isStacked ? '1' : '0',
 		b: settings.background,
 		k: settings.colour,
 		e: settings.devices.join('.'),
@@ -185,7 +190,7 @@ export function toKept(settings: SettingsType, picked: Iterable<KeptType>): stri
 
 /** The controls a kept line holds: the ones the viewer set. */
 export function toPicked(kept: string): KeptType[] {
-	const known: KeptType[] = ['t', 'd', 'b', 'k', 'e', 'w', 'c'];
+	const known: KeptType[] = ['t', 'd', 'p', 'b', 'k', 'e', 'w', 'c'];
 	const params = new URLSearchParams(kept);
 	return known.filter((key) => params.has(key));
 }
@@ -218,6 +223,8 @@ export function fromHash(hash: string, base: SettingsType, options: OptionType[]
 
 	settings.mode = pickOne(params.get('t'), MODES) ?? settings.mode;
 	settings.layout = pickOne(params.get('d'), LAYOUTS) ?? settings.layout;
+	const stacked = params.get('p');
+	if (stacked === '1' || stacked === '0') settings.isStacked = stacked === '1';
 	settings.background = pickOne(params.get('b'), BACKGROUNDS) ?? settings.background;
 	settings.colour = pickOne(params.get('k'), COLOURS) ?? settings.colour;
 
@@ -341,7 +348,7 @@ export function toSettingsText(
 	const words = [
 		`Versions: ${views.join(', ')}`,
 		`Theme: ${MODES[settings.mode]}`,
-		`Layout: ${LAYOUTS[settings.layout]}`,
+		`Layout: ${LAYOUTS[settings.layout]}${settings.isStacked ? ', stacked' : ''}`,
 		`Background: ${BACKGROUNDS[settings.background]}`,
 		`Colour theme: ${COLOURS[settings.colour]}`,
 		`Screens: ${screens.join(', ') || 'None'}`,

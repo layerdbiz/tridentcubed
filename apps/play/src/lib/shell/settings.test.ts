@@ -67,6 +67,7 @@ describe('the address', () => {
 			views: ['main', 'b'],
 			mode: 'both',
 			layout: 'down',
+			isStacked: true,
 			background: 'grid',
 			colour: 'dracula',
 			screens: ['phone', 'custom'],
@@ -78,12 +79,12 @@ describe('the address', () => {
 		};
 
 		const hash = toHash(settings);
-		expect(hash).toBe('v=main.b&s=phone.custom&t=both&d=down&b=grid&k=dracula&w=480x700&c=360');
+		expect(hash).toBe('v=main.b&s=phone.custom&t=both&d=down&p=1&b=grid&k=dracula&w=480x700&c=360');
 		expect(fromHash(hash, base(), OPTIONS)).toEqual(settings);
 	});
 
 	test('the normal view is written as none', () => {
-		expect(toHash(base())).toBe('v=main&s=none&t=system&d=auto&b=none&k=default&w=600x800&c=0');
+		expect(toHash(base())).toBe('v=main&s=none&t=system&d=auto&p=0&b=none&k=default&w=600x800&c=0');
 	});
 
 	test("the menu's two links: none is the normal view, on is the devices last shown", () => {
@@ -235,7 +236,7 @@ describe('toSettingsText', () => {
 
 		expect(text).toBe(
 			'Versions: Main, B · Theme: System · Layout: Auto · Background: None · Colour theme: Default · Screens: Phone · Container: Off\n' +
-				'https://play.tridentcubed.com/prototype/menus#v=main.b&s=phone&t=system&d=auto&b=none&k=default&w=600x800&c=0'
+				'https://play.tridentcubed.com/prototype/menus#v=main.b&s=phone&t=system&d=auto&p=0&b=none&k=default&w=600x800&c=0'
 		);
 	});
 });

@@ -7,10 +7,10 @@ const PHONE = { width: 417, height: 876 };
 
 /** A laptop and a phone, in light and then in dark, as the board hands them over. */
 const BOXES: LaidBoxType[] = [
-	{ ...LAPTOP, group: 'main:light', pair: 'main:laptop' },
-	{ ...PHONE, group: 'main:light', pair: 'main:phone' },
-	{ ...LAPTOP, group: 'main:dark', pair: 'main:laptop' },
-	{ ...PHONE, group: 'main:dark', pair: 'main:phone' }
+	{ ...LAPTOP, group: 'main:light' },
+	{ ...PHONE, group: 'main:light' },
+	{ ...LAPTOP, group: 'main:dark' },
+	{ ...PHONE, group: 'main:dark' }
 ];
 const COMPUTER = { width: 1600, height: 900 };
 const HANDHELD = { width: 390, height: 780 };
@@ -50,8 +50,8 @@ describe('toLaid', () => {
 
 	test('two laptops sit side by side on a computer and one over the other on a phone', () => {
 		const laptops: LaidBoxType[] = [
-			{ ...LAPTOP, group: 'main:light', pair: 'main:laptop' },
-			{ ...LAPTOP, group: 'main:dark', pair: 'main:laptop' }
+			{ ...LAPTOP, group: 'main:light' },
+			{ ...LAPTOP, group: 'main:dark' }
 		];
 		const wide = toLaid(laptops, COMPUTER, 'auto').places;
 		expect(wide[0].y).toBe(wide[1].y);
@@ -59,22 +59,8 @@ describe('toLaid', () => {
 		expect(tall[0].x).toBe(tall[1].x);
 	});
 
-	test('pairs keeps the light and dark of one screen next to each other, each in its own place', () => {
-		const laid = toLaid(BOXES, COMPUTER, 'pairs', 20, 30);
-		expect(laid.places).toHaveLength(4);
-		expect(isApart(laid.places)).toBe(true);
-		// The two laptops touch nothing between them, and neither do the two phones: no other box lies between.
-		const [laptop, phone, darkLaptop, darkPhone] = laid.places;
-		const between = (a: PlaceType, b: PlaceType, other: PlaceType) =>
-			overlaps(toBounds([a, b]), other);
-		expect(between(laptop, darkLaptop, phone) || between(laptop, darkLaptop, darkPhone)).toBe(
-			false
-		);
-		expect(between(phone, darkPhone, laptop) || between(phone, darkPhone, darkLaptop)).toBe(false);
-	});
-
 	test('stacked piles a phone on its laptop, lower and further right, and keeps the two piles apart', () => {
-		const laid = toLaid(BOXES, COMPUTER, 'stack', 20, 30);
+		const laid = toLaid(BOXES, COMPUTER, 'auto', 20, 30, true);
 		const [laptop, phone, darkLaptop, darkPhone] = laid.places;
 		expect(overlaps(laptop, phone)).toBe(true);
 		expect(phone.x + phone.width).toBeGreaterThan(laptop.x + laptop.width);
@@ -82,9 +68,25 @@ describe('toLaid', () => {
 		expect(overlaps(toBounds([laptop, phone]), toBounds([darkLaptop, darkPhone]))).toBe(false);
 	});
 
+	test('stacked works with every layout: across puts the piles in a row, down in a column', () => {
+		const across = toLaid(BOXES, HANDHELD, 'across', 20, 30, true).places;
+		expect(across[2].x).toBeGreaterThan(across[1].x);
+		expect(across[2].y).toBe(across[0].y);
+		const down = toLaid(BOXES, COMPUTER, 'down', 20, 30, true).places;
+		expect(down[2].y).toBeGreaterThan(down[1].y);
+		expect(down[2].x).toBe(down[0].x);
+	});
+
 	test('every layout fits the room whole', () => {
-		for (const layout of ['auto', 'across', 'down', 'stack', 'pairs'] as const) {
-			const laid = toLaid(BOXES, COMPUTER, layout, 20, 30);
+		for (const [layout, isStacked] of [
+			['auto', false],
+			['across', false],
+			['down', false],
+			['auto', true],
+			['across', true],
+			['down', true]
+		] as const) {
+			const laid = toLaid(BOXES, COMPUTER, layout, 20, 30, isStacked);
 			const bounds = toBounds(laid.places);
 			expect(bounds.x).toBeGreaterThanOrEqual(-0.5);
 			expect(bounds.y).toBeGreaterThanOrEqual(-0.5);

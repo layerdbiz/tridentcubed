@@ -171,14 +171,14 @@
 			frames.map((frame, index) => ({
 				width: bodies[index]?.width ?? 0,
 				height: bodies[index]?.height ?? 0,
-				// One version in one theme on every device belongs together; one device in every theme is a pair.
-				group: `${frame.view}:${frame.theme}`,
-				pair: `${frame.view}:${frame.screen}`
+				// One version in one theme on every device belongs together.
+				group: `${frame.view}:${frame.theme}`
 			})),
 			room,
 			settings.layout,
 			gap,
-			label
+			label,
+			settings.isStacked
 		);
 	});
 
@@ -337,10 +337,26 @@
 		canvas.fit();
 	}
 
+	/** A screen is dragged; when stacked, its whole pile goes with it (Justin, 2026-12-02). */
 	function moveScreen(key: string, dx: number, dy: number) {
 		isFree = true;
-		const spot = spots[key] ?? { x: 0, y: 0 };
-		spots[key] = { x: spot.x + dx, y: spot.y + dy };
+		const moved = frames.find((frame) => frame.key === key);
+		const keys =
+			settings.isStacked && moved
+				? frames
+						.filter((frame) => frame.view === moved.view && frame.theme === moved.theme)
+						.map((frame) => frame.key)
+				: [key];
+		for (const each of keys) {
+			const spot = spots[each] ?? { x: 0, y: 0 };
+			spots[each] = { x: spot.x + dx, y: spot.y + dy };
+		}
+	}
+
+	/** Stacked turned on or off: the screens are piled, or unpiled, in the layout there is, and fitted. */
+	function setStacked(isOn: boolean) {
+		set('p', () => (settings.isStacked = isOn));
+		putBack();
 	}
 
 	/** The Custom screen pulled to a new size, on every device that shows it. */
@@ -408,13 +424,14 @@
 	let laidOut = '';
 	$effect(() => {
 		if (!packed) return;
-		const key = `${settings.layout}|${frames.map((frame) => frame.key).join()}`;
+		const key = `${settings.layout}|${settings.isStacked}|${frames.map((frame) => frame.key).join()}`;
 		const isFirst = laidOut === '';
 		const isNew = key !== laidOut;
 		laidOut = key;
 		untrack(() => {
 			canvas.content = toBounds(places);
-			const left = isFirst ? readView() : null;
+			// An address opened from the menu always starts fitted, every screen in view (Justin, 2026-12-02).
+			const left = isFirst && !isAddress ? readView() : null;
 			if (left) canvas.set(left);
 			else if (isNew || (canvas.isFitted && !canvas.isHeld)) canvas.fit();
 		});
@@ -840,6 +857,13 @@
 					</div>
 				{/if}
 				{#if !isNormal}
+					<label class="flex items-center justify-between gap-3 px-1 text-sm">
+						<span>Stacked</span>
+						<Switch
+							label="Stacked"
+							bind:checked={() => settings.isStacked, (isOn) => setStacked(isOn)}
+						/>
+					</label>
 					<Button
 						lite
 						sm
