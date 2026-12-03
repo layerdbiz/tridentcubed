@@ -69,7 +69,7 @@
 		type ComponentRenderArgs
 	} from '@layerd/ui';
 	import type { Attachment } from 'svelte/attachments';
-	import ChangeList from './change-list.svelte';
+	import ReleasesChangeList from './releases-change-list.svelte';
 	import { KIND_COLORS, KIND_ICONS } from './releases.constants';
 	import { whatsNew } from './releases.state.svelte';
 	import { toReleaseGlow, toTag } from './releases.utils';
@@ -569,7 +569,7 @@
 													</span>
 												{/snippet}
 												<div>
-													<ChangeList
+													<ReleasesChangeList
 														changes={batch.changes}
 														sources={isNotes ? [] : batch.sources}
 													/>

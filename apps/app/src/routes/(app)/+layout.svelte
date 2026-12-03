@@ -23,7 +23,7 @@
 		RowsState,
 		setRows,
 		whatsNew,
-		WhatsNew,
+		ReleasesWhatsNew,
 		FOLD_LOOK,
 		LookState,
 		setLook,
@@ -114,7 +114,7 @@
 	<ShellApp />
 	{@render children()}
 	{#if loading.isLifted}
-		<WhatsNew
+		<ReleasesWhatsNew
 			save={rows.sync}
 			fold={FOLD_LOOK}
 		/>

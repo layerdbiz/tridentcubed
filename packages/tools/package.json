@@ -8,7 +8,8 @@
 		"look": "./bin/look.js",
 		"help": "./bin/help.js",
 		"symlinks": "./bin/symlinks.js",
-		"workspace": "./bin/workspace.js"
+		"workspace": "./bin/workspace.js",
+		"folders": "./bin/folders.js"
 	},
 	"exports": {
 		".": {
@@ -26,7 +27,9 @@
 		"symlinks": "node bin/symlinks.js",
 		"symlinks:clean": "node -e \"import('./src/generators/symlinks.ts').then(m => m.cleanSymlinks())\"",
 		"symlinks:check": "node -e \"import('./src/generators/symlinks.ts').then(m => m.checkSymlinks())\"",
-		"workspace": "node ./bin/workspace.js"
+		"workspace": "node ./bin/workspace.js",
+		"test": "vp test run",
+		"folders": "node ./bin/folders.js"
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.4",

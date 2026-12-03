@@ -8,7 +8,7 @@ import type { HistoryType } from './history.utils';
 import { HISTORY_PATH } from './releases.constants';
 import { whatsNew } from './releases.state.svelte';
 import { toReleaseUrl } from './releases.utils';
-import WhatsNew from './whats-new.svelte';
+import ReleasesWhatsNew from './releases-whats-new.svelte';
 
 const worker = vi.hoisted(() => ({ downloads: 0 }));
 
@@ -65,7 +65,7 @@ describe("What's New when a new version is out", () => {
 		const asked = vi.fn(async (_path: string) => Response.json(HISTORY));
 		vi.stubGlobal('fetch', asked);
 
-		render(WhatsNew, { props: { save: { state: 'saved' } } });
+		render(ReleasesWhatsNew, { props: { save: { state: 'saved' } } });
 		await settle();
 
 		expect(asked.mock.calls.filter(([path]) => path === HISTORY_PATH)).toHaveLength(1);
@@ -79,7 +79,7 @@ describe("What's New when a new version is out", () => {
 		const asked = vi.fn(async (_path: string, _init?: RequestInit) => Response.json(HISTORY));
 		vi.stubGlobal('fetch', asked);
 
-		render(WhatsNew, { props: { save: { state: 'saved' } } });
+		render(ReleasesWhatsNew, { props: { save: { state: 'saved' } } });
 		await settle();
 		vi.advanceTimersByTime(3 * 60 * 60_000);
 		await settle();
@@ -91,7 +91,7 @@ describe("What's New when a new version is out", () => {
 		const asked = vi.fn(async (_path: string, _init?: RequestInit) => Response.json(HISTORY));
 		vi.stubGlobal('fetch', asked);
 
-		render(WhatsNew, { props: { save: { state: 'saved' } } });
+		render(ReleasesWhatsNew, { props: { save: { state: 'saved' } } });
 		await settle();
 
 		const [, init] = asked.mock.calls.find(([path]) => path === HISTORY_PATH) ?? [];
@@ -108,7 +108,9 @@ describe("What's New with releases", () => {
 
 		// Last seen on the commit before the release's change.
 		whatsNew.seen = 'b'.repeat(40);
-		const { findByRole, findByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const { findByRole, findByText } = render(ReleasesWhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
 		whatsNew.openAll();
 
 		const link = await findByRole('link', { name: /v1\.1\.0 release notes/ });
@@ -131,7 +133,7 @@ describe("What's New with releases", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const { findByText } = render(ReleasesWhatsNew, { props: { save: { state: 'saved' } } });
 		whatsNew.openAll();
 
 		const day = await findByText('2026-11-26');
@@ -150,7 +152,7 @@ describe("What's New with releases", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+		const { findByRole, findByText, queryByText } = render(ReleasesWhatsNew, {
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
@@ -191,7 +193,9 @@ describe("What's New with releases", () => {
 		// Last seen before both: everything is new to this person.
 		whatsNew.seen = 'a'.repeat(40);
 
-		const { findByText, queryByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const { findByText, queryByText } = render(ReleasesWhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
 		whatsNew.openAll();
 
 		expect(await findByText('Pin anything')).toBeTruthy();
@@ -236,7 +240,7 @@ describe("What's New with a version of housekeeping", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+		const { findByRole, findByText, queryByText } = render(ReleasesWhatsNew, {
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
@@ -285,7 +289,7 @@ describe("What's New telling a release in its highlights", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const { findByText } = render(ReleasesWhatsNew, { props: { save: { state: 'saved' } } });
 		whatsNew.openAll();
 
 		const title = await findByText('Pins');
@@ -343,9 +347,12 @@ describe("What's New on next.app, as release notes or every change", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findAllByText, findByText, queryByRole, queryByText } = render(WhatsNew, {
-			props: { save: { state: 'saved' } }
-		});
+		const { findByRole, findAllByText, findByText, queryByRole, queryByText } = render(
+			ReleasesWhatsNew,
+			{
+				props: { save: { state: 'saved' } }
+			}
+		);
 		whatsNew.openAll();
 
 		expect((await findByRole('tab', { name: 'Dev' })).getAttribute('aria-selected')).toBe('true');
@@ -367,7 +374,7 @@ describe("What's New on next.app, as release notes or every change", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const first = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const first = render(ReleasesWhatsNew, { props: { save: { state: 'saved' } } });
 		whatsNew.openAll();
 		await fireEvent.click(await first.findByRole('tab', { name: 'Next' }));
 
@@ -376,7 +383,7 @@ describe("What's New on next.app, as release notes or every change", () => {
 		first.unmount();
 
 		whatsNew.close();
-		const again = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const again = render(ReleasesWhatsNew, { props: { save: { state: 'saved' } } });
 		whatsNew.openAll();
 		expect((await again.findByRole('tab', { name: 'Next' })).getAttribute('aria-selected')).toBe(
 			'true'
@@ -392,7 +399,9 @@ describe("What's New on next.app, as release notes or every change", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const { findByRole, findByText } = render(ReleasesWhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
 		whatsNew.openAt(RELEASED.batches[0].from);
 
 		expect((await findByRole('tab', { name: 'Next' })).getAttribute('aria-selected')).toBe('true');
@@ -433,7 +442,7 @@ describe("What's New on next.app, as release notes or every change", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+		const { findByRole, findByText, queryByText } = render(ReleasesWhatsNew, {
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
@@ -470,7 +479,9 @@ describe("What's New on next.app, as release notes or every change", () => {
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByText, queryByRole } = render(WhatsNew, { props: { save: { state: 'saved' } } });
+		const { findByText, queryByRole } = render(ReleasesWhatsNew, {
+			props: { save: { state: 'saved' } }
+		});
 		whatsNew.openAll();
 
 		expect(await findByText('Pin anything')).toBeTruthy();
@@ -564,7 +575,7 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+		const { findByRole, findByText, queryByText } = render(ReleasesWhatsNew, {
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
@@ -597,7 +608,7 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+		const { findByRole, findByText, queryByText } = render(ReleasesWhatsNew, {
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
@@ -626,7 +637,7 @@ describe("What's New opening the section the scroll reaches (Justin, 2026-11-30)
 		);
 		whatsNew.seen = 'c'.repeat(40);
 
-		const { findByRole, findByText, queryByText } = render(WhatsNew, {
+		const { findByRole, findByText, queryByText } = render(ReleasesWhatsNew, {
 			props: { save: { state: 'saved' } }
 		});
 		whatsNew.openAll();
