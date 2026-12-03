@@ -47,7 +47,7 @@ export type GoReadType = (asset: string) => Response;
 
 // As the address before the go address was always kept: by Vercel too, for the emails that still ask it there.
 const KEPT_AS_SENT = { 'cache-control': 'public, max-age=31536000, s-maxage=31536000, immutable' };
-// A file a new build changes: a day by a mail app and by Cloudflare, nothing by Vercel.
+// A file a new build changes: a day by a mail app and by Cloudflare, and by Vercel until the next build.
 const KEPT_A_DAY = {
 	'cache-control': 'public, max-age=86400',
 	'cloudflare-cdn-cache-control': 'public, max-age=86400'
