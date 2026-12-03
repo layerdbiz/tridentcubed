@@ -33,7 +33,13 @@ Oneezy skills and any other skill where they disagree.
 - **`main`** changes only when Justin says so: never merge into, push to,
   or modify it.
 - **`play`** holds the team's prototypes at play.tridentcubed.com (#342),
-  made-up data only. Like `next`, it runs no GitHub checks.
+  made-up data only. Like `next`, it runs no GitHub checks. Play follows
+  `next` (Justin, 2026-12-02): every push to `next` is merged into `play` by
+  `.github/workflows/play-follows-next.yml`, so Play shows the library and
+  the app as they are on `next` about two minutes later. Nothing moves the
+  other way. The `play` branch changes only `apps/play`: a fix found while
+  working in Play that belongs to the library, the app or anywhere else is
+  made on `next` like any other work, and reaches Play with that push.
 - **Long-lived**: `main`, `dev`, `next` and `play` stay forever; never
   delete them.
 - **Tickets close when their work reaches `dev`.** On every push to `dev`,

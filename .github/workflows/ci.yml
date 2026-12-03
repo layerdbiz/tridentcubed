@@ -9,7 +9,8 @@
 # every merge tests the combined result. main takes only promotions from dev, and persist is never
 # touched, so neither is checked here. next (risky and overnight work, next.app.tridentcubed.com) and
 # play (prototypes, play.tridentcubed.com) skip the checks on purpose, so a push shows up in about a
-# minute (#341, #342); work that moves from either into dev is checked on its way in.
+# minute (#341, #342); work that moves from next into dev is checked on its way in. play takes every push
+# to next by play-follows-next.yml and gives nothing back.
 #
 # The gate is the root package.json's `check` script, the same command a thread runs locally
 # (`pnpm check`). Here its two halves run side by side instead of one after the other (#254), since
