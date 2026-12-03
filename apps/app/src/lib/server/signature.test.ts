@@ -2,25 +2,20 @@
 // signature, a person's from their Team record with the Sheets filling in the rest, the photo and banners they pick,
 // upload, edit and link, and every picture copied once as a small PNG into the file store, a photo in its circle,
 // edited as the screen's editor left it. Its photo and banner are Live pictures (#605): the signature points at
-// addresses that never change, its live record says what they show, and a change resets them on Cloudflare. The
-// Sheets, Google Drive, the website and Cloudflare are answered by a stand-in fetch.
+// addresses that never change, with its clean name in them (#624), its live record says what they show, and a change
+// resets them on Cloudflare. The Sheets, Google Drive, the website and Cloudflare are answered by a stand-in fetch.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { eq } from 'drizzle-orm';
 import sharp from 'sharp';
 import { afterAll, beforeAll, describe, expect, it } from 'vite-plus/test';
-import {
-	COMPANY_LOGO,
-	DEFAULT_BANNER,
-	SHEETS,
-	WEBSITE_ICONS
-} from '#lib/signature/signature.constants.js';
+import { COMPANY_LOGO, DEFAULT_BANNER, SHEETS } from '#lib/signature/signature.constants.js';
 import type { SignatureAnswerType } from '#lib/signature/signature.types.js';
 import type { ActorType } from './db/claims';
 import { createClaims } from './db/claims';
 import { team } from './db/schema';
-import { answerFixed, answerLive, answerVisit } from './go';
+import { answerLive, answerSignature } from './go';
 import { readUpload, type SignatureRequestType, toPictureName } from './picture';
 import { readSignature, saveSignature, uploadSignature } from './signature';
 import { createLocalStore, type LocalStoreType } from './store';
@@ -82,7 +77,17 @@ const resets: string[][] = [];
 const drive = { isDown: false };
 const CLOUDFLARE = 'https://api.cloudflare.com/client/v4/zones/zone-1/purge_cache';
 const GO_SETTINGS = { origin: GO, purge: { zoneId: 'zone-1', token: 'secret-token' } };
-const UUID = '[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}';
+// The icons and logos every signature shows, at their clean addresses (#624).
+const ICONS = {
+	phone: '/email/icon-phone.png',
+	email: '/email/icon-email.png',
+	globe: '/email/icon-globe.png',
+	linkedin: '/email/icon-linkedin.png',
+	facebook: '/email/icon-facebook.png',
+	whatsapp: '/email/icon-whatsapp.png',
+	bbb: '/email/bbb-logo.png'
+};
+const LOGO = '/branding/logo-dark-horizontal.png';
 
 // The stand-in for the network: the Sheets, Google Drive's pictures, the website's, and Cloudflare's reset. One Drive
 // photo is gone.
@@ -118,6 +123,7 @@ const request: SignatureRequestType = {
 let folder: string;
 let store: LocalStoreType;
 let server: { claims: ReturnType<typeof createClaims>; store: LocalStoreType };
+let db: Awaited<ReturnType<typeof createTestSignIn>>['db'];
 let member: ActorType;
 let admin: ActorType;
 let memberRecord: string;
@@ -134,14 +140,20 @@ async function makeSample(width: number, height: number, background: string) {
 
 type AllowedType = Extract<SignatureAnswerType, { isAllowed: true }>;
 
-// The made file a signature's Live picture shows now: the one its Fixed picture names.
+// The made file a signature's Live picture shows now: the one the Preview draws, at its own address.
 function madeOf(answer: AllowedType, address: string | undefined) {
-	return answer.shown[address ?? '']?.match(/[0-9a-f]{24}\.png$/)?.[0];
+	return answer.shown[address ?? '']?.match(/\/signature\/([0-9a-f]{24}\.png)$/)?.[1];
 }
 
-// A signature's name in its go addresses: its live record's id.
+// A person's name in their go addresses (`/team/<name>/signature.png`).
 function liveOf(answer: AllowedType) {
-	return answer.signature.src?.match(new RegExp(`/live/(${UUID})/photo\\.png$`))?.[1] ?? '';
+	return answer.signature.src?.match(/\/team\/([a-z0-9-]+)\/signature\.png$/)?.[1] ?? '';
+}
+
+// Where a person's banner sends a reader now.
+async function linkOf(answer: AllowedType) {
+	const link = await answerLive(server, 'team', liveOf(answer), 'banner');
+	return link.headers.get('location');
 }
 
 // The made picture a signature's Live picture shows now, read from the store.
@@ -184,7 +196,9 @@ beforeAll(async () => {
 	wide = await makeSample(2400, 700, '#112233ff');
 	folder = await mkdtemp(join(tmpdir(), 'trident-signature-'));
 	store = createLocalStore({ folder, secret: TEST_SECRET });
-	const { db, claims, signIn } = await createTestSignIn();
+	const signedIn = await createTestSignIn();
+	const { claims, signIn } = signedIn;
+	db = signedIn.db;
 	server = { claims, store };
 	member = (await signIn(MEMBER_EMAIL)).actor;
 	admin = (await signIn(ADMIN_EMAIL)).actor;
@@ -218,7 +232,7 @@ describe('a person’s own email signature', () => {
 		const answer = allowed(await readSignature(server, member, {}, request));
 
 		expect(answer.parts?.photo.source).toBe('drive:1TynequaPhoto');
-		expect(answer.signature.src).toMatch(new RegExp(`^${ORIGIN}/live/${UUID}/photo\\.png$`));
+		expect(answer.signature.src).toBe(`${ORIGIN}/team/tynequa-shaw/signature.png`);
 		const { meta, alphaAt } = await readMade(answer, answer.signature.src);
 		expect(meta).toMatchObject({ format: 'png', width: 224, height: 224 });
 		expect(alphaAt(0, 0)).toBe(0);
@@ -234,26 +248,15 @@ describe('a person’s own email signature', () => {
 		expect(meta).toMatchObject({ format: 'png', width: 224, height: 263 });
 	});
 
-	it('copies the banner small and every website icon, so the signature points at the website for none', async () => {
+	it('copies the banner small, and points at the website for no picture', async () => {
 		const answer = allowed(await readSignature(server, member, {}, request));
-		const { banners, icons, logoImage } = answer.signature;
+		const { banners } = answer.signature;
 
 		expect(banners).toHaveLength(1);
 		expect((await readMade(answer, banners?.[0].src)).meta).toMatchObject({
 			width: 1200,
 			height: 350
 		});
-		expect(Object.keys(icons ?? {}).sort()).toEqual(
-			Object.keys(WEBSITE_ICONS)
-				.filter((name) => name !== 'logo')
-				.sort()
-		);
-		expect(icons?.phone).toBe(
-			`${ORIGIN}/fixed/phone.${toPictureName({ source: WEBSITE_ICONS.phone, kind: 'icon' })}`
-		);
-		expect(logoImage).toBe(
-			`${ORIGIN}/fixed/logo.${toPictureName({ source: WEBSITE_ICONS.logo, kind: 'icon' })}`
-		);
 		expect(JSON.stringify(answer.signature)).not.toContain('tridentcubed.com/emails');
 
 		const before = asked.length;
@@ -261,18 +264,43 @@ describe('a person’s own email signature', () => {
 		expect(asked.slice(before).filter((url) => !url.startsWith(SHEETS.api))).toEqual([]);
 	});
 
-	it('points its icons and logo at their Fixed pictures on the go address, each answering its made picture (#604)', async () => {
+	it('points its icons and logo at clean addresses on the go address, the app’s own until it is set (#624)', async () => {
+		for (const origin of [ORIGIN, GO]) {
+			const go = origin === GO ? { go: { origin: GO } } : {};
+			const answer = allowed(await readSignature(server, member, {}, { ...request, ...go }));
+			const { icons, logoImage } = answer.signature;
+
+			expect(icons).toEqual(
+				Object.fromEntries(Object.entries(ICONS).map(([name, path]) => [name, `${origin}${path}`]))
+			);
+			expect(logoImage).toBe(`${origin}${LOGO}`);
+		}
+	});
+
+	it('holds only clean addresses when copied: no code, no long id, no address removed (#624)', async () => {
 		const answer = allowed(
 			await readSignature(server, member, {}, { ...request, go: { origin: GO } })
 		);
-		const { icons, logoImage } = answer.signature;
-		const shown = { ...icons, logo: logoImage };
+		// Every web address the signature holds, as it is copied.
+		const addresses = JSON.stringify(answer.signature).match(/https?:\/\/[^"]*/g) ?? [];
 
-		expect(Object.keys(shown).sort()).toEqual(Object.keys(WEBSITE_ICONS).sort());
-		for (const [name, address] of Object.entries(shown)) {
-			expect(address).toMatch(new RegExp(`^${GO}/fixed/${name}\\.[0-9a-f]{24}\\.png$`));
-			const response = await answerFixed(store, address?.split('/').at(-1) ?? '');
-			expect(response.status, name).toBe(200);
+		expect(answer.signature.src).toBe(`${GO}/team/tynequa-shaw/signature.png`);
+		expect(answer.signature.banners?.[0]).toMatchObject({
+			src: `${GO}/team/tynequa-shaw/banner.png`,
+			href: `${GO}/team/tynequa-shaw/banner`
+		});
+		for (const address of addresses) {
+			for (const removed of ['/fixed/', '/live/', '/visit/', '/signature/']) {
+				expect(address).not.toContain(removed);
+			}
+			expect(address).not.toMatch(/[0-9a-f]{24}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}/);
+		}
+		const onGo = addresses.filter((address) => address.startsWith(GO));
+		expect(onGo).toHaveLength(11);
+		for (const address of onGo) {
+			expect(address).toMatch(
+				/^https:\/\/go\.tridentcubed\.com\/(?:team\/tynequa-shaw\/(?:signature\.png|banner\.png|banner)|email\/[a-z-]+\.png|branding\/logo-dark-horizontal\.png)$/
+			);
 		}
 	});
 });
@@ -319,8 +347,7 @@ describe('saving a signature’s photo and banners', () => {
 		expect(madeOf(answer, answer.signature.banners?.[0].src)).toBe(
 			toPictureName({ source: 'drive:1ExpoBanner', kind: 'banner', edit: { turns: 2 } })
 		);
-		const visit = await answerVisit(server, liveOf(answer));
-		expect(visit.headers.get('location')).toBe('https://expo.example/stand');
+		expect(await linkOf(answer)).toBe('https://expo.example/stand');
 
 		const moved = allowed(
 			await saveSignature(
@@ -525,8 +552,7 @@ describe('uploading a signature’s photo or banner', () => {
 			width: 1200,
 			height: 350
 		});
-		const visit = await answerVisit(server, liveOf(answer));
-		expect(visit.headers.get('location')).toBe('https://tridentcubed.com/');
+		expect(await linkOf(answer)).toBe('https://tridentcubed.com/');
 		await saveSignature(server, member, { banner: null }, request);
 	});
 
@@ -570,17 +596,17 @@ describe('a signature’s Live pictures', () => {
 		return new Uint8Array(await response.arrayBuffer());
 	}
 
-	it('are at addresses made the first time it is opened, and the same from then on', async () => {
+	it('are at addresses with their clean name, made the first time it is opened, and the same from then on', async () => {
 		const first = allowed(await readSignature(server, member, {}, request));
-		const id = liveOf(first);
+		const name = liveOf(first);
 
-		expect(id).toMatch(new RegExp(`^${UUID}$`));
-		expect(first.signature.src).toBe(`${ORIGIN}/live/${id}/photo.png`);
+		expect(name).toBe('tynequa-shaw');
+		expect(first.signature.src).toBe(`${ORIGIN}/team/tynequa-shaw/signature.png`);
 		// The banner as wide as the signature with no height, its link going on to the banner showing now.
 		expect(first.signature.banners).toEqual([
 			{
-				href: `${ORIGIN}/visit/${id}`,
-				src: `${ORIGIN}/live/${id}/banner.png`,
+				href: `${ORIGIN}/team/tynequa-shaw/banner`,
+				src: `${ORIGIN}/team/tynequa-shaw/banner.png`,
 				alt: 'Trident Cubed',
 				width: 600
 			}
@@ -589,65 +615,65 @@ describe('a signature’s Live pictures', () => {
 		const again = allowed(await readSignature(server, member, {}, request));
 		const byAdmin = allowed(await readSignature(server, admin, { person: memberRecord }, request));
 		const saved = allowed(await saveSignature(server, member, { photo: LOGO_PHOTO }, request));
-		expect([liveOf(again), liveOf(byAdmin), liveOf(saved)]).toEqual([id, id, id]);
+		expect([liveOf(again), liveOf(byAdmin), liveOf(saved)]).toEqual([name, name, name]);
 		await saveSignature(server, member, { photo: null }, request);
 	});
 
 	it('are built on the go address when it is set, under the same name', async () => {
-		const own = allowed(await readSignature(server, member, {}, request));
-		const id = liveOf(own);
-
 		const answer = allowed(
 			await readSignature(server, member, {}, { ...request, go: { origin: GO } })
 		);
 
-		expect(answer.signature.src).toBe(`${GO}/live/${id}/photo.png`);
+		expect(answer.signature.src).toBe(`${GO}/team/tynequa-shaw/signature.png`);
 		expect(answer.signature.banners?.[0]).toMatchObject({
-			href: `${GO}/visit/${id}`,
-			src: `${GO}/live/${id}/banner.png`
+			href: `${GO}/team/tynequa-shaw/banner`,
+			src: `${GO}/team/tynequa-shaw/banner.png`
 		});
-		expect(Object.values(answer.shown).every((fixed) => fixed.startsWith(`${GO}/fixed/`))).toBe(
+		expect(Object.values(answer.shown).every((made) => made.startsWith(`${GO}/signature/`))).toBe(
 			true
 		);
 	});
 
-	it('come with the Fixed picture each shows now, for the Preview, which is what its live address answers', async () => {
+	it('come with the made picture each shows now, for the Preview, which is what its live address answers', async () => {
 		const answer = allowed(await readSignature(server, member, {}, request));
-		const id = liveOf(answer);
 		const photo = toPictureName({ source: 'drive:1TynequaPhoto', kind: 'photo' });
 		const banner = toPictureName({ source: 'drive:1MapBanner', kind: 'banner' });
 
 		expect(answer.shown).toEqual({
-			[`${ORIGIN}/live/${id}/photo.png`]: `${ORIGIN}/fixed/photo.${photo}`,
-			[`${ORIGIN}/live/${id}/banner.png`]: `${ORIGIN}/fixed/banner.${banner}`
+			[`${ORIGIN}/team/tynequa-shaw/signature.png`]: `${ORIGIN}/signature/${photo}`,
+			[`${ORIGIN}/team/tynequa-shaw/banner.png`]: `${ORIGIN}/signature/${banner}`
 		});
-		for (const [live, fixed] of Object.entries(answer.shown)) {
-			const shown = await answerFixed(store, fixed.split('/').at(-1) ?? '');
-			const answered = await answerLive(server, id, live.split('/').at(-1) ?? '');
+		for (const [live, made] of Object.entries(answer.shown)) {
+			const shown = await answerSignature(store, made.split('/').at(-1) ?? '');
+			const answered = await answerLive(
+				server,
+				'team',
+				'tynequa-shaw',
+				live.split('/').at(-1) ?? ''
+			);
 
-			expect(shown.status, fixed).toBe(200);
+			expect(shown.status, made).toBe(200);
 			expect(await bytesOf(answered)).toEqual(await bytesOf(shown));
 		}
-		const visit = await answerVisit(server, id);
-		expect(visit.status).toBe(302);
-		expect(visit.headers.get('location')).toBe('https://tridentcubed.com/');
+		expect(await linkOf(answer)).toBe('https://tridentcubed.com/');
 	});
 
 	it('show a changed photo at the same address, and reset both addresses on Cloudflare in one call', async () => {
 		const live = { ...request, go: GO_SETTINGS };
 		const before = allowed(await readSignature(server, member, {}, live));
-		const id = liveOf(before);
 		const made = toPictureName({ source: 'drive:1LogoPhoto', kind: 'photo' });
 		resets.length = 0;
 
 		const changed = allowed(await saveSignature(server, member, { photo: LOGO_PHOTO }, live));
 
 		expect(changed.signature.src).toBe(before.signature.src);
-		expect(changed.shown[changed.signature.src ?? '']).toBe(`${GO}/fixed/photo.${made}`);
-		expect(await bytesOf(await answerLive(server, id, 'photo.png'))).toEqual(
-			await store.read(`signatures/${made}`)
-		);
-		expect(resets).toEqual([[`${GO}/live/${id}/photo.png`, `${GO}/live/${id}/banner.png`]]);
+		expect(changed.shown[changed.signature.src ?? '']).toBe(`${GO}/signature/${made}`);
+		expect(
+			await bytesOf(await answerLive(server, 'team', 'tynequa-shaw', 'signature.png'))
+		).toEqual(await store.read(`signatures/${made}`));
+		expect(resets).toEqual([
+			[`${GO}/team/tynequa-shaw/signature.png`, `${GO}/team/tynequa-shaw/banner.png`]
+		]);
 
 		// Opened again with nothing changed, nothing is reset.
 		await readSignature(server, member, {}, live);
@@ -658,9 +684,9 @@ describe('a signature’s Live pictures', () => {
 
 	it('reset a changed banner, and a banner whose link alone changed', async () => {
 		const live = { ...request, go: GO_SETTINGS };
-		const id = liveOf(allowed(await readSignature(server, member, {}, live)));
+		const name = liveOf(allowed(await readSignature(server, member, {}, live)));
 		const banner = { id: 'expo', source: 'drive:1ExpoBanner', link: 'https://expo.example' };
-		const both = [`${GO}/live/${id}/photo.png`, `${GO}/live/${id}/banner.png`];
+		const both = [`${GO}/team/${name}/signature.png`, `${GO}/team/${name}/banner.png`];
 		resets.length = 0;
 
 		const picked = allowed(await saveSignature(server, member, { banner }, live));
@@ -669,16 +695,16 @@ describe('a signature’s Live pictures', () => {
 		);
 		expect(resets).toEqual([both]);
 
-		await saveSignature(
-			server,
-			member,
-			{ banner: { ...banner, link: 'https://expo.example/stand' } },
-			live
+		const linked = allowed(
+			await saveSignature(
+				server,
+				member,
+				{ banner: { ...banner, link: 'https://expo.example/stand' } },
+				live
+			)
 		);
 		expect(resets).toEqual([both, both]);
-		expect((await answerVisit(server, id)).headers.get('location')).toBe(
-			'https://expo.example/stand'
-		);
+		expect(await linkOf(linked)).toBe('https://expo.example/stand');
 		await saveSignature(server, member, { banner: null }, live);
 		expect(resets).toHaveLength(3);
 	});
@@ -690,6 +716,45 @@ describe('a signature’s Live pictures', () => {
 		await saveSignature(server, member, { photo: null }, { ...request, go: { origin: GO } });
 
 		expect(resets).toEqual([]);
+	});
+
+	it('get a new name when the Team record’s name changes, the earlier one still answering and reset', async () => {
+		const live = { ...request, go: GO_SETTINGS };
+		await readSignature(server, member, {}, live);
+		await db.update(team).set({ name: 'Tynequa Shaw-Reed' }).where(eq(team.id, memberRecord));
+
+		const renamed = allowed(await readSignature(server, member, {}, live));
+		resets.length = 0;
+		await saveSignature(server, member, { photo: LOGO_PHOTO }, live);
+
+		expect(renamed.signature.src).toBe(`${GO}/team/tynequa-shaw-reed/signature.png`);
+		for (const name of ['tynequa-shaw-reed', 'tynequa-shaw']) {
+			const response = await answerLive(server, 'team', name, 'signature.png');
+			expect(response.status, name).toBe(200);
+		}
+		expect(resets).toEqual([
+			[
+				`${GO}/team/tynequa-shaw-reed/signature.png`,
+				`${GO}/team/tynequa-shaw-reed/banner.png`,
+				`${GO}/team/tynequa-shaw/signature.png`,
+				`${GO}/team/tynequa-shaw/banner.png`
+			]
+		]);
+		await saveSignature(server, member, { photo: null }, live);
+		await db.update(team).set({ name: 'Tynequa Shaw' }).where(eq(team.id, memberRecord));
+		expect(liveOf(allowed(await readSignature(server, member, {}, request)))).toBe('tynequa-shaw');
+	});
+
+	it('give a second person of the same name a name of their own', async () => {
+		const [own] = await db.select({ name: team.name }).from(team).where(eq(team.id, adminRecord));
+		// One organization keeps no two Team records of one name, but two can still give one name in an address.
+		await db.update(team).set({ name: 'Tynequa-Shaw' }).where(eq(team.id, adminRecord));
+
+		const second = allowed(await readSignature(server, admin, {}, request));
+
+		expect(liveOf(second)).toBe('tynequa-shaw-2');
+		expect(liveOf(allowed(await readSignature(server, member, {}, request)))).toBe('tynequa-shaw');
+		await db.update(team).set({ name: own.name }).where(eq(team.id, adminRecord));
 	});
 
 	it('keep showing the banner they show when a new one cannot be made just now', async () => {
@@ -717,34 +782,30 @@ describe('a signature’s Live pictures', () => {
 		await saveSignature(server, member, { banner: null }, request);
 	});
 
-	it('are a shared mailbox’s too, under a name of its own', async () => {
+	it('are a shared mailbox’s too, under its short name in the groups folder', async () => {
 		const mailbox = allowed(await readSignature(server, admin, { mailbox: 'operations' }, request));
-		const person = allowed(await readSignature(server, admin, {}, request));
-		const id = liveOf(mailbox);
 
-		expect(id).toMatch(new RegExp(`^${UUID}$`));
-		expect(id).not.toBe(liveOf(person));
+		expect(mailbox.signature.src).toBe(`${ORIGIN}/email/groups/operations/signature.png`);
 		expect(mailbox.signature.banners).toEqual([
 			{
-				href: `${ORIGIN}/visit/${id}`,
-				src: `${ORIGIN}/live/${id}/banner.png`,
+				href: `${ORIGIN}/email/groups/operations/banner`,
+				src: `${ORIGIN}/email/groups/operations/banner.png`,
 				alt: 'Trident Cubed',
 				width: 600
 			}
 		]);
 		const again = allowed(await readSignature(server, admin, { mailbox: 'operations' }, request));
-		expect(liveOf(again)).toBe(id);
+		expect(again.signature.src).toBe(mailbox.signature.src);
 	});
 
 	it('show the company banner on a signature with no banner of its own, a shared mailbox’s too (#606)', async () => {
 		const answer = allowed(await readSignature(server, admin, { mailbox: 'engineering' }, request));
-		const id = liveOf(answer);
 		const map = toPictureName({ source: `drive:${DEFAULT_BANNER.file}`, kind: 'banner' });
 
 		expect(answer.signature.banners).toHaveLength(1);
 		expect(madeOf(answer, answer.signature.banners?.[0].src)).toBe(map);
-		expect((await answerLive(server, id, 'photo.png')).status).toBe(200);
-		expect((await answerLive(server, id, 'banner.png')).status).toBe(200);
+		expect((await answerLive(server, 'mailbox', 'engineering', 'signature.png')).status).toBe(200);
+		expect((await answerLive(server, 'mailbox', 'engineering', 'banner.png')).status).toBe(200);
 	});
 });
 

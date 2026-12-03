@@ -136,20 +136,41 @@ describe('the sign-in guard', () => {
 		});
 	});
 
-	it('lets every reader’s mail app load a signature’s go addresses, signed out or waiting (#604)', () => {
+	it('lets every reader’s mail app load a signature’s go addresses, signed out or waiting (#604, #624)', () => {
 		for (const access of ['signed-out', 'guest'] as const) {
-			expect(guard('/fixed/phone.0123456789abcdef01234567.png', access)).toBeUndefined();
-			expect(
-				guard('/live/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c/banner.png', access)
-			).toBeUndefined();
-			expect(guard('/visit/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c', access)).toBeUndefined();
+			for (const path of [
+				'/team/chris-fox/signature.png',
+				'/team/chris-fox/banner.png',
+				'/team/chris-fox/banner',
+				'/email/icon-phone.png',
+				'/email/groups/operations/banner.png',
+				'/branding/logo-dark-horizontal.png'
+			]) {
+				expect(guard(path, access), path).toBeUndefined();
+			}
 		}
-		// Only under them: a lookalike is still closed.
-		expect(guard('/fixed-assets')).toEqual({
-			kind: 'redirect',
-			location: '/login?next=%2Ffixed-assets'
-		});
-		expect(guard('/visitors')).toMatchObject({ kind: 'redirect' });
+	});
+
+	it('keeps the Team list, a person’s own screens and the removed go addresses behind sign-in (#624)', () => {
+		for (const path of [
+			'/team',
+			'/team/chris-fox',
+			'/team/chris-fox/signature',
+			'/team/chris-fox/edit',
+			'/team/chris-fox/photo.png',
+			'/team/chris-fox/banner/more',
+			'/team/chris-fox/signature.png/x',
+			'/emails',
+			'/fixed/phone.0123456789abcdef01234567.png',
+			'/live/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c/banner.png',
+			'/visit/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c',
+			'/branding/logo.png'
+		]) {
+			expect(guard(path), path).toEqual({
+				kind: 'redirect',
+				location: `/login?next=${encodeURIComponent(path)}`
+			});
+		}
 	});
 
 	it('closes Better Auth’s organization routes to everyone: memberships change only through the app', () => {
@@ -164,7 +185,7 @@ describe('the sign-in guard', () => {
 	});
 });
 
-describe('the go host guard (#604)', () => {
+describe('the go host guard (#604, #624)', () => {
 	const GO = 'https://go.tridentcubed.com';
 	const NOT_FOUND = { kind: 'refuse', status: 404, message: 'Not found.' };
 
@@ -172,12 +193,20 @@ describe('the go host guard (#604)', () => {
 		return toGoGuard(new URL(address), GO);
 	}
 
-	it('answers a signature’s pictures and links on the go host', () => {
-		expect(goGuard(`${GO}/fixed/phone.0123456789abcdef01234567.png`)).toBeUndefined();
-		expect(goGuard(`${GO}/live/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c/photo.png`)).toBeUndefined();
-		expect(goGuard(`${GO}/visit/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c`)).toBeUndefined();
-		// Emails sent before the go address keep their pictures.
-		expect(goGuard(`${GO}/signature/0123456789abcdef01234567.png`)).toBeUndefined();
+	it('answers a signature’s pictures, links, icons and logo on the go host', () => {
+		for (const path of [
+			'/team/chris-fox/signature.png',
+			'/team/chris-fox-2/banner.png',
+			'/team/chris-fox/banner',
+			'/email/icon-phone.png',
+			'/email/bbb-logo.png',
+			'/email/groups/south-america/signature.png',
+			'/branding/logo-dark-horizontal.png',
+			// Emails sent before the go address keep their pictures.
+			'/signature/0123456789abcdef01234567.png'
+		]) {
+			expect(goGuard(`${GO}${path}`), path).toBeUndefined();
+		}
 	});
 
 	it('answers "Not found" for anything else on the go host, the app and its sign-in included', () => {
@@ -188,9 +217,15 @@ describe('the go host guard (#604)', () => {
 			'/api/signature',
 			'/_app/version.json',
 			'/files/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c',
-			'/fixed',
-			'/fixed-assets',
-			'/visitors'
+			'/team',
+			'/team/chris-fox',
+			'/team/chris-fox/signature',
+			'/team/chris-fox/photo.png',
+			'/emails/icon-phone.png',
+			'/branding/logo.png',
+			'/fixed/phone.0123456789abcdef01234567.png',
+			'/live/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c/photo.png',
+			'/visit/0b6f2f8e-2b1c-4c47-9d8e-1f4c6f0a1b2c'
 		]) {
 			expect(goGuard(`${GO}${path}`)).toEqual(NOT_FOUND);
 		}

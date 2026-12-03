@@ -193,6 +193,12 @@ export type LiveRecordType = {
 	campaigns: LiveCampaignType[];
 };
 
+/**
+ * The names a signature is found by in its go addresses (#624): the one it shows now (`name`, none until its live
+ * record is first written with one) and every one it had before (`earlierNames`), which keep answering.
+ */
+export type LiveNamesType = { name: string | null; earlierNames: string[] };
+
 /** Which signature: a Team record's (by id), a shared mailbox's (by slug), or, with neither, the User's own. */
 export type SignatureAskType = { person?: string; mailbox?: string };
 
@@ -212,8 +218,8 @@ export type SignatureSaveType = {
 	addGroup?: GroupEmailType;
 };
 
-/** What a signature picture is: a photo (always a circle), a banner, or one of the website's icons and logos. */
-export type SignatureKindType = 'photo' | 'banner' | 'icon';
+/** What a signature picture is: a photo (always a circle) or a banner. */
+export type SignatureKindType = 'photo' | 'banner';
 
 /**
  * What a signature picture is made from and what kind it is; `version` changes when the file behind the same source

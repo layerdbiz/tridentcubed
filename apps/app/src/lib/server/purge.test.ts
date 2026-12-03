@@ -6,8 +6,8 @@ import { resetGo } from './purge';
 
 const GO = 'https://go.tridentcubed.com';
 const SETTINGS = { origin: GO, purge: { zoneId: 'zone-1', token: 'secret-token' } };
-const PHOTO = `${GO}/live/11111111-2222-4333-8444-555555555555/photo.png`;
-const BANNER = `${GO}/live/11111111-2222-4333-8444-555555555555/banner.png`;
+const PHOTO = `${GO}/team/chris-fox/signature.png`;
+const BANNER = `${GO}/team/chris-fox/banner.png`;
 
 type SentType = { url: string; method?: string; headers: Headers; body: unknown };
 
@@ -44,7 +44,10 @@ describe('resetting changed go addresses', () => {
 
 	it('sends 30 addresses a call', async () => {
 		const { sent, send } = createNetwork();
-		const addresses = Array.from({ length: 65 }, (_, index) => `${GO}/live/${index}/photo.png`);
+		const addresses = Array.from(
+			{ length: 65 },
+			(_, index) => `${GO}/team/person-${index}/signature.png`
+		);
 
 		await resetGo(SETTINGS, addresses, send);
 
@@ -65,9 +68,9 @@ describe('resetting changed go addresses', () => {
 
 	it('sends only addresses on the go address, and nothing when none is', async () => {
 		const { sent, send } = createNetwork();
-		const own = 'https://next.app.tridentcubed.com/live/1/photo.png';
+		const own = 'https://next.app.tridentcubed.com/team/chris-fox/signature.png';
 
-		await resetGo(SETTINGS, [own, PHOTO, `${GO}.evil.example/live/1/photo.png`], send);
+		await resetGo(SETTINGS, [own, PHOTO, `${GO}.evil.example/team/chris-fox/signature.png`], send);
 		await resetGo(SETTINGS, [own], send);
 		await resetGo(SETTINGS, [], send);
 
@@ -109,7 +112,10 @@ describe('a reset that fails', () => {
 
 	it('says why when Cloudflare could not be reached, one line for each call that failed', async () => {
 		const lines = hearWarnings();
-		const addresses = Array.from({ length: 31 }, (_, index) => `${GO}/live/${index}/photo.png`);
+		const addresses = Array.from(
+			{ length: 31 },
+			(_, index) => `${GO}/team/person-${index}/signature.png`
+		);
 		const down = createNetwork(async () => {
 			throw new Error('The network is down.');
 		});

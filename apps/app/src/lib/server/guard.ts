@@ -14,10 +14,11 @@ import {
 } from '#lib/install/install.constants.js';
 import { HISTORY_PATH } from '#lib/releases/releases.constants.js';
 import {
-	FIXED_PICTURES,
-	LIVE_PICTURES,
-	SIGNATURE_PICTURES,
-	LIVE_VISIT
+	EMAIL_PICTURES,
+	LIVE_FILES,
+	LIVE_TEAM,
+	SIGNATURE_LOGO,
+	SIGNATURE_PICTURES
 } from '#lib/signature/signature.constants.js';
 
 export type AccessType = 'signed-out' | 'guest' | 'staff';
@@ -29,9 +30,25 @@ export type GuardType =
 // The local folder's file links are signed and short-lived, as Supabase Storage's are, so they answer by their
 // signature alone (#187). The app's own file addresses (/files/<id>) answer like server routes: a refusal, never a
 // page.
-// A signature's pictures and its banner's link (#354, #604) are loaded by every reader's mail app, signed out.
-const SIGNATURE_PATHS = [FIXED_PICTURES, LIVE_PICTURES, LIVE_VISIT, SIGNATURE_PICTURES];
-const OPEN = ['/login', '/api/auth/', '/_app/', '/local-files/', ...SIGNATURE_PATHS];
+// A signature's pictures and its banner's link (#354, #604, #624) are loaded by every reader's mail app, signed out:
+// everything under these, the email icons and every group's signature under `/email/` included.
+const SIGNATURE_PATHS = [EMAIL_PICTURES, SIGNATURE_PICTURES];
+// A person's three files under their name, `/team/<name>/signature.png`, `banner.png` and `banner`, and nothing else
+// under `/team`, which is the app's Team list and each member's own screens, behind sign-in.
+const TEAM_FILES = new RegExp(
+	`^${LIVE_TEAM}[a-z0-9-]+/(?:${Object.values(LIVE_FILES).join('|').replaceAll('.', '\\.')})$`
+);
+const OPEN = ['/login', '/api/auth/', '/_app/', '/local-files/'];
+
+// Whether a path is a signature's on the go address: under one of its folders, one of a person's three files, or
+// the logo it shows, one file of the shared static folder that every app serves.
+function isSignaturePath(path: string) {
+	return (
+		SIGNATURE_PATHS.some((open) => isUnder(path, open)) ||
+		TEAM_FILES.test(path) ||
+		path === SIGNATURE_LOGO
+	);
+}
 // What a browser asks for to install the app, with no session (#199): the manifest, the service worker, and what the
 // service worker keeps on the device (the Needs Internet screen, the icons and the logo). A signed-out visitor can
 // install too. Each is one address, nothing under it. The icons and the service worker are files, which a host
@@ -64,7 +81,7 @@ export function isClosed(url: URL) {
  */
 export function toGoGuard(url: URL, goOrigin: string | undefined): GuardType | undefined {
 	if (!goOrigin || url.host !== new URL(goOrigin).host) return undefined;
-	if (SIGNATURE_PATHS.some((open) => isUnder(url.pathname, open))) return undefined;
+	if (isSignaturePath(url.pathname)) return undefined;
 	return { kind: 'refuse', status: 404, message: 'Not found.' };
 }
 
@@ -72,7 +89,7 @@ export function toGuard(url: URL, access: AccessType): GuardType | undefined {
 	const path = url.pathname;
 	if (isClosed(url)) return { kind: 'refuse', status: 404, message: 'Not found.' };
 	if (isUnder(path, OLD_PROTOTYPE)) return { kind: 'redirect', location: '/' };
-	if (OPEN.some((open) => isUnder(path, open))) return undefined;
+	if (OPEN.some((open) => isUnder(path, open)) || isSignaturePath(path)) return undefined;
 	if (INSTALL.includes(path) || PUBLIC.includes(path)) return undefined;
 
 	if (access === 'staff') {

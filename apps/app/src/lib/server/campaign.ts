@@ -28,7 +28,11 @@ import {
 	toCampaignRanks
 } from '#lib/signature/signature.campaign.js';
 import { CAMPAIGN_COMPANY, UPLOAD, UPLOAD_FILE } from '#lib/signature/signature.constants.js';
-import { toLiveAddresses, toLiveOwner, toLiveOwnerParts } from '#lib/signature/signature.live.js';
+import {
+	toLiveEveryAddress,
+	toLiveOwner,
+	toLiveOwnerParts
+} from '#lib/signature/signature.live.js';
 import type {
 	CampaignPartsType,
 	CampaignSaveType,
@@ -310,11 +314,11 @@ async function spread(
 		})
 	);
 	const origin = toGoOrigin(request);
-	await resetGo(
-		request.go,
-		changed.map((each) => toLiveAddresses(origin, each.id).banner),
-		request.fetch
+	// Under every name each has had (#624): an earlier name still answers, and Cloudflare may keep its copy.
+	const banners = changed.flatMap((each) =>
+		toLiveEveryAddress(origin, each).map((address) => address.banner)
 	);
+	await resetGo(request.go, banners, request.fetch);
 }
 
 // Keeps the company banner: one of the banners offered and a link that is an address, its picture made first.

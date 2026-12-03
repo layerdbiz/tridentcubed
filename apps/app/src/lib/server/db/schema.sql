@@ -680,7 +680,9 @@ CREATE TABLE "signature_live" (
 	"photo" text,
 	"banner" jsonb,
 	"fallback" jsonb,
-	"campaigns" jsonb DEFAULT '[]'::jsonb NOT NULL
+	"campaigns" jsonb DEFAULT '[]'::jsonb NOT NULL,
+	"name" text,
+	"earlier_names" text[] DEFAULT '{}'::text[] NOT NULL
 );
 
 --> statement-breakpoint
@@ -938,6 +940,10 @@ CREATE UNIQUE INDEX "signature_team_idx" ON "signature" USING btree ("organizati
 CREATE UNIQUE INDEX "group_email_idx" ON "group_email" USING btree ("organization_id",lower(email)) WHERE deleted_at is null;
 --> statement-breakpoint
 CREATE UNIQUE INDEX "signature_live_owner_idx" ON "signature_live" USING btree ("organization_id","owner");
+--> statement-breakpoint
+CREATE UNIQUE INDEX "signature_live_name_idx" ON "signature_live" USING btree ("name");
+--> statement-breakpoint
+CREATE INDEX "signature_live_earlier_names_idx" ON "signature_live" USING gin ("earlier_names");
 --> statement-breakpoint
 CREATE UNIQUE INDEX "signature_campaign_default_idx" ON "signature_campaign" USING btree ("organization_id") WHERE kind = 'default' and deleted_at is null;
 --> statement-breakpoint

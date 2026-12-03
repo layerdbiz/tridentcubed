@@ -1,9 +1,16 @@
 // Live records (#603, #605): what each email signature's Live pictures show, kept in the database because it changes
 // (the file store's CDN may answer an overwritten file stale, so nothing that changes is kept there under one name).
-// A record is made the first time its signature is opened, and its id, the `<signature>` in the go addresses a pasted
-// signature keeps, never changes. The organization writes it, as whoever opens or saves the signature; anyone reads
-// one by its id, as nobody, because a reader's mail app is signed out (the table's own select policy,
-// db/signature-live.schema.ts). No picture is made here, so the public routes load this without sharp.
+// A record is made the first time its signature is opened, with an id that never changes. The organization writes it,
+// as whoever opens or saves the signature; anyone reads one by the name in its go addresses, as nobody, because a
+// reader's mail app is signed out (the table's own select policy, db/signature-live.schema.ts). No picture is made
+// here, so the public routes load this without sharp.
+//
+// The name (#624, signature.name.ts) is made by a write that is given the words it comes from (a person's Team record
+// name, a group's short name), and kept: a record with none, one made before names, gets it on its next write, and a
+// write whose words now give another name adds a new one, every earlier name still finding the record. A name is one
+// record's in the whole table, now or before, since the go address names no organization: a write that makes a new
+// name takes one more lock, the same for every organization, so two writes never pick one name at once, and the
+// table's unique index stands behind it.
 //
 // A record also keeps the company banner (`company`, #606), which it shows when it has no banner of its own, and
 // the Campaigns that cover it, in the order they win (`campaigns`, #607): every write is given them, and a change to
@@ -16,19 +23,24 @@
 // not, nothing is written and the write says so: whoever asked reads the Campaigns again (`giveCover`, campaign.ts).
 // A write therefore never puts back what a campaign save just changed.
 import { randomUUID } from 'node:crypto';
-import { and, eq, isNull, sql } from 'drizzle-orm';
-import { LIVE_ID } from '#lib/signature/signature.constants.js';
-import { toLiveBanner, toLiveSwitch } from '#lib/signature/signature.live.js';
+import { and, arrayContains, eq, isNull, like, ne, or, sql } from 'drizzle-orm';
+import { LIVE_NAME } from '#lib/signature/signature.constants.js';
+import { toLiveBanner, toLiveSwitch, type LiveOwnerType } from '#lib/signature/signature.live.js';
+import { toSignatureName, toSignatureNames } from '#lib/signature/signature.name.js';
 import type {
 	LiveBannerType,
 	LiveCampaignType,
+	LiveNamesType,
 	LiveRecordType
 } from '#lib/signature/signature.types.js';
 import type { ClaimsActorType, ClaimsType, TransactionType } from './db/claims';
 import { signatureLive } from './db/schema';
 
-/** A live record with its id, the `<signature>` of its go addresses. */
-export type LiveRowType = LiveRecordType & { id: string };
+/**
+ * A live record with its id, whose signature it is (`team:<Team record id>`, `mailbox:<slug>`) and the names its go
+ * addresses are at, now and before.
+ */
+export type LiveRowType = LiveRecordType & LiveNamesType & { id: string; owner: string };
 
 /**
  * The Campaigns that cover a signature, in the order they win, asked for each record written: told whose it is
@@ -53,13 +65,14 @@ export type LiveGivenType = {
 };
 
 /**
- * What a write gives a live record: the made photo's file, its own banner (`null`: it has none of its own), and what
- * the Campaigns give it. A part left out stays as it is, so a picture that could not be made just now never blanks
- * an email already sent.
+ * What a write gives a live record: the made photo's file, its own banner (`null`: it has none of its own), what the
+ * Campaigns give it, and the words its name is made from (`nameFrom`, #624). A part left out stays as it is, so a
+ * picture that could not be made just now never blanks an email already sent.
  */
 export type LivePicturesType = LiveGivenType & {
 	photo?: string;
 	banner?: LiveBannerType | null;
+	nameFrom?: string;
 };
 
 /** A live record as a write left it, and whether it now shows something else or switches at another time. */
@@ -70,22 +83,74 @@ const NOBODY: ClaimsActorType = { userId: '', organizationId: null };
 
 const COLUMNS = {
 	id: signatureLive.id,
+	owner: signatureLive.owner,
 	photo: signatureLive.photo,
 	banner: signatureLive.banner,
 	company: signatureLive.company,
-	campaigns: signatureLive.campaigns
+	campaigns: signatureLive.campaigns,
+	name: signatureLive.name,
+	earlierNames: signatureLive.earlierNames
 };
 
-/** A live record by its id, read with no one signed in; nothing for an id no record has. */
-export async function readLive(claims: ClaimsType, id: string): Promise<LiveRowType | undefined> {
-	if (!LIVE_ID.test(id)) return undefined;
+// Whether a record is found by a name: the one it has now, or one it had before.
+function isNamed(name: string) {
+	return or(eq(signatureLive.name, name), arrayContains(signatureLive.earlierNames, [name]));
+}
+
+/**
+ * A live record by the name in its go addresses, now or before, among a person's (`team`) or a group's (`mailbox`),
+ * read with no one signed in; nothing for a name no record has.
+ */
+export async function readLive(
+	claims: ClaimsType,
+	kind: LiveOwnerType['kind'],
+	name: string
+): Promise<LiveRowType | undefined> {
+	if (!LIVE_NAME.test(name)) return undefined;
 	const [row] = await claims.run(NOBODY, (tx) =>
 		tx
 			.select(COLUMNS)
 			.from(signatureLive)
-			.where(and(eq(signatureLive.id, id), isNull(signatureLive.deletedAt)))
+			.where(
+				and(isNamed(name), like(signatureLive.owner, `${kind}:%`), isNull(signatureLive.deletedAt))
+			)
 	);
 	return row;
+}
+
+const UNNAMED: LiveNamesType = { name: null, earlierNames: [] };
+
+// The names a record keeps after a write given words (`nameFrom`): as they are while the words still give them, else
+// a new one no other record holds, now or before. Every record of every organization is read here, through the
+// table's read-by-anyone policy, under the one lock every write that makes a name takes.
+async function toNames(
+	tx: TransactionType,
+	organizationId: string,
+	owner: string,
+	kept: LiveNamesType,
+	nameFrom: string | undefined
+): Promise<LiveNamesType> {
+	if (nameFrom === undefined) return kept;
+	const asIs = toSignatureNames(kept, nameFrom, new Set());
+	if (asIs === kept) return kept;
+	await tx.execute(sql`select pg_advisory_xact_lock(hashtextextended('signature_live:names', 0))`);
+	// A name is made from lowercase letters, digits and dashes only, so it says nothing to `like`.
+	const starts = `${toSignatureName(nameFrom)}%`;
+	const others = await tx
+		.select({ name: signatureLive.name, earlierNames: signatureLive.earlierNames })
+		.from(signatureLive)
+		.where(
+			and(
+				// Every other record: another organization's, or another signature of this one.
+				or(ne(signatureLive.organizationId, organizationId), ne(signatureLive.owner, owner)),
+				or(
+					like(signatureLive.name, starts),
+					sql`exists (select 1 from unnest(${signatureLive.earlierNames}) as earlier where earlier like ${starts})`
+				)
+			)
+		);
+	const taken = new Set(others.flatMap((each) => [each.name ?? '', ...each.earlierNames]));
+	return toSignatureNames(kept, nameFrom, taken);
 }
 
 function isSame(left: LiveBannerType | null | undefined, right: LiveBannerType | null | undefined) {
@@ -129,9 +194,10 @@ async function isLockedCurrent(tx: TransactionType, organizationId: string, give
 
 /**
  * Writes a signature's live record as `actor`, for `owner` (`team:<Team record id>` or `mailbox:<slug>`): made with a
- * new id the first time, and from then on changed only where `pictures` differ. `isChanged` says a record already
- * there shows something else at `now` than it did, or switches at another time, which is when its live addresses are
- * reset. Nothing is written, and nothing answered, when what it was given from the Campaigns is out of date
+ * new id the first time, and from then on changed only where `pictures` differ, its name made or made anew from
+ * `pictures.nameFrom`. `isChanged` says a record already there shows something else at `now` than it did, or
+ * switches at another time, which is when its live addresses are reset; a new name alone is not a change, since its
+ * addresses are new to Cloudflare and the earlier ones still show the same. Nothing is written, and nothing answered, when what it was given from the Campaigns is out of date
  * (`pictures.isCurrent`).
  */
 export function writeLive(
@@ -162,35 +228,49 @@ export async function writeLive(
 	);
 	return claims.run(actor, async (tx) => {
 		if (!(await isLockedCurrent(tx, organizationId, pictures))) return undefined;
-		// Two first opens at once make one record: the second insert does nothing and reads the first's.
-		const [made] = await tx
-			.insert(signatureLive)
-			.values({
-				id: randomUUID(),
-				organizationId,
-				owner,
-				photo: pictures.photo ?? null,
-				banner: pictures.banner ?? null,
-				company: pictures.company ?? null,
-				campaigns: pictures.campaigns?.(owner, []) ?? []
-			})
-			.onConflictDoNothing({ target: [signatureLive.organizationId, signatureLive.owner] })
-			.returning(COLUMNS);
-		if (made) return { record: made, isChanged: false };
+		const [found] = await tx.select(COLUMNS).from(signatureLive).where(isTheirs);
+		const names = await toNames(tx, organizationId, owner, found ?? UNNAMED, pictures.nameFrom);
+		if (!found) {
+			// The organization's lock lets one write through at a time, so the first open makes the one record.
+			const [made] = await tx
+				.insert(signatureLive)
+				.values({
+					id: randomUUID(),
+					organizationId,
+					owner,
+					photo: pictures.photo ?? null,
+					banner: pictures.banner ?? null,
+					company: pictures.company ?? null,
+					campaigns: pictures.campaigns?.(owner, []) ?? [],
+					...names
+				})
+				.returning(COLUMNS);
+			return { record: made, isChanged: false };
+		}
 
-		const [kept] = await tx.select(COLUMNS).from(signatureLive).where(isTheirs);
+		const kept = found;
 		const record = {
 			...kept,
+			...names,
 			photo: pictures.photo ?? kept.photo,
 			banner: pictures.banner === undefined ? kept.banner : pictures.banner,
 			company: pictures.company ?? kept.company,
 			campaigns: pictures.campaigns?.(owner, kept.campaigns) ?? kept.campaigns
 		};
-		if (isKept(kept, record)) return { record: kept, isChanged: false };
-		const { photo, banner, company, campaigns } = record;
+		if (isKept(kept, record) && names === kept) return { record: kept, isChanged: false };
+		const { photo, banner, company, campaigns, name, earlierNames } = record;
 		await tx
 			.update(signatureLive)
-			.set({ photo, banner, company, campaigns, updatedAt: new Date(), deletedAt: null })
+			.set({
+				photo,
+				banner,
+				company,
+				campaigns,
+				name,
+				earlierNames,
+				updatedAt: new Date(),
+				deletedAt: null
+			})
 			.where(isTheirs);
 		const isChanged = kept.photo !== record.photo || isBannerChanged(kept, record, now);
 		return { record, isChanged };
@@ -228,17 +308,14 @@ export async function rewriteLive(
 	);
 	return claims.run(actor, async (tx) => {
 		if (!(await isLockedCurrent(tx, organizationId, change))) return undefined;
-		const kept = await tx
-			.select({ ...COLUMNS, owner: signatureLive.owner })
-			.from(signatureLive)
-			.where(isTheirs);
+		const kept = await tx.select(COLUMNS).from(signatureLive).where(isTheirs);
 		const rewritten = kept
-			.map(({ owner, ...before }) => ({
+			.map((before) => ({
 				before,
 				after: {
 					...before,
 					company: change.company ?? before.company,
-					campaigns: change.campaigns?.(owner, before.campaigns) ?? before.campaigns
+					campaigns: change.campaigns?.(before.owner, before.campaigns) ?? before.campaigns
 				}
 			}))
 			.filter(({ before, after }) => !isKept(before, after));

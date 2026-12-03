@@ -25,7 +25,7 @@ import {
 	SIGNATURE_API,
 	UPLOAD,
 	BANNER_HOME,
-	WEBSITE_ICONS
+	GO_ICONS
 } from './signature.constants';
 import type { LiveLookType } from './signature.live';
 import type {
@@ -139,10 +139,11 @@ export type MadePictureType = { file: string; width: number; height: number };
 /**
  * The addresses a signature's pictures are at. Its photo and its banner are Live pictures (#605): addresses that
  * never change, the banner with its link, each from the signature's live record (`toLiveLook`); the banner is left
- * out when the record has none to show, the photo when none was ever made. Its icons and logos are Fixed pictures.
+ * out when the record has none to show, the photo when none was ever made. Its icons and logos are files at clean
+ * addresses on the go address (`GO_ICONS`, #624).
  */
 export type MadeLookType = Pick<LiveLookType, 'photo' | 'banner'> & {
-	icons: Partial<Record<keyof typeof WEBSITE_ICONS, string>>;
+	icons: Partial<Record<keyof typeof GO_ICONS, string>>;
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -743,14 +744,6 @@ export function toSignatureLink(typed: string) {
 	} catch {
 		return undefined;
 	}
-}
-
-/** The website's icons and logos every signature shows, to copy like any picture. */
-export function toIconPictures() {
-	return Object.entries(WEBSITE_ICONS).map(([name, source]) => ({
-		name: name as keyof typeof WEBSITE_ICONS,
-		picture: { source, kind: 'icon' } satisfies PictureSourceType
-	}));
 }
 
 /** The shared addresses shown under someone, one per line in the signature: comma separated, none repeated. */

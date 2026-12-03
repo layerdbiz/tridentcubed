@@ -4,7 +4,7 @@
 	"ignoreCommand": "[ \"${VERCEL_ENV:-production}\" != \"production\" ] && [ \"$VERCEL_GIT_COMMIT_REF\" != \"next\" ]",
 	"headers": [
 		{
-			"source": "/((?!_app/|api/|fixed/|live/|local-files/|signature/|start/).*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|webm|mp4|json|geojson|woff2?))",
+			"source": "/((?!_app/|api/|email/|local-files/|signature/|start/|team/[^/]+/(?:signature|banner)\\.png).*\\.(?:png|jpe?g|webp|avif|gif|svg|ico|webm|mp4|json|geojson|woff2?))",
 			"headers": [
 				{
 					"key": "Cache-Control",
