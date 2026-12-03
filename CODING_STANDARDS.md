@@ -29,7 +29,8 @@ The library itself changes only on Justin's yes (2026-11-30,
 check stops the commit). So each piece is one of three, in this order:
 
 1. **The library piece as it is**, set from outside with its props.
-2. **An app component in `apps/app/src/lib/components/`** when the library
+2. **An app component in the app's `src/lib/components/`** (any app:
+   `apps/app`, `apps/site`, `apps/play` and every new one) when the library
    does not give it: `<atoms|molecules|organisms>/<name>/<name>.svelte`,
    its test beside it, built on the base `Component` of `@layerd/ui` and
    held to the library's rules below (the look check covers it). A piece
@@ -42,6 +43,26 @@ check stops the commit). So each piece is one of three, in this order:
 
 An app component moves into the library only on Justin's word, as its own
 ticket.
+
+## Folders (every app)
+
+Justin's rule, 2026-12-02: "Everything that we're settling on about how we
+create apps needs to cross over to all of the other apps that we make."
+Every app under `apps/`, today's and any new one, keeps its `src/lib` the
+way the app's was settled (2026-11-29 and 2026-11-30):
+
+- **One folder per place**, `lib/<place>/`, and every piece in it, or in a
+  folder inside it, named for that place: `lib/shell/shell-app.svelte`,
+  `lib/menu/menu.tree.ts`, never `lib/shell/board.svelte`. A piece many
+  places use gets a folder named for what it is (`lib/window/window-head.svelte`).
+- **Reusable pieces** the library lacks in
+  `lib/components/<atoms|molecules|organisms>/<name>/<name>.svelte`, built on
+  the base `Component`, as the library's are.
+- **Nothing loose** in `src/lib` but the generated `index.ts`.
+
+The folders check (`packages/tools/src/checks/folders.ts`, #619) stops a
+commit, and `pnpm check`, on a `.svelte` file that breaks these. It reads
+only `src/lib`, so Play's HTML prototypes and demo routes are left alone.
 
 ### Pieces to copy
 
@@ -57,7 +78,7 @@ What `/oneezy-component` copies in this repo, kind by kind:
 | App component | none yet | The first one Justin approves becomes it |
 
 Where to look first: `packages/ui/src/lib/components/` and
-`packages/ui/src/lib/base/helpers/`, then `apps/app/src/lib/components/`.
+`packages/ui/src/lib/base/helpers/`, then the app's `src/lib/components/`.
 
 A colour is first a component's `color` prop (`primary`, `danger`), then a
 theme class (`bg-surface`, `text-base-500`, or a pairing such as

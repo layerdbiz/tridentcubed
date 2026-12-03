@@ -12,7 +12,7 @@
 	import { Avatar, Button, Chip, ListRow, mq, Scroller } from '@layerd/ui';
 	import {
 		signOut,
-		HowTo,
+		InstallHowTo,
 		install,
 		Version,
 		whatsNew,
@@ -371,4 +371,4 @@
 	</div>
 {/if}
 
-{#if isHowToOpen}<HowTo onclose={() => (isHowToOpen = false)} />{/if}
+{#if isHowToOpen}<InstallHowTo onclose={() => (isHowToOpen = false)} />{/if}

@@ -6,7 +6,7 @@ export { default as Cta } from "./cta/cta.svelte";
 export * from "./email/email.remote.ts";
 export * from "./faq/faq.remote.ts";
 export * from "./globe/globe.remote.ts";
-export { default as HomePage } from "./HomePage.svelte";
+export { default as HomePage } from "./home/home-page.svelte";
 export * from "./icons/icons.remote.ts";
 export * from "./legal/legal.ts";
 export { default as Legal } from "./legal/legal.svelte";

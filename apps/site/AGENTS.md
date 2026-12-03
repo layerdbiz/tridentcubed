@@ -15,7 +15,7 @@ Shared conventions: root `AGENTS.md`. The app layout rules in
 
 ## Known exceptions
 
-`HomePage.svelte` (1,059 lines, PascalCase) waits for "UI library
+`home/home-page.svelte` (1,059 lines; moved out of the loose `HomePage.svelte`, #619) waits for "UI library
 cleanup" (#33), not a mid-feature fix. Its `submitContactData.enhance` call
 still uses the callback shape Kit 2.61 changed; the Kit 3 upgrade (#83)
 left it alone. Whether the contact form still submits is checked by hand

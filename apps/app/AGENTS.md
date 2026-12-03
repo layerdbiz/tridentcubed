@@ -490,7 +490,7 @@ src/service-worker/                the service worker: index.ts, its own tsconfi
                                    plain tested functions
 src/routes/offline/                the Needs Internet screen the service worker shows
 src/lib/install/                   Install App: install.constants.ts, install.state.svelte.ts (it starts
-                                   hearing the browser in src/hooks.client.ts) and how-to.svelte; used by
+                                   hearing the browser in src/hooks.client.ts) and install-how-to.svelte; used by
                                    lib/menu/menu-account.svelte and routes/login/login.svelte
 src/lib/update/                    the update rule What's New's button follows, its test and the
                                    service worker's words; in lib because the service worker reads its

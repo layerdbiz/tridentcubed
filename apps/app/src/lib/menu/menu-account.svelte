@@ -8,7 +8,7 @@
 	// own Team page at its Preview. Settings (#403) holds them all on one page, and the Activity Log and what rings
 	// the bell; the rest stay here too.
 	import type { Snippet } from 'svelte';
-	import { signOut, HowTo, install, VERSION_LABEL, whatsNew, getLook, getRows } from '#lib';
+	import { signOut, InstallHowTo, install, VERSION_LABEL, whatsNew, getLook, getRows } from '#lib';
 	import { Menu } from '@layerd/ui';
 
 	let {
@@ -79,4 +79,4 @@
 	{#snippet trigger(_, isOpen)}{@render picture(isOpen)}{/snippet}
 </Menu>
 
-{#if isHowToOpen}<HowTo onclose={() => (isHowToOpen = false)} />{/if}
+{#if isHowToOpen}<InstallHowTo onclose={() => (isHowToOpen = false)} />{/if}
