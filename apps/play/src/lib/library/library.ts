@@ -128,6 +128,9 @@ export function toLibrary(
 		const match = COMPONENT.exec(path);
 		if (!match) continue;
 
+		// A file that draws nothing of its own yet is not listed: there is nothing to see.
+		if (isEmpty(source)) continue;
+
 		const [, folders, file] = match;
 		const parts = folders.slice(0, -1).split('/');
 		const slug = parts.at(-1) === file ? parts.join('/') : [...parts, file].join('/');
@@ -154,6 +157,26 @@ export function toLibrary(
 	}
 
 	return found.toSorted((a, b) => a.slug.localeCompare(b.slug));
+}
+
+/**
+ * A component file with nothing of its own to see: a placeholder that is only the base component, taking no props
+ * but the base component's (`<Component {...props} />`), or one whose markup all goes into the page's head. It is listed once it
+ * draws something.
+ */
+export function isEmpty(source: string): boolean {
+	const markup = source
+		.replace(/<script[\s\S]*?<\/script>/g, '')
+		.replace(/<style[\s\S]*?<\/style>/g, '')
+		.replace(/<svelte:head>[\s\S]*?<\/svelte:head>/g, '')
+		.replace(/<!--[\s\S]*?-->/g, '')
+		.trim();
+	if (markup === '') return source.includes('<svelte:head>');
+	// The base component alone, handed the base component's own props and nothing else.
+	return (
+		/^<Component\s+\{\.\.\.props\}\s*\/>$/.test(markup) &&
+		/let\s+props\s*:\s*ComponentProps\s*=\s*\$props\(\)/.test(source)
+	);
 }
 
 /** `icon-theme` is IconTheme. */

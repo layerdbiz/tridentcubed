@@ -52,12 +52,14 @@ describe('toTree', () => {
 		expect(tree[2].children).toMatchObject([{ label: 'Cover', key: 'prototype:report/cover' }]);
 	});
 
-	test('every file has two ways in: the normal view, and the same file on the devices', () => {
+	test('every file has three ways in: the normal view, the devices, and the page alone', () => {
 		const [kit] = toTree([entry(['kit'])]);
 		expect(kit.files[0]).toMatchObject({
 			href: '/prototype/kit#v=main&s=none',
 			devices: '/prototype/kit#v=main&s=on'
 		});
+		expect(kit.files[0].alone).not.toContain('#');
+		expect(kit.files[0].alone).not.toBe('');
 	});
 
 	test("a press on a folder's name opens its Main", () => {

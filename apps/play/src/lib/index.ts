@@ -8,6 +8,7 @@ export { default as Device } from "./shell/device.svelte";
 export * from "./shell/devices.ts";
 export { default as Dock } from "./shell/dock.svelte";
 export * from "./shell/entries.ts";
+export { default as Examples } from "./library/examples.svelte";
 export { default as Float } from "./shell/float.svelte";
 export * from "./shell/keep.ts";
 export * from "./library/library.ts";
@@ -21,6 +22,7 @@ export { default as Shell } from "./shell/shell.svelte";
 export * from "./shell/side.svelte.ts";
 export { default as Sidebar } from "./shell/sidebar.svelte";
 export { default as Stage } from "./shell/stage.svelte";
+export * from "./shell/sync.ts";
 export * from "./shell/tree.ts";
 export * from "./shell/viewport.ts";
 

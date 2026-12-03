@@ -1,5 +1,6 @@
 <!-- One page in a frame (#342, #584): a prototype's HTML file, a library component, or one of play's own pages, with
-     the theme, colour theme and container the controls set written straight into it (it shares play's address). On
+     the theme, colour theme and container the controls set written straight into it (it shares play's address). What
+     is done in it is done in the other frames showing with it (sync.ts). On
      the canvas, two fingers or Ctrl+wheel on the page zoom the canvas (#361); filling its room, the page keeps its
      own. -->
 <script lang="ts">
@@ -8,6 +9,7 @@
 	import type { KindType } from './catalog';
 	import { forwardGestures } from './pinch';
 	import type { ColourType, ThemeType } from './settings';
+	import { joinSync } from './sync';
 
 	type PageProps = {
 		url: string;
@@ -24,14 +26,25 @@
 
 	let { url, extra = '', title, kind, theme, colour, container, canvas }: PageProps = $props();
 
+	/** The set a library icon named by a plain word is drawn from. */
+	const ICONS = 'mdi';
+
 	let iframe: HTMLIFrameElement | undefined = $state();
 	let stopGestures = () => {};
 
 	let stopGuard = () => {};
+	let stopSync = () => {};
+
+	// A page that shows every component at once draws each in a small frame of its own, which joins through this.
+	window.playJoin = joinSync;
 
 	function onload() {
 		dress();
 		guard();
+		// What is done in this frame is done in the others showing with it (sync.ts).
+		stopSync();
+		const doc = toDocument();
+		stopSync = doc ? joinSync(doc) : () => {};
 		stopGestures();
 		if (iframe && canvas) stopGestures = forwardGestures(iframe, canvas);
 	}
@@ -58,6 +71,9 @@
 			}
 			if (root.classList.contains('dark') || root.classList.contains('light'))
 				root.classList.remove('dark', 'light');
+			// The library draws an icon named by a plain word ("menu", "close") only once the page says which set of
+			// icons it uses, as the apps' own pages do.
+			if (!root.hasAttribute('data-icons')) root.setAttribute('data-icons', ICONS);
 		}
 
 		const id = 'play-container';
@@ -105,6 +121,7 @@
 	onDestroy(() => {
 		stopGestures();
 		stopGuard();
+		stopSync();
 	});
 </script>
 

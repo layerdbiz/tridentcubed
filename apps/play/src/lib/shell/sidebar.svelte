@@ -1,11 +1,14 @@
-<!-- The shell's menu (#342, #584): the logo, a search box, and a tree of the folders and files on play, built from
-     them, so a new folder or file shows here with nothing to add. Its sections fold away like the app's own menu
-     sections. Everything under them is a folder with at least one file inside, drawn with a folder icon, shut or
-     open: a press on a folder's name opens its first file and unfolds it, and the menu stays open so the viewer can
-     go on down into it; a press on its icon only folds. A press on a file's name opens it in the normal view and
-     shuts the menu on a phone; the small device icon at the far right of a row opens the same file on the devices.
-     The open file's whole row is lit as one piece. Sections start open and folders shut, but for the one the page is
-     in, and this device keeps what was folded by hand (Justin, 2026-12-02).
+<!-- The shell's menu (#342, #584): the logo with the menu's close button beside it, a search box, and a tree of the
+     folders and files on play, built from them, so a new folder or file shows here with nothing to add. Its sections
+     fold away like the app's own menu sections. Everything under them is a folder with at least one file inside,
+     drawn with a folder icon, shut or open, and it works like an accordion (Justin, 2026-12-02): a press anywhere on
+     a shut folder opens it and goes to its first file, with the menu staying open so the viewer can go on down into
+     it; a press on an open one shuts it. An open folder sits on a soft background, with no lines. A press on a
+     file's name opens it and shuts the menu on a phone. Where a press opens a page, filling the page or on the
+     screens, is the Controls' choice. The small arrow at the far right of a row opens the same thing on a page of
+     its own in a new tab; a phone always shows it, a desktop when the row is pointed at. The open file's whole row
+     is lit as one piece. Sections start open and folders shut, but for the one the page is in, and this device
+     keeps what was folded by hand.
      Drawn with the UI library's pieces only: its Logo, Input, Accordion, Button and theme. -->
 <script lang="ts">
 	import { Accordion, Button, Component, Input, Logo } from '@layerd/ui';
@@ -15,11 +18,11 @@
 	import { readViews } from './current.svelte';
 	import { SECTIONS } from './entries';
 	import { keep, readKept } from './keep';
-	import { shutSide } from './side.svelte';
+	import { opensScreens, shutSide, toggleSide } from './side.svelte';
 	import { toFound, toTrail, toTree, type TreeFileType, type TreeType } from './tree';
 
 	const KEEP_KEY = 'play:v3:menu';
-	const DEVICES = 'icon-[mdi--monitor-cellphone]';
+	const ALONE = 'icon-[mdi--arrow-top-right]';
 	const CHEVRON = 'icon-[mdi--chevron-down]';
 	const FOLDER_SHUT = 'icon-[mdi--folder-outline]';
 	const FOLDER_OPEN = 'icon-[mdi--folder-open-outline]';
@@ -29,13 +32,18 @@
 	const FOLD =
 		'[&>.accordion-head>.accordion-chevron]:-rotate-90 [&>.accordion-head>.accordion-chevron.rotate-180]:rotate-0 [&>.accordion-body]:space-y-0 [&>.accordion-body]:p-0 [&>.accordion-body>.accordion-foot]:hidden';
 	/** A section: its name in small capitals, the arrow right after it. */
-	const SECTION = `${FOLD} [&>.accordion-head]:gap-1 [&>.accordion-head]:px-[0.75em] [&>.accordion-head]:py-2 [&>.accordion-head>.accordion-chevron]:size-4 [&>.accordion-head>.accordion-chevron]:text-base-400`;
-	/** A folder: a folder icon first, shut or open, then its name. The icon does not turn. */
-	const FOLDER = `${FOLD} [&>.accordion-head]:ps-[0.5em] [&>.accordion-head>.accordion-chevron]:order-first [&>.accordion-head>.accordion-chevron]:size-[1.1em] [&>.accordion-head>.accordion-chevron]:rotate-0 [&>.accordion-head>.accordion-chevron.rotate-180]:rotate-0 [&>.accordion-head>.accordion-chevron]:text-base-500-400`;
+	const SECTION = `${FOLD} [&>.accordion-head]:gap-1 [&>.accordion-head]:px-3 [&>.accordion-head]:py-2 [&>.accordion-head>.accordion-chevron]:size-4 [&>.accordion-head>.accordion-chevron]:text-base-400`;
+	/** A folder: a folder icon first, its left edge under the section name's first letter, then its name. */
+	const FOLDER = `${FOLD} [&>.accordion-head]:ps-3 [&>.accordion-head>.accordion-chevron]:order-first [&>.accordion-head>.accordion-chevron]:size-[1.1em] [&>.accordion-head>.accordion-chevron]:rotate-0 [&>.accordion-head>.accordion-chevron.rotate-180]:rotate-0 [&>.accordion-head>.accordion-chevron]:text-base-500-400`;
 	/** A folder whose name is a link brings its own room; one with only a name gets the same room from here. */
 	const LINKED = '[&>.accordion-head]:gap-0 [&>.accordion-head]:py-0 [&>.accordion-head]:pe-0';
 	const UNLINKED =
 		'font-semibold [&>.accordion-head]:gap-[0.85em] [&>.accordion-head]:py-[0.5em] [&>.accordion-head]:pe-[0.75em]';
+	/** An open folder sits on a soft background, a darker one inside a lighter one, with no lines. */
+	const OPEN = 'rounded-xl bg-base-500/[0.07]';
+	/** The arrow that opens a row's page on its own: always there on a phone, on a desktop when the row is pointed at. */
+	const ARROW =
+		'me-1 shrink-0 text-base-500-400 focus-visible:opacity-100 [@media(hover:hover)]:opacity-0 group-hover/row:opacity-100 [.accordion-head:hover_&]:opacity-100';
 
 	const sections = SECTIONS.map((section) => ({
 		...section,
@@ -96,11 +104,23 @@
 		else open.delete(key);
 	}
 
-	/** A press on a folder's name unfolds it for as long as its page is open; only its arrow is kept. */
-	function unfold(key: string) {
-		if (open.has(key)) return;
+	/**
+	 * A press on a folder's name: a shut one opens for as long as its page is open, and the press goes on to its
+	 * first file; an open one shuts, and goes nowhere.
+	 */
+	function press(event: MouseEvent, key: string) {
+		if (open.has(key)) {
+			event.preventDefault();
+			set(key, false);
+			return;
+		}
 		open.add(key);
 		pageOpened.add(key);
+	}
+
+	/** Where a press on a file's name goes: filling the page, or on the screens, as the Controls say. */
+	function toHref(file: TreeFileType): string {
+		return opensScreens() ? file.devices : file.href;
 	}
 
 	function isHere(file: TreeFileType): boolean {
@@ -108,17 +128,17 @@
 	}
 </script>
 
-<!-- One file: its name opens it in the normal view, the device icon opens it on the devices. The row is one piece,
-     lit as one when the file is open. -->
+<!-- One file: its name opens it, the arrow opens it on a page of its own. The row is one piece, lit as one when the
+     file is open. -->
 {#snippet row(file: TreeFileType, label: string)}
 	{@const here = isHere(file)}
 	<Component
-		class="flex items-center rounded-lg"
+		class="group/row flex items-center rounded-lg"
 		primary={here}
 		lite={here}
 	>
 		<Button
-			href={file.href}
+			href={toHref(file)}
 			{label}
 			sm
 			ghost
@@ -129,23 +149,24 @@
 			aria-current={here ? 'page' : undefined}
 			onclick={shutSide}
 		/>
-		{@render devices(file, label, here)}
+		{@render alone(file, label, here)}
 	</Component>
 {/snippet}
 
-{#snippet devices(file: TreeFileType, label: string, here: boolean)}
+{#snippet alone(file: TreeFileType, label: string, here: boolean)}
 	<Button
-		href={file.devices}
+		href={file.alone}
+		target="_blank"
+		rel="noopener"
 		variant="icon"
 		xs
 		ghost
 		primary={here}
-		icon={DEVICES}
-		label="Devices"
-		aria-label="{label} on the devices"
-		title="See {label} on the devices"
-		class="me-1 shrink-0 {here ? '' : 'text-base-500-400'}"
-		onclick={shutSide}
+		icon={ALONE}
+		label="On its own"
+		aria-label="{label} on a page of its own"
+		title="Open {label} on a page of its own"
+		class={ARROW}
 	/>
 {/snippet}
 
@@ -158,25 +179,25 @@
 		ontoggle={(next) => set(item.key, next)}
 		icon={isOpen ? FOLDER_OPEN : FOLDER_SHUT}
 		label={main ? undefined : item.label}
-		class="{FOLDER} {main ? LINKED : UNLINKED}"
+		class="{FOLDER} {main ? LINKED : UNLINKED} {isOpen ? OPEN : ''}"
 	>
 		{#snippet controls()}
 			{#if main}
 				<Button
-					href={main.href}
+					href={toHref(main)}
 					label={item.label}
 					sm
 					ghost
 					width="full"
 					align="start"
 					class="min-w-0 flex-1 font-semibold [&_.btn-label]:text-start"
-					title="Open {item.label}"
-					onclick={() => unfold(item.key)}
+					title={isOpen ? `Close ${item.label}` : `Open ${item.label}`}
+					onclick={(event: MouseEvent) => press(event, item.key)}
 				/>
-				{@render devices(main, item.label, false)}
+				{@render alone(main, item.label, false)}
 			{/if}
 		{/snippet}
-		<div class="ms-[0.85em] border-s border-base-200-800 ps-[0.3em]">
+		<div class="ps-3 pe-1 pb-1">
 			{#each item.files as file (file.key)}
 				{@render row(file, file.label)}
 			{/each}
@@ -196,13 +217,26 @@
 		class="flex shrink-0 flex-col gap-3 px-3 pt-3 pb-2"
 		style:padding-top="max(0.75rem, env(safe-area-inset-top, 0px))"
 	>
-		<Logo
-			mode="current"
-			name="Playground"
-			href="/"
-			class="size-8"
-			onclick={shutSide}
-		/>
+		<div class="flex items-center gap-2">
+			<div class="min-w-0 flex-1">
+				<Logo
+					mode="current"
+					name="Playground"
+					href="/"
+					class="size-8"
+					onclick={shutSide}
+				/>
+			</div>
+			<Button
+				ghost
+				sm
+				variant="icon"
+				icon="icon-[mdi--close]"
+				label="Close the menu"
+				aria-label="Close the menu"
+				onclick={toggleSide}
+			/>
+		</div>
 		<!-- In a box of its own: placed straight into a column that lays its children out, the library's field loses
 		     its inside height and its icon and words slide up out of place. -->
 		<div>

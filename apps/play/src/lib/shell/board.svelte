@@ -50,8 +50,9 @@
 		type ScreenType,
 		type ThemeType
 	} from './settings';
-	import { isWide } from './side.svelte';
+	import { isWide, opensScreens, setOpensScreens } from './side.svelte';
 	import Stage from './stage.svelte';
+	import { isSyncOn, setSync } from './sync';
 
 	type BoardProps = { entry: EntryType };
 
@@ -83,13 +84,21 @@
 	/** The controls the viewer has set themselves: only these are kept, so the rest keep each page's own start. */
 	const picked = new Set<KeptType>(toPicked(kept));
 	// What was kept, then whatever the address names on top: a link with #v=b changes the version and nothing else.
-	let settings = $state(
-		fromHash(
-			untrack(() => page.url.hash) || location.hash,
+	let settings = $state(toStart());
+
+	function toStart() {
+		const address = untrack(() => page.url.hash) || location.hash;
+		const start = fromHash(
+			address,
 			fromHash(kept, createSettings(options, kind), options),
 			options
-		)
-	);
+		);
+		// A page opened with no word on screens in its address (typed, or a link from outside) follows the Controls'
+		// choice of where pages open, as the menu's own links do.
+		if (!/(^|[#&])s=/.test(address) && opensScreens()) start.screens = [...start.devices];
+		return start;
+	}
+	let isSynced = $state(isSyncOn());
 	/** What the Props panel has set on a library component. */
 	let given: Record<string, unknown> = $state(info ? toStartProps(info) : {});
 	/** How many times the component has told each of its events, since the page opened. */
@@ -181,6 +190,15 @@
 			settings.screens = pickScreen(settings.screens, screen);
 			if (settings.screens.length) settings.devices = [...settings.screens];
 		});
+		setOpensScreens(settings.screens.length > 0);
+	}
+
+	/**
+	 * Where pages open, here and from the menu from now on: on the screens last shown, or filling the page.
+	 */
+	function openOnScreens(isOn: boolean) {
+		settings.screens = isOn ? [...settings.devices] : [];
+		setOpensScreens(isOn);
 	}
 
 	function setProp(prop: PropType, value: unknown) {
@@ -584,25 +602,35 @@
 					</div>
 				{/if}
 				{#if !isNormal}
-					<div class="grid grid-cols-2 gap-2">
-						<Button
-							lite
-							sm
-							width="full"
-							label="Fit them all"
-							icon="icon-[mdi--fit-to-screen-outline]"
-							onclick={() => canvas.fit()}
-						/>
-						<Button
-							lite
-							sm
-							width="full"
-							label="No screens"
-							icon="icon-[mdi--close]"
-							onclick={() => (settings.screens = [])}
-						/>
-					</div>
+					<Button
+						lite
+						sm
+						width="full"
+						label="Fit them all"
+						icon="icon-[mdi--fit-to-screen-outline]"
+						onclick={() => canvas.fit()}
+					/>
 				{/if}
+				<label class="flex items-center justify-between gap-3 px-1 text-sm">
+					<span>Open pages on the screens</span>
+					<Switch
+						label="Open pages on the screens"
+						bind:checked={() => !isNormal, (isOn) => openOnScreens(isOn)}
+					/>
+				</label>
+				<label class="flex items-center justify-between gap-3 px-1 text-sm">
+					<span>Scroll and tap them together</span>
+					<Switch
+						label="Scroll and tap them together"
+						bind:checked={
+							() => isSynced,
+							(isOn) => {
+								isSynced = isOn;
+								setSync(isOn);
+							}
+						}
+					/>
+				</label>
 			</div>
 			{#if info}
 				{@render fold('Props', info.name, propsBody)}

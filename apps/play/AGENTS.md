@@ -65,18 +65,31 @@ build stops if two files want one address or one starts like a play page
 The library's Logo ("Playground"), a search Input, then four sections that
 fold away like the app's menu sections (they keep the small arrow).
 Everything under them is a folder with at least a Main, drawn with the
-library's Accordion and a folder icon, shut or open (Justin, 2026-12-02): a
-press on a folder's name opens its Main and unfolds it, and the menu stays
-open on a phone so the viewer can go on down into it; the folder icon only
-folds. A press on a file's name opens it in the normal view and shuts the
-menu on a phone; the small device icon at the far right of the row opens the
-same file on the devices. The open file's whole row is lit as one piece.
-Folders start shut but for the one the page is in; what the viewer folds by
-hand is kept on the device (`play:v3:menu`).
+library's Accordion and a folder icon, shut or open, the icon's left edge in
+line with the section's name (Justin, 2026-12-02). A folder works like an
+accordion: a press anywhere on its row, icon or name, opens its Main and
+unfolds it, and a press on an open one folds it again; the menu stays open on
+a phone so the viewer can go on down into it. An open folder has a soft
+background and no line beside it. A press on a file's name opens it and shuts
+the menu on a phone. Where a press opens a page is the Controls' "Open pages
+on the screens" switch: off, the normal view; on, the devices last shown
+(`play:v4:open`, `opensScreens()` in `side.svelte.ts`). The small arrow at the
+far right of a row opens the same file alone, with nothing of play around it,
+in a new tab; it always shows on a phone and only under the pointer on a
+desktop. The open file's whole row is lit as one piece. Folders start shut
+but for the one the page is in; what the viewer folds by hand is kept on the
+device (`play:v3:menu`).
+
+The menu closes from inside: a close button beside the Logo, on a phone and
+on a desktop. The floating menu button shows only while the menu is away.
 
 Atoms, Molecules and Organisms are pages too: `/component/atoms` shows every
 piece of that folder at once, each in a card that opens it (`catalog.ts`
-adds the entry, `/render#all=atoms` draws it).
+adds the entry, `/render#all=atoms` draws it). Every card is a small frame of
+its own (`/render#c=…&card=1`), so a piece that opens over the whole screen or
+takes its whole width shows there as it does anywhere. The card tells the
+page how tall it is, wears the page's theme, and draws the Controls'
+background inside itself; the page around the cards has none.
 
 ### No top bar: two floating buttons
 
@@ -111,6 +124,14 @@ the long lists (Props, Container) folded away until opened.
 - **Props**, for a component: see below.
 - **Container**: holds the page's container to a width, for container
   queries.
+- **Open pages on the screens**: where a press in the menu opens a page (see
+  the menu).
+- **Scroll and tap them together** (`sync.ts`, on unless turned off,
+  `play:v4:sync`): with one page shown several times (light beside dark, every
+  device), a scroll moves each the same share of the way, and a press or what
+  is typed lands on the same element in each, found by its place in the page.
+  The cards of one component on the pages of every piece move together too:
+  they join through `window.playJoin`, which `page.svelte` sets.
 
 Where they show (`dock.svelte`): on a desktop, a panel the whole height of
 the page that slides in from the right and sits beside the page. On a phone,
@@ -135,7 +156,9 @@ Nothing on play scrolls sideways (Justin, 2026-12-02): a docs page, a
 drawing and a starter prototype each keep to their screen's width, and
 something wider (a table, a line of code) scrolls inside its own box. In a
 frame the Controls choose the theme: `page.svelte` puts back any change a
-drawn piece makes to the page's theme (the library's Metadata does).
+drawn piece makes to the page's theme, and says which icon set the page uses
+(`data-icons`), without which the library draws no icon named by a plain
+word.
 
 ### Components from the library (`src/lib/library/`)
 
@@ -151,18 +174,27 @@ and the monorepo pull it in.
   reads Justin's notes (`@tags`, `@story`, `@props name (control) [Category]
   - description`, `@ignore`, `@enable`, `@layout`), the rules of his old
   Storybook generator. Pages and Templates are left out. A new library
-  component shows up with nothing added here. The dev server reads once:
+  component shows up with nothing added here. A file the library has only
+  as a placeholder, or one that draws nothing on the page (Checkbox, Navbar
+  and Metadata today), is left out (`isEmpty`). The dev server reads once:
   restart it after adding a component or a prop.
 - **Drawing.** `/render` (`src/routes/(bare)/render/+page.svelte`) draws one
   component live. Vite brings the component files in through the workspace
   link (`import.meta.glob('@layerd/ui/components/...')`) and loads one only
   when its page opens. Its address says what to draw after the `#`:
   `c=atoms/button&story=color&p=<props as JSON>&bg=grid`. The Props panel
-  changes only that address, so nothing reloads. A component that needs more
-  than the panel can give (a list, a snippet) says so in plain words instead
-  of breaking the page. `#all=atoms` draws every piece of one folder, each in
-  a card; one that opens over the whole page (the Dialog) is named there
-  instead of drawn.
+  changes only that address, so nothing reloads. `#all=atoms` draws every
+  piece of one folder, each in a frame of its own.
+- **Every component draws for real** (Justin, 2026-12-02: no "cannot be
+  drawn" or "shows nothing" words, ever). One that needs more than the panel
+  can give (a list, rows, something put inside it, room to stand in) gets a
+  small made-up example in `examples.svelte`: `toExample(slug, story)` gives
+  its props, the box it is drawn in, whether it takes the whole width or the
+  whole frame, and, for a part that only shows inside another (Indicator in
+  Nav, Item in Grid), the piece drawn in its place. When a new library
+  component shows blank, add its example there. A pick is kept and handed
+  back (Menu), and a closed Dialog leaves a button that opens it again. Only
+  a component that breaks while drawing shows words: its own error.
 - **Stories** are a component's menu files: Main, then his `@story` notes,
   or else one for each prop that takes a short list of values (Color,
   Appearance, Size...), each value drawn side by side.

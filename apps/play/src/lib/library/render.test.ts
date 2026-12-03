@@ -1,6 +1,13 @@
 import { describe, expect, it } from 'vite-plus/test';
 import type { ComponentInfoType } from './library';
-import { fromRenderHash, toDrawn, toPropValue, toRenderExtra, toStartProps } from './render';
+import {
+	fromRenderHash,
+	toCardUrl,
+	toDrawn,
+	toPropValue,
+	toRenderExtra,
+	toStartProps
+} from './render';
 
 const BUTTON: ComponentInfoType = {
 	slug: 'atoms/button',
@@ -32,7 +39,8 @@ describe('the frame address', () => {
 			all: '',
 			story: 'color',
 			props: { label: 'Save & go', lg: true },
-			background: 'grid'
+			background: 'grid',
+			isCard: false
 		});
 	});
 
@@ -42,13 +50,25 @@ describe('the frame address', () => {
 			all: '',
 			story: 'main',
 			props: {},
-			background: 'none'
+			background: 'none',
+			isCard: false
 		});
 		expect(fromRenderHash('#c=atoms/button&p=%7B%22label').props).toEqual({});
 		expect(fromRenderHash('#all=atoms&bg=grid')).toMatchObject({
 			slug: '',
 			all: 'atoms',
 			background: 'grid'
+		});
+	});
+
+	it('reads the small frame a page of every component draws each one in', () => {
+		const card = toCardUrl('atoms/button', 'checker');
+		expect(card).toBe('/render#c=atoms/button&story=main&bg=checker&card=1');
+		expect(fromRenderHash(card.slice(card.indexOf('#')))).toMatchObject({
+			slug: 'atoms/button',
+			story: 'main',
+			background: 'checker',
+			isCard: true
 		});
 	});
 });

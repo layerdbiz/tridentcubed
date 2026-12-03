@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vite-plus/test';
-import { toGroups, toLibrary, toName } from './library';
+import { isEmpty, toGroups, toLibrary, toName } from './library';
 
 const BASE = `
 export interface ComponentProps extends ComponentItemProps {
@@ -272,5 +272,31 @@ describe('toGroups', () => {
 describe('toName', () => {
 	it('reads a file name as the component’s name', () => {
 		expect(toName('progress-bar')).toBe('ProgressBar');
+	});
+});
+
+describe('isEmpty', () => {
+	it('a placeholder that is only the base component draws nothing of its own', () => {
+		const source = `<script lang="ts">
+	import { Component, type ComponentProps } from '@layerd/ui';
+	let props: ComponentProps = $props();
+</script>
+
+<Component {...props} />
+`;
+		expect(isEmpty(source)).toBe(true);
+	});
+
+	it('one whose markup all goes into the head draws nothing either', () => {
+		expect(
+			isEmpty('<svelte:head>\n\t<script>\n\t\tsetTheme();\n\t</script>\n</svelte:head>\n')
+		).toBe(true);
+	});
+
+	it('anything with markup of its own is listed', () => {
+		expect(
+			isEmpty('<script>let props = $props();</script>\n<Component {...props}><b>hi</b></Component>')
+		).toBe(false);
+		expect(isEmpty('<button>Go</button>')).toBe(false);
 	});
 });

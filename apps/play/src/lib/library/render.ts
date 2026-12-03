@@ -1,7 +1,13 @@
 // What the frame that draws a library component is told, and what it draws from it (#584). The shell writes the
 // component, its story, the props set in the Props panel and the background into the frame's address after the `#`,
-// so a change in the panel reaches the frame without loading it again, and the same address is a link to send.
+// so a change in the panel reaches the frame without loading it again, and the same address is a link to send. A
+// page that shows every component at once draws each in a small frame of its own, marked `card=1`.
 import type { ComponentInfoType, PropType } from './library';
+
+/** A component's small frame on a page that shows them all: its Main, on the background the Controls set. */
+export function toCardUrl(slug: string, background: string): string {
+	return `/render#c=${slug}&story=main&bg=${background}&card=1`;
+}
 
 export type RenderType = {
 	/** The component, by its folders in the library: `atoms/button`. */
@@ -11,6 +17,8 @@ export type RenderType = {
 	story: string;
 	props: Record<string, unknown>;
 	background: string;
+	/** True when the frame is one small card of a page that shows every component at once. */
+	isCard: boolean;
 };
 
 /** One drawing of the component: the props it is given, and the words under it when a story shows several. */
@@ -36,7 +44,8 @@ export function fromRenderHash(hash: string): RenderType {
 		all: params.get('all') ?? '',
 		story: params.get('story') ?? 'main',
 		props,
-		background: params.get('bg') ?? 'none'
+		background: params.get('bg') ?? 'none',
+		isCard: params.get('card') === '1'
 	};
 }
 

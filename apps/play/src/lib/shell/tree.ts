@@ -14,6 +14,8 @@ export type TreeFileType = {
 	href: string;
 	/** Opens it on the devices. */
 	devices: string;
+	/** The same thing on a page of its own, with nothing of play around it. */
+	alone: string;
 };
 
 export type TreeType = {
@@ -54,7 +56,8 @@ export function toTree(entries: EntryType[]): TreeType[] {
 			page: entry.href,
 			option: option.slug,
 			href: toLink(entry.href, option.slug, 'none'),
-			devices: toLink(entry.href, option.slug, 'on')
+			devices: toLink(entry.href, option.slug, 'on'),
+			alone: option.page
 		}));
 		node.main = node.files[0] ?? null;
 	}

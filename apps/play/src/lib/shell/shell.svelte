@@ -1,6 +1,7 @@
 <!-- The play shell (#342, #584): the menu and the page beside it, with no bar across the top. On a phone the menu
-     slides in over the page. The menu's button floats at the top left of every page. Its colours are the UI
-     library's theme; it brings none of its own. -->
+     slides in over the page. While the menu is away its button floats at the top left of the page; while it is
+     open, its close button is inside it, at the top (Justin, 2026-12-02). Its colours are the UI library's theme;
+     it brings none of its own. -->
 <script lang="ts">
 	import { Button, Component } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
@@ -37,16 +38,18 @@
 	{/if}
 	<div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
 		{@render children()}
-		<Float side="left">
-			<Button
-				ghost
-				variant="icon"
-				icon="icon-[mdi--menu]"
-				label={isSideShown() ? 'Hide the menu' : 'Show the menu'}
-				aria-label={isSideShown() ? 'Hide the menu' : 'Show the menu'}
-				aria-expanded={isSideShown()}
-				onclick={toggleSide}
-			/>
-		</Float>
+		{#if !isSideShown()}
+			<Float side="left">
+				<Button
+					ghost
+					variant="icon"
+					icon="icon-[mdi--menu]"
+					label="Show the menu"
+					aria-label="Show the menu"
+					aria-expanded={false}
+					onclick={toggleSide}
+				/>
+			</Float>
+		{/if}
 	</div>
 </Component>

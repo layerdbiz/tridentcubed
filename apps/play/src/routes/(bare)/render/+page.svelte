@@ -3,20 +3,25 @@
      (`/render#c=atoms/button&story=color&p=…&bg=grid`), or every component of one first folder at once
      (`/render#all=atoms`). The component files are the library's own, brought in by Vite through the workspace link
      and loaded only when they are drawn: nothing is copied into play, and a new library component is drawn here with
-     nothing added. A component that cannot be drawn says so instead of breaking the page. The page scrolls up and
-     down only: a drawing wider than the page scrolls inside its own box. -->
+     nothing added. Every component is drawn for real (Justin, 2026-12-02): one that needs a list, rows or something
+     put inside it is handed a small made-up example (examples.svelte). The page of every component draws each in a
+     small frame of its own (`&card=1`), so one that opens over the whole screen, or takes its whole width, shows
+     there as it does anywhere; the background the Controls set is drawn inside each. The page scrolls up and down
+     only: a drawing wider than the page scrolls inside its own box. -->
 <script lang="ts">
-	import { Component } from '@layerd/ui';
+	import { Button, Component } from '@layerd/ui';
 	import { createRawSnippet, onMount, type Component as PieceType } from 'svelte';
 	import { SvelteMap, SvelteSet } from 'svelte/reactivity';
 	import {
 		findComponent,
 		fromRenderHash,
 		library,
+		toCardUrl,
 		toDrawn,
 		toStartProps,
 		type ComponentInfoType
 	} from '#lib';
+	import { toExample } from '#lib/library/examples.svelte';
 
 	type ModuleType = { default: PieceType<Record<string, unknown>> };
 
@@ -31,17 +36,31 @@
 		])
 	);
 
+	/** What a card takes on from the page it sits in: light or dark, the colour theme, the icon set. */
+	const WORN = ['style', 'data-theme', 'data-icons'];
+	/** A card's height before its drawing says its own, and the least and most it may be, in pixels. */
+	const CARD = { start: 176, least: 96, most: 560 };
+	/** A card's height while its drawing is open over the whole of it (a dialog, a menu), or made to fill a screen. */
+	const OVER = 420;
+	/** The room a card leaves around its drawing, top and bottom together. */
+	const PAD = 24;
+
 	let hash = $state(location.hash);
-	/** How tall each drawing came out, by its name: one that is nothing tall says so instead of a blank page. */
+	/** What was picked in each drawing, by its name, so a menu or a row of tabs answers a press. */
+	const picks = new SvelteMap<string, unknown>();
+	/** The drawings that were closed (a dialog): a button opens each again. */
+	const shut = new SvelteSet<string>();
+	/** How tall each card's drawing says it is, on the page of every component. */
 	const heights = new SvelteMap<string, number>();
-	/** Drawings that opened over the whole page while every piece is shown at once: named there, not drawn. */
-	const covers = new SvelteSet<string>();
 
 	const request = $derived(fromRenderHash(hash));
-	const slug = $derived(request.slug);
-	const info = $derived(findComponent(slug));
-	const load = $derived(info ? loaders.get(info.file) : undefined);
+	const info = $derived(findComponent(request.slug));
+	const own = $derived(toExample(request.slug, request.story));
+	/** What is drawn: the component, or the one it is a part of when it only shows inside another. */
+	const shown = $derived(own.within ? findComponent(own.within) : info);
+	const example = $derived(own.within ? toExample(own.within, request.story) : own);
 	const drawn = $derived(info ? toDrawn(info, request.story, request.props) : []);
+	const isCard = $derived(request.isCard && parent !== window);
 	/** Every component of one first folder, when the address asks for them all. */
 	const everything = $derived(
 		request.all ? library.filter((piece) => piece.slug.startsWith(`${request.all}/`)) : []
@@ -53,54 +72,120 @@
 				? 'back-checker'
 				: ''
 	);
+	const room = $derived(example.isFull ? '' : isCard ? 'p-3' : 'px-5 pt-16 pb-10');
 
 	onMount(() => {
 		const onHash = () => (hash = location.hash);
+		const onMessage = (event: MessageEvent) => {
+			if (event.origin !== location.origin || event.data?.play !== 'card') return;
+			heights.set(String(event.data.slug), Number(event.data.height));
+		};
 		window.addEventListener('hashchange', onHash);
-		return () => window.removeEventListener('hashchange', onHash);
+		window.addEventListener('message', onMessage);
+		const stops = isCard ? [wear(), join()] : [];
+		return () => {
+			window.removeEventListener('hashchange', onHash);
+			window.removeEventListener('message', onMessage);
+			for (const stop of stops) stop();
+		};
 	});
 
-	/**
-	 * With every piece on one page, one that opens over the whole page (a dialog) would hide the rest, and no box
-	 * can hold it. This watches a drawing and notes when it does, so its card names it instead.
-	 */
-	function watchCover(key: string, isOn: boolean) {
-		return (node: HTMLElement) => {
-			if (!isOn) return;
-			const check = () => {
-				if (node.querySelector(':modal, :popover-open')) covers.add(key);
-			};
-			const observer = new MutationObserver(check);
-			observer.observe(node, {
-				subtree: true,
-				childList: true,
-				attributes: true,
-				attributeFilter: ['open']
-			});
-			const timer = setTimeout(check, 300);
-			check();
-			return () => {
-				observer.disconnect();
-				clearTimeout(timer);
-			};
+	/** A card looks as the page it sits in does, and goes on doing so when the Controls change that page. */
+	function wear(): () => void {
+		const from = parent.document.documentElement;
+		const to = document.documentElement;
+		function copy() {
+			for (const name of WORN) {
+				const value = from.getAttribute(name);
+				if (to.getAttribute(name) === value) continue;
+				if (value === null) to.removeAttribute(name);
+				else to.setAttribute(name, value);
+			}
+		}
+		const observer = new MutationObserver(copy);
+		observer.observe(from, { attributes: true, attributeFilter: WORN });
+		observer.observe(to, { attributes: true, attributeFilter: WORN });
+		copy();
+		return () => observer.disconnect();
+	}
+
+	/** A card joins the cards of the same component in the shell's other frames, so they are pressed together. */
+	function join(): () => void {
+		try {
+			return window.top?.playJoin?.(document, `card:${request.slug}`) ?? (() => {});
+		} catch {
+			// Shown somewhere that is not play's shell: it stays on its own.
+			return () => {};
+		}
+	}
+
+	/** A card tells the page around it how tall its drawing is, so its frame is made to fit. */
+	function measure(node: HTMLElement) {
+		if (!isCard) return;
+		const slug = request.slug;
+		const isFull = example.isFull;
+		function tell() {
+			const isOver = Boolean(document.querySelector(':modal, :popover-open'));
+			const height = isFull ? OVER : Math.max(node.offsetHeight + PAD, isOver ? OVER : 0);
+			parent.postMessage({ play: 'card', slug, height }, location.origin);
+		}
+		const sizes = new ResizeObserver(tell);
+		sizes.observe(node);
+		const changes = new MutationObserver(tell);
+		changes.observe(document.body, {
+			subtree: true,
+			childList: true,
+			attributes: true,
+			attributeFilter: ['open']
+		});
+		document.addEventListener('toggle', tell, true);
+		tell();
+		return () => {
+			sizes.disconnect();
+			changes.disconnect();
+			document.removeEventListener('toggle', tell, true);
 		};
 	}
 
+	function toHeight(slug: string): number {
+		return Math.min(CARD.most, Math.max(CARD.least, heights.get(slug) ?? CARD.start));
+	}
+
+	function toMessage(error: unknown): string {
+		return error instanceof Error ? error.message : String(error);
+	}
+
 	/**
-	 * The props one drawing is given: the panel's, a listener on each of the component's events that tells the shell
-	 * when it is told, and its own name inside it when it takes no words any other way.
+	 * The props one drawing is given: its example's, its own name as its words, then the panel's; a listener on each
+	 * of the component's events that tells the shell when it is told; and its own name inside it when it takes no
+	 * words any other way. A pick is kept and handed back as its value, and a close takes it away, as the page that
+	 * uses the component would.
 	 */
 	function toGiven(
 		piece: ComponentInfoType,
+		key: string,
 		props: Record<string, unknown>
 	): Record<string, unknown> {
-		const given: Record<string, unknown> = { ...props };
+		const given: Record<string, unknown> = { ...example.props, ...toStartProps(piece), ...props };
+		const tell = (name: string) => parent.postMessage({ play: 'event', name }, location.origin);
 		for (const prop of piece.props) {
-			if (prop.control !== 'event') continue;
-			given[prop.name] = () =>
-				parent.postMessage({ play: 'event', name: prop.name }, location.origin);
+			// What the example hands over stays: a prop that may be a function is not always an event.
+			if (prop.control !== 'event' || prop.name in example.props) continue;
+			given[prop.name] = () => tell(prop.name);
 		}
-		if (piece.takes.children && !piece.takes.label)
+		if (piece.props.some((prop) => prop.name === 'onpick')) {
+			if (picks.has(key)) given.value = picks.get(key);
+			given.onpick = (value: unknown) => {
+				picks.set(key, value);
+				tell('onpick');
+			};
+		}
+		if (piece.props.some((prop) => prop.name === 'onclose'))
+			given.onclose = () => {
+				shut.add(key);
+				tell('onclose');
+			};
+		if (piece.takes.children && !piece.takes.label && !given.children)
 			given.children = createRawSnippet(() => ({ render: () => `<span>${piece.name}</span>` }));
 		return given;
 	}
@@ -110,7 +195,7 @@
 	<title>{info?.name ?? 'Components'} · Playground</title>
 </svelte:head>
 
-<!-- One drawing: the component with its props, or the plain words that say why it shows nothing. -->
+<!-- One drawing: the component with its props, in the box its example asks for. -->
 {#snippet drawing(piece: ComponentInfoType, key: string, props: Record<string, unknown>)}
 	{@const loader = loaders.get(piece.file)}
 	{#if loader}
@@ -118,32 +203,27 @@
 			<p class="m-0 text-sm text-base-500-400">Loading {piece.name}…</p>
 		{:then module}
 			{@const Piece = module.default}
-			{#if covers.has(key)}
-				<p class="m-0 max-w-[44ch] text-center text-sm text-base-500-400">
-					{piece.name} opens over the whole page. Open it by its name to see it.
-				</p>
+			{#if shut.has(key)}
+				<Button
+					label="Open {piece.name}"
+					sm
+					onclick={() => shut.delete(key)}
+				/>
 			{:else}
 				<div
-					class="grid max-w-full min-w-0 grid-cols-[minmax(0,auto)] justify-items-center overflow-x-auto"
-					bind:clientHeight={() => heights.get(key) ?? 0, (height) => heights.set(key, height)}
-					{@attach watchCover(key, Boolean(request.all))}
+					class="grid max-w-full min-w-0 overflow-x-auto {example.isWide
+						? 'w-full grid-cols-[minmax(0,1fr)]'
+						: `grid-cols-[minmax(0,auto)] ${example.box ? '' : 'justify-items-center'}`} {example.box}"
 				>
 					<svelte:boundary>
-						<Piece {...toGiven(piece, props)} />
-						{#snippet failed()}
+						<Piece {...toGiven(piece, key, props)} />
+						{#snippet failed(error)}
 							<p class="m-0 max-w-[44ch] text-center text-sm text-base-500-400">
-								{piece.name} cannot be drawn with these props yet. It needs something the Props panel
-								cannot give it, such as a list.
+								{piece.name} stopped with an error: {toMessage(error)}
 							</p>
 						{/snippet}
 					</svelte:boundary>
 				</div>
-				{#if heights.get(key) === 0}
-					<p class="m-0 max-w-[44ch] text-center text-sm text-base-500-400">
-						{piece.name} shows nothing with these props. It may only show once it is opened, or need something
-						put inside it.
-					</p>
-				{/if}
 			{/if}
 		{:catch}
 			<p class="m-0 text-sm text-base-500-400">
@@ -156,9 +236,9 @@
 {#if request.all}
 	<Component
 		tag="main"
-		class="theme-base min-h-svh overflow-x-clip px-4 pt-16 pb-10 {back}"
+		class="theme-base min-h-svh overflow-x-clip px-4 pt-16 pb-10"
 	>
-		<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,260px),1fr))] gap-3">
+		<div class="grid grid-cols-[repeat(auto-fill,minmax(min(100%,300px),1fr))] items-start gap-3">
 			{#each everything as piece (piece.slug)}
 				<Component
 					tag="section"
@@ -171,12 +251,14 @@
 					>
 						{piece.name}
 					</a>
-					<!-- A box of its own for each: one that pins itself to the screen stays inside its card. -->
-					<div
-						class="relative grid h-44 place-items-center gap-2 overflow-hidden p-3 [contain:layout_paint]"
-					>
-						{@render drawing(piece, piece.slug, toStartProps(piece))}
-					</div>
+					<!-- A frame of its own for each: it is drawn there as it is on a page, whatever it covers or fills. -->
+					<iframe
+						title={piece.name}
+						src={toCardUrl(piece.slug, request.background)}
+						loading="lazy"
+						class="block w-full border-0"
+						style:height="{toHeight(piece.slug)}px"
+					></iframe>
 				</Component>
 			{:else}
 				<p class="m-0 text-sm text-base-500-400">No components here.</p>
@@ -186,19 +268,22 @@
 {:else}
 	<Component
 		tag="main"
-		class="theme-base grid min-h-svh grid-cols-[minmax(0,1fr)] place-items-center overflow-x-clip px-5 pt-16 pb-10 {back}"
+		class="theme-base grid min-h-svh grid-cols-[minmax(0,1fr)] place-items-center overflow-x-clip {room} {back}"
 	>
-		{#if info && load}
+		{#if info && shown}
 			<div
-				class="flex max-w-full min-w-0 items-center justify-center gap-6 {info.layout === 'vertical'
-					? 'flex-col'
-					: 'flex-wrap'}"
+				class="flex max-w-full min-w-0 items-center justify-center gap-6 {example.isWide
+					? 'w-full'
+					: ''} {info.layout === 'vertical' || example.isWide ? 'flex-col' : 'flex-wrap'}"
+				{@attach measure}
 			>
 				{#each drawn as item (item.caption)}
 					<figure
-						class="m-0 grid max-w-full min-w-0 grid-cols-[minmax(0,auto)] justify-items-center gap-2"
+						class="m-0 grid max-w-full min-w-0 justify-items-center gap-2 {example.isWide
+							? 'w-full grid-cols-[minmax(0,1fr)]'
+							: 'grid-cols-[minmax(0,auto)]'}"
 					>
-						{@render drawing(info, item.caption, item.props)}
+						{@render drawing(shown, item.caption, item.props)}
 						{#if item.caption}
 							<figcaption class="text-xs text-base-500-400">{item.caption}</figcaption>
 						{/if}
