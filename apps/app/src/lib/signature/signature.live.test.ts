@@ -160,7 +160,8 @@ describe('how long a Live picture’s answer is kept', () => {
 
 		expect(kept).toEqual({
 			'cache-control': 'public, max-age=3600',
-			'cloudflare-cdn-cache-control': 'public, max-age=86400'
+			'cloudflare-cdn-cache-control': 'public, max-age=86400',
+			'vercel-cdn-cache-control': 'no-store'
 		});
 		expect(JSON.stringify(kept)).not.toContain('s-maxage');
 	});
@@ -169,16 +170,19 @@ describe('how long a Live picture’s answer is kept', () => {
 		// Twelve hours to the switch: a mail app's hour stands, Cloudflare keeps it to the switch.
 		expect(toLiveCaching(now, at('2026-12-10T06:00:00Z'))).toEqual({
 			'cache-control': 'public, max-age=3600',
-			'cloudflare-cdn-cache-control': 'public, max-age=43200'
+			'cloudflare-cdn-cache-control': 'public, max-age=43200',
+			'vercel-cdn-cache-control': 'no-store'
 		});
 		// Ten minutes to the switch: both keep it only that long.
 		expect(toLiveCaching(at('2026-12-10T05:50:00Z'), at('2026-12-10T06:00:00Z'))).toEqual({
 			'cache-control': 'public, max-age=600',
-			'cloudflare-cdn-cache-control': 'public, max-age=600'
+			'cloudflare-cdn-cache-control': 'public, max-age=600',
+			'vercel-cdn-cache-control': 'no-store'
 		});
 		expect(toLiveCaching(at('2026-12-10T06:00:01Z'), at('2026-12-10T06:00:00Z'))).toEqual({
 			'cache-control': 'public, max-age=0',
-			'cloudflare-cdn-cache-control': 'public, max-age=0'
+			'cloudflare-cdn-cache-control': 'public, max-age=0',
+			'vercel-cdn-cache-control': 'no-store'
 		});
 	});
 });
