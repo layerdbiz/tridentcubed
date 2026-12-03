@@ -13,6 +13,10 @@
 // POST with a picture and `?kind=banner&for=campaign` keeps a banner uploaded for a campaign and answers it as a
 // banner to pick, in no one's panel.
 //
+// An Admin adds a banner to the Banner library (#625) with a picture and `?kind=banner&for=library&person=<id>`, with
+// its `folder` (`banner`, `campaign`, `yearly`), `name`, `date` (`YYYY-MM-DD`, or empty), `version` and `link`; the
+// app builds its file name, refuses one taken in its folder, and answers the signature as it is now.
+//
 // The work and who may ask are in #lib/server/signature.ts and #lib/server/campaign.ts, how the pictures are made in
 // #lib/server/picture.ts. The sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks
 // again itself, as a remote function would.
@@ -27,6 +31,7 @@ import {
 	toLiveOwnerParts
 } from '#lib';
 import { saveCampaign, uploadCampaign } from '#lib/server/campaign.js';
+import { addBanner } from '#lib/server/banner.js';
 import { readUpload, UPLOAD_TYPES } from '#lib/server/picture.js';
 import { readSignature, saveSignature, uploadSignature } from '#lib/server/signature.js';
 import type { RequestHandler } from './$types';
@@ -143,11 +148,25 @@ const CAMPAIGN = v.object({
 	])
 });
 
-// A picture for a person's signature, or, with `for=campaign`, a banner for a campaign.
+// A picture for a person's signature, or, with `for=campaign`, a banner for a campaign, or, with `for=library`, a
+// banner for the Banner library.
 const UPLOAD = v.object({
 	person: PERSON,
 	kind: v.picklist(['photo', 'banner']),
-	for: v.optional(v.literal('campaign'))
+	for: v.optional(v.picklist(['campaign', 'library']))
+});
+
+// A banner for the Banner library (#625), as its window sends it: the server checks each part in plain words.
+const LIBRARY_BANNER = v.object({
+	folder: v.picklist(['banner', 'campaign', 'yearly']),
+	name: v.pipe(v.string(), v.maxLength(120)),
+	date: DAY,
+	version: v.pipe(
+		v.string(),
+		v.regex(/^\d{1,2}$/),
+		v.transform((typed) => Number(typed))
+	),
+	link: LINK
 });
 
 const NO_STORE = { 'cache-control': 'private, no-store' };
@@ -229,6 +248,22 @@ export const POST: RequestHandler = async ({ url, request, locals }) => {
 		return refuse('That picture is too big. Pick a smaller one.', 413);
 	}
 	const bytes = new Uint8Array(await request.arrayBuffer());
+	if (asked.output.for === 'library') {
+		const banner = v.safeParse(LIBRARY_BANNER, {
+			folder: url.searchParams.get('folder') ?? undefined,
+			name: url.searchParams.get('name') ?? '',
+			date: url.searchParams.get('date') ?? '',
+			version: url.searchParams.get('version') || '1',
+			link: url.searchParams.get('link') ?? ''
+		});
+		if (!banner.success)
+			return refuse('Say the banner’s folder, name, date, version and link.', 400);
+		const added = await addBanner(parts.server, parts.actor, banner.output, { type, bytes });
+		const answer = added.isAllowed
+			? await readSignature(parts.server, parts.actor, { person: asked.output.person }, asking)
+			: added;
+		return json(answer, { headers: NO_STORE });
+	}
 	if (asked.output.for === 'campaign') {
 		const answer = await uploadCampaign(parts.server, parts.actor, { type, bytes });
 		return json(answer, { headers: NO_STORE });

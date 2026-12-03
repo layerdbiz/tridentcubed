@@ -8,6 +8,7 @@
 // one runs on a day is the live record's rule (signature.live.ts); the one a signature shows now is told to whoever
 // opens it as a short note (`toCampaignRunning`, `toCampaignNote`, #608), and where a desktop's page goes so that
 // note shows under it (`toCampaignNotePlace`).
+import { toBannerSource } from './signature.banner';
 import { UPLOAD } from './signature.constants';
 import { type LiveDaysType, toLiveDate, toLiveRunning, toLiveStretches } from './signature.live';
 import type {
@@ -17,6 +18,7 @@ import type {
 	CampaignSignatureType,
 	CampaignType,
 	ChoiceType,
+	LibraryBannerType,
 	LiveCampaignType,
 	LiveRecordType,
 	SignatureBannerType
@@ -37,11 +39,16 @@ export function toCampaignChoice(source: string): ChoiceType {
 }
 
 /**
- * The banners a campaign or the company banner can be set to: every banner in the Email Banners folder, then each one
- * in use (`kept`) that the folder does not hold, so what is set always shows as a choice.
+ * The banners a campaign or the company banner can be set to: each banner in the Banner library (#625), then every
+ * banner in the Email Banners folder, then each one in use (`kept`) that neither holds, so what is set always shows as
+ * a choice.
  */
-export function toCampaignBanners(sheets: SheetsType, kept: string[] = []): ChoiceType[] {
-	const banners = toBannerChoices(sheets);
+export function toCampaignBanners(
+	sheets: SheetsType,
+	kept: string[] = [],
+	library: LibraryBannerType[] = []
+): ChoiceType[] {
+	const banners = toBannerChoices(sheets, library);
 	for (const source of kept) {
 		if (!banners.some((each) => each.source === source)) banners.push(toCampaignChoice(source));
 	}
@@ -50,16 +57,17 @@ export function toCampaignBanners(sheets: SheetsType, kept: string[] = []): Choi
 
 /**
  * What an Admin sees of the Campaigns: the scheduled ones, each with its banner's small picture, every signature one
- * can cover, the company banner with its name and pictures, and the banners to pick from.
+ * can cover, the company banner with its name and pictures, and the banners to pick from, the Banner library's first.
  */
 export function toCampaignParts(
 	sheets: SheetsType,
 	company: SignatureBannerType,
 	scheduled: CampaignType[] = [],
-	signatures: CampaignSignatureType[] = []
+	signatures: CampaignSignatureType[] = [],
+	library: LibraryBannerType[] = []
 ): CampaignPartsType {
 	const inUse = [company.source, ...scheduled.map((each) => each.banner)];
-	const banners = toCampaignBanners(sheets, inUse);
+	const banners = toCampaignBanners(sheets, inUse, library);
 	const previewOf = (source: string) =>
 		banners.find((each) => each.source === source)?.preview ?? toOriginal(source, PREVIEW);
 	const choice = banners.find((each) => each.source === company.source);
@@ -71,7 +79,8 @@ export function toCampaignParts(
 			link: company.link,
 			label: choice?.label ?? 'Banner',
 			preview: previewOf(company.source),
-			original: toOriginal(company.source)
+			// A library banner opens as its kept upload.
+			original: toOriginal(toBannerSource(company.source, library))
 		},
 		banners
 	};

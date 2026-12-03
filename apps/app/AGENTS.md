@@ -114,7 +114,14 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                `default` row of the `signature_campaign` table an Admin sets
                                (lib/server/campaign.ts, its plain rules in signature.campaign.ts), drawn for
                                an Admin as the Campaigns list under the banner panel
-                               (signature-campaigns.svelte, its window signature-campaign.svelte); the
+                               (signature-campaigns.svelte, its window signature-campaign.svelte); the Banner
+                               library (#625) is the `signature_banner` table (lib/server/banner.ts, its plain rules
+                               and file names in signature.banner.ts), its banners in three folders answering at
+                               `/email/banners/<folder>/<file>` to anyone (routes/email/banners, `answerBanner`),
+                               offered before the Drive banners in every banner picker as `library:<id>` and made
+                               from their kept upload, drawn for an Admin under the Campaigns list
+                               (signature-library.svelte, its window signature-banner.svelte), the approved Drive
+                               banners copied in once when an Admin's Banners are read (`fillBanners`); the
                                scheduled Campaigns (#607) are that table's `once` and `yearly` rows, listed
                                above it in the order they win: a save rewrites the campaigns of every live
                                record (`rewriteLive`) and resets, in one go, the signatures whose banner or

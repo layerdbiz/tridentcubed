@@ -709,6 +709,26 @@ CREATE TABLE "signature_campaign" (
 --> statement-breakpoint
 ALTER TABLE "signature_campaign" ENABLE ROW LEVEL SECURITY;
 --> statement-breakpoint
+CREATE TABLE "signature_banner" (
+	"id" uuid PRIMARY KEY NOT NULL,
+	"organization_id" uuid NOT NULL,
+	"created_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"updated_at" timestamp with time zone DEFAULT now() NOT NULL,
+	"deleted_at" timestamp with time zone,
+	"folder" text NOT NULL,
+	"name" text NOT NULL,
+	"event_date" text,
+	"version" integer DEFAULT 1 NOT NULL,
+	"file" text NOT NULL,
+	"link" text DEFAULT '' NOT NULL,
+	"source" text NOT NULL,
+	"copied_from" text,
+	"made" text NOT NULL
+);
+
+--> statement-breakpoint
+ALTER TABLE "signature_banner" ENABLE ROW LEVEL SECURITY;
+--> statement-breakpoint
 ALTER TABLE "session" ADD CONSTRAINT "session_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
 ALTER TABLE "sign_in" ADD CONSTRAINT "sign_in_user_id_user_id_fk" FOREIGN KEY ("user_id") REFERENCES "public"."user"("id") ON DELETE cascade ON UPDATE no action;
@@ -857,6 +877,8 @@ ALTER TABLE "signature_live" ADD CONSTRAINT "signature_live_organization_id_orga
 --> statement-breakpoint
 ALTER TABLE "signature_campaign" ADD CONSTRAINT "signature_campaign_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
 --> statement-breakpoint
+ALTER TABLE "signature_banner" ADD CONSTRAINT "signature_banner_organization_id_organization_id_fk" FOREIGN KEY ("organization_id") REFERENCES "public"."organization"("id") ON DELETE cascade ON UPDATE no action;
+--> statement-breakpoint
 CREATE INDEX "session_userId_idx" ON "session" USING btree ("user_id");
 --> statement-breakpoint
 CREATE INDEX "sign_in_user_idx" ON "sign_in" USING btree ("user_id","created_at");
@@ -947,6 +969,10 @@ CREATE INDEX "signature_live_earlier_names_idx" ON "signature_live" USING gin ("
 --> statement-breakpoint
 CREATE UNIQUE INDEX "signature_campaign_default_idx" ON "signature_campaign" USING btree ("organization_id") WHERE kind = 'default' and deleted_at is null;
 --> statement-breakpoint
+CREATE UNIQUE INDEX "signature_banner_file_idx" ON "signature_banner" USING btree ("folder","file");
+--> statement-breakpoint
+CREATE UNIQUE INDEX "signature_banner_copied_idx" ON "signature_banner" USING btree ("organization_id","copied_from") WHERE copied_from is not null;
+--> statement-breakpoint
 CREATE POLICY "user is the acting user" ON "user" AS PERMISSIVE FOR SELECT TO "trident_app" USING (id = app.user_id());
 --> statement-breakpoint
 CREATE POLICY "user is in the acting organization" ON "user" AS PERMISSIVE FOR SELECT TO "trident_app" USING (exists (select 1 from public.member m where m.user_id = "user".id and m.organization_id = app.organization_id()));
@@ -1034,3 +1060,7 @@ CREATE POLICY "signature_live in the acting organization" ON "signature_live" AS
 CREATE POLICY "signature_live read by anyone" ON "signature_live" AS PERMISSIVE FOR SELECT TO "trident_app" USING (true);
 --> statement-breakpoint
 CREATE POLICY "signature_campaign in the acting organization" ON "signature_campaign" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
+--> statement-breakpoint
+CREATE POLICY "signature_banner in the acting organization" ON "signature_banner" AS PERMISSIVE FOR ALL TO "trident_app" USING (organization_id = app.organization_id()) WITH CHECK (organization_id = app.organization_id());
+--> statement-breakpoint
+CREATE POLICY "signature_banner read by anyone" ON "signature_banner" AS PERMISSIVE FOR SELECT TO "trident_app" USING (true);

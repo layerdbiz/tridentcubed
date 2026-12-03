@@ -163,8 +163,40 @@ export type SignatureAnswerType =
 			parts?: SignaturePartsType;
 			campaigns?: CampaignPartsType;
 			running?: CampaignRunningType;
+			/** The Banner library (#625), an Admin's only. */
+			library?: LibraryBannerType[];
 	  }
 	| { isAllowed: false; reason: string };
+
+/**
+ * A Banner library folder (#625): `banner` for a general banner with any name and no date, `campaign` for one on a
+ * full date, `yearly` for one that comes back every year on a month and day.
+ */
+export type BannerFolderType = 'banner' | 'campaign' | 'yearly';
+
+/**
+ * A banner as an Admin adds it to the library (#625): its folder, its name, its event's date (`YYYY-MM-DD`; a yearly
+ * one keeps the month and day), its version (1 for the first) and its default link. The app builds its file name.
+ */
+export type BannerDraftType = {
+	folder: BannerFolderType;
+	name: string;
+	date: string;
+	version: number;
+	link: string;
+};
+
+/**
+ * A banner in the library (#625): what an Admin gave it, its event date as its folder keeps it (`2026-06-16`,
+ * `12-25`, none for a general one), the file name built from them, and what its picture is made from (`source`, the
+ * kept upload `upload:<file>`). It answers at `/email/banners/<folder>/<file>` and is picked as `library:<id>`.
+ */
+export type LibraryBannerType = Omit<BannerDraftType, 'date'> & {
+	id: string;
+	date: string | null;
+	file: string;
+	source: string;
+};
 
 /** A banner a live record can show: its made picture's file in the store's signatures folder, and where it goes. */
 export type LiveBannerType = { file: string; link: string };

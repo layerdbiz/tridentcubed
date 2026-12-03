@@ -17,6 +17,10 @@
 // SvelteKit's `read`, which works the same in dev and on Vercel. The logo is the static folder's file at its own
 // address, which every app serves.
 //
+// A Banner library banner (#625) is its made PNG at `/email/banners/<folder>/<file>`, found by that folder and file name
+// with no one signed in (banner.ts). A library file is never replaced (a new version is a new file), so a mail app and a
+// browser keep it a day and Cloudflare a year.
+//
 // Emails sent before the go address keep `/signature/<hash>.png` (#354), the made PNG by its own name, which answers
 // on the go host too and is kept as it always was (`answerSignature`).
 //
@@ -35,6 +39,7 @@ import {
 	toLiveCaching,
 	toLiveSwitch
 } from '#lib/signature/signature.live.js';
+import { readBanner } from './banner';
 import type { ClaimsType } from './db/claims';
 import { readLive } from './live';
 import type { FileStoreType } from './store';
@@ -51,6 +56,13 @@ const KEPT_AS_SENT = { 'cache-control': 'public, max-age=31536000, s-maxage=3153
 const KEPT_A_DAY = {
 	'cache-control': 'public, max-age=86400',
 	'cloudflare-cdn-cache-control': 'public, max-age=86400'
+};
+
+// A library banner, never replaced: a day by a mail app and a browser, a year by Cloudflare. Vercel keeps its day
+// too, which hides nothing, since the file at an address never changes.
+const KEPT_FOR_GOOD = {
+	'cache-control': 'public, max-age=86400',
+	'cloudflare-cdn-cache-control': 'public, max-age=31536000'
 };
 
 // The shared static folder's email icons and BBB logo, by file name: each the address the build gave it, which
@@ -104,6 +116,17 @@ export async function answerEmail(file: string, read: GoReadType) {
 	const response = read(asset);
 	const bytes = new Uint8Array(await response.arrayBuffer());
 	return toPicture(bytes, KEPT_A_DAY, response.headers.get('content-type') ?? 'image/png');
+}
+
+/**
+ * A Banner library banner's answer (`/email/banners/campaign/2026-06-16_breakbulk-europe.png`, #625): the made PNG of
+ * the library banner in that folder under that file name, kept a day by a mail app and a year by Cloudflare; "Not
+ * found" for anything else.
+ */
+export async function answerBanner(server: GoServerType, folder: string, file: string) {
+	const banner = server.claims && (await readBanner(server.claims, folder, file));
+	const bytes = banner && (await readMade(server.store, banner.made));
+	return bytes ? toPicture(bytes, KEPT_FOR_GOOD) : toNotFound();
 }
 
 // A link as a `location` header takes it: a web, mail or phone link, as a signature's links are kept

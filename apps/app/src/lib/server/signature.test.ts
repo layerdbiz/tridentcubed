@@ -3,7 +3,8 @@
 // upload, edit and link, and every picture copied once as a small PNG into the file store, a photo in its circle,
 // edited as the screen's editor left it. Its photo and banner are Live pictures (#605): the signature points at
 // addresses that never change, with its clean name in them (#624), its live record says what they show, and a change
-// resets them on Cloudflare. The Sheets, Google Drive, the website and Cloudflare are answered by a stand-in fetch.
+// resets them on Cloudflare. A banner in the Banner library (#625) is offered to everyone before the Drive banners,
+// which still list and still work, and picking one brings its link. The Sheets, Google Drive, the website and Cloudflare are answered by a stand-in fetch.
 import { mkdtemp, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -15,6 +16,7 @@ import type { SignatureAnswerType } from '#lib/signature/signature.types.js';
 import type { ActorType } from './db/claims';
 import { createClaims } from './db/claims';
 import { team } from './db/schema';
+import { addBanner } from './banner';
 import { answerLive, answerSignature } from './go';
 import { readUpload, type SignatureRequestType, toPictureName } from './picture';
 import { readSignature, saveSignature, uploadSignature } from './signature';
@@ -848,5 +850,77 @@ describe('someone else’s and the shared mailboxes’ signatures', () => {
 			isAllowed: false,
 			reason: 'That shared mailbox is not in the Sheet.'
 		});
+	});
+});
+
+describe('the Banner library in a signature (#625)', () => {
+	it('is sent to an Admin with any signature they open, and to nobody else', async () => {
+		const byAdmin = allowed(await readSignature(server, admin, { person: memberRecord }, request));
+		const own = allowed(await readSignature(server, member, {}, request));
+
+		expect(byAdmin.library).toEqual([]);
+		expect(own.library).toBeUndefined();
+	});
+
+	it('offers a banner an Admin added to everyone, and a pick brings its link to the Live banner', async () => {
+		const added = await addBanner(
+			server,
+			admin,
+			{ folder: 'yearly', name: 'Christmas', date: '12-25', version: 1, link: 'christmas.example' },
+			{ type: 'image/png', bytes: wide }
+		);
+		if (!added.isAllowed) throw new Error(added.reason);
+		const pick = `library:${added.banner.id}`;
+
+		const before = allowed(await readSignature(server, member, {}, request));
+		// A panel the person already put in order takes a new banner at its end.
+		const first = before.parts?.banners.find((each) => each.source === pick);
+		expect(first).toMatchObject({
+			source: pick,
+			label: '12-25_christmas.png',
+			preview: '/email/banners/yearly/12-25_christmas.png',
+			link: 'https://christmas.example',
+			isOwn: false
+		});
+
+		const answer = allowed(
+			await saveSignature(
+				server,
+				member,
+				{ banner: { id: 'b-library', source: pick, link: first?.link ?? '' } },
+				request
+			)
+		);
+		expect(answer.parts?.banner).toMatchObject({ source: pick, label: '12-25_christmas.png' });
+		const [banner] = answer.signature.banners ?? [];
+		expect(madeOf(answer, banner?.src)).toBe(
+			toPictureName({ source: added.banner.source, kind: 'banner' })
+		);
+		expect(await linkOf(answer)).toBe('https://christmas.example/');
+	});
+
+	it('still lists every Drive banner beside it, and a Drive banner picked still works', async () => {
+		const answer = allowed(
+			await saveSignature(
+				server,
+				member,
+				{ banner: { id: 'b-drive', source: 'drive:1ExpoBanner', link: 'https://expo.example' } },
+				request
+			)
+		);
+
+		const sources = answer.parts?.banners.map((each) => each.source) ?? [];
+		expect(sources).toEqual(
+			expect.arrayContaining([
+				'drive:1MapBanner',
+				'drive:1ExpoBanner',
+				expect.stringMatching(/^library:/)
+			])
+		);
+		const [banner] = answer.signature.banners ?? [];
+		expect(madeOf(answer, banner?.src)).toBe(
+			toPictureName({ source: 'drive:1ExpoBanner', kind: 'banner' })
+		);
+		expect(await linkOf(answer)).toBe('https://expo.example/');
 	});
 });

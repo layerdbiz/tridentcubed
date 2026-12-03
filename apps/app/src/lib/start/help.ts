@@ -414,6 +414,33 @@ export const HELP: readonly HelpType[] = [
 		text: 'Two campaigns run on the same days for these signatures. Pick the banner they should show. The other still shows for everyone else it covers.'
 	},
 
+	// An Admin's Banner library, in a Team record's Email Signature: the window that adds a banner.
+	{
+		key: 'library.folder',
+		label: 'Folder',
+		text: 'Where the banner is kept. Banner is for any time. Campaign is for one event on one day. Yearly comes back every year, like Christmas.'
+	},
+	{
+		key: 'library.name',
+		label: 'Name',
+		text: 'What the banner is about, such as Breakbulk Europe. The app turns it into the file name, in small letters with dashes.'
+	},
+	{
+		key: 'library.date',
+		label: 'Date',
+		text: 'The day of the event itself, not the day the banner starts to show. A yearly banner keeps only the month and day.'
+	},
+	{
+		key: 'library.version',
+		label: 'Version',
+		text: 'Leave it at 1 for a new banner. Use 2 or more for a new picture of a banner that is already here.'
+	},
+	{
+		key: 'library.link',
+		label: 'Link',
+		text: 'Where a tap on the banner takes a reader, such as the event’s page. Anyone who picks this banner gets this link.'
+	},
+
 	// A Transport Mode's page.
 	{
 		key: 'transport.name',

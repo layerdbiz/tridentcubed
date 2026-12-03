@@ -196,7 +196,15 @@ describe('the company banner', () => {
 			link: 'https://tridentcubed.com',
 			label: 'Trident cubed map'
 		});
-		expect(byAdmin.campaigns?.banners.map((each) => each.source)).toEqual([
+		// The Banner library first (#625): opening as an Admin copied in the approved map, then every Drive banner.
+		expect(byAdmin.campaigns?.banners.map((each) => each.label)).toEqual([
+			'trident-cubed-map.png',
+			'Trident cubed map',
+			'Expo',
+			'Show',
+			'Gone'
+		]);
+		expect(byAdmin.campaigns?.banners.slice(1).map((each) => each.source)).toEqual([
 			MAP,
 			EXPO,
 			SHOW,
@@ -367,6 +375,43 @@ describe('an Admin changing the company banner', () => {
 
 		expect(await liveBanner(follower)).toEqual(before);
 		expect(resets).toEqual([]);
+	});
+});
+
+describe('a Banner library banner for the company banner or a campaign (#625)', () => {
+	it('is offered, and once set shows on every follower’s Live banner, made from its kept upload, with its link', async () => {
+		const answer = allowed(await readSignature(server, admin, { person: memberRecord }, request));
+		const map = answer.library?.find((each) => each.file === 'trident-cubed-map.png');
+		if (!map) throw new Error('The approved map was not copied into the library.');
+		const pick = `library:${map.id}`;
+		expect(answer.campaigns?.banners[0]).toMatchObject({ source: pick, link: map.link });
+		const follower = liveOf(allowed(await readSignature(server, member, {}, request)));
+		await saveSignature(server, member, { banner: null }, request);
+
+		const saved = await saveCampaign(
+			server,
+			admin,
+			{ kind: 'default', banner: pick, link: map.link },
+			request
+		);
+
+		expect(saved).toEqual({ isAllowed: true });
+		expect(await liveBanner(follower)).toEqual({
+			status: 200,
+			bytes: await madeBytes(map.source),
+			link: 'https://tridentcubed.com/'
+		});
+		const after = allowed(await readSignature(server, admin, { person: memberRecord }, request));
+		expect(after.campaigns?.company).toMatchObject({
+			source: pick,
+			label: 'trident-cubed-map.png',
+			preview: '/email/banners/banner/trident-cubed-map.png'
+		});
+		// Back to the Drive map, which still works.
+		expect(
+			await saveCampaign(server, admin, { kind: 'default', banner: MAP, link: map.link }, request)
+		).toEqual({ isAllowed: true });
+		expect((await liveBanner(follower)).bytes).toEqual(await madeBytes(MAP));
 	});
 });
 

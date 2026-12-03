@@ -15,7 +15,8 @@
 	// the first thing to pick, with the link an Admin set, and picking one of the panel's makes that one its own.
 	// Under the banner panel an Admin, and only one, gets the Campaigns list (signature-campaigns.svelte), which the
 	// server sends to no one else. Over the banner panel, anyone whose signature a Campaign covers right now reads
-	// which one and until when (signature-running.svelte, #608).
+	// which one and until when (signature-running.svelte, #608). Under the Campaigns an Admin gets the Banner library
+	// (signature-library.svelte, #625), which the server also sends to no one else.
 	import { Button, Dialog, Input, Select } from '@layerd/ui';
 	import {
 		COMPANY_BANNER,
@@ -25,6 +26,7 @@
 		type GroupType,
 		type PhotoType,
 		SignatureCampaigns,
+		SignatureLibrary,
 		SignatureRunning,
 		toCountLabel,
 		valuesOf,
@@ -297,6 +299,12 @@
 			{@render panel('banner', draft.banners)}
 			{#if signature.campaigns}
 				<SignatureCampaigns
+					{signature}
+					class="mt-4 border-t border-secondary/10 pt-4"
+				/>
+			{/if}
+			{#if signature.library}
+				<SignatureLibrary
 					{signature}
 					class="mt-4 border-t border-secondary/10 pt-4"
 				/>
