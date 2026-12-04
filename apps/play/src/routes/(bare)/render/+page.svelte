@@ -219,8 +219,11 @@
 					onclick={() => shut.delete(key)}
 				/>
 			{:else}
+				<!-- The drawing's own box scrolls sideways only for a piece wider than the frame. Its 1rem of room on every
+				     side, taken back by the margin so nothing moves, holds what pokes out a little (a ring, a dot, a pixel
+				     rounded another way on Windows); without it such a piece showed scroll bars (Justin, 2026-12-04). -->
 				<div
-					class="grid max-w-full min-w-0 overflow-x-auto {example.isWide
+					class="-m-4 grid max-w-[calc(100%+2rem)] min-w-0 overflow-x-auto p-4 {example.isWide
 						? 'w-full grid-cols-[minmax(0,1fr)]'
 						: `grid-cols-[minmax(0,auto)] ${example.box ? '' : 'justify-items-center'}`} {example.box}"
 				>
