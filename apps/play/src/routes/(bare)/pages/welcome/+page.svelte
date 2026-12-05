@@ -96,7 +96,7 @@
 	<div class="mx-auto mt-10 flex max-w-[68ch] flex-wrap gap-2">
 		{#each prototypes as entry (entry.href)}
 			<Button
-				href={toLink(entry.href, 'main', 'none')}
+				href={toLink(entry.href, 'main', 'page')}
 				target="_top"
 				lite
 				primary
@@ -105,7 +105,7 @@
 			/>
 		{/each}
 		<Button
-			href={toLink('/component/atoms/button', 'main', 'none')}
+			href={toLink('/component/atoms/button', 'main', 'page')}
 			target="_top"
 			lite
 			label="Open the Button"

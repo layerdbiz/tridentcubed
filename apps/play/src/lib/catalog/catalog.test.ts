@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import type { ComponentInfoType } from '../render/render.library';
-import { toComponents, toDocs, toEntries, toLabel, toPages, toPlayground } from './catalog';
+import { toComponents, toDocs, toEntries, toLabel, toPlayground } from './catalog';
 
 describe('toEntries', () => {
 	test('groups the html files of a folder into one entry per topic: Main, Next, then the letters', () => {
@@ -22,23 +22,8 @@ describe('toEntries', () => {
 		expect(entries[1].options[0]).toEqual({
 			slug: 'main',
 			label: 'Main',
-			url: '/assets/main.html',
-			page: '/menus'
+			url: '/assets/main.html'
 		});
-	});
-
-	test('each file has a short address of its own: the topic for Main, then the version', () => {
-		const [entry] = toEntries({
-			'/src/prototypes/workflow/main.html': '/x.html',
-			'/src/prototypes/workflow/next.html': '/y.html',
-			'/src/prototypes/workflow/a.html': '/z.html'
-		});
-
-		expect(entry.options.map((option) => option.page)).toEqual([
-			'/workflow',
-			'/workflow/next',
-			'/workflow/a'
-		]);
 	});
 
 	test('a prototype is versioned Main, Next and A, B, C…, so any other name stops the build', () => {
@@ -59,7 +44,7 @@ describe('toEntries', () => {
 				slug: 'loose',
 				path: ['loose'],
 				href: '/prototype/loose',
-				options: [{ slug: 'main', url: '/x.html', page: '/loose' }]
+				options: [{ slug: 'main', url: '/x.html' }]
 			},
 			{
 				slug: 'report/cover',
@@ -78,38 +63,6 @@ describe('toEntries', () => {
 			'/src/prototypes/Old Stuff/main.html': '/z.html'
 		};
 		expect(toEntries(found)).toEqual([]);
-	});
-});
-
-describe('toPages', () => {
-	const files = {
-		'/src/prototypes/workflow/main.html': '<p>workflow</p>',
-		'/src/prototypes/workflow/a.html': '<p>idea a</p>',
-		'/src/prototypes/report/cover/main.html': '<p>cover</p>'
-	};
-
-	test('puts every prototype file at its short address', () => {
-		expect(Object.fromEntries(toPages(files, ['prototype']))).toEqual({
-			'/workflow': '<p>workflow</p>',
-			'/workflow/a': '<p>idea a</p>',
-			'/report/cover': '<p>cover</p>'
-		});
-	});
-
-	test('stops the build when two files want one address', () => {
-		expect(() =>
-			toPages(
-				{
-					'/src/prototypes/button/a.html': '<p>a</p>',
-					'/src/prototypes/button/a/main.html': '<p>b</p>'
-				},
-				[]
-			)
-		).toThrow('Two files want /button/a');
-	});
-
-	test("stops the build when an address starts like one of play's own pages", () => {
-		expect(() => toPages(files, ['demo', 'workflow'])).toThrow('/workflow');
 	});
 });
 
@@ -142,14 +95,12 @@ describe('toComponents', () => {
 			{
 				slug: 'main',
 				label: 'Main',
-				url: '/render#c=atoms/button&story=main',
-				page: '/render#c=atoms/button&story=main'
+				url: '/render#c=atoms/button&story=main'
 			},
 			{
 				slug: 'color',
 				label: 'Color',
-				url: '/render#c=atoms/button&story=color',
-				page: '/render#c=atoms/button&story=color'
+				url: '/render#c=atoms/button&story=color'
 			}
 		]);
 	});
@@ -162,7 +113,7 @@ describe('toComponents', () => {
 			label: 'Atoms',
 			path: ['atoms'],
 			href: '/component/atoms',
-			options: [{ slug: 'main', label: 'All', url: '/render#all=atoms', page: '/render#all=atoms' }]
+			options: [{ slug: 'main', label: 'All', url: '/render#all=atoms' }]
 		});
 	});
 });
@@ -183,9 +134,7 @@ describe('toPlayground', () => {
 			label: 'Demo: Rails Debug',
 			path: ['demo', 'rails-debug'],
 			href: '/playground/demo/rails-debug',
-			options: [
-				{ slug: 'main', label: 'Main', url: '/demo/rails-debug', page: '/demo/rails-debug' }
-			]
+			options: [{ slug: 'main', label: 'Main', url: '/demo/rails-debug' }]
 		});
 		expect(entries[2]).toMatchObject({ label: 'MQ SSR', path: ['mq', 'ssr'] });
 	});
@@ -210,7 +159,7 @@ describe('toDocs', () => {
 		expect(entries[0]).toMatchObject({ kind: 'docs', label: 'Welcome', href: '/' });
 		expect(entries[1]).toMatchObject({
 			href: '/docs/colors',
-			options: [{ slug: 'main', url: '/pages/colors', page: '/pages/colors' }]
+			options: [{ slug: 'main', url: '/pages/colors' }]
 		});
 	});
 });

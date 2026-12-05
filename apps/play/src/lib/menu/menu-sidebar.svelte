@@ -22,7 +22,7 @@
 	import { readViews } from '../shell/shell.current.svelte';
 	import { SECTIONS } from '../catalog/catalog.entries';
 	import { keep, readKept } from '../shell/shell.keep';
-	import { toggle } from '../controls/controls.settings';
+	import { joinAddress, toggle } from '../controls/controls.settings';
 	import { opensScreens, shutSide, toggleSide } from './menu.side.svelte';
 	import { toFound, toRows, toTrail, toTree, type TreeFileType, type TreeType } from './menu.tree';
 
@@ -123,7 +123,7 @@
 
 	/** An address opens on the screens last shown, in light and dark, like a page of play. */
 	function toOpen(address: string): string {
-		return `${toOpenHref(address)}#s=on`;
+		return joinAddress(toOpenHref(address), 'view=screens');
 	}
 
 	function isOpenHere(address: string): boolean {
@@ -179,7 +179,7 @@
 		pageOpened.add(key);
 	}
 
-	/** Where a press on a file's name goes: filling the page, or on the screens, as the Controls say. */
+	/** Where a press on a file's name goes: the Page view, or the Screens view, as the Controls' Opens in says. */
 	function toHref(file: TreeFileType): string {
 		return opensScreens() ? file.devices : file.href;
 	}
@@ -197,7 +197,7 @@
 		const views = readViews();
 		if (page.url.pathname !== file.page) return '';
 		if (views.length === 1 && views[0] === file.option) return '';
-		return `${file.page}#v=${toggle(views, file.option).join('.')}`;
+		return joinAddress(file.page, `version=${toggle(views, file.option).join(',')}`);
 	}
 </script>
 
@@ -263,9 +263,9 @@
 		ghost
 		primary={here}
 		icon={ALONE}
-		label="On its own"
-		aria-label="{label} on a page of its own"
-		title="Open {label} on a page of its own"
+		label="Standalone"
+		aria-label="{label} standalone"
+		title="Open {label} standalone, with nothing of play around it"
 		class={ARROW}
 	/>
 {/snippet}

@@ -81,12 +81,27 @@ prototype marks the box its container queries measure with `data-container`
 poster with a zoom of its own and is sent to the client: leave it byte for
 byte unless Justin asks.
 
-Every prototype file also opens on its own, with nothing of play around it,
-at a short address: `/workflow` for Main, `/workflow/next`, `/workflow/a`
-(`src/routes/[...path]/+server.ts`, built once into plain pages). These are
-the links to send people; "Copy client link" in the Controls copies one. The
-build stops if two files want one address or one starts like a play page
-(`/prototype`, `/component`, `/docs`...).
+### Views and addresses (#640, #641; Justin, 2026-12-05)
+
+Everything play shows (prototypes, components, playground and docs pages, an
+address opened from the menu) is shown in one of three views, named in its
+address after a `?`, with every control as a word and no `#`:
+`/prototype/permissions?view=screens&version=a,b&screens=laptop,phone&theme=both`.
+
+- **Page** (`view=page`): the menu, the Controls, and the thing filling the
+  room, usable as normal.
+- **Screens** (`view=screens`): the zoomable board with the devices.
+- **Standalone** (`view=standalone`): the first version alone, full screen,
+  with nothing of play around it, not even the menu. This is the link to send
+  people; "Client link" in the Controls copies it (with a component's props as
+  `props=`). Never send Justin a Standalone link: his links are the Page view.
+
+`version=` names the versions (a component's stories), commas between. A link
+with no view named opens where the Controls' **Opens in** says (Page to
+start). The words are `toWords` and `fromAddress` in
+`controls/controls.settings.ts`; an older link with letters after a `#`
+(`#v=a&s=on`) still opens on the same view. There are no short addresses
+(`/workflow/a`) any more.
 
 ### The menu (`menu/menu-sidebar.svelte`, `menu/menu.tree.ts`)
 
@@ -104,11 +119,10 @@ that holds folders shows how many pages lie under it in a library Chip
 Atoms has no "All" row, its name opens that page. A file of the page that is
 open has a small plus that shows it beside what is showing, on the same
 screens, and a minus that takes it away again (`toBeside`). A press on a file's name opens it and shuts
-the menu on a phone. Where a press opens a page is the Controls' "Open pages
-on the screens" switch: off, the normal view; on, the devices last shown
-(`play:v4:open`, `opensScreens()` in `menu/menu.side.svelte.ts`). The small arrow at the
-far right of a row opens the same file alone, with nothing of play around it,
-in a new tab; it always shows on a phone and only under the pointer on a
+the menu on a phone. Where a press opens a page is the Controls' "Opens in":
+Page, or Screens on the devices last shown (`play:v4:open`, `opensScreens()`
+in `menu/menu.side.svelte.ts`). The small arrow at the far right of a row
+opens the same file Standalone, in a new tab; it always shows on a phone and only under the pointer on a
 desktop. The open file's whole row is lit as one piece. Folders start shut
 but for the one the page is in; what the viewer folds by hand is kept on the
 device (`play:v3:menu`).
@@ -198,9 +212,9 @@ the long lists (Props, Container) folded away until opened.
   card on a page of all components.
 - **Container**: holds the page's container to a width, for container
   queries.
-- **Open pages on the screens**: where a press in the menu opens a page (see
-  the menu).
-- **Client link** (the page alone) and **Settings** (this page in play with
+- **Opens in**: Page or Screens, where a press in the menu, or a link that
+  names no view, opens a page (see the menu).
+- **Client link** (Standalone) and **Settings** (this page in play with
   every control as it is) copy a link. They sit last.
 
 A single-choice dropdown is `controls/controls-choice.svelte`: the library Select with Up and
@@ -243,10 +257,8 @@ over the page in either, so the page stays in use while they are open. Over
 the screens the phone's sheet lies on top of them and never shrinks or moves
 them (Justin, 2026-12-03); only the page alone keeps clear of it.
 
-Every control is written into the address
-(`#v=main.a&s=none&t=both&d=auto&b=grid&k=dracula&w=600x800&c=0`), and an
-address wins over what was kept. `s=none` is the normal view and `s=on` the
-devices last shown: those are the menu's two links. What the viewer picks is
+Every control is written into the address as words (see Views and
+addresses), and an address wins over what was kept. What the viewer picks is
 kept on the device for every page (`play:v4:controls`), and only what they
 picked: a control never touched keeps each page's own start, so a component
 still opens in both themes. Whether the Controls are open (`play:v4:dock`)

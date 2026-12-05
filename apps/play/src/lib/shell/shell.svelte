@@ -1,19 +1,25 @@
 <!-- The play shell (#342, #584): the menu and the page beside it, with no bar across the top. On a phone the menu
      slides in over the page. While the menu is away its button floats at the top left of the page; while it is
      open, its close button is inside it, at the top (Justin, 2026-12-02). Its colours are the UI library's theme;
-     it brings none of its own. -->
+     it brings none of its own. In the Standalone view (`?view=standalone`, #641) there is no menu at all: the board
+     shows the page alone. -->
 <script lang="ts">
 	import { Button, Component } from '@layerd/ui';
+	import { page } from '$app/state';
 	import type { Snippet } from 'svelte';
 	import Float from './shell-float.svelte';
 	import Sidebar from '../menu/menu-sidebar.svelte';
 	import { isSideShown, isWide, shutSide, toggleSide } from '../menu/menu.side.svelte';
 
 	let { children }: { children: Snippet } = $props();
+
+	const isAlone = $derived(page.url.searchParams.get('view') === 'standalone');
 </script>
 
 <Component class="theme-base fixed inset-0 flex overflow-hidden [text-size-adjust:100%]">
-	{#if isWide()}
+	{#if isAlone}
+		<!-- Standalone: no menu. -->
+	{:else if isWide()}
 		{#if isSideShown()}
 			<div class="relative shrink-0"><Sidebar /></div>
 		{/if}
@@ -38,7 +44,7 @@
 	{/if}
 	<div class="relative flex min-h-0 min-w-0 flex-1 flex-col">
 		{@render children()}
-		{#if !isSideShown()}
+		{#if !isAlone && !isSideShown()}
 			<Float side="left">
 				<Button
 					ghost

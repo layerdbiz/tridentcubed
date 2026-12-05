@@ -4,8 +4,8 @@
 //   PROTOTYPE   a big app section with its versions, `src/prototypes/<topic>/<version>.html`, written by hand;
 //   COMPONENT   every component in the UI library, read from the library itself (`lib/render/render.library.ts`);
 //   PLAYGROUND  Justin's own test pages, the play app's Svelte pages (`src/routes/(play)` and `(mq)`).
-// Each opens in the same shell, and each prototype file also opens on its own at a short address (`/workflow`,
-// `/workflow/next`), the link to send a client.
+// Each opens in the same shell, at an address that says the view and version in words (Justin, 2026-12-05):
+// `/prototype/workflow?view=standalone&version=next` is Workflow's Next alone, the link to send a client.
 //
 // A prototype's files are its versions, the way the branches work (Justin, 2026-12-01): `main.html` is the one agreed
 // on, `next.html` the agreed change being made, and `a.html`, `b.html`, `c.html`… ideas to try that may not be wanted.
@@ -21,8 +21,6 @@ export type OptionType = {
 	label: string;
 	/** The address the shell's frames load. */
 	url: string;
-	/** The same thing on a page of its own, with nothing of play around it: the link to send. */
-	page: string;
 };
 
 export type EntryType = {
@@ -79,38 +77,13 @@ export function toEntries(found: Record<string, string>): EntryType[] {
 			href: `/prototype/${slug}`,
 			options: []
 		};
-		entry.options.push({ slug: option, label: toLabel(option), url, page: toPage(slug, option) });
+		entry.options.push({ slug: option, label: toLabel(option), url });
 		byTopic.set(slug, entry);
 	}
 
 	const entries = [...byTopic.values()].toSorted((a, b) => a.slug.localeCompare(b.slug));
 	for (const entry of entries) entry.options.sort(byVersion);
 	return entries;
-}
-
-/**
- * Every prototype file at its short address, for the page that sends each one as it is. `files` is each file's text
- * by its path. Two files may not share an address, and none may start with a folder that one of play's own pages
- * starts with (`taken`), or that page would hide it: either stops the build.
- */
-export function toPages(files: Record<string, string>, taken: string[]): Map<string, string> {
-	const pages = new Map<string, string>();
-
-	for (const entry of toEntries(files)) {
-		for (const option of entry.options) {
-			if (taken.includes(option.page.split('/')[1]))
-				throw new Error(`${option.page} starts like one of play's own pages; rename the prototype`);
-			if (pages.has(option.page)) throw new Error(`Two files want ${option.page}; rename one`);
-			pages.set(option.page, option.url);
-		}
-	}
-
-	return pages;
-}
-
-/** The short address of a topic's file: the topic itself for Main, the topic and the file's name otherwise. */
-function toPage(slug: string, option: string): string {
-	return option === 'main' ? `/${slug}` : `/${slug}/${option}`;
 }
 
 /**
@@ -129,7 +102,7 @@ export function toComponents(library: ComponentInfoType[]): EntryType[] {
 			label: toLabel(tier),
 			path: [tier],
 			href: `/component/${tier}`,
-			options: [{ slug: 'main', label: 'All', url, page: url }]
+			options: [{ slug: 'main', label: 'All', url }]
 		};
 	});
 
@@ -142,8 +115,11 @@ export function toComponents(library: ComponentInfoType[]): EntryType[] {
 			path,
 			href: `/component/${component.slug}`,
 			options: component.stories.map((story) => {
-				const url = `/render#c=${component.slug}&story=${story.slug}`;
-				return { slug: story.slug, label: story.label, url, page: url };
+				return {
+					slug: story.slug,
+					label: story.label,
+					url: `/render#c=${component.slug}&story=${story.slug}`
+				};
 			})
 		};
 	});
@@ -168,7 +144,7 @@ export function toPlayground(routeFiles: string[]): EntryType[] {
 			label,
 			path: group === 'mq' ? ['mq', ...slug.split('/')] : slug.split('/'),
 			href: `/playground/${slug}`,
-			options: [{ slug: 'main', label: 'Main', url: `/${slug}`, page: `/${slug}` }]
+			options: [{ slug: 'main', label: 'Main', url: `/${slug}` }]
 		});
 	}
 
@@ -190,7 +166,7 @@ export function toDocs(routeFiles: string[]): EntryType[] {
 			label: toLabel(slug),
 			path: [slug],
 			href: slug === 'welcome' ? '/' : `/docs/${slug}`,
-			options: [{ slug: 'main', label: 'Main', url: `/pages/${slug}`, page: `/pages/${slug}` }]
+			options: [{ slug: 'main', label: 'Main', url: `/pages/${slug}` }]
 		});
 	}
 

@@ -1,8 +1,9 @@
 // The shell's menu (#342, #584) as a tree of the folders and files on play, built from what was found, so a new folder
 // or file shows in the menu with nothing else to change. Everything is a folder (Justin, 2026-12-02): a topic is a
-// folder holding its files, Main at least, and a press on its name opens Main. Each file has two ways in: the normal
-// view, where it fills the page, and the same file on the devices.
+// folder holding its files, Main at least, and a press on its name opens Main. Each file has three ways in: the Page
+// view, where it fills the room beside the menu; the Screens view, on the devices; and Standalone, alone (#641).
 import { toLabel, type EntryType } from '../catalog/catalog';
+import { joinAddress, type ViewNameType } from '../controls/controls.settings';
 
 export type TreeFileType = {
 	key: string;
@@ -10,11 +11,11 @@ export type TreeFileType = {
 	/** The shell page that shows it, and which of its options this file is. */
 	page: string;
 	option: string;
-	/** Opens it in the normal view: the page fills the screen. */
+	/** Opens it in the Page view: menu, Controls, and the thing filling the room. */
 	href: string;
-	/** Opens it on the devices. */
+	/** Opens it in the Screens view, on the devices. */
 	devices: string;
-	/** The same thing on a page of its own, with nothing of play around it. */
+	/** Opens it in the Standalone view: alone, full screen, with nothing of play around it. */
 	alone: string;
 };
 
@@ -32,9 +33,9 @@ export type TreeType = {
 	isPage: boolean;
 };
 
-/** The address that opens one option of a shell page: `s=none` is the normal view, `s=on` the devices. */
-export function toLink(page: string, option: string, screens: 'none' | 'on'): string {
-	return `${page}#v=${option}&s=${screens}`;
+/** The address that opens one option of a shell page in a view (Justin, 2026-12-05): `?view=page&version=a`. */
+export function toLink(page: string, option: string, view: ViewNameType): string {
+	return joinAddress(page, `view=${view}&version=${option}`);
 }
 
 export function toTree(entries: EntryType[]): TreeType[] {
@@ -73,9 +74,9 @@ export function toTree(entries: EntryType[]): TreeType[] {
 			label: option.label,
 			page: entry.href,
 			option: option.slug,
-			href: toLink(entry.href, option.slug, 'none'),
-			devices: toLink(entry.href, option.slug, 'on'),
-			alone: option.page
+			href: toLink(entry.href, option.slug, 'page'),
+			devices: toLink(entry.href, option.slug, 'screens'),
+			alone: toLink(entry.href, option.slug, 'standalone')
 		}));
 		node.main = node.files[0] ?? null;
 	}

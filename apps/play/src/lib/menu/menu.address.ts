@@ -55,7 +55,7 @@ export function toAddressEntry(address: string): EntryType {
 		label: toAddressLabel(address),
 		path: [],
 		href: toOpenHref(address),
-		options: [{ slug: 'main', label: 'Main', url: address, page: address }]
+		options: [{ slug: 'main', label: 'Main', url: address }]
 	};
 }
 

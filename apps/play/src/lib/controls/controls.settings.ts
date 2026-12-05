@@ -1,6 +1,6 @@
 // The controls of a shell page (#342, #584), the same on every page: which versions are shown, in which theme, laid
 // out which way, on which background, in which colour theme, and on which screens. One plain object, written into the
-// address, so a link opens on the same view and Copy settings can say it in words. With no screen picked the page
+// address as words after a `?` (Justin, 2026-12-05), so a link opens on the same view and Copy settings can say it. With no screen picked the page
 // fills the room it is given (the normal view); with screens picked it is drawn on each device at its real size.
 import type { KindType, OptionType } from '../catalog/catalog';
 import type { DeviceKindType } from '../screens/screens.devices';
@@ -49,8 +49,8 @@ export type FrameType = {
 	/** The view and theme, when more than one is shown; empty otherwise. */
 	name: string;
 	url: string;
-	/** The option on a page of its own, with nothing of play around it. */
-	page: string;
+	/** The same thing in the Standalone view: alone, full screen, with nothing of play around it. */
+	alone: string;
 	theme: ThemeType;
 	/** The screen it is drawn on; null when it fills the room it is given. */
 	screen: ScreenType | null;
@@ -148,99 +148,193 @@ export function pickScreen(screens: ScreenType[], screen: ScreenType): ScreenTyp
 	return SCREEN_KEYS.filter((each) => picked.includes(each));
 }
 
-export function toHash(settings: SettingsType): string {
-	return [
-		`v=${settings.views.join('.')}`,
-		`s=${settings.screens.join('.') || 'none'}`,
-		`t=${settings.mode}`,
-		`d=${settings.layout}`,
-		`p=${settings.isStacked ? 1 : 0}`,
-		`b=${settings.background}`,
-		`k=${settings.colour}`,
-		`w=${settings.width}x${settings.height}`,
-		`c=${settings.isContainerOn ? settings.container : 0}`
-	].join('&');
+/**
+ * The three ways a page is shown (Justin, 2026-12-05): Page, with the menu and the Controls and the thing filling the
+ * room; Screens, on the devices; and Standalone, the thing alone, full screen, with nothing of play around it.
+ */
+export type ViewNameType = 'page' | 'screens' | 'standalone';
+
+/** Where a link with no view in it opens: the Controls' Opens in (Standalone is only ever asked for by name). */
+export const OPENS: Record<Exclude<ViewNameType, 'standalone'>, string> = {
+	page: 'Page',
+	screens: 'Screens'
+};
+
+/** The controls this browser keeps, by the word each has in the address. */
+export type KeptType =
+	| 'theme'
+	| 'layout'
+	| 'stacked'
+	| 'background'
+	| 'colour'
+	| 'devices'
+	| 'size'
+	| 'container';
+
+const KEPT: KeptType[] = [
+	'theme',
+	'layout',
+	'stacked',
+	'background',
+	'colour',
+	'devices',
+	'size',
+	'container'
+];
+
+/**
+ * The letters the address used before it said words (until 2026-12-05), so an old link still opens on the same
+ * view, and what a browser kept before then still holds.
+ */
+const LETTERS: Record<string, string> = {
+	v: 'version',
+	t: 'theme',
+	d: 'layout',
+	p: 'stacked',
+	b: 'background',
+	k: 'colour',
+	e: 'devices',
+	w: 'size',
+	c: 'container'
+};
+
+/** An address with more words on it, after a `?` or an `&` as the address already needs. */
+export function joinAddress(address: string, words: string): string {
+	if (!words) return address;
+	return `${address}${address.includes('?') ? '&' : '?'}${words}`;
 }
 
-/** The controls this browser keeps, by the letter each has in the address. */
-export type KeptType = 't' | 'd' | 'p' | 'b' | 'k' | 'e' | 'w' | 'c';
+/**
+ * Every control as words for the address (Justin, 2026-12-05: `?view=screens&version=a,b&screens=phone,laptop`), so
+ * a link opens on the same view: the view, the versions, then each control. The screens, whether they are stacked
+ * and the Custom screen's size are said only on the screens.
+ */
+export function toWords(settings: SettingsType, view?: ViewNameType): string {
+	const shown = view ?? (settings.screens.length ? 'screens' : 'page');
+	const words = [`view=${shown}`, `version=${settings.views.join(',')}`];
+	if (shown === 'screens') {
+		words.push(`screens=${settings.screens.join(',')}`);
+		if (settings.isStacked) words.push('stacked=on');
+		if (settings.screens.includes('custom'))
+			words.push(`size=${settings.width}x${settings.height}`);
+	}
+	words.push(
+		`theme=${settings.mode}`,
+		`layout=${settings.layout}`,
+		`background=${settings.background}`,
+		`colour=${settings.colour}`,
+		`container=${settings.isContainerOn ? settings.container : 'off'}`
+	);
+	return words.join('&');
+}
+
+/** The view an address asks for, or null when it names none (then the Controls' Opens in says). */
+export function toView(address: string): ViewNameType | null {
+	const params = toParams(address);
+	const view = params.get('view');
+	if (view === 'page' || view === 'screens' || view === 'standalone') return view;
+	const screens = params.get('screens');
+	if (screens === 'none') return 'page';
+	if (pickKnown(screens, SCREEN_KEYS).length) return 'screens';
+	return null;
+}
 
 /**
  * What is kept in this browser, for every page: only the controls the viewer has set themselves (`picked`), so one
  * never touched keeps its own start on each page (a component still opens in both themes). The versions are a page's
- * own and are not kept, nor whether the devices are showing: the menu's two links say that.
+ * own and are not kept, nor the view: the Controls' Opens in says that.
  */
 export function toKept(settings: SettingsType, picked: Iterable<KeptType>): string {
 	const values: Record<KeptType, string> = {
-		t: settings.mode,
-		d: settings.layout,
-		p: settings.isStacked ? '1' : '0',
-		b: settings.background,
-		k: settings.colour,
-		e: settings.devices.join('.'),
-		w: `${settings.width}x${settings.height}`,
-		c: String(settings.isContainerOn ? settings.container : 0)
+		theme: settings.mode,
+		layout: settings.layout,
+		stacked: settings.isStacked ? 'on' : 'off',
+		background: settings.background,
+		colour: settings.colour,
+		devices: settings.devices.join(','),
+		size: `${settings.width}x${settings.height}`,
+		container: settings.isContainerOn ? String(settings.container) : 'off'
 	};
 	const kept = new Set(picked);
-	return (Object.keys(values) as KeptType[])
-		.filter((key) => kept.has(key))
+	return KEPT.filter((key) => kept.has(key))
 		.map((key) => `${key}=${values[key]}`)
 		.join('&');
 }
 
 /** The controls a kept line holds: the ones the viewer set. */
 export function toPicked(kept: string): KeptType[] {
-	const known: KeptType[] = ['t', 'd', 'p', 'b', 'k', 'e', 'w', 'c'];
-	const params = new URLSearchParams(kept);
-	return known.filter((key) => params.has(key));
+	const params = toParams(kept);
+	return KEPT.filter((key) => params.has(key));
 }
 
 /**
  * Reads an address (or what was kept) back over `base`; anything unknown is dropped and that control keeps its base
- * value. `s=none` is the normal view and `s=on` the devices last shown, which is what the menu's two links say.
+ * value. `view=page` and `view=standalone` show no screens; `view=screens` shows the ones named, or the devices last
+ * shown. With no view named, whether the screens show is left as `base` has it.
  */
-export function fromHash(hash: string, base: SettingsType, options: OptionType[]): SettingsType {
-	const params = new URLSearchParams(hash.replace(/^#/, ''));
+export function fromAddress(
+	address: string,
+	base: SettingsType,
+	options: OptionType[]
+): SettingsType {
+	const params = toParams(address);
 	const settings = { ...base };
 
 	const views = pickKnown(
-		params.get('v'),
+		params.get('version'),
 		options.map((option) => option.slug)
 	);
 	if (views.length) settings.views = views;
 
-	const devices = pickKnown(params.get('e'), SCREEN_KEYS);
+	const devices = pickKnown(params.get('devices'), SCREEN_KEYS);
 	if (devices.length) settings.devices = inOrder(devices);
 
-	const screens = params.get('s');
-	if (screens === 'none') settings.screens = [];
-	else if (screens === 'on') settings.screens = [...settings.devices];
-	else {
-		const picked = pickKnown(screens, SCREEN_KEYS);
-		if (picked.length) settings.screens = inOrder(picked);
-	}
+	const named = inOrder(pickKnown(params.get('screens'), SCREEN_KEYS));
+	const view = toView(address);
+	if (view === 'page' || view === 'standalone') settings.screens = [];
+	else if (view === 'screens') settings.screens = named.length ? named : [...settings.devices];
 	if (settings.screens.length) settings.devices = [...settings.screens];
 
-	settings.mode = pickOne(params.get('t'), MODES) ?? settings.mode;
-	settings.layout = pickOne(params.get('d'), LAYOUTS) ?? settings.layout;
-	const stacked = params.get('p');
-	if (stacked === '1' || stacked === '0') settings.isStacked = stacked === '1';
-	settings.background = pickOne(params.get('b'), BACKGROUNDS) ?? settings.background;
-	settings.colour = pickOne(params.get('k'), COLOURS) ?? settings.colour;
+	settings.mode = pickOne(params.get('theme'), MODES) ?? settings.mode;
+	settings.layout = pickOne(params.get('layout'), LAYOUTS) ?? settings.layout;
+	const stacked = params.get('stacked');
+	if (stacked === 'on' || stacked === '1') settings.isStacked = true;
+	if (stacked === 'off' || stacked === '0') settings.isStacked = false;
+	settings.background = pickOne(params.get('background'), BACKGROUNDS) ?? settings.background;
+	settings.colour = pickOne(params.get('colour'), COLOURS) ?? settings.colour;
 
-	const size = /^(\d+)x(\d+)$/.exec(params.get('w') ?? '');
+	const size = /^(\d+)x(\d+)$/.exec(params.get('size') ?? '');
 	if (size) {
 		settings.width = toSize(Number(size[1]));
 		settings.height = toSize(Number(size[2]));
 	}
 
-	const container = params.get('c');
-	if (container !== null && /^\d+$/.test(container)) {
-		settings.isContainerOn = Number(container) > 0;
-		if (settings.isContainerOn) settings.container = toSize(Number(container), CONTAINER_LIMITS);
+	const container = params.get('container');
+	if (container === 'off' || container === '0') settings.isContainerOn = false;
+	else if (container !== null && /^\d+$/.test(container)) {
+		settings.isContainerOn = true;
+		settings.container = toSize(Number(container), CONTAINER_LIMITS);
 	}
 
 	return settings;
+}
+
+/**
+ * The words of an address, with the letters an older link or kept line used read as the words they stand for
+ * (`s=none` the page, `s=on` the devices last shown), and a `#` read like a `?`.
+ */
+function toParams(address: string): URLSearchParams {
+	const params = new URLSearchParams(address.replace(/^[?#]/, '').replace('#', '&'));
+	for (const [letter, word] of Object.entries(LETTERS)) {
+		const value = params.get(letter);
+		if (value !== null && !params.has(word)) params.set(word, value);
+	}
+	const screens = params.get('s');
+	if (screens !== null && !params.has('view') && !params.has('screens')) {
+		if (screens === 'on') params.set('view', 'screens');
+		else params.set('screens', screens);
+	}
+	return params;
 }
 
 /** The themes a mode shows: the viewer's own for System, both for Both. */
@@ -256,7 +350,8 @@ export function toThemes(mode: ModeType, system: ThemeType): ThemeType[] {
 export function toFrames(
 	settings: SettingsType,
 	options: OptionType[],
-	system: ThemeType
+	system: ThemeType,
+	href = ''
 ): FrameType[] {
 	const frames: FrameType[] = [];
 	const themes = toThemes(settings.mode, system);
@@ -273,7 +368,7 @@ export function toFrames(
 				view: view.slug,
 				name: words.join(' · '),
 				url: view.url,
-				page: view.page,
+				alone: joinAddress(href, `view=standalone&version=${view.slug}&theme=${theme}`),
 				theme
 			};
 
@@ -354,7 +449,7 @@ export function toSettingsText(
 		`Screens: ${screens.join(', ') || 'None'}`,
 		`Container: ${settings.isContainerOn ? `${settings.container} px` : 'Off'}`
 	];
-	return `${words.join(' · ')}\n${link}#${toHash(settings)}`;
+	return `${words.join(' · ')}\n${joinAddress(link, toWords(settings))}`;
 }
 
 function inOrder(screens: ScreenType[]): ScreenType[] {
@@ -364,7 +459,7 @@ function inOrder(screens: ScreenType[]): ScreenType[] {
 function pickKnown<T extends string>(value: string | null, known: readonly T[]): T[] {
 	if (!value) return [];
 	const picked = value
-		.split('.')
+		.split(/[,.]/)
 		.filter((each): each is T => (known as readonly string[]).includes(each));
 	return [...new Set(picked)];
 }
