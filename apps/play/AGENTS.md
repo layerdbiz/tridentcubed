@@ -344,10 +344,13 @@ height in pixels while it is Full (`fixHeights`), so a part built on the
 screen's height keeps the device's height instead of stretching. An app's
 shell that scrolls only inside (a bar over a list that scrolls, the kit's
 starter, the playground's pages) grows by what its longest scroller hides,
-and keeps its screen heights so the shell grows with the frame. Left as
-they are: height media queries and script that reads `innerHeight` see the
-tall frame in Full, and a shell with several scrollers grows only by the
-longest.
+and keeps its screen heights so the shell grows with the frame. In Full the
+page's script is told its window is the device's height (`innerHeight`,
+`fixWindowHeight`), so a drawing it sizes to the window stays a screen tall:
+tridentcubed.com's 3D globe was drawn 20,000 px tall, more than a phone's
+graphics hold, and the screens glitched. Left as they are: height media
+queries see the tall frame in Full, and a shell with several scrollers grows
+only by the longest.
 
 A single-choice dropdown is `controls/controls-choice.svelte`: the library Select with Up and
 Down stepping to the next choice, as a plain select menu does.

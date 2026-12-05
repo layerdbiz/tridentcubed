@@ -9,7 +9,8 @@
 // would stretch with a frame grown that tall, so in Full those heights are written as the device's height in pixels
 // (`fixHeights`), in the page's style rules and in its elements' own styles, and put back otherwise. An app's shell
 // that never scrolls as a whole, only inside (a bar over a list that scrolls), grows by what its longest scroller
-// hides instead, and keeps its screen heights so the shell grows with the frame.
+// hides instead, and keeps its screen heights so the shell grows with the frame. In Full the page's script is told
+// its window is the device's height too (`fixWindowHeight`), so what it sizes to the window stays a screen tall.
 import {
 	toPageSize,
 	type FoundType,
@@ -221,6 +222,35 @@ export function fixHeights(iframe: HTMLIFrameElement, height: number | null) {
 	}
 	for (const element of doc.querySelectorAll<HTMLElement>('[style*="vh"]'))
 		fixStyle(element.style, height, true);
+	if (doc.defaultView) fixWindowHeight(doc.defaultView, height);
+}
+
+/** The window height each frame's page was given, and how its own `innerHeight` was before play changed it. */
+const windows = new WeakMap<Window, { height: number; was: PropertyDescriptor | undefined }>();
+
+/**
+ * Tells the page's script its window is `height` tall, not the frame's whole height; null puts it back. A script that
+ * sizes a drawing to the window (a 3D globe sized to `innerHeight`) made it the page's whole height in Full, 20,000
+ * pixels and more, more than a phone's graphics can hold, and the screens glitched (Justin, 2026-12-05). The page is
+ * told its window changed size, so it draws again at the new height.
+ */
+export function fixWindowHeight(win: Window, height: number | null) {
+	const kept = windows.get(win);
+	if ((kept?.height ?? null) === height) return;
+	try {
+		if (height === null) {
+			if (kept?.was) Object.defineProperty(win, 'innerHeight', kept.was);
+			else delete (win as { innerHeight?: number }).innerHeight;
+			windows.delete(win);
+		} else {
+			const was = kept ? kept.was : Object.getOwnPropertyDescriptor(win, 'innerHeight');
+			Object.defineProperty(win, 'innerHeight', { configurable: true, get: () => height });
+			windows.set(win, { height, was });
+		}
+		win.dispatchEvent(new (win as Window & typeof globalThis).Event('resize'));
+	} catch {
+		// A window that will not let its height be changed keeps its own.
+	}
 }
 
 function fixRules(rules: CSSRuleList, height: number | null) {
