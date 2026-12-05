@@ -225,7 +225,9 @@ export function fixHeights(iframe: HTMLIFrameElement, height: number | null) {
 
 function fixRules(rules: CSSRuleList, height: number | null) {
 	for (const rule of rules) {
-		if ('style' in rule && rule.style instanceof Object)
+		// Read as a plain object: a rule of the frame's page is made in the frame's own window, so `instanceof`
+		// against play's window is never true, and no screen height in a sheet was ever fixed (Justin, 2026-12-05).
+		if ('style' in rule && typeof rule.style === 'object' && rule.style)
 			fixStyle(rule.style as CSSStyleDeclaration, height, false);
 		if ('cssRules' in rule && rule.cssRules) fixRules(rule.cssRules as CSSRuleList, height);
 	}

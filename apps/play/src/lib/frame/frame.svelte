@@ -55,6 +55,15 @@
 
 	/** How soon after a change in the page it is measured again, at most, in milliseconds. */
 	const SETTLE = 120;
+	/**
+	 * How long after play measures a page its `resize` is taken as the echo of that measuring, in milliseconds. To
+	 * measure, play sets the frame to two widths and back, and the page is told its window changed size. A page that
+	 * draws itself again on `resize` then changes, which would be measured again, and so on without end: its presses
+	 * landed on buttons already drawn over, or were lost (Justin, 2026-12-05).
+	 */
+	const ECHO = 250;
+	/** How near that `resize` a change in the page must come to be its answer, in milliseconds. */
+	const ECHO_SPAN = 60;
 
 	/** The set a library icon named by a plain word is drawn from. */
 	const ICONS = 'mdi';
@@ -67,6 +76,8 @@
 	let stopSizing = () => {};
 	/** Whether the page's screen heights are written as pixels now (Full). */
 	let isFixed = false;
+	/** When play last measured the page. */
+	let measuredAt = -Infinity;
 	let stopFrame = () => {};
 	let stopThrough = () => {};
 	/** The page last made ready, so a site passed through play is made ready once per page, as soon as it is read. */
@@ -100,6 +111,7 @@
 	function resize() {
 		if (!iframe || !sizing) return;
 		const size = measureFrame(iframe, sizing.device, sizing.across, sizing.down);
+		measuredAt = performance.now();
 		const isFull =
 			size !== null &&
 			!size.isShell &&
@@ -120,10 +132,24 @@
 			return;
 		}
 		let timer: ReturnType<typeof setTimeout> | undefined;
+		/** When the page was last told its window changed size by play's measuring, and when it changed since. */
+		let echoAt = -Infinity;
+		let changedAt: number[] = [];
+		const onEcho = () => {
+			if (performance.now() - measuredAt < ECHO) echoAt = performance.now();
+		};
+		view.addEventListener('resize', onEcho, true);
+		/** Every change since play last measured came with the page's answer to being measured. */
+		const isEcho = () =>
+			echoAt > measuredAt &&
+			changedAt.every((at) => at > measuredAt && Math.abs(at - echoAt) < ECHO_SPAN);
 		const later = () => {
+			changedAt.push(performance.now());
 			timer ??= setTimeout(() => {
 				timer = undefined;
-				resize();
+				const skip = isEcho();
+				changedAt = [];
+				if (!skip) resize();
 			}, SETTLE);
 		};
 		// The page's own observers, so they follow its document.
@@ -135,6 +161,7 @@
 		void doc.fonts?.ready.then(later);
 		stopSizing = () => {
 			clearTimeout(timer);
+			view.removeEventListener('resize', onEcho, true);
 			sizes.disconnect();
 			changes.disconnect();
 		};
