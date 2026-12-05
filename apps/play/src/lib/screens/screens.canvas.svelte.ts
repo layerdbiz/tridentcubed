@@ -24,8 +24,10 @@ export class Canvas {
 	content: SizeType & { x?: number; y?: number } = { width: 1, height: 1 };
 	/** True while a device is being moved or pulled to a new size: the view is not fitted again until it is let go. */
 	isHeld = false;
-	/** Pixels at the top that the two floating buttons sit over, left clear when fitting. */
+	/** Pixels at the top that the menu's floating button sits over, left clear when fitting. */
 	top = $state(0);
+	/** Pixels at the bottom that the Controls' bar sits over, left clear when fitting (#654). */
+	bottom = $state(0);
 	#origin = { left: 0, top: 0 };
 	#pinch: PinchStartType | null = null;
 	#glide = 0;
@@ -42,9 +44,12 @@ export class Canvas {
 			this.stage = { width: rect.width, height: rect.height };
 	}
 
-	/** The room the devices are fitted into: the stage, less the strip under the floating buttons. */
+	/** The room the devices are fitted into: the stage, less the strips under the floating button and the bar. */
 	get room(): SizeType {
-		return { width: this.stage.width, height: Math.max(1, this.stage.height - this.top) };
+		return {
+			width: this.stage.width,
+			height: Math.max(1, this.stage.height - this.top - this.bottom)
+		};
 	}
 
 	set(view: ViewType, isFitted = false) {

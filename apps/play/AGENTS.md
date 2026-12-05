@@ -197,24 +197,39 @@ and its frames do not move together, and the Controls say so. The page is
 measured as soon as it has been read, before its pictures have all come,
 and again as they arrive (`frame/frame.svelte`).
 
-### No top bar: floating buttons
+### No top bar: the menu's button and the Controls' bar
 
-`shell/shell-float.svelte` draws the only things play puts over a page: the menu's
-button top left (`shell/shell.svelte`), and top right (`board/board.svelte`) the quick
-switch between the page alone and the page on the screens, with the Controls'
-button beside it while the Controls are shut. There is no bar, no strip behind them and no zoom buttons:
-the page or the devices take the whole room (`canvas.top` keeps the fitted
-devices clear of the buttons).
+Play puts two things over a page: the menu's floating button top left
+(`shell/shell-float.svelte`, `shell/shell.svelte`), and the Controls' bar at
+the bottom (below). There is no top bar and no zoom buttons: the devices
+take the whole room, fitted clear of both (`canvas.top`, `canvas.bottom`),
+and the page view keeps the strip under the bar clear, so a prototype's own
+bar at its foot is never hidden.
 
-### The Controls (`board/board.svelte`, `controls/controls.settings.ts`, `controls/controls-dock.svelte`, `controls/controls-sheet.svelte`)
+### The Controls (`board/board.svelte`, `controls/controls.settings.ts`, `controls/controls-bar.svelte`, `controls/controls-picks.svelte`)
 
-The same on every page, as his Storybook had them, kept small (Justin,
-2026-12-02): no describing text, each choice a library Select dropdown, and
-the long lists (Props, Container) folded away until opened.
+A black bar at the bottom, the same on every page and every screen size
+(#654; Justin, 2026-12-05, who picked controls prototype A of #650,
+`src/prototypes/play-controls/a.html`). It is the app's own phone menu bar
+(`apps/app/src/lib/shell/shell-bar.svelte`: round, the theme's shade, icons
+only), nearly the whole width on a phone and in the middle on a desktop.
+Each icon shows what is picked now (the versions as their letters). Behind
+it rests a second bar in the light grey of the app's edit panels, with small
+corners and its grab bar always in sight; a press on an icon slides it up
+with that control's choices, each an icon with its name under it, the
+picked ones lit (`controls-picks.svelte`). A press on the same icon, on the
+grab bar or anywhere else slides it back. The last icon, **More**, grows it
+into a tall sheet of cards for what is not a quick pick: Opens in, the
+Width and Height on the screens, a component's Props and Helpers, the
+Container, and the two links. A control that does nothing on a page is not
+in the bar (Background only for a component, Colour theme not for a
+prototype or a site).
+
+- **View**: Page or Screens, with what belongs to the view beside them:
+  Present and Names (the slides' names) on a page with more than one
+  version, Names (the line over each screen) and Stacked on the screens.
 
 - **Versions**: one, or several side by side; while presenting, the one shown.
-- **Presentation** and **Show names**, on the page view of a page with more
-  than one version: see Views and addresses.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
 - **Direction** (#644; Justin, 2026-12-05; `layout=` in the address,
   `screens/screens.layout.ts`, `screens/screens.direction.ts`): which way
@@ -242,6 +257,8 @@ the long lists (Props, Container) folded away until opened.
   On the page view the same words lay several versions side by side:
   Horizontal in a row, Vertical in a column, and Auto across in a wide
   window and down in a tall one.
+  On the screens its choices end with **Fit**, which fits every screen in
+  view.
 - **Screen names**, on the screens: shows or hides the line above each
   screen with its name, size, drag handle and open arrow (`play:v4:names`;
   Justin, 2026-12-03: it gets in the way on a phone). Hidden, a screen
@@ -358,22 +375,14 @@ and place the viewer leaves the canvas on are kept for those screens
 (`play:v4:view`), so the next page opens on the same view and nothing jumps;
 Fit goes back to the fitted view.
 
-Where they show (`controls/controls-dock.svelte`): on a desktop, a panel the whole height of
-the page that slides in from the right and sits beside the page. On a phone,
-a sheet that slides up from the bottom (`controls/controls-sheet.svelte`, play's own piece on
-the base `Component`, since the library's Dialog always covers the page):
-it opens at 40% of the screen, its grab bar slides it to three quarters or
-the whole screen, and let go lower than a quarter it closes. Nothing is laid
-over the page in either, so the page stays in use while they are open. Over
-the screens the phone's sheet lies on top of them and never shrinks or moves
-them (Justin, 2026-12-03); only the page alone keeps clear of it.
+The bar and its second bar lie over the screens and never shrink or move
+them (Justin, 2026-12-03); the page view keeps clear of the bar itself.
 
 Every control is written into the address as words (see Views and
 addresses), and an address wins over what was kept. What the viewer picks is
 kept on the device for every page (`play:v4:controls`), and only what they
 picked: a control never touched keeps each page's own start, so a component
-still opens in both themes. Whether the Controls are open (`play:v4:dock`)
-and how tall the phone's sheet is (`play:v4:sheet`) are kept too.
+still opens in both themes.
 
 ### Pages scroll up and down only
 
@@ -446,7 +455,7 @@ and the monorepo pull it in.
   classes (`theme-base`, `theme-heavy`, `bg-base-200-800`...). The library is
   frozen (Justin, 2026-11-30): never change `packages/ui` without his yes; a
   piece it lacks is built in this app from the library's base `Component`
-  (`shell/shell-float.svelte`, `controls/controls-sheet.svelte`), and a library piece is dressed from outside with classes
+  (`shell/shell-float.svelte`, `controls/controls-bar.svelte`), and a library piece is dressed from outside with classes
   (the menu's Accordion).
 - The first link, `/kit/starter`, forwards to `/prototype/kit`, and the old
   `/library/...` addresses forward to `/playground/...` (`vercel.json`).
