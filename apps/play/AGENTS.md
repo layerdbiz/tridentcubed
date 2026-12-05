@@ -312,9 +312,8 @@ and the monorepo pull it in.
   `persist` reaches its Switch and Select; then it moves over to `persist`.
   It groups the controls Content, Layout, Styles, States,
   Events (`toGroups`). An event shows how many times the component told it.
-- Play builds from the `play` branch, which takes every push to `next` by
-  itself (`.github/workflows/play-follows-next.yml`; Justin, 2026-12-02), so
-  a component made on `next` shows here about two minutes later.
+- Play builds from `next` (Justin, 2026-12-05, #637), so a component made
+  on `next` shows here with the same push.
 
 ### Rules that stay
 
@@ -331,9 +330,10 @@ and the monorepo pull it in.
 - The site is public and so is this repository: made-up sample data only,
   never client names, jobs, photos or documents. Search engines are kept out
   by `vercel.json` (X-Robots-Tag) and the robots meta in `src/app.html`.
-- Push to the `play` branch: Vercel builds only this app, in about a minute,
-  with no GitHub checks. The `play` branch changes only `apps/play`: a fix
-  that belongs to the library, the app or anywhere else is made on `next`,
-  and reaches play with that push (root `AGENTS.md`, "Where work lands"). A prototype becomes Svelte only when it wins and
-  turns into real app code, which goes on `next`.
+- Work on Play lands on `next` like any other work (root `AGENTS.md`,
+  "Where work lands"), and the same push can change the library, the app or
+  anything else Play needs. Every push to `next` builds Play on Vercel in
+  about a minute. Play is checked like the other apps (types, tests, a
+  build) on its way into `dev`. A prototype becomes Svelte only when it wins
+  and turns into real app code in `apps/app`.
 - Tests: `pnpm --filter play test` (logic in `src/lib/<place>/*.test.ts`).

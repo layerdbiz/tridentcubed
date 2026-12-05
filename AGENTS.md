@@ -33,16 +33,13 @@ Oneezy skills and any other skill where they disagree.
   next first.
 - **`main`** changes only when Justin says so: never merge into, push to,
   or modify it.
-- **`play`** holds the team's prototypes at play.tridentcubed.com (#342),
-  made-up data only. Like `next`, it runs no GitHub checks. Play follows
-  `next` (Justin, 2026-12-02): every push to `next` is merged into `play` by
-  `.github/workflows/play-follows-next.yml`, so Play shows the library and
-  the app as they are on `next` about two minutes later. Nothing moves the
-  other way. The `play` branch changes only `apps/play`: a fix found while
-  working in Play that belongs to the library, the app or anywhere else is
-  made on `next` like any other work, and reaches Play with that push.
-- **Long-lived**: `main`, `dev`, `next` and `play` stay forever; never
-  delete them.
+- **Play lives on `next`** (Justin, 2026-12-05, #637): `apps/play` is
+  work on `next` like the app and the packages, and one push to `next` can
+  change all of them. play.tridentcubed.com (#342, made-up data only) is
+  built from `next` by its own Vercel project, and Play travels with `next`
+  into `dev` and `main`, checked there like the other apps. There is no
+  `play` branch any more.
+- **Long-lived**: `main`, `dev` and `next` stay forever; never delete them.
 - **Tickets close when their work reaches `dev`.** On every push to `dev`,
   `.github/workflows/close-issues.yml` closes the tickets of each pull
   request into `next` that the push brings, the one its branch is named for

@@ -1,14 +1,14 @@
 # Deletes a pull request's head branch once the PR is merged, so nobody has to tap "Delete branch"
 # on GitHub. Stands in for the repository setting "Automatically delete head branches", which a
-# cloud session cannot switch on. `dev`, `main`, `next` (risky and overnight work, #341) and `play`
-# (prototypes, #342) are never deleted, and a branch from a fork is left alone.
+# cloud session cannot switch on. `dev`, `main` and `next` (risky and overnight work and Play, #341,
+# #637) are never deleted, and a branch from a fork is left alone.
 #
 # Every run also sweeps branches left behind, so nothing has to be run by hand. A branch goes when
 # any of these holds:
 # - its newest PR is merged and the branch still points at the commit that PR merged (a branch
 #   someone has pushed to since is kept), or
 # - its newest PR was closed without merging, nothing was pushed since, and its tip is already inside
-#   next or play: the work moved there whole (the overnight branch became next this way, #341), or
+#   next: the work moved there whole (the overnight branch became next this way, #341), or
 # - everything it changed is already on dev byte for byte, however it got there (squash, cherry-pick,
 #   a copy in another PR), so deleting the name loses nothing, or
 # - it has no commits of its own and no open PR, and its tip is two days old or more: it was cut
@@ -47,7 +47,7 @@ jobs:
           BRANCH: ${{ github.event.pull_request.head.ref }}
         run: |
           case "$BRANCH" in
-            dev|main|next|play) echo "kept: $BRANCH is protected"; exit 0 ;;
+            dev|main|next) echo "kept: $BRANCH is protected"; exit 0 ;;
           esac
           if gh api -X DELETE "repos/$REPO/git/refs/heads/$BRANCH"; then
             echo "deleted: $BRANCH"
@@ -75,7 +75,7 @@ jobs:
           git for-each-ref --format='%(refname:strip=3) %(objectname)' refs/remotes/origin |
           while read -r name sha; do
             case "$name" in
-              dev|main|next|play|HEAD) continue ;;
+              dev|main|next|HEAD) continue ;;
             esac
 
             # 1. The newest PR for the branch merged and nothing was pushed since.
@@ -89,9 +89,9 @@ jobs:
                 delete "$name" "PR #$number merged"
                 continue
               fi
-              # 1b. The PR closed unmerged and its whole branch already lives on next or play.
+              # 1b. The PR closed unmerged and its whole branch already lives on next.
               if [ "$state" = "closed" ] && [ "$merged_at" = "-" ] && [ "$head_sha" = "$sha" ]; then
-                for home in next play; do
+                for home in next; do
                   if git merge-base --is-ancestor "$sha" "origin/$home" 2>/dev/null; then
                     delete "$name" "PR #$number closed, its work is on $home"
                     continue 2

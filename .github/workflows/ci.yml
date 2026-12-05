@@ -7,10 +7,9 @@
 # starts before the pull request exists; its results show on the pull request through the head commit.
 # It tests the branch as pushed, not the branch combined with the newest dev: the run on dev after
 # every merge tests the combined result. main takes only promotions from dev, and persist is never
-# touched, so neither is checked here. next (risky and overnight work, next.app.tridentcubed.com) and
-# play (prototypes, play.tridentcubed.com) skip the checks on purpose, so a push shows up in about a
-# minute (#341, #342); work that moves from next into dev is checked on its way in. play takes every push
-# to next by play-follows-next.yml and gives nothing back.
+# touched, so neither is checked here. next (risky and overnight work, next.app.tridentcubed.com, and
+# Play at play.tridentcubed.com) skips the checks on purpose, so a push shows up in about a minute (#341,
+# #637); work that moves from next into dev is checked on its way in, Play included.
 #
 # The gate is the root package.json's `check` script, the same command a thread runs locally
 # (`pnpm check`). Here its two halves run side by side instead of one after the other (#254), since
@@ -22,7 +21,7 @@
 # No build step comes first: the apps alias `@layerd/ui` to the UI source (packages/config/vite), so
 # `@layerd/ui/ui.css` resolves without the styles build, and dev stays green on a fresh clone (#129).
 #
-# build (app) and build (site): `pnpm build` inside the app folder from a clean checkout, the way
+# build (app), build (site) and build (play): `pnpm build` inside the app folder from a clean checkout, the way
 # Vercel builds each project, with no workspace build before it. The 2026-10-03 retro's #86 passed a
 # local workspace build and failed both previews because the gate's build had a different shape.
 #
@@ -36,7 +35,7 @@ name: ci
 
 on:
   push:
-    branches: ['**', '!main', '!persist', '!next', '!play']
+    branches: ['**', '!main', '!persist', '!next']
   workflow_dispatch:
 
 # A new push to a branch cancels that branch's running checks; a run on dev itself always finishes,
@@ -77,8 +76,8 @@ jobs:
             run: pnpm --filter app test --shard=1/2
           - name: app 2/2
             run: pnpm --filter app test --shard=2/2
-          - name: site and ui
-            run: pnpm --filter site --filter @layerd/ui --filter @layerd/tools test
+          - name: site, ui and play
+            run: pnpm --filter site --filter @layerd/ui --filter @layerd/tools --filter play test
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
@@ -95,7 +94,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        app: [app, site]
+        app: [app, site, play]
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v6
