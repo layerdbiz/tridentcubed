@@ -14,6 +14,7 @@
 	import { fixHeights, measureFrame } from './frame.size';
 	import { followThrough } from './frame.through';
 	import { THROUGH } from '../site/site.through';
+	import { setMoved } from '../shell/shell.current.svelte';
 	import type { HeightType, PageSizeType, WidthType } from '../screens/screens.size';
 	import type { SizeType } from '../screens/screens.viewport';
 
@@ -78,8 +79,34 @@
 	let isFixed = false;
 	/** When play last measured the page. */
 	let measuredAt = -Infinity;
+	/**
+	 * Whether play found nothing drawn when it last measured. A page that draws itself after it loads (the docs pages
+	 * do) then changes right after play measured it; that is never an echo, or it would keep the device's height
+	 * until a refresh (Justin, 2026-12-05: Colors opened from the menu in Full).
+	 */
+	let wasEmpty = true;
 	let stopFrame = () => {};
 	let stopThrough = () => {};
+	/** Whether this frame shows a site passed through play (#653). */
+	const isThrough = $derived(kind === 'address' && url.startsWith(`${THROUGH}/`));
+	/**
+	 * What the frame loads. A site passed through play that has gone to another page by a link already shows the
+	 * address the board then hands back, so it is not loaded again.
+	 */
+	let src = $state(untrack(() => `${url}${extra}`));
+	$effect(() => {
+		const next = `${url}${extra}`;
+		untrack(() => {
+			if (next !== src && !(isThrough && toHere() === new URL(next, location.href).href))
+				src = next;
+		});
+	});
+	/** The page the frame shows now, or nothing before it is read. */
+	function toHere(): string | null {
+		const doc = toDocument();
+		return doc && doc.URL !== 'about:blank' ? doc.URL : null;
+	}
+
 	/** The page last made ready, so a site passed through play is made ready once per page, as soon as it is read. */
 	let shown: Document | null = null;
 
@@ -101,8 +128,7 @@
 		stopFrame = win && onframe ? onframe(win) : () => {};
 		// A site passed through play: its links load the next page through play too, so it is measured again (#653).
 		stopThrough();
-		stopThrough =
-			doc && kind === 'address' && url.startsWith(`${THROUGH}/`) ? followThrough(doc) : () => {};
+		stopThrough = doc && isThrough ? followThrough(doc) : () => {};
 		isFixed = false;
 		watchSize();
 	}
@@ -112,6 +138,7 @@
 		if (!iframe || !sizing) return;
 		const size = measureFrame(iframe, sizing.device, sizing.across, sizing.down);
 		measuredAt = performance.now();
+		wasEmpty = size?.found == null;
 		const isFull =
 			size !== null &&
 			!size.isShell &&
@@ -141,6 +168,7 @@
 		view.addEventListener('resize', onEcho, true);
 		/** Every change since play last measured came with the page's answer to being measured. */
 		const isEcho = () =>
+			!wasEmpty &&
 			echoAt > measuredAt &&
 			changedAt.every((at) => at > measuredAt && Math.abs(at - echoAt) < ECHO_SPAN);
 		const later = () => {
@@ -244,12 +272,18 @@
 
 	// A site passed through play waits for every picture before it says it has loaded, which can take seconds on a big
 	// page. Its page is made ready as soon as it has been read instead, and again when it has loaded (#653).
+	// Where it has gone, by a link or by its own script, is told to the board, which writes it into play's address.
 	$effect(() => {
-		if (kind !== 'address' || !url.startsWith(`${THROUGH}/`)) return;
+		if (!isThrough) return;
+		let told = '';
 		const timer = setInterval(() => {
 			const doc = toDocument();
 			if (doc && doc !== shown && doc.readyState !== 'loading' && doc.URL !== 'about:blank')
 				untrack(onload);
+			const here = doc?.location;
+			if (!here || !here.pathname.startsWith(`${THROUGH}/`)) return;
+			const at = `${here.pathname}${here.search}${here.hash}`;
+			if (at !== told) setMoved((told = at));
 		}, 150);
 		return () => clearInterval(timer);
 	});
@@ -275,7 +309,7 @@
 
 <iframe
 	bind:this={iframe}
-	src="{url}{extra}"
+	{src}
 	{title}
 	{onload}
 	class="block size-full border-0"

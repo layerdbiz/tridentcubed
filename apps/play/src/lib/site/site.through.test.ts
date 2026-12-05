@@ -4,7 +4,9 @@ import {
 	isMedia,
 	isPublicHost,
 	toThrough,
+	toImportMap,
 	toThroughCss,
+	toThroughFallback,
 	toThroughHtml,
 	toThroughLink
 } from './site.through';
@@ -61,7 +63,8 @@ describe('rewriting a page', () => {
 			'<a href="/privacy">P</a><img src=\'/a.webp\'><a href="//cdn.x.com/y">C</a>' +
 			'<a href="https://example.com/z">Z</a><link href="./_app/a.css"><a href="#top">T</a>';
 		expect(toThroughHtml(html, 'example.com')).toBe(
-			'<a href="/through/example.com/privacy">P</a><img src=\'/through/example.com/a.webp\'>' +
+			toImportMap('example.com') +
+				'<a href="/through/example.com/privacy">P</a><img src=\'/through/example.com/a.webp\'>' +
 				'<a href="//cdn.x.com/y">C</a><a href="https://example.com/z">Z</a>' +
 				'<link href="./_app/a.css"><a href="#top">T</a>'
 		);
@@ -74,8 +77,18 @@ describe('rewriting a page', () => {
 				'x.com'
 			)
 		).toBe(
-			'<img srcset="/through/x.com/a.webp 1x, /through/x.com/b.webp 2x">' +
+			toImportMap('x.com') +
+				'<img srcset="/through/x.com/a.webp 1x, /through/x.com/b.webp 2x">' +
 				'<div style="background:url(/through/x.com/c.png)">'
+		);
+	});
+
+	test("a script's imports from the site's root load through play; play's own stay", () => {
+		expect(toImportMap('x.com')).toBe(
+			'<script type="importmap">{"imports":{"/":"/through/x.com/","/through/":"/through/"}}</script>'
+		);
+		expect(toThroughHtml('<html><head lang="en"><title>T</title></head></html>', 'x.com')).toBe(
+			`<html><head lang="en">${toImportMap('x.com')}<title>T</title></head></html>`
 		);
 	});
 
@@ -83,6 +96,26 @@ describe('rewriting a page', () => {
 		expect(toThroughCss('@import "/base.css"; a{background:url( \'/i.svg\')}', 'x.com')).toBe(
 			'@import "/through/x.com/base.css"; a{background:url( \'/through/x.com/i.svg\')}'
 		);
+	});
+});
+
+describe('toThroughFallback', () => {
+	const origin = 'https://play.example.com';
+
+	test("what a passed-through page asks of play's root goes to its site's place on play", () => {
+		expect(
+			toThroughFallback('/_app/pages/a.js?v=1', `${origin}/through/site.com/contact`, origin)
+		).toBe('/through/site.com/_app/pages/a.js?v=1');
+		expect(toThroughFallback('/icons/x.svg', `${origin}/through/site.com/_app/a.css`, origin)).toBe(
+			'/through/site.com/icons/x.svg'
+		);
+	});
+
+	test("play's own pages, other addresses and no asker are left", () => {
+		expect(toThroughFallback('/nope', `${origin}/prototype/kit`, origin)).toBeNull();
+		expect(toThroughFallback('/nope', 'https://evil.com/through/site.com/', origin)).toBeNull();
+		expect(toThroughFallback('/nope', null, origin)).toBeNull();
+		expect(toThroughFallback('/through/x.com/a', `${origin}/through/site.com/`, origin)).toBeNull();
 	});
 });
 

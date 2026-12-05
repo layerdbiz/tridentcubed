@@ -9,3 +9,17 @@ export function readViews(): string[] {
 export function setViews(views: string[]) {
 	current.views = views;
 }
+
+/**
+ * Where a site passed through play has gone since it opened: a link pressed inside it (#653; Justin, 2026-12-05:
+ * the address should become oneezy.com/contact). Its frame says so, and the board writes it into play's address.
+ */
+const moved = $state({ to: '' });
+
+export function readMoved(): string {
+	return moved.to;
+}
+
+export function setMoved(to: string) {
+	moved.to = to;
+}

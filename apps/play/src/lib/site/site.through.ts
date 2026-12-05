@@ -45,16 +45,52 @@ export function fromThrough(path: string): URL | null {
 	}
 }
 
+/**
+ * Where a request belongs when a passed-through page asked play's root for it: the site's own place on play. A script that builds an address from the site's root (`fetch('/api')`, a picture it draws, a style it adds)
+ * asks play's root for it; the page it came from says which site it meant. Null when play itself asked, or the asker
+ * was on another address.
+ */
+export function toThroughFallback(
+	path: string,
+	referer: string | null,
+	origin: string
+): string | null {
+	if (!referer || path.startsWith(`${THROUGH}/`)) return null;
+	let from: URL;
+	try {
+		from = new URL(referer);
+	} catch {
+		return null;
+	}
+	if (from.origin !== origin) return null;
+	const site = fromThrough(from.pathname);
+	return site ? `${THROUGH}/${site.hostname}${path}` : null;
+}
+
 /** True for a picture, video or document, which is sent straight from its site. */
 export function isMedia(pathname: string): boolean {
 	return MEDIA.test(pathname);
 }
 
+/**
+ * Where the page's scripts find what they bring in from the site's root. A script that brings in `/_app/start.js`
+ * would ask play's root for it (an older SvelteKit site does, and then never starts: oneezy.com's menu stayed shut,
+ * Justin, 2026-12-05), so an import map sends every such address to the site's place on play, and leaves what is
+ * already there as it is.
+ */
+export function toImportMap(host: string): string {
+	const map = { imports: { '/': `${THROUGH}/${host}/`, [`${THROUGH}/`]: `${THROUGH}/` } };
+	return `<script type="importmap">${JSON.stringify(map)}</script>`;
+}
+
 /** A page's addresses that start at its site's root, written to start at its place on play. */
 export function toThroughHtml(html: string, host: string): string {
 	const root = `${THROUGH}/${host}/`;
+	const mapped = /<head[^>]*>/i.test(html)
+		? html.replace(/<head[^>]*>/i, (head) => `${head}${toImportMap(host)}`)
+		: `${toImportMap(host)}${html}`;
 	return toThroughCss(
-		html
+		mapped
 			.replace(/(\s(?:href|src|action|poster)\s*=\s*)(["'])\/(?!\/)/gi, `$1$2${root}`)
 			.replace(
 				/(\ssrcset\s*=\s*)(["'])([^"']*)\2/gi,

@@ -7,6 +7,7 @@ export { default as ControlsBar } from "./controls/controls-bar.svelte";
 export { default as ControlsChoice } from "./controls/controls-choice.svelte";
 export { default as ControlsPicks } from "./controls/controls-picks.svelte";
 export * from "./controls/controls.settings.ts";
+export * from "./controls/controls.sheet.ts";
 export { default as Frame } from "./frame/frame.svelte";
 export * from "./frame/frame.size.ts";
 export * from "./frame/frame.sync.ts";
