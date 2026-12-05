@@ -12,7 +12,7 @@
 	export type ExampleType = {
 		/** The props it starts with; the Props panel's own are laid over them. */
 		props: Record<string, unknown>;
-		/** Classes for the box it is drawn in, when it needs room to show. */
+		/** Classes for the box it is drawn in, only when it needs room to stand in (a height); never a width. */
 		box: string;
 		/** True for one that takes the whole width of the place it is put in: a bar, a table, a row of slides. */
 		isWide: boolean;
@@ -47,7 +47,6 @@
 				...(story === 'variant' ? { iconEnd: 'icon-[mdi--chevron-right]' } : {})
 			}
 		}),
-		'atoms/forms/input': () => ({ box: 'w-64' }),
 		'atoms/forms/radio': () => ({
 			props: {
 				label: 'How often',
@@ -68,15 +67,14 @@
 				],
 				onadd: undefined,
 				onedit: undefined
-			},
-			box: 'w-64'
+			}
 		}),
 		'atoms/glow': () => ({
 			props: { children: glowing, class: 'grid h-40 w-64 place-items-center rounded-box p-6' }
 		}),
 		'atoms/indicator': () => ({ within: 'atoms/nav' }),
 		'atoms/nav': () => ({ props: { children: links }, isWide: true }),
-		'atoms/progress-bar': () => ({ props: { value: 60, label: 'Report' }, box: 'w-64' }),
+		'atoms/progress-bar': () => ({ props: { value: 60, label: 'Report' } }),
 		'atoms/scroller': () => ({
 			props: {
 				fade: 'y',
@@ -93,7 +91,6 @@
 				],
 				data: JOBS
 			},
-			box: 'max-w-2xl',
 			isWide: true
 		}),
 		'atoms/tabs': () => ({
@@ -174,7 +171,7 @@
 			isFull: true
 		}),
 		'organisms/header': () => ({ props: { children: bar }, isWide: true }),
-		'organisms/page': () => ({ props: { children: sheet, class: 'p-6' }, box: 'w-72' })
+		'organisms/page': () => ({ props: { children: sheet, class: 'p-6' } })
 	};
 
 	export function toExample(slug: string, story = 'main'): ExampleType {

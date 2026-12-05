@@ -90,6 +90,11 @@
 	const FREE = 'free';
 	/** The helpers set for every component, kept from page to page. */
 	const HELPERS_KEY = 'play:v4:helpers';
+	/**
+	 * What the Props panel set, kept per component (Justin, 2026-12-04: every pick in the Controls is kept). Play keeps
+	 * it itself until the library's `persist` reaches its Switch and Select; then it moves over to `persist`.
+	 */
+	const PROPS_KEY = 'play:v4:props';
 	/** The strip at the top that the two floating buttons sit over: the devices are fitted under it. */
 	const FLOATS = 52;
 	/** The choice a prop's dropdown shows while the component is left to its own. */
@@ -127,7 +132,7 @@
 	/** How far each screen was moved from where the layout put it, by its frame's key, in the canvas's pixels. */
 	let spots: Record<string, { x: number; y: number }> = $state(readSpots());
 	/** What the Props panel has set on a library component. */
-	let given: Record<string, unknown> = $state(info ? toStartProps(info) : {});
+	let given: Record<string, unknown> = $state(readGiven());
 	/** The helpers every library component is built with, set here for every drawing on the page. */
 	let helped: Record<string, unknown> = $state(readHelped());
 	/** How many times the component has told each of its events, since the page opened. */
@@ -250,6 +255,39 @@
 	function openOnScreens(isOn: boolean) {
 		settings.screens = isOn ? [...settings.devices] : [];
 		setOpensScreens(isOn);
+	}
+
+	/** Every component's kept props, by its place in the library. */
+	function readAllGiven(): Record<string, Record<string, unknown>> {
+		try {
+			const kept: unknown = JSON.parse(readKept(PROPS_KEY) ?? '{}');
+			return kept && typeof kept === 'object'
+				? (kept as Record<string, Record<string, unknown>>)
+				: {};
+		} catch {
+			return {};
+		}
+	}
+
+	/** The props this component was left with, or its start. */
+	function readGiven(): Record<string, unknown> {
+		if (!info) return {};
+		const kept = readAllGiven()[slug];
+		return kept && typeof kept === 'object' ? { ...kept } : toStartProps(info);
+	}
+
+	/** Keeps the props as they are now; Reset takes this component off the list, so it starts afresh next time. */
+	function keepGiven(isReset = false) {
+		if (!info) return;
+		const all = readAllGiven();
+		if (isReset) delete all[slug];
+		else all[slug] = $state.snapshot(given);
+		keep(PROPS_KEY, JSON.stringify(all));
+	}
+
+	function resetGiven() {
+		given = info ? toStartProps(info) : {};
+		keepGiven(true);
 	}
 
 	function readHelped(): Record<string, unknown> {
@@ -380,6 +418,7 @@
 		const next = toPropValue(prop, value);
 		if (next === undefined) delete given[prop.name];
 		else given[prop.name] = next;
+		keepGiven();
 	}
 
 	$effect(() => {
@@ -540,7 +579,7 @@
 			xs
 			label="Reset"
 			icon="icon-[mdi--restore]"
-			onclick={() => (given = info ? toStartProps(info) : {})}
+			onclick={resetGiven}
 		/>
 	</div>
 	{#each groups as group (group.name)}

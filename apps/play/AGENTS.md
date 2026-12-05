@@ -254,9 +254,16 @@ and how tall the phone's sheet is (`play:v4:sheet`) are kept too.
 
 ### Pages scroll up and down only
 
-Nothing on play scrolls sideways (Justin, 2026-12-02): a docs page, a
-drawing and a starter prototype each keep to their screen's width, and
-something wider (a table, a line of code) scrolls inside its own box. In a
+Nothing on play scrolls sideways (Justin, 2026-12-02): a docs page and a
+starter prototype each keep to their screen's width, and something wider (a
+table, a line of code) scrolls inside its own box. A component is drawn
+alone (Justin, 2026-12-04): straight into its frame's page from the top left
+at 0,0, with no box, centering or padding of play's around it, so it gets
+the screen's whole width and its own media and container queries answer as
+on a real page. Several values of a story stack one under the other. Only a
+piece that needs room to stand in gets a box, and only a height
+(`render-examples.svelte`, `box`). A component wider than the screen shows
+it, since that is the component's to fix. In a
 frame the Controls choose the theme: `frame/frame.svelte` puts back any change a
 drawn piece makes to the page's theme, and says which icon set the page uses
 (`data-icons`), without which the library draws no icon named by a plain
@@ -300,7 +307,10 @@ and the monorepo pull it in.
 - **Stories** are a component's menu files: Main, then his `@story` notes,
   or else one for each prop that takes a short list of values (Color,
   Appearance, Size...), each value drawn side by side.
-- **Props panel** groups the controls Content, Layout, Styles, States,
+- **Props panel** is kept per component (`play:v4:props`), and Reset
+  clears it (Justin, 2026-12-04). Play keeps it itself until the library's
+  `persist` reaches its Switch and Select; then it moves over to `persist`.
+  It groups the controls Content, Layout, Styles, States,
   Events (`toGroups`). An event shows how many times the component told it.
 - Play builds from the `play` branch, which takes every push to `next` by
   itself (`.github/workflows/play-follows-next.yml`; Justin, 2026-12-02), so

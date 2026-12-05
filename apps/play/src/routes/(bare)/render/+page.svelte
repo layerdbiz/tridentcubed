@@ -6,8 +6,10 @@
      nothing added. Every component is drawn for real (Justin, 2026-12-02): one that needs a list, rows or something
      put inside it is handed a small made-up example (examples.svelte). The page of every component draws each in a
      small frame of its own (`&card=1`), so one that opens over the whole screen, or takes its whole width, shows
-     there as it does anywhere; the background the Controls set is drawn inside each. The page scrolls up and down
-     only: a drawing wider than the page scrolls inside its own box. -->
+     there as it does anywhere; the background the Controls set is drawn inside each. A component is drawn alone, from
+     the top left at 0,0, straight into the page, with no box, centering or padding around it, so it gets the screen's
+     whole width and its own media and container queries answer as on a real page (Justin, 2026-12-04). Several
+     values of a story stack top to bottom. -->
 <script lang="ts">
 	import { Button, Component } from '@layerd/ui';
 	import { createRawSnippet, onMount, type Component as PieceType } from 'svelte';
@@ -75,7 +77,8 @@
 				? 'back-checker'
 				: ''
 	);
-	const room = $derived(example.isFull ? '' : isCard ? 'p-3' : 'px-5 pt-16 pb-10');
+	/** A card on the page of every component keeps a little room; a drawing on its own has none. */
+	const room = $derived(isCard && !example.isFull ? 'p-3' : '');
 
 	onMount(() => {
 		const onHash = () => (hash = location.hash);
@@ -204,6 +207,20 @@
 	<title>{info?.name ?? 'Components'} · Playground</title>
 </svelte:head>
 
+<!-- One component with its props, or the error it stopped with. -->
+{#snippet alone(
+	Piece: PieceType<Record<string, unknown>>,
+	given: Record<string, unknown>,
+	name: string
+)}
+	<svelte:boundary>
+		<Piece {...given} />
+		{#snippet failed(error)}
+			<p class="m-0 text-sm text-base-500-400">{name} stopped with an error: {toMessage(error)}</p>
+		{/snippet}
+	</svelte:boundary>
+{/snippet}
+
 <!-- One drawing: the component with its props, in the box its example asks for. -->
 {#snippet drawing(piece: ComponentInfoType, key: string, props: Record<string, unknown>)}
 	{@const loader = loaders.get(piece.file)}
@@ -219,23 +236,14 @@
 					onclick={() => shut.delete(key)}
 				/>
 			{:else}
-				<!-- The drawing's own box scrolls sideways only for a piece wider than the frame. Its 1rem of room on every
-				     side, taken back by the margin so nothing moves, holds what pokes out a little (a ring, a dot, a pixel
-				     rounded another way on Windows); without it such a piece showed scroll bars (Justin, 2026-12-04). -->
-				<div
-					class="-m-4 grid max-w-[calc(100%+2rem)] min-w-0 overflow-x-auto p-4 {example.isWide
-						? 'w-full grid-cols-[minmax(0,1fr)]'
-						: `grid-cols-[minmax(0,auto)] ${example.box ? '' : 'justify-items-center'}`} {example.box}"
-				>
-					<svelte:boundary>
-						<Piece {...toGiven(piece, key, props)} />
-						{#snippet failed(error)}
-							<p class="m-0 max-w-[44ch] text-center text-sm text-base-500-400">
-								{piece.name} stopped with an error: {toMessage(error)}
-							</p>
-						{/snippet}
-					</svelte:boundary>
-				</div>
+				<!-- Only a piece that needs room to stand in (a height) gets a box; anything else goes straight in. -->
+				{#if example.box}
+					<div class={example.box}>
+						{@render alone(Piece, toGiven(piece, key, props), piece.name)}
+					</div>
+				{:else}
+					{@render alone(Piece, toGiven(piece, key, props), piece.name)}
+				{/if}
 			{/if}
 		{:catch}
 			<p class="m-0 text-sm text-base-500-400">
@@ -280,27 +288,25 @@
 {:else}
 	<Component
 		tag="main"
-		class="theme-base grid min-h-svh grid-cols-[minmax(0,1fr)] place-items-center overflow-x-clip {room} {back}"
+		class="theme-base min-h-svh {room} {back}"
 	>
 		{#if info && shown}
-			<div
-				class="flex max-w-full min-w-0 items-center justify-center gap-6 {example.isWide
-					? 'w-full'
-					: ''} {info.layout === 'vertical' || example.isWide ? 'flex-col' : 'flex-wrap'}"
-				{@attach measure}
-			>
-				{#each drawn as item (item.caption)}
-					<figure
-						class="m-0 grid max-w-full min-w-0 justify-items-center gap-2 {example.isWide
-							? 'w-full grid-cols-[minmax(0,1fr)]'
-							: 'grid-cols-[minmax(0,auto)]'}"
-					>
-						{@render drawing(shown, item.caption, item.props)}
-						{#if item.caption}
-							<figcaption class="text-xs text-base-500-400">{item.caption}</figcaption>
-						{/if}
-					</figure>
-				{/each}
+			<div {@attach measure}>
+				{#if drawn.length === 1 && !drawn[0].caption}
+					{@render drawing(shown, drawn[0].caption, drawn[0].props)}
+				{:else}
+					<!-- Several values of one story, one under the other, each named under it. -->
+					<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
+						{#each drawn as item (item.caption)}
+							<figure class="m-0 grid grid-cols-[minmax(0,1fr)] gap-1">
+								<div>{@render drawing(shown, item.caption, item.props)}</div>
+								{#if item.caption}
+									<figcaption class="text-xs text-base-500-400">{item.caption}</figcaption>
+								{/if}
+							</figure>
+						{/each}
+					</div>
+				{/if}
 			</div>
 		{:else}
 			<p class="m-0 text-sm text-base-500-400">No component here.</p>
