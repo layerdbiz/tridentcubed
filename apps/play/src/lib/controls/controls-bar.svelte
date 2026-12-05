@@ -7,7 +7,9 @@
      press, so the screens under them can still be dragged and pinched everywhere else (Justin, 2026-12-05). The last icon, More, grows it into a tall sheet
      for what is not a quick pick. It stays up while the page under it is used, and its grab bar sets its height by
      dragging; a tap on the grab bar or a drag all the way down closes it (Justin, 2026-12-05, `controls.sheet.ts`).
-     On a phone it runs nearly the whole width; on a desktop it sits in the middle. It is
+     Fit (fit every screen in view) is a round button at the bottom right, just above the black bar, that rides up on
+     top of the second bar while it is up (Justin, 2026-12-05, controls prototype D, #659). On a phone it runs nearly
+     the whole width; on a desktop it sits in the middle. It is
      play's own piece, on the library's base Component, since the library has no such bar and is frozen. -->
 <script lang="ts">
 	import { Component } from '@layerd/ui';
@@ -35,9 +37,18 @@
 		tall?: string;
 		/** The choices of one control, drawn in the second bar. */
 		tray: Snippet<[string]>;
+		/** The round Fit button above the bar: what it says, whether it does nothing here, and what it does. */
+		fit?: { label: string; isOff: boolean; onfit: () => void };
 	};
 
-	let { buttons, open = $bindable(null), tall = 'more', tray }: BarProps = $props();
+	let { buttons, open = $bindable(null), tall = 'more', tray, fit }: BarProps = $props();
+
+	/** Where the second bar starts behind the black bar, and how much of it shows while it rests. */
+	const TUCKED = 28;
+	const RESTING = 46;
+	/** The second bar's height while it is up, so Fit rides on top of it. */
+	let trayHeight = $state(0);
+	const fitBottom = $derived(TUCKED + (open ? trayHeight : RESTING) + 8);
 
 	/** The control last opened: its choices stay in the second bar while it slides away. */
 	let last = $state<string | null>(null);
@@ -96,8 +107,16 @@
 		const down = (event: PointerEvent) => {
 			if (open && open !== tall && !node.contains(event.target as Node)) open = null;
 		};
+		// A press inside a page's frame never reaches this document; the window losing focus to the frame says it.
+		const away = () => {
+			if (open && open !== tall && document.activeElement instanceof HTMLIFrameElement) open = null;
+		};
 		document.addEventListener('pointerdown', down);
-		return () => document.removeEventListener('pointerdown', down);
+		window.addEventListener('blur', away);
+		return () => {
+			document.removeEventListener('pointerdown', down);
+			window.removeEventListener('blur', away);
+		};
 	}
 </script>
 
@@ -113,7 +132,7 @@
 		<!-- The second bar: it rests behind the first with only its grab bar showing above it. Its box is as tall as
 		     the choices last shown even while it rests, so it takes no press until it is up. -->
 		<div
-			class="absolute inset-x-2.5 bottom-7 overflow-hidden rounded-t-[14px]"
+			class="absolute inset-x-7 bottom-7 overflow-hidden rounded-t-[14px]"
 			style:height={isTall ? `${sheet}px` : undefined}
 		>
 			<div
@@ -122,6 +141,7 @@
 					: 'transition-transform'} duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)] {isTall
 					? 'h-full'
 					: 'min-h-[46px]'} {open ? 'pointer-events-auto' : 'translate-y-[calc(100%-46px)]'}"
+				bind:offsetHeight={trayHeight}
 			>
 				<button
 					type="button"
@@ -160,6 +180,25 @@
 				</div>
 			</div>
 		</div>
+		{#if fit}
+			<button
+				type="button"
+				class="pointer-events-auto absolute right-7 z-10 grid size-11 place-items-center rounded-full border-0 bg-shade text-on-shade shadow-[0_6px_18px_rgb(0_0_0/0.26)] {isDragging
+					? ''
+					: 'transition-[bottom,opacity] duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)]'} {fit.isOff
+					? 'cursor-default opacity-50'
+					: 'cursor-pointer'}"
+				style:bottom="{fitBottom}px"
+				aria-label={fit.label}
+				aria-disabled={fit.isOff}
+				title={fit.label}
+				onclick={() => {
+					if (!fit.isOff) fit.onfit();
+				}}
+			>
+				<span class="icon-[mdi--fit-to-screen-outline] size-6"></span>
+			</button>
+		{/if}
 		<!-- The first bar: the app's black bar, its icons white at 45% until one is open. -->
 		<div
 			class="pointer-events-auto relative flex h-14 items-center rounded-full bg-shade px-1.5 text-on-shade"

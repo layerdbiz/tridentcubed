@@ -209,29 +209,40 @@ The page view fills the room all the way down, under the bar (Justin,
 ### The Controls (`board/board.svelte`, `controls/controls.settings.ts`, `controls/controls-bar.svelte`, `controls/controls-picks.svelte`)
 
 A black bar at the bottom, the same on every page and every screen size
-(#654; Justin, 2026-12-05, who picked controls prototype A of #650; its
-choices that must never wrap are tried in `src/prototypes/play-controls/`,
-#659). It is the app's own phone menu bar
+(#654; Justin, 2026-12-05, who picked controls prototype A of #650, then
+idea D of #659 for its icons: `src/prototypes/play-controls/main.html`,
+with `a.html` and `b.html` for his next ideas). It is the app's own phone menu bar
 (`apps/app/src/lib/shell/shell-bar.svelte`: round, the theme's shade, icons
 only), nearly the whole width on a phone and in the middle on a desktop.
 Each icon shows what is picked now (the versions as their letters). Behind
 it rests a second bar in the light grey of the app's edit panels, with small
 corners and its grab bar always in sight; a press on an icon slides it up
 with that control's choices, each an icon with its name under it, the
-picked ones lit (`controls-picks.svelte`). A press on the same icon, on the
-grab bar or anywhere else slides it back. The last icon, **More**, grows it
-into a tall sheet of cards for what is not a quick pick: Opens in, the
-Width and Height on the screens, a component's Props and Helpers, the
-Container, and the two links. The icons are the same on every page
+picked ones lit (`controls-picks.svelte`). The choices never wrap: each is
+as wide as the row fits the biggest group (Devices' six), the same size in
+every group. The second bar sits 28 px in from each end of the black bar,
+where its round ends start to curve. A press on the same icon, on the grab
+bar or anywhere else, a page's frame too, slides it back. The last icon,
+**More**, grows it into a tall sheet of cards for what is not a quick pick:
+Opens in, Show (Names and Stacked), the Width and Height on the screens, a
+component's Props and Helpers, the Container, and the two links. More stays
+up while the page is used; its grab bar sets its height by dragging
+(`play:v4:sheet`, `controls/controls.sheet.ts`), and a tap on it or a drag
+all the way down closes it. **Fit** is a round button at the bottom right,
+just above the black bar, that rides up on top of the second bar while it
+is up; it fits every screen in view, and is dim on the page view. The icons are the same on every page
 (Justin, 2026-12-05): a control that does nothing there (Versions with one
 version, Background but for a component, Colour theme for a prototype or a
 site) shows dim, and its choices say why. Only the black bar, the grab bar
 and an open second bar take a press: the second bar's box stays as tall as
 its last choices while it rests, and once took every press over the screens.
 
-- **View**: Page or Screens, with what belongs to the view beside them:
-  Present and Names (the slides' names) on a page with more than one
-  version, Names (the line over each screen) and Stacked on the screens.
+The icons, in order: View, Versions, Theme, Colour theme, Background,
+Devices, Direction, More.
+
+- **View**: Page, Screens or Present, the same three everywhere (Justin,
+  2026-12-05: choices that came and went with the view confused him).
+  Present is dim on a page with one version.
 
 - **Versions**: one, or several side by side; while presenting, the one shown.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
@@ -261,13 +272,12 @@ its last choices while it rests, and once took every press over the screens.
   On the page view the same words lay several versions side by side:
   Horizontal in a row, Vertical in a column, and Auto across in a wide
   window and down in a tall one.
-  On the screens its choices end with **Fit**, which fits every screen in
-  view.
-- **Screen names**, on the screens: shows or hides the line above each
+- **Names**, in More's Show card, one switch for both: the line above each
   screen with its name, size, drag handle and open arrow (`play:v4:names`;
-  Justin, 2026-12-03: it gets in the way on a phone). Hidden, a screen
-  cannot be dragged.
-- **Stacked** (`stacked=on`), on the screens: a switch, not a direction (Justin,
+  Justin, 2026-12-03: it gets in the way on a phone; hidden, a screen
+  cannot be dragged), and the names beside the letters while presenting
+  (`names=on`).
+- **Stacked** (`stacked=on`), in More's Show card: a switch, not a direction (Justin,
   2026-12-02). It piles each version's screens in each theme on each other,
   largest at the back, and the Direction then runs the piles. Dragging one
   screen of a pile moves the whole pile.
