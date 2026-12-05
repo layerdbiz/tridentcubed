@@ -4,17 +4,13 @@
 // fills the room it is given (the normal view); with screens picked it is drawn on each device at its real size.
 import type { KindType, OptionType } from '../catalog/catalog';
 import type { DeviceKindType } from '../screens/screens.devices';
+import type { DirectionType } from '../screens/screens.direction';
 import type { HeightType, WidthType } from '../screens/screens.size';
 
 export type ScreenType = 'desktop' | 'laptop' | 'tablet' | 'phone' | 'paper' | 'custom';
 export type ThemeType = 'light' | 'dark';
 /** What the Theme control offers: the viewer's own, one of the two, or both side by side. */
 export type ModeType = 'system' | 'light' | 'dark' | 'both';
-/**
- * How things shown together are laid out (Justin, 2026-12-02): Auto finds what fills the room best, Across and Down
- * are one row or one column. Stacking is a switch of its own that works with each of them.
- */
-export type LayoutType = 'auto' | 'across' | 'down';
 export type BackgroundType = 'none' | 'grid' | 'checker';
 export type ColourType = 'default' | 'dracula' | 'retro' | 'corporate' | 'cyberpunk';
 
@@ -22,8 +18,12 @@ export type SettingsType = {
 	/** Option slugs, in the order they were picked. */
 	views: string[];
 	mode: ModeType;
-	/** How things shown together are laid out. */
-	layout: LayoutType;
+	/**
+	 * Which way things shown together run (#644): the app's Direction, Horizontal one row, Vertical one column, Auto
+	 * the way that wastes the least room (`screens/screens.direction.ts`). Stacking is a switch of its own that works
+	 * with each of them. On the screens the control starts on Free, which is not kept here (see `board/board.svelte`).
+	 */
+	layout: DirectionType;
 	/**
 	 * Whether the screens of one version in one theme are piled on each other, and stay together when one is dragged
 	 * (Justin, 2026-12-02). The layout then lays the piles out.
@@ -104,11 +104,14 @@ export const MODES: Record<ModeType, string> = {
 	both: 'Both'
 };
 export const THEMES: Record<ThemeType, string> = { light: 'Light', dark: 'Dark' };
-export const LAYOUTS: Record<LayoutType, string> = {
-	auto: 'Auto',
-	across: 'Across',
-	down: 'Down'
+/** The Direction control's choices, in the app's words (#644). */
+export const DIRECTION_NAMES: Record<DirectionType, string> = {
+	horizontal: 'Horizontal',
+	vertical: 'Vertical',
+	auto: 'Auto'
 };
+/** The words the address used before the app's (until #644), so an older link still opens the same way. */
+const OLD_DIRECTIONS: Record<string, DirectionType> = { across: 'horizontal', down: 'vertical' };
 export const BACKGROUNDS: Record<BackgroundType, string> = {
 	none: 'None',
 	grid: 'Grid',
@@ -347,7 +350,9 @@ export function fromAddress(
 	if (settings.screens.length) settings.devices = [...settings.screens];
 
 	settings.mode = pickOne(params.get('theme'), MODES) ?? settings.mode;
-	settings.layout = pickOne(params.get('layout'), LAYOUTS) ?? settings.layout;
+	const layout = params.get('layout');
+	settings.layout =
+		pickOne(layout, DIRECTION_NAMES) ?? OLD_DIRECTIONS[layout ?? ''] ?? settings.layout;
 	settings.isStacked = fromOnOff(params.get('stacked')) ?? settings.isStacked;
 	settings.isPresenting = fromOnOff(params.get('present')) ?? settings.isPresenting;
 	settings.hasSlideNames = fromOnOff(params.get('names')) ?? settings.hasSlideNames;
@@ -460,28 +465,28 @@ export function toFrames(
 }
 
 /**
- * How the normal view lays its frames out. Things shown side by side run across or down; with both several
+ * How the page view lays its frames out. Things shown side by side run Horizontal or Vertical; with both several
  * versions and both themes, the themes run that way and the versions run the other.
  */
 export function toGrid(
 	views: number,
 	themes: number,
-	flow: 'across' | 'down'
+	flow: 'horizontal' | 'vertical'
 ): { columns: number; rows: number; flow: 'row' | 'column' } {
 	const along = themes > 1 ? themes : views;
 	const other = themes > 1 ? views : 1;
-	return flow === 'across'
+	return flow === 'horizontal'
 		? { columns: along, rows: other, flow: 'row' }
 		: { columns: other, rows: along, flow: 'column' };
 }
 
 /**
- * Which way the normal view runs for a layout: Across and Down as they say; every other one the way the room is
+ * Which way the page view runs for a Direction: Horizontal and Vertical as they say; Auto the way the room is
  * longer, so two pages sit side by side on a computer and one over the other on a phone held upright.
  */
-export function toFlow(layout: LayoutType, isRoomWide: boolean): 'across' | 'down' {
-	if (layout === 'across' || layout === 'down') return layout;
-	return isRoomWide ? 'across' : 'down';
+export function toFlow(layout: DirectionType, isRoomWide: boolean): 'horizontal' | 'vertical' {
+	if (layout !== 'auto') return layout;
+	return isRoomWide ? 'horizontal' : 'vertical';
 }
 
 /** Every control in words, for Copy settings, then the link that opens on the same view. */
@@ -499,7 +504,7 @@ export function toSettingsText(
 	const words = [
 		`Versions: ${views.join(', ')}`,
 		`Theme: ${MODES[settings.mode]}`,
-		`Layout: ${LAYOUTS[settings.layout]}${settings.isStacked ? ', stacked' : ''}`,
+		`Direction: ${DIRECTION_NAMES[settings.layout]}${settings.isStacked ? ', stacked' : ''}`,
 		`Background: ${BACKGROUNDS[settings.background]}`,
 		`Colour theme: ${COLOURS[settings.colour]}`,
 		`Screens: ${screens.join(', ') || 'None'}`,

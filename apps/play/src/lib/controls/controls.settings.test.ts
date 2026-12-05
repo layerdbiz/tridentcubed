@@ -68,7 +68,7 @@ describe('the address', () => {
 			...base(),
 			views: ['main', 'b'],
 			mode: 'both',
-			layout: 'down',
+			layout: 'vertical',
 			isStacked: true,
 			background: 'grid',
 			colour: 'dracula',
@@ -84,7 +84,7 @@ describe('the address', () => {
 
 		const address = toWords(settings);
 		expect(address).toBe(
-			'view=screens&version=main,b&screens=phone,custom&stacked=on&size=480x700&width=fit&height=full&theme=both&layout=down&background=grid&colour=dracula&container=360'
+			'view=screens&version=main,b&screens=phone,custom&stacked=on&size=480x700&width=fit&height=full&theme=both&layout=vertical&background=grid&colour=dracula&container=360'
 		);
 		expect(fromAddress(address, base(), OPTIONS)).toEqual(settings);
 	});
@@ -188,6 +188,15 @@ describe('the address', () => {
 		expect(
 			fromAddress('#v=a&s=on', fromAddress('e=tablet', base(), OPTIONS), OPTIONS).screens
 		).toEqual(['tablet']);
+	});
+
+	test("the Direction is said in the app's words, and an older link's across and down still read", () => {
+		for (const layout of ['horizontal', 'vertical', 'auto'] as const)
+			expect(fromAddress(`layout=${layout}`, base(), OPTIONS).layout).toBe(layout);
+		expect(fromAddress('layout=across', base(), OPTIONS).layout).toBe('horizontal');
+		expect(fromAddress('layout=down', base(), OPTIONS).layout).toBe('vertical');
+		expect(fromAddress('#d=down', base(), OPTIONS).layout).toBe('vertical');
+		expect(fromAddress('layout=sideways', base(), OPTIONS).layout).toBe('auto');
 	});
 
 	test('reads a repeated value once', () => {
@@ -316,13 +325,13 @@ describe('toFrames', () => {
 
 describe('toGrid', () => {
 	test('things side by side run the way they are told', () => {
-		expect(toGrid(3, 1, 'across')).toEqual({ columns: 3, rows: 1, flow: 'row' });
-		expect(toGrid(3, 1, 'down')).toEqual({ columns: 1, rows: 3, flow: 'column' });
+		expect(toGrid(3, 1, 'horizontal')).toEqual({ columns: 3, rows: 1, flow: 'row' });
+		expect(toGrid(3, 1, 'vertical')).toEqual({ columns: 1, rows: 3, flow: 'column' });
 	});
 
 	test('with both themes and several versions, the themes run that way and the versions the other', () => {
-		expect(toGrid(3, 2, 'across')).toEqual({ columns: 2, rows: 3, flow: 'row' });
-		expect(toGrid(3, 2, 'down')).toEqual({ columns: 3, rows: 2, flow: 'column' });
+		expect(toGrid(3, 2, 'horizontal')).toEqual({ columns: 2, rows: 3, flow: 'row' });
+		expect(toGrid(3, 2, 'vertical')).toEqual({ columns: 3, rows: 2, flow: 'column' });
 	});
 });
 
@@ -335,7 +344,7 @@ describe('toSettingsText', () => {
 		);
 
 		expect(text).toBe(
-			'Versions: Main, B · Theme: System · Layout: Auto · Background: None · Colour theme: Default · Screens: Phone · Width: Auto · Height: Auto · Container: Off\n' +
+			'Versions: Main, B · Theme: System · Direction: Auto · Background: None · Colour theme: Default · Screens: Phone · Width: Auto · Height: Auto · Container: Off\n' +
 				'https://play.tridentcubed.com/prototype/menus?view=screens&version=main,b&screens=phone&width=auto&height=auto&theme=system&layout=auto&background=none&colour=default&container=off'
 		);
 	});

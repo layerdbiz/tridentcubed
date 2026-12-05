@@ -1,6 +1,6 @@
 <!-- One entry in the shell (#342, #584). In the normal view each version, in each theme picked, fills the room the
      page gives it, side by side when there is more than one. With screens picked it is drawn on each device at its
-     real size, in the layout picked (`screens.layout.ts`), and every device is the viewer's to drag from there. Where the
+     real size, run the Direction picked (`screens.layout.ts`, `screens.direction.ts`, #644), and every device is the viewer's to drag from there. Where the
      screens lie and the view of them never follow the menu or the Controls opening (Justin, 2026-12-02). The Controls
      are the same on every page and small: each choice is a dropdown, with no words of explanation, and what the
      viewer sets is kept in this browser for every page. Every control is also written into the address as words
@@ -35,6 +35,7 @@
 	import Float from '../shell/shell-float.svelte';
 	import { keep, readKept } from '../shell/shell.keep';
 	import { toBounds, toLaid } from '../screens/screens.layout';
+	import type { DirectionType } from '../screens/screens.direction';
 	import Page from '../frame/frame.svelte';
 	import Present from '../present/present.svelte';
 	import {
@@ -42,7 +43,7 @@
 		COLOURS,
 		CONTAINER_LIMITS,
 		HEIGHTS,
-		LAYOUTS,
+		DIRECTION_NAMES,
 		WIDTHS,
 		MODES,
 		SCREENS,
@@ -65,7 +66,6 @@
 		type BackgroundType,
 		type ColourType,
 		type FrameType,
-		type LayoutType,
 		type KeptType,
 		type ModeType,
 		type ScreenType,
@@ -205,7 +205,7 @@
 				)
 			: {}
 	);
-	/** Whether the window is wider than it is tall: the normal view's Auto runs across when it is, down when not. */
+	/** Whether the window is wider than it is tall: the page view's Auto runs Horizontal when it is, Vertical when not. */
 	const landscape = new MediaQuery('min-aspect-ratio: 1/1');
 	const grid = $derived(
 		toGrid(settings.views.length, themes.length, toFlow(settings.layout, landscape.current))
@@ -282,9 +282,9 @@
 	);
 	const hasMoved = $derived(frames.some((frame) => spots[frame.key]));
 	/**
-	 * Free is where the Layout control starts (Justin, 2026-12-02: "there should always be a free mode where you can
-	 * default to"): the screens start in the last layout picked and are the viewer's to drag, in any layout. The
-	 * control says Free until a layout is picked, and again as soon as a screen is dragged.
+	 * Free is where the Direction control starts (Justin, 2026-12-02: "there should always be a free mode where you can
+	 * default to"): the screens start in the last direction picked and are the viewer's to drag, in any direction. The
+	 * control says Free until a direction is picked, and again as soon as a screen is dragged.
 	 */
 	let isFree = $state(readKept(FREE_KEY) !== 'no');
 	/**
@@ -467,13 +467,13 @@
 	}
 
 	/**
-	 * A layout is picked: every screen goes to where that layout puts it, in the room there is now. Free changes
+	 * A direction is picked: every screen goes to where that direction puts it, in the room there is now. Free changes
 	 * nothing: the screens stay where they are, the viewer's to drag.
 	 */
 	function setLayout(layout: string) {
 		isFree = layout === FREE;
 		if (isFree) return;
-		set('layout', () => (settings.layout = layout as LayoutType));
+		set('layout', () => (settings.layout = layout as DirectionType));
 		putBack();
 	}
 
@@ -602,7 +602,7 @@
 		});
 	});
 
-	// The box that holds every screen, wherever each was put: what "Fit them all" fits.
+	// The box that holds every screen, wherever each was put: what Fit fits.
 	$effect(() => {
 		if (packed) canvas.content = toBounds(places);
 	});
@@ -1072,10 +1072,10 @@
 							onpick={(mode) => set('theme', () => (settings.mode = mode as ModeType))}
 						/>
 						<Choice
-							label="Layout"
+							label="Direction"
 							options={isNormal
-								? toOptions(LAYOUTS)
-								: [{ value: FREE, label: 'Free' }, ...toOptions(LAYOUTS)]}
+								? toOptions(DIRECTION_NAMES)
+								: [{ value: FREE, label: 'Free' }, ...toOptions(DIRECTION_NAMES)]}
 							value={!isNormal && (isFree || hasMoved) ? FREE : settings.layout}
 							onpick={setLayout}
 						/>
@@ -1174,7 +1174,8 @@
 							lite
 							sm
 							width="full"
-							label="Fit them all"
+							label="Fit"
+							title="Fit every screen in view"
 							icon="icon-[mdi--fit-to-screen-outline]"
 							onclick={fitAll}
 						/>

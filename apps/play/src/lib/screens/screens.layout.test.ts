@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vite-plus/test';
 import { toBounds, toLaid, type LaidBoxType } from './screens.layout';
-import type { PlaceType } from './screens.pack';
+import type { PlaceType } from './screens.direction';
 
 const LAPTOP = { width: 1700, height: 1060 };
 const PHONE = { width: 417, height: 876 };
@@ -24,26 +24,28 @@ function isApart(places: PlaceType[]): boolean {
 }
 
 describe('toLaid', () => {
-	test('across is one row and down is one column, in order, with none overlapping', () => {
-		const across = toLaid(BOXES, COMPUTER, 'across', 20, 30);
-		expect(across.places.map((place) => place.x)).toEqual(
-			across.places.map((place) => place.x).toSorted((a, b) => a - b)
+	test('horizontal is one row and vertical is one column, in order, with none overlapping', () => {
+		const horizontal = toLaid(BOXES, COMPUTER, 'horizontal', 20, 30);
+		expect(horizontal.places.map((place) => place.x)).toEqual(
+			horizontal.places.map((place) => place.x).toSorted((a, b) => a - b)
 		);
-		expect(isApart(across.places)).toBe(true);
-		expect(across.height).toBeCloseTo(Math.max(...across.places.map((place) => place.height)));
+		expect(isApart(horizontal.places)).toBe(true);
+		expect(horizontal.height).toBeCloseTo(
+			Math.max(...horizontal.places.map((place) => place.height))
+		);
 
-		const down = toLaid(BOXES, COMPUTER, 'down', 20, 30);
-		expect(down.places.map((place) => place.y)).toEqual(
-			down.places.map((place) => place.y).toSorted((a, b) => a - b)
+		const vertical = toLaid(BOXES, COMPUTER, 'vertical', 20, 30);
+		expect(vertical.places.map((place) => place.y)).toEqual(
+			vertical.places.map((place) => place.y).toSorted((a, b) => a - b)
 		);
-		expect(isApart(down.places)).toBe(true);
+		expect(isApart(vertical.places)).toBe(true);
 	});
 
 	test('auto draws the screens at least as large as a row or a column does, in any room', () => {
 		for (const room of [COMPUTER, HANDHELD]) {
 			const auto = toLaid(BOXES, room, 'auto', 20, 30);
-			expect(auto.scale).toBeGreaterThanOrEqual(toLaid(BOXES, room, 'across', 20, 30).scale);
-			expect(auto.scale).toBeGreaterThanOrEqual(toLaid(BOXES, room, 'down', 20, 30).scale);
+			expect(auto.scale).toBeGreaterThanOrEqual(toLaid(BOXES, room, 'horizontal', 20, 30).scale);
+			expect(auto.scale).toBeGreaterThanOrEqual(toLaid(BOXES, room, 'vertical', 20, 30).scale);
 			expect(isApart(auto.places)).toBe(true);
 		}
 	});
@@ -68,25 +70,25 @@ describe('toLaid', () => {
 		expect(overlaps(toBounds([laptop, phone]), toBounds([darkLaptop, darkPhone]))).toBe(false);
 	});
 
-	test('stacked works with every layout: across puts the piles in a row, down in a column', () => {
-		const across = toLaid(BOXES, HANDHELD, 'across', 20, 30, true).places;
-		expect(across[2].x).toBeGreaterThan(across[1].x);
-		expect(across[2].y).toBe(across[0].y);
-		const down = toLaid(BOXES, COMPUTER, 'down', 20, 30, true).places;
-		expect(down[2].y).toBeGreaterThan(down[1].y);
-		expect(down[2].x).toBe(down[0].x);
+	test('stacked works with every direction: horizontal puts the piles in a row, vertical in a column', () => {
+		const horizontal = toLaid(BOXES, HANDHELD, 'horizontal', 20, 30, true).places;
+		expect(horizontal[2].x).toBeGreaterThan(horizontal[1].x);
+		expect(horizontal[2].y).toBe(horizontal[0].y);
+		const vertical = toLaid(BOXES, COMPUTER, 'vertical', 20, 30, true).places;
+		expect(vertical[2].y).toBeGreaterThan(vertical[1].y);
+		expect(vertical[2].x).toBe(vertical[0].x);
 	});
 
-	test('every layout fits the room whole', () => {
-		for (const [layout, isStacked] of [
+	test('every direction fits the room whole', () => {
+		for (const [direction, isStacked] of [
 			['auto', false],
-			['across', false],
-			['down', false],
+			['horizontal', false],
+			['vertical', false],
 			['auto', true],
-			['across', true],
-			['down', true]
+			['horizontal', true],
+			['vertical', true]
 		] as const) {
-			const laid = toLaid(BOXES, COMPUTER, layout, 20, 30, isStacked);
+			const laid = toLaid(BOXES, COMPUTER, direction, 20, 30, isStacked);
 			const bounds = toBounds(laid.places);
 			expect(bounds.x).toBeGreaterThanOrEqual(-0.5);
 			expect(bounds.y).toBeGreaterThanOrEqual(-0.5);
