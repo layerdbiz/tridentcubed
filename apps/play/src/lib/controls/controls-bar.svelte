@@ -2,7 +2,9 @@
      the app's own phone menu (`apps/app/src/lib/shell/shell-bar.svelte`): round, the theme's shade, icons only, each
      showing what is picked now. Behind it a second bar in the light grey of the app's edit panels, with small corners,
      always shows its grab bar; a press on an icon slides it up with that control's choices (`tray`), and a press on the
-     same icon, on the grab bar's sliver or anywhere else slides it back. The last icon, More, grows it into a tall sheet
+     same icon, on the grab bar's sliver or anywhere else slides it back. The icons are always the same ones: a control
+     that does nothing on a page shows dim and says why. Only the black bar, the grab bar and an open second bar take a
+     press, so the screens under them can still be dragged and pinched everywhere else (Justin, 2026-12-05). The last icon, More, grows it into a tall sheet
      for what is not a quick pick. On a phone it runs nearly the whole width; on a desktop it sits in the middle. It is
      play's own piece, on the library's base Component, since the library has no such bar and is frozen. -->
 <script lang="ts">
@@ -17,6 +19,8 @@
 		letters?: string;
 		/** Shown dim: the control does nothing on this view. */
 		isOff?: boolean;
+		/** Why it does nothing, said in its place of the choices. */
+		note?: string;
 	};
 
 	type BarProps = {
@@ -35,6 +39,7 @@
 	let last = $state<string | null>(null);
 	const shown = $derived(open ?? last ?? buttons[0]?.id ?? '');
 	const isTall = $derived(open === tall);
+	const shownButton = $derived(buttons.find((button) => button.id === shown));
 
 	function toggle(id: string) {
 		open = open === id ? null : id;
@@ -57,10 +62,11 @@
 	class="pointer-events-none absolute inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+14px)] z-40 md:inset-x-auto md:left-1/2 md:w-[28rem] md:-translate-x-1/2"
 >
 	<div
-		class="pointer-events-auto relative"
+		class="relative"
 		{@attach closeOutside}
 	>
-		<!-- The second bar: it rests behind the first with only its grab bar showing above it. -->
+		<!-- The second bar: it rests behind the first with only its grab bar showing above it. Its box is as tall as
+		     the choices last shown even while it rests, so it takes no press until it is up. -->
 		<div
 			class="absolute inset-x-2.5 bottom-7 overflow-hidden rounded-t-[14px] {isTall
 				? 'h-[min(70dvh,600px)]'
@@ -69,11 +75,11 @@
 			<div
 				class="relative flex flex-col rounded-t-[14px] bg-base-100-800 px-2.5 pt-[18px] pb-9 text-base-950-50 shadow-[0_-6px_24px_rgb(15_23_42/0.16)] transition-transform duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)] {isTall
 					? 'h-full'
-					: 'min-h-[46px]'} {open ? '' : 'translate-y-[calc(100%-46px)]'}"
+					: 'min-h-[46px]'} {open ? 'pointer-events-auto' : 'translate-y-[calc(100%-46px)]'}"
 			>
 				<button
 					type="button"
-					class="absolute inset-x-0 top-0 flex h-[18px] cursor-pointer items-start justify-center border-0 bg-transparent pt-[7px]"
+					class="pointer-events-auto absolute inset-x-0 top-0 flex h-[18px] cursor-pointer items-start justify-center border-0 bg-transparent pt-[7px]"
 					aria-label={open ? 'Slide the choices down' : 'Show the last choices'}
 					title={open ? 'Slide the choices down' : 'Show the last choices'}
 					onclick={() => toggle(shown)}
@@ -86,12 +92,18 @@
 						: ''}"
 					inert={!open}
 				>
-					{@render tray(shown)}
+					{#if shownButton?.isOff && shownButton.note}
+						<p class="m-0 px-1 py-2 text-center text-sm text-base-600-300">{shownButton.note}</p>
+					{:else}
+						{@render tray(shown)}
+					{/if}
 				</div>
 			</div>
 		</div>
 		<!-- The first bar: the app's black bar, its icons white at 45% until one is open. -->
-		<div class="relative flex h-14 items-center rounded-full bg-shade px-1.5 text-on-shade">
+		<div
+			class="pointer-events-auto relative flex h-14 items-center rounded-full bg-shade px-1.5 text-on-shade"
+		>
 			{#each buttons as button (button.id)}
 				<button
 					type="button"
