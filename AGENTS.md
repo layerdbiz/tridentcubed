@@ -5,8 +5,9 @@ Oneezy skills and any other skill where they disagree.
 
 ### Where work lands
 - **`next` is the integration branch**, live at next.app.tridentcubed.com
-  with the dev data (#341). A fresh cloud checkout sits on `main`, whose
-  rules are older: cut each branch from an up-to-date `origin/next`, named
+  with the dev data (#341). The cloud setup script, `scripts/cloud-setup.sh`,
+  starts each new cloud thread on `next`; a resumed thread may sit on older
+  code. Either way, cut each branch from an up-to-date `origin/next`, named
   `<type>/<n>-<slug>` for its ticket, and push it when you start: that
   puts the ticket In Progress on the board (task-manager reads the number
   from the branch, since GitHub ignores `Closes` on a pull request into
