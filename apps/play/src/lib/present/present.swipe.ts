@@ -102,9 +102,9 @@ export function followSwipes(on: Window | HTMLElement, swipe: SwipeType): () => 
 
 	function move(event: PointerEvent) {
 		if (press?.id !== event.pointerId) return;
-		const wasSure = press.state !== 'unsure';
+		const isSure = press.state !== 'unsure';
 		if (!follow(event.clientX, event.clientY, event.timeStamp)) return;
-		if (!wasSure) {
+		if (!isSure) {
 			try {
 				(event.target as Element).setPointerCapture(event.pointerId);
 			} catch {

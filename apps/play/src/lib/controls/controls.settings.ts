@@ -381,6 +381,19 @@ export function fromAddress(
 }
 
 /**
+ * Reads an address someone opened or followed, as `fromAddress` does (spec #640): one that names no version shows
+ * every version, and in Standalone the first (Main) alone. What was kept never names a version, so it is read with
+ * `fromAddress`.
+ */
+export function fromLink(address: string, base: SettingsType, options: OptionType[]): SettingsType {
+	const settings = fromAddress(address, base, options);
+	if (toParams(address).get('version')) return settings;
+	const slugs = options.map((option) => option.slug);
+	settings.views = toView(address) === 'standalone' ? slugs.slice(0, 1) : slugs;
+	return settings;
+}
+
+/**
  * The words of an address, with the letters an older link or kept line used read as the words they stand for
  * (`s=none` the page, `s=on` the devices last shown), and a `#` read like a `?`.
  */
