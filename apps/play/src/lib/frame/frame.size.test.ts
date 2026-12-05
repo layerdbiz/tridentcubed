@@ -1,5 +1,6 @@
+// @vitest-environment jsdom
 import { describe, expect, test } from 'vite-plus/test';
-import { toFixedHeight, toFoundKind } from './frame.size';
+import { fixWindowHeight, toFixedHeight, toFoundKind } from './frame.size';
 
 describe('toFoundKind', () => {
 	test('a thing whose right edge follows the frame is a page', () => {
@@ -58,5 +59,22 @@ describe('toFixedHeight', () => {
 	test('anything else is left as it is', () => {
 		expect(toFixedHeight('100vw', 800)).toBe('100vw');
 		expect(toFixedHeight('12px', 800)).toBe('12px');
+	});
+});
+
+describe('fixWindowHeight', () => {
+	test("tells the page's script its window is the device's height, and puts it back", () => {
+		const own = window.innerHeight;
+		let resized = 0;
+		const onResize = () => (resized += 1);
+		window.addEventListener('resize', onResize);
+		fixWindowHeight(window, 852);
+		expect(window.innerHeight).toBe(852);
+		fixWindowHeight(window, 852);
+		expect(resized).toBe(1);
+		fixWindowHeight(window, null);
+		expect(window.innerHeight).toBe(own);
+		expect(resized).toBe(2);
+		window.removeEventListener('resize', onResize);
 	});
 });
