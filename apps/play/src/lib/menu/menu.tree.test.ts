@@ -28,8 +28,8 @@ describe('toLink', () => {
 		expect(toLink('/prototype/menus', 'a', 'screens')).toBe(
 			'/prototype/menus?view=screens&version=a'
 		);
-		expect(toLink('/open?u=x', 'main', 'standalone')).toBe(
-			'/open?u=x&view=standalone&version=main'
+		expect(toLink('/site?url=x', 'main', 'standalone')).toBe(
+			'/site?url=x&view=standalone&version=main'
 		);
 	});
 });

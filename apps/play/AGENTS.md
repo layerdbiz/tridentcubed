@@ -32,6 +32,7 @@ src/lib/
 ├─ frame/      one page in a device: dressing it and moving frames together
 ├─ present/    Presentation on the page view: slides, swipes, the strip of letters
 ├─ render/     drawing library components: reader, render, examples
+├─ site/       a page on another site passed through play (#653)
 └─ components/ pieces the library lacks (molecules/nav)
 ```
 
@@ -157,20 +158,44 @@ takes its whole width shows there as it does anywhere. The card tells the
 page how tall it is, wears the page's theme, and draws the Controls'
 background inside itself; the page around the cards has none.
 
-### Any address on the screens (`menu/menu.address.ts`, `/open`)
+### Any address on the screens (`menu/menu.address.ts`, `/site`, `site/`)
 
 Under the menu's search box, "Open an address" takes any address
-(`next.app.tridentcubed.com`, `localhost:5173`, `/pages/colors`) and opens
-`/open?u=<address>` on the screens, in light and dark (Justin, 2026-12-02).
-The box shows the address on the screens; Enter puts a new one there, and
-the screens always open fitted, all in view. The last five are listed under
-Addresses (`play:v4:addresses`), each with a cross that takes it off the
-list. A page on
-play's own address is dressed and moves with its other frames like any
-other. A page on another site is only shown: a browser lets no page reach
-into one from elsewhere, so it keeps its own light or dark and its frames do
-not move together, and the Controls say so. Making another app follow needs
-a small listener inside that app, which is work on `next`, on Justin's yes.
+(`tridentcubed.com`, `localhost:5173`, `/pages/colors`) and opens
+`/site?url=<address>` on the screens, in light and dark (Justin,
+2026-12-02; `/site?url=` since #653, and an older `/open?u=` link forwards
+there in `vercel.json`). The address reads as typed
+(`/site?url=tridentcubed.com/about&view=screens`) and takes the same words
+as every other page. The box shows the address on the screens; Enter puts
+a new one there, and the screens always open fitted, all in view. The last
+five are listed under Addresses (`play:v4:addresses`), each with a cross
+that takes it off the list.
+
+**A public site is passed through play** (#653; Justin, 2026-12-05: no
+script is ever added to a site just to measure it). A browser lets no page
+measure one from another site, so play's server fetches the page and sends
+it from play's own address, `/through/<host>/<path>`
+(`routes/through/[...path]/+server.ts`, run on the server for each request;
+the rules are `site/site.through.ts`). The frame then holds a page of
+play's own: it is measured, Full grows to its whole height at every width,
+and its frames move together like any other page. Addresses that start at
+the site's root (`/photos/a.webp`) are written to start at its place on
+play; pictures, video and documents come straight from the site, so only
+the page, its styles, scripts and fonts pass through. A link pressed inside
+(`frame/frame.through.ts`) loads the next page of the same site (with or
+without `www.`) through play too, so it is measured again; a link to
+another site opens in a new tab. A passed-through page is sent only into a
+frame of play's: opened any other way (a shared link) it goes to the site
+itself, so play's address never stands in for another site.
+
+Left as they are: a page that needs its sign-in (the apps) cannot be
+passed through, since play sends none of the viewer's cookies; a script on
+the page that asks for an address from the site's root (`fetch('/api')`)
+asks play instead; and the viewer's own computer (`localhost`), which
+play's server cannot reach, is only shown: it keeps its own light or dark
+and its frames do not move together, and the Controls say so. The page is
+measured once it has loaded with its pictures, which can take a few
+seconds on a big page.
 
 ### No top bar: floating buttons
 
@@ -287,8 +312,9 @@ its right and bottom edges are its Fit size. The frame is put back before
 the browser paints, so nothing flickers, and it is measured again whenever
 the page changes what it draws (`frame/frame.svelte`, `watchSize`). Only a
 frame on play's own address can be measured (prototypes, components through
-`/render`, playground and docs pages); a page on another site keeps the
-device's size, though a typed width still holds.
+`/render`, playground and docs pages, and a public site passed through
+play); the viewer's own computer keeps the device's size, though a typed
+width still holds.
 
 Full is measured with the frame at the device's height, so it never grows
 on itself. A page that scrolls as a whole is as tall as it scrolls, and its
