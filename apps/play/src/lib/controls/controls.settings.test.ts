@@ -76,15 +76,38 @@ describe('the address', () => {
 			devices: ['phone', 'custom'],
 			width: 480,
 			height: 700,
+			across: 'fit',
+			down: 'full',
 			isContainerOn: true,
 			container: 360
 		};
 
 		const address = toWords(settings);
 		expect(address).toBe(
-			'view=screens&version=main,b&screens=phone,custom&stacked=on&size=480x700&theme=both&layout=down&background=grid&colour=dracula&container=360'
+			'view=screens&version=main,b&screens=phone,custom&stacked=on&size=480x700&width=fit&height=full&theme=both&layout=down&background=grid&colour=dracula&container=360'
 		);
 		expect(fromAddress(address, base(), OPTIONS)).toEqual(settings);
+	});
+
+	test('the width and height on the screens are words, or a typed number of pixels', () => {
+		const onScreens = fromAddress('view=screens&screens=phone', base(), OPTIONS);
+		expect(onScreens).toMatchObject({ across: 'auto', down: 'auto' });
+		expect(toWords(onScreens)).toContain('&width=auto&height=auto&');
+		expect(fromAddress('?width=640&height=fit', onScreens, OPTIONS)).toMatchObject({
+			across: 640,
+			down: 'fit'
+		});
+		expect(fromAddress('?width=device&height=device', onScreens, OPTIONS)).toMatchObject({
+			across: 'device',
+			down: 'device'
+		});
+		expect(fromAddress('?width=9&height=tall', onScreens, OPTIONS)).toMatchObject({
+			across: 240,
+			down: 'auto'
+		});
+		expect(toKept({ ...onScreens, across: 640, down: 'full' }, ['width', 'height'])).toBe(
+			'width=640&height=full'
+		);
 	});
 
 	test('the page view says no screens, nor how they are stacked or sized', () => {
@@ -242,7 +265,7 @@ describe('toFrames', () => {
 	test('a Custom screen takes its size from the sliders', () => {
 		const settings: SettingsType = { ...base(), screens: ['custom'], width: 500, height: 600 };
 		expect(toFrames(settings, OPTIONS, 'light')[0]).toMatchObject({
-			kind: 'window',
+			kind: 'bare',
 			width: 500,
 			height: 600
 		});
@@ -282,8 +305,8 @@ describe('toSettingsText', () => {
 		);
 
 		expect(text).toBe(
-			'Versions: Main, B · Theme: System · Layout: Auto · Background: None · Colour theme: Default · Screens: Phone · Container: Off\n' +
-				'https://play.tridentcubed.com/prototype/menus?view=screens&version=main,b&screens=phone&theme=system&layout=auto&background=none&colour=default&container=off'
+			'Versions: Main, B · Theme: System · Layout: Auto · Background: None · Colour theme: Default · Screens: Phone · Width: Auto · Height: Auto · Container: Off\n' +
+				'https://play.tridentcubed.com/prototype/menus?view=screens&version=main,b&screens=phone&width=auto&height=auto&theme=system&layout=auto&background=none&colour=default&container=off'
 		);
 	});
 });

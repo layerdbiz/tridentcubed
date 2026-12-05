@@ -200,9 +200,13 @@ the long lists (Props, Container) folded away until opened.
   page inside a device has no zoom of its own; the canvas around them zooms
   (drag, scroll, Ctrl+wheel, pinch anywhere, #361). Names are generic, never
   a make or model.
-  The Custom screen has a grip on every edge and corner: pulling one sets its
-  size on every device that shows it (`onresize` in `screens/screens-device.svelte`). A page
+  Custom is the bare frame: the page alone, with no device drawn round it
+  (`bare` in `screens/screens.devices.ts`). It has a grip on every edge and corner: pulling one sets its
+  size on every device that shows it (`onresize` in `screens/screens-device.svelte`); a side pulled
+  while Fit or Full holds it turns that side to Device. A page
   in light wears a dark device and a page in dark a white one.
+- **Width** and **Height**, on the screens: see "Width and height on the
+  screens" below.
 - **Props**, for a component, each kind in a panel of its own: see below.
 - **Helpers**, for a component: what the base component gives every library
   component (debug, grid, rails, rail, inset, cols, rows, gap, scroll;
@@ -216,6 +220,51 @@ the long lists (Props, Container) folded away until opened.
   names no view, opens a page (see the menu).
 - **Client link** (Standalone) and **Settings** (this page in play with
   every control as it is) copy a link. They sit last.
+
+### Width and height on the screens (#643; Justin, 2026-12-05)
+
+Each thing on the screens is drawn at the Width and Height the Controls
+pick, for every screen at once (`screens/screens.size.ts`, `toPageSize`):
+
+- **Width**: Device (the screen's own width), Number (a typed width in
+  pixels), or Fit (the thing's own width).
+- **Height**: Device (the screen's own height), Full (the whole page at
+  once: the frame grows to the page's whole height and the device grows
+  round it, shown smaller on the canvas and still resizable), or Fit (the
+  thing's own height).
+- **Auto**, the start of both, takes what the thing was found to be, and
+  says so (`Auto · Fit`): a page starts on the device's width at Full
+  height, a component on Fit × Fit.
+
+They are words in the address on the screens (`width=fit&height=full`,
+`width=1024`, `width=auto`) and kept in this browser like the other
+controls (`width`, `height` in `play:v4:controls`).
+
+Whether a thing is a page or a component is found by itself, **never by a
+mark in a file** (`frame/frame.size.ts`, `measureFrame`): the frame is set
+to the device's width and to 240 px wider, and what it draws is measured
+each time (text, pictures and controls, and boxes with an edge, a shadow or
+a fill; a fill over the whole frame is the page's background and does not
+count). A thing whose right edge follows the frame, or that is centred and
+moves half the way, is a page; one that keeps its width is a component, and
+its right and bottom edges are its Fit size. The frame is put back before
+the browser paints, so nothing flickers, and it is measured again whenever
+the page changes what it draws (`frame/frame.svelte`, `watchSize`). Only a
+frame on play's own address can be measured (prototypes, components through
+`/render`, playground and docs pages); a page on another site keeps the
+device's size, though a typed width still holds.
+
+Full is measured with the frame at the device's height, so it never grows
+on itself. A page that scrolls as a whole is as tall as it scrolls, and its
+screen heights (`100vh`, `svh`, `dvh`, `lvh`) are written as the device's
+height in pixels while it is Full (`fixHeights`), so a part built on the
+screen's height keeps the device's height instead of stretching. An app's
+shell that scrolls only inside (a bar over a list that scrolls, the kit's
+starter, the playground's pages) grows by what its longest scroller hides,
+and keeps its screen heights so the shell grows with the frame. Left as
+they are: height media queries and script that reads `innerHeight` see the
+tall frame in Full, and a shell with several scrollers grows only by the
+longest.
 
 A single-choice dropdown is `controls/controls-choice.svelte`: the library Select with Up and
 Down stepping to the next choice, as a plain select menu does.

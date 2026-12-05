@@ -1,5 +1,6 @@
 <!-- One page on one device (#342, #584), drawn at the device's real size: a phone, a tablet, a laptop, a monitor, a
-     browser window or a sheet of paper. The body is drawn round the screen, the screen holds the bar the device keeps
+     sheet of paper, or the bare frame (Custom) with nothing drawn round it. The body grows round the page when the
+     page is drawn wider, at its whole height or at its own size (#643): the frame measures it and says so. The body is drawn round the screen, the screen holds the bar the device keeps
      for itself (status bar, notch and browser bar), and the page under it is live, given the screen's true width and
      height. Its plain name and size sit above it, the same size on screen at the fitted zoom; a press on the name
      zooms to this device. Every colour is the UI library's theme: a page in light wears a dark body and a page in dark
@@ -20,6 +21,8 @@
 	} from './screens.devices';
 	import Page from '../frame/frame.svelte';
 	import type { ColourType, FrameType } from '../controls/controls.settings';
+	import type { HeightType, PageSizeType, WidthType } from './screens.size';
+	import type { SizeType } from './screens.viewport';
 
 	type DeviceProps = {
 		frame: FrameType;
@@ -42,8 +45,12 @@
 		onfocus: () => void;
 		/** Moves the device by this much, in the canvas's own pixels. */
 		onmove?: (dx: number, dy: number) => void;
-		/** Given for the Custom screen: its new size, as an edge or a corner is pulled. */
-		onresize?: (width: number, height: number) => void;
+		/** The device's own page size and the width and height the Controls ask for. */
+		sizing: { device: SizeType; across: WidthType; down: HeightType };
+		/** The size the page turned out to be drawn at. */
+		onsize: (size: PageSizeType | null) => void;
+		/** Given for the Custom screen: its new size across, down or both, as an edge or a corner is pulled. */
+		onresize?: (size: { width?: number; height?: number }) => void;
 	};
 
 	let {
@@ -61,6 +68,8 @@
 		depth = 1,
 		onfocus,
 		onmove = undefined,
+		sizing,
+		onsize,
 		onresize = undefined
 	}: DeviceProps = $props();
 
@@ -127,13 +136,16 @@
 		follow(
 			event,
 			(now) => {
-				if (!shell || !frame.width || !frame.height) return;
+				if (!shell) return;
 				const box = shell.getBoundingClientRect();
 				const scale = box.width / Math.max(1, body.width);
 				const wider =
 					across > 0 ? now.clientX - box.right : across < 0 ? box.left - now.clientX : 0;
 				const taller = down > 0 ? now.clientY - box.bottom : down < 0 ? box.top - now.clientY : 0;
-				onresize?.(frame.width + wider / scale, frame.height + taller / scale);
+				onresize?.({
+					width: across ? body.screen.width + wider / scale : undefined,
+					height: down ? body.screen.height + taller / scale : undefined
+				});
 			},
 			true
 		);
@@ -152,7 +164,7 @@
 	const fontSize = $derived((label * 0.44 * fit) / Math.max(fit, canvas.scale));
 
 	const isDark = $derived(frame.theme === 'dark');
-	const size = $derived(`${frame.width} × ${frame.height}`);
+	const size = $derived(`${Math.round(body.screen.width)} × ${Math.round(body.screen.height)}`);
 	const pageSize = $derived(`${body.page.width} × ${body.page.height}`);
 	/** The device's own bars, in the prototype's theme as a real device draws them. */
 	const barLook = $derived(isDark ? 'bg-base-950 text-base-50' : 'bg-base-50 text-base-950');
@@ -169,8 +181,7 @@
 					dot: 'bg-base-300 ring-base-200',
 					deck: 'border-base-300 from-base-50 to-base-200',
 					neck: 'from-base-200 to-base-300',
-					foot: 'from-base-300 to-base-200',
-					window: 'bg-base-100'
+					foot: 'from-base-300 to-base-200'
 				}
 			: {
 					edge: 'bg-base-700',
@@ -179,8 +190,7 @@
 					dot: 'bg-base-800 ring-base-900',
 					deck: 'border-base-700 from-base-800 to-base-950',
 					neck: 'from-base-800 to-base-900',
-					foot: 'from-base-900 to-base-800',
-					window: 'bg-base-900'
+					foot: 'from-base-900 to-base-800'
 				}
 	);
 
@@ -449,10 +459,9 @@
 					></span>
 				</div>
 			</div>
-		{:else if body.kind === 'paper'}
-			<div class="absolute inset-0 shadow-2xl"></div>
 		{:else}
-			<div class="absolute inset-0 rounded-[12px] shadow-2xl {look.window}"></div>
+			<!-- A sheet of paper, or the bare frame: the page alone, lifted off the canvas by its shadow. -->
+			<div class="absolute inset-0 shadow-2xl"></div>
 		{/if}
 
 		<div
@@ -481,6 +490,8 @@
 					{colour}
 					{container}
 					{canvas}
+					{sizing}
+					{onsize}
 				/>
 			</div>
 

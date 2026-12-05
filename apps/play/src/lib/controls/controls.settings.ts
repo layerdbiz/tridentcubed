@@ -4,6 +4,7 @@
 // fills the room it is given (the normal view); with screens picked it is drawn on each device at its real size.
 import type { KindType, OptionType } from '../catalog/catalog';
 import type { DeviceKindType } from '../screens/screens.devices';
+import type { HeightType, WidthType } from '../screens/screens.size';
 
 export type ScreenType = 'desktop' | 'laptop' | 'tablet' | 'phone' | 'paper' | 'custom';
 export type ThemeType = 'light' | 'dark';
@@ -37,6 +38,12 @@ export type SettingsType = {
 	/** The Custom screen's size, in CSS pixels. */
 	width: number;
 	height: number;
+	/**
+	 * How wide and how tall the thing is drawn on every screen (#643): Auto, the start, takes what it was found to be
+	 * (a page the device's width and its whole height, a component its own size); `screens/screens.size.ts`.
+	 */
+	across: WidthType;
+	down: HeightType;
 	/** Whether the page's container is held to `container` pixels wide, for container queries. */
 	isContainerOn: boolean;
 	container: number;
@@ -77,7 +84,7 @@ export const SCREENS: Record<
 	tablet: { label: 'Tablet', kind: 'tablet', width: 820, height: 1180 },
 	phone: { label: 'Phone', kind: 'phone', width: 393, height: 852 },
 	paper: { label: 'Paper', kind: 'paper', width: 816, height: 1056 },
-	custom: { label: 'Custom', kind: 'window', width: null, height: null }
+	custom: { label: 'Custom', kind: 'bare', width: null, height: null }
 };
 
 /** The screens the device icon opens until the viewer picks others. */
@@ -108,6 +115,21 @@ export const COLOURS: Record<ColourType, string> = {
 	cyberpunk: 'Cyberpunk'
 };
 
+/** The Width control's choices; a typed number is `number`. */
+export const WIDTHS: Record<'auto' | 'device' | 'fit' | 'number', string> = {
+	auto: 'Auto',
+	device: 'Device',
+	fit: 'Fit',
+	number: 'Number'
+};
+/** The Height control's choices: Full is the whole page at once. */
+export const HEIGHTS: Record<Exclude<HeightType, number>, string> = {
+	auto: 'Auto',
+	device: 'Device',
+	full: 'Full',
+	fit: 'Fit'
+};
+
 export const SIZE_LIMITS = { least: 240, most: 2560 };
 export const CONTAINER_LIMITS = { least: 120, most: 1600 };
 
@@ -129,6 +151,8 @@ export function createSettings(options: OptionType[], kind: KindType): SettingsT
 		devices: [...DEVICE_SCREENS],
 		width: 600,
 		height: 800,
+		across: 'auto',
+		down: 'auto',
 		isContainerOn: false,
 		container: 360
 	};
@@ -169,6 +193,8 @@ export type KeptType =
 	| 'colour'
 	| 'devices'
 	| 'size'
+	| 'width'
+	| 'height'
 	| 'container';
 
 const KEPT: KeptType[] = [
@@ -179,6 +205,8 @@ const KEPT: KeptType[] = [
 	'colour',
 	'devices',
 	'size',
+	'width',
+	'height',
 	'container'
 ];
 
@@ -206,8 +234,8 @@ export function joinAddress(address: string, words: string): string {
 
 /**
  * Every control as words for the address (Justin, 2026-12-05: `?view=screens&version=a,b&screens=phone,laptop`), so
- * a link opens on the same view: the view, the versions, then each control. The screens, whether they are stacked
- * and the Custom screen's size are said only on the screens.
+ * a link opens on the same view: the view, the versions, then each control. The screens, whether they are stacked,
+ * the Custom screen's size, and the width and height things are drawn at (#643) are said only on the screens.
  */
 export function toWords(settings: SettingsType, view?: ViewNameType): string {
 	const shown = view ?? (settings.screens.length ? 'screens' : 'page');
@@ -217,6 +245,7 @@ export function toWords(settings: SettingsType, view?: ViewNameType): string {
 		if (settings.isStacked) words.push('stacked=on');
 		if (settings.screens.includes('custom'))
 			words.push(`size=${settings.width}x${settings.height}`);
+		words.push(`width=${settings.across}`, `height=${settings.down}`);
 	}
 	words.push(
 		`theme=${settings.mode}`,
@@ -253,6 +282,8 @@ export function toKept(settings: SettingsType, picked: Iterable<KeptType>): stri
 		colour: settings.colour,
 		devices: settings.devices.join(','),
 		size: `${settings.width}x${settings.height}`,
+		width: String(settings.across),
+		height: settings.down,
 		container: settings.isContainerOn ? String(settings.container) : 'off'
 	};
 	const kept = new Set(picked);
@@ -308,6 +339,11 @@ export function fromAddress(
 		settings.width = toSize(Number(size[1]));
 		settings.height = toSize(Number(size[2]));
 	}
+
+	const across = params.get('width');
+	if (across !== null && /^\d+$/.test(across)) settings.across = toSize(Number(across));
+	else if (across === 'auto' || across === 'device' || across === 'fit') settings.across = across;
+	settings.down = pickOne(params.get('height'), HEIGHTS) ?? settings.down;
 
 	const container = params.get('container');
 	if (container === 'off' || container === '0') settings.isContainerOn = false;
@@ -447,6 +483,12 @@ export function toSettingsText(
 		`Background: ${BACKGROUNDS[settings.background]}`,
 		`Colour theme: ${COLOURS[settings.colour]}`,
 		`Screens: ${screens.join(', ') || 'None'}`,
+		...(screens.length
+			? [
+					`Width: ${typeof settings.across === 'number' ? `${settings.across} px` : WIDTHS[settings.across]}`,
+					`Height: ${HEIGHTS[settings.down]}`
+				]
+			: []),
 		`Container: ${settings.isContainerOn ? `${settings.container} px` : 'Off'}`
 	];
 	return `${words.join(' · ')}\n${joinAddress(link, toWords(settings))}`;
