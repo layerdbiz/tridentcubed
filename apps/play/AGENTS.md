@@ -28,7 +28,7 @@ src/lib/
 ├─ catalog/    what the menu lists, found from files
 ├─ board/      one entry: the page alone or on the screens, and its Controls
 ├─ controls/   the Controls panel: dock, sheet, choice, amount, settings
-├─ screens/    the devices on the canvas: stage, device, layout, pack, pinch
+├─ screens/    the devices on the canvas: stage, device, layout, direction, pinch
 ├─ frame/      one page in a device: dressing it and moving frames together
 ├─ present/    Presentation on the page view: slides, swipes, the strip of letters
 ├─ render/     drawing library components: reader, render, examples
@@ -190,24 +190,39 @@ the long lists (Props, Container) folded away until opened.
 - **Presentation** and **Show names**, on the page view of a page with more
   than one version: see Views and addresses.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
-- **Layout** (`d=` in the address, `screens/screens.layout.ts`): how things shown together are
-  laid out. Auto is the packer (`screens/screens.pack.ts`): the arrangement that draws the
-  screens largest in the room, so two laptops sit side by side on a computer
-  and one over the other on a phone. Across and Down are one row or one
-  column. On the screens the control
-  starts on **Free** (Justin, 2026-12-02): every device is the viewer's to
-  drag by the handle beside its name, in any layout, and where it was put is
-  kept for every page (`play:v4:spots`, `play:v4:free`). Picking a layout
+- **Direction** (#644; Justin, 2026-12-05; `layout=` in the address,
+  `screens/screens.layout.ts`, `screens/screens.direction.ts`): which way
+  things shown together run, in the app's words and logic, copied from how
+  a report page lays its photos out (`photoPlaceOf` in
+  `apps/app/src/lib/photo/photo.attachments.ts`, `DIRECTIONS` in
+  `apps/app/src/lib/report/report.constants.ts`). **Horizontal** is one row
+  and **Vertical** one column, in order. **Auto** tries every way of running
+  them across then down, or down then across, in rows or columns of any
+  length, and takes the one that wastes the least room for the canvas's
+  shape: as the app's Fit does, the one that shows them biggest. Only the
+  order and the direction come from the photos: every screen keeps its true
+  size against the others (a phone stays smaller than a laptop, at the Width
+  and Height picked), all at one scale, and none is ever stretched to fill a
+  cell as the app's Fill does a photo; each row sits in the middle, and each
+  screen in the middle of its row. The address says
+  `layout=horizontal|vertical|auto`; an older link's `across` and `down`
+  (and `d=`) still read as Horizontal and Vertical. On the screens the
+  control starts on **Free** (Justin, 2026-12-02): every device is the
+  viewer's to drag by the handle beside its name, in any direction, and
+  where it was put is kept for every page (`play:v4:spots`,
+  `play:v4:free`). Free is not said in the address. Picking a direction
   puts every screen back in it; dragging one says Free again. A smaller
-  screen always lies over a larger one (`depths` in `board/board.svelte`). In the
-  normal view Auto runs across in a wide window and down in a tall one.
+  screen always lies over a larger one (`depths` in `board/board.svelte`).
+  On the page view the same words lay several versions side by side:
+  Horizontal in a row, Vertical in a column, and Auto across in a wide
+  window and down in a tall one.
 - **Screen names**, on the screens: shows or hides the line above each
   screen with its name, size, drag handle and open arrow (`play:v4:names`;
   Justin, 2026-12-03: it gets in the way on a phone). Hidden, a screen
   cannot be dragged.
-- **Stacked** (`p=1`), on the screens: a switch, not a layout (Justin,
+- **Stacked** (`stacked=on`), on the screens: a switch, not a direction (Justin,
   2026-12-02). It piles each version's screens in each theme on each other,
-  largest at the back, and the layout then lays the piles out. Dragging one
+  largest at the back, and the Direction then runs the piles. Dragging one
   screen of a pile moves the whole pile.
 - **Background**: none, grid or checker, behind a component.
 - **Colour theme**: Default, Dracula, Retro, Corporate, Cyberpunk, the
@@ -216,7 +231,7 @@ the long lists (Props, Container) folded away until opened.
 - **Screens**: none is the normal view. Monitor 1920 × 1080, Laptop
   1470 × 956, Tablet 820 × 1180, Phone 393 × 852, Paper 816 × 1056 or
   Custom draw the page on each at its real size (`screens/screens.devices.ts`,
-  `screens/screens-device.svelte`), packed to fill the page at one scale (`screens/screens.pack.ts`). The
+  `screens/screens-device.svelte`), run the Direction picked at one scale (`screens/screens.direction.ts`). The
   page inside a device has no zoom of its own; the canvas around them zooms
   (drag, scroll, Ctrl+wheel, pinch anywhere, #361). Names are generic, never
   a make or model.
@@ -307,14 +322,14 @@ On the canvas (`screens/screens-stage.svelte`, `screens/screens.canvas.svelte.ts
 background moves it, a press there does nothing else (no zoom on a tap;
 Justin, 2026-12-02), and Ctrl+wheel zooms it by a small step a notch
 (`toWheelZoom`). The menu and the Controls never move the screens: they are
-laid out for the room there is when they are picked, a layout is picked or
-"Fit them all" is pressed, and a panel that opens or shuts changes neither
+laid out for the room there is when they are picked, a direction is picked or
+**Fit** (fit every screen in view, the app's word) is pressed, and a panel that opens or shuts changes neither
 where they lie nor the view; only the window itself changing size lays out
 again screens nobody moved (`room` in `board/board.svelte`). Inside a device the page keeps every press, so Ctrl held and
 a drag moves the canvas from there, and two fingers do on a phone. The zoom
 and place the viewer leaves the canvas on are kept for those screens
 (`play:v4:view`), so the next page opens on the same view and nothing jumps;
-"Fit them all" goes back to the fitted view.
+Fit goes back to the fitted view.
 
 Where they show (`controls/controls-dock.svelte`): on a desktop, a panel the whole height of
 the page that slides in from the right and sits beside the page. On a phone,

@@ -1,20 +1,25 @@
-// The ways the screens are laid out on the canvas (#584; Justin, 2026-12-02: "it should show them in different
-// layouts"). Auto is the packer: every way of rows and columns is tried, and the one that draws the screens largest
-// in the room wins, so two phones sit side by side on a computer and one over the other on a phone. Across and Down
-// are one row or one column. Stacked is a switch of its own, with any layout (Justin, 2026-12-02): the screens of one
-// version in one theme are piled on each other, the largest at the back and each smaller one in front, down and to
-// the right, and the layout lays the piles out. Every layout gives each screen a place of its own; the viewer may
-// then move any of them by hand.
-import { toPacked, type PackedType, type PlaceType } from './screens.pack';
-import type { LayoutType } from '../controls/controls.settings';
+// How the screens are laid out on the canvas (#584, #644; Justin, 2026-12-02: "it should show them in different
+// layouts"). The Direction is the app's (`screens/screens.direction.ts`): Horizontal one row, Vertical one column, Auto
+// the way that wastes the least room for the canvas's shape, every screen at its true size. Stacked is a switch of its
+// own, with any direction (Justin, 2026-12-02): the screens of one version in one theme are piled on each other, the
+// largest at the back and each smaller one in front, down and to the right, and the direction lays the piles out.
+// Every layout gives each screen a place of its own; the viewer may then move any of them by hand (Free).
+import {
+	toArranged,
+	toDirected,
+	toDirectedBy,
+	type ArrangedType,
+	type DirectionType,
+	type PackedType,
+	type PlaceType,
+	type WayType
+} from './screens.direction';
 import type { SizeType } from './screens.viewport';
 
 export type LaidBoxType = SizeType & {
 	/** The screens that belong together: one version in one theme, on every device. */
 	group: string;
 };
-
-type LineType = SizeType & { places: PlaceType[] };
 
 /** How far a stacked screen stands out past the one behind it, as a share of its own width and height. */
 const OUT = { across: 0.22, down: 0.08 };
@@ -26,91 +31,31 @@ const OUT = { across: 0.22, down: 0.08 };
 export function toLaid(
 	boxes: LaidBoxType[],
 	room: SizeType,
-	layout: LayoutType,
+	direction: DirectionType,
 	gap = 0,
 	label = 0,
 	isStacked = false
 ): PackedType {
-	if (!boxes.length) return { scale: 1, width: 0, height: 0, places: [] };
-
-	if (isStacked)
-		return settle((space, line) => toPiles(boxes, room, layout, space, line), room, gap, label);
-
-	if (layout === 'across' || layout === 'down')
-		return settle(
-			(space, line) =>
-				toLine(
-					boxes.map((box) => ({ width: box.width, height: box.height + line })),
-					layout,
-					space
-				),
-			room,
-			gap,
-			label
-		);
-
-	return toPacked(
-		boxes,
+	if (!isStacked) return toDirected(boxes, room, direction, gap, label);
+	const groups = [...new Set(boxes.map((box) => box.group))];
+	return toDirectedBy(
+		groups.length,
 		room,
+		direction,
+		(way, space, line) => toPiles(boxes, groups, way, space, line),
 		gap,
-		label,
-		boxes.map((box) => box.group)
+		label
 	);
 }
 
-/** The gap and the name's line are fixed on screen, so their size on the canvas depends on the scale: a few rounds settle it. */
-function settle(
-	lay: (gap: number, label: number) => LineType,
-	room: SizeType,
-	gap: number,
-	label: number
-): PackedType {
-	let laid = lay(0, 0);
-	let scale = toScale(laid, room);
-	for (let round = 0; round < 5; round += 1) {
-		laid = lay(gap / scale, label / scale);
-		const next = toScale(laid, room);
-		const isSettled = Math.abs(next - scale) < 0.0005;
-		scale = next;
-		if (isSettled) break;
-	}
-	return { scale, ...laid };
-}
-
-function toScale(size: SizeType, room: SizeType): number {
-	return Math.min(1, room.width / Math.max(1, size.width), room.height / Math.max(1, size.height));
-}
-
-/** One row or one column, each box in the middle of it the other way. */
-function toLine(boxes: SizeType[], way: 'across' | 'down', gap: number): LineType {
-	const isAcross = way === 'across';
-	const width = isAcross
-		? boxes.reduce((sum, box) => sum + box.width, 0) + gap * (boxes.length - 1)
-		: Math.max(...boxes.map((box) => box.width));
-	const height = isAcross
-		? Math.max(...boxes.map((box) => box.height))
-		: boxes.reduce((sum, box) => sum + box.height, 0) + gap * (boxes.length - 1);
-
-	let at = 0;
-	const places = boxes.map((box) => {
-		const place = isAcross
-			? { x: at, y: (height - box.height) / 2, width: box.width, height: box.height }
-			: { x: (width - box.width) / 2, y: at, width: box.width, height: box.height };
-		at += (isAcross ? box.width : box.height) + gap;
-		return place;
-	});
-	return { width, height, places };
-}
-
-/** Each group's screens in a pile, and the piles in a row, a column, or for Auto whichever draws them larger. */
+/** Each group's screens in a pile, and the piles run the one way given. */
 function toPiles(
 	boxes: LaidBoxType[],
-	room: SizeType,
-	layout: LayoutType,
+	groups: string[],
+	way: WayType,
 	gap: number,
 	label: number
-): LineType {
-	const groups = [...new Set(boxes.map((box) => box.group))];
+): ArrangedType {
 	const piles = groups.map((group) =>
 		toPile(
 			boxes
@@ -123,29 +68,19 @@ function toPiles(
 				.filter((box) => box.group === group)
 		)
 	);
-
-	const across = toLine(piles, 'across', gap);
-	const down = toLine(piles, 'down', gap);
-	const line =
-		layout === 'across'
-			? across
-			: layout === 'down'
-				? down
-				: toScale(across, room) >= toScale(down, room)
-					? across
-					: down;
+	const laid = toArranged(piles, way, gap);
 
 	const places: PlaceType[] = [];
 	for (const [at, pile] of piles.entries()) {
 		for (const each of pile.places)
 			places[each.index] = {
-				x: line.places[at].x + each.x,
-				y: line.places[at].y + each.y,
+				x: laid.places[at].x + each.x,
+				y: laid.places[at].y + each.y,
 				width: each.width,
 				height: each.height
 			};
 	}
-	return { width: line.width, height: line.height, places };
+	return { width: laid.width, height: laid.height, places };
 }
 
 /** One pile: the first box at the back, and each one after it in front, standing out down and to the right. */
