@@ -2,8 +2,11 @@
 <!--
 	PROTOTYPE, throwaway (#650; Justin, 2026-12-05): three ways to lay out Play's Controls, to flip between on a phone.
 	A: a black bar at the bottom like the app's phone menu, icons only. A sliver of a second bar shows above it; a
-	press on an icon slides that second bar up with the control's choices as icons. A press on the same icon, or anywhere
-	else, slides it back down. The second bar for View also carries what belongs to the view (the names over the screens).
+	press on an icon slides that second bar up with the control's choices as icons with their names under them. A press
+	on the same icon, or anywhere else, slides it back down. Round 2 (Justin, 2026-12-05 5:20 AM): the second bar is
+	the light grey of the app's edit panels, less round and taller, names under its icons; the last icon, More, grows
+	it into a tall sheet holding what is not a quick pick (Opens in, Presentation, a component's props, Helpers,
+	Container, the links), to try where those live. The second bar for View also carries what belongs to the view (the names over the screens).
 
 	All three use the simpler model from #650 and #640: View is Page (the thing fills the room), Screens (real devices at
 	their real sizes, scaled together to fit) or Canvas (no devices: each page at a device's width and its whole height,
@@ -288,70 +291,103 @@
 			.bar button:hover { color: rgb(255 255 255 / 0.7); }
 			.bar button.is-open { background: var(--c-primary); color: #fff; }
 			.bar button.is-off { opacity: 0.35; }
-			/* The second bar: rounded at the top, it hides behind the first and shows only a sliver until a control opens it. */
+			/* The second bar (Justin, 2026-12-05): the light grey of the app's edit panels, less round, and tall enough that
+			   its grab bar shows above the black bar. It hides behind the first bar until a control opens it. */
 			.tray-clip {
 				position: absolute;
 				z-index: 1;
-				left: 12px;
-				right: 12px;
+				left: 10px;
+				right: 10px;
 				bottom: 28px;
-				height: 94px;
+				height: 138px;
 				overflow: hidden;
-				border-radius: 24px 24px 0 0;
+				border-radius: 14px 14px 0 0;
+				transition: height 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
 			}
 			.tray {
 				position: absolute;
 				inset: 0;
-				padding: 10px 10px 0;
-				border-radius: 24px 24px 0 0;
-				background: #1c1c1f;
-				color: #fff;
-				transform: translateY(58px);
+				display: flex;
+				flex-direction: column;
+				padding: 18px 10px 30px;
+				border-radius: 14px 14px 0 0;
+				background: var(--c-soft);
+				color: var(--c-text);
+				box-shadow: 0 -6px 24px rgb(15 23 42 / 0.16);
+				transform: translateY(92px);
 				transition: transform 0.3s cubic-bezier(0.2, 0.9, 0.3, 1);
 				cursor: pointer;
 			}
+			/* The grab bar: always in sight, closed or open. */
 			.tray::before {
 				content: '';
 				position: absolute;
-				top: 3px;
+				top: 7px;
 				left: 50%;
-				width: 32px;
-				height: 3px;
-				margin-left: -16px;
+				width: 40px;
+				height: 5px;
+				margin-left: -20px;
 				border-radius: 999px;
-				background: rgb(255 255 255 / 0.4);
-				transition: opacity 0.2s;
+				background: color-mix(in oklab, var(--c-muted) 45%, transparent);
 			}
 			.dock.is-up .tray { transform: none; cursor: default; }
-			.dock.is-up .tray::before { opacity: 0; }
+			.tray-title { margin: 0 4px 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; color: var(--c-muted); opacity: 0; transition: opacity 0.2s; }
 			.tray-row {
 				display: flex;
-				align-items: center;
-				gap: 4px;
-				height: 48px;
+				align-items: stretch;
+				gap: 2px;
 				opacity: 0;
 				transition: opacity 0.2s;
 			}
-			.dock.is-up .tray-row { opacity: 1; }
-			.tray-name { flex: none; width: 58px; font-size: 11px; line-height: 1.15; font-weight: 600; color: rgb(255 255 255 / 0.6); }
+			.dock.is-up .tray-row,
+			.dock.is-up .tray-title { opacity: 1; }
+			/* Each choice: its icon with its name under it. */
 			.tray-row .pick {
 				flex: 1;
-				display: grid;
-				place-items: center;
-				max-width: 52px;
-				height: 42px;
-				padding: 0;
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				gap: 3px;
+				min-width: 0;
+				padding: 7px 2px 6px;
 				border: 0;
-				border-radius: 999px;
+				border-radius: 10px;
 				background: none;
-				color: rgb(255 255 255 / 0.55);
+				color: var(--c-muted);
 				cursor: pointer;
 				transition: color 0.2s, background-color 0.2s;
 			}
-			.tray-row .pick:hover { color: #fff; }
-			.tray-row .pick.is-on { background: #fff; color: #000; }
-			.tray-row .split { flex: none; width: 1px; height: 26px; margin: 0 4px; background: rgb(255 255 255 / 0.2); }
-			.tray-row .pick.extra.is-on { background: var(--c-primary); color: #fff; }
+			.tray-row .pick span { max-width: 100%; overflow: hidden; font-size: 11px; font-weight: 600; line-height: 1.1; white-space: nowrap; text-overflow: ellipsis; }
+			.tray-row .pick:hover { color: var(--c-text); }
+			.tray-row .pick.is-on { background: var(--c-bg); color: var(--c-text); box-shadow: 0 1px 3px rgb(15 23 42 / 0.14); }
+			.tray-row .split { flex: none; width: 1px; margin: 8px 3px; background: var(--c-line); }
+			.tray-row .pick.extra.is-on { color: var(--c-primary); }
+
+			/* More: everything that is not a quick pick (Justin's open question: where the props and the rest go). Its
+			   second bar grows into a tall sheet that scrolls, with one section each, as the edit panels group fields. */
+			.dock.is-tall .tray-clip { height: min(68vh, 560px); }
+			.dock.is-tall .tray { cursor: default; overflow-y: auto; padding-bottom: 40px; }
+			.more { display: none; flex-direction: column; gap: 10px; }
+			.dock.is-tall .more { display: flex; }
+			.dock.is-tall .tray-row,
+			.dock.is-tall .tray-title { display: none; }
+			.more section { padding: 10px 12px; border-radius: 12px; background: var(--c-bg); }
+			.more h4 { display: flex; justify-content: space-between; margin: 0 0 6px; font-size: 13px; }
+			.more h4 small { font-weight: 500; color: var(--c-muted); }
+			.more .line { display: flex; align-items: center; justify-content: space-between; gap: 10px; min-height: 38px; font-size: 14px; }
+			.more .line + .line { border-top: 1px solid var(--c-line); }
+			.more .seg { display: flex; gap: 2px; padding: 2px; border-radius: 9px; background: var(--c-soft); }
+			.more .seg button { padding: 5px 9px; border: 0; border-radius: 7px; background: none; color: var(--c-muted); font-size: 12px; font-weight: 600; cursor: pointer; }
+			.more .seg button.is-on { background: var(--c-bg); color: var(--c-text); box-shadow: 0 1px 2px rgb(15 23 42 / 0.15); }
+			.more .sw { position: relative; width: 40px; height: 24px; flex: none; border: 0; border-radius: 999px; background: var(--c-line); cursor: pointer; transition: background-color 0.2s; }
+			.more .sw::after { content: ''; position: absolute; top: 3px; left: 3px; width: 18px; height: 18px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgb(0 0 0 / 0.25); transition: transform 0.2s; }
+			.more .sw.is-on { background: var(--c-primary); }
+			.more .sw.is-on::after { transform: translateX(16px); }
+			.more input { width: 130px; padding: 6px 9px; border: 1px solid var(--c-line); border-radius: 8px; background: var(--c-bg); color: var(--c-text); font: inherit; font-size: 13px; }
+			.more .copy { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+			.more .copy button { padding: 9px; border: 0; border-radius: 999px; background: var(--c-soft); color: var(--c-text); font-weight: 600; font-size: 13px; cursor: pointer; }
+			.more .copy button:first-child { background: var(--c-primary); color: #fff; }
+			.more .note { margin: 0; font-size: 12px; color: var(--c-muted); }
 		</style>
 	</head>
 	<body>
@@ -796,10 +832,18 @@
 			// ===== A: the bottom bar =====
 			const dock = el('nav', 'dock');
 			dock.setAttribute('aria-label', 'Controls');
-			dock.innerHTML = `<div class="tray-clip"><div class="tray" title="Open the last control"><div class="tray-row"></div></div></div><div class="bar">${CONTROLS.map((c) => `<button data-open="${c.id}" aria-label="${c.name}" title="${c.name}"></button>`).join('')}</div>`;
+			dock.innerHTML = `<div class="tray-clip"><div class="tray" title="Open the last control"><p class="tray-title"></p><div class="tray-row"></div><div class="more"></div></div></div><div class="bar">${CONTROLS.map((c) => `<button data-open="${c.id}" aria-label="${c.name}" title="${c.name}"></button>`).join('')}<button data-open="more" aria-label="More" title="More: props, helpers, links"></button></div>`;
 			document.body.append(dock);
 			const tray = dock.querySelector('.tray');
 			const trayRow = dock.querySelector('.tray-row');
+			const trayTitle = dock.querySelector('.tray-title');
+			const more = dock.querySelector('.more');
+			/** What the More sheet sets: made up here, to show where each thing would live. */
+			const extras = Object.assign(
+				{ opens: 'page', present: false, size: 'md', color: 'primary', disabled: false, label: 'Save', debug: false, rails: false, hold: false, width: 360 },
+				ui.extras && typeof ui.extras === 'object' ? ui.extras : {}
+			);
+			ui.extras = extras;
 			let openId = null;
 
 			function openTray(id) {
@@ -812,20 +856,58 @@
 			function onPaint() {
 				for (const b of dock.querySelectorAll('[data-open]')) {
 					const id = b.dataset.open;
+					if (id === 'more') {
+						b.innerHTML = icon('controls', 28);
+						b.classList.toggle('is-open', openId === 'more');
+						continue;
+					}
 					b.innerHTML = controlIcon(id, 28);
 					b.classList.toggle('is-open', id === openId);
 					b.classList.toggle('is-off', !applies(id));
 					b.title = applies(id) ? `${CONTROL[id].name}: ${CONTROL[id].multi ? state[id].length + ' picked' : choiceOf(id).name}` : `${CONTROL[id].name}: shows on Screens and Canvas`;
 				}
 				dock.classList.toggle('is-up', !!openId);
+				dock.classList.toggle('is-tall', openId === 'more');
 				tray.inert = false;
 				if (!openId) return;
+				if (openId === 'more') {
+					more.innerHTML = toMore();
+					return;
+				}
 				const c = CONTROL[openId];
-				let html = `<span class="tray-name">${c.name}</span>`;
-				html += c.choices.map((x) => `<button class="pick ${isOn(c.id, x.v) ? 'is-on' : ''}" data-ctl="${c.id}" data-val="${x.v}" aria-pressed="${isOn(c.id, x.v)}" aria-label="${x.name}" title="${x.tip}">${choiceIcon(x, 24)}</button>`).join('');
+				trayTitle.textContent = c.name;
+				let html = c.choices.map((x) => `<button class="pick ${isOn(c.id, x.v) ? 'is-on' : ''}" data-ctl="${c.id}" data-val="${x.v}" aria-pressed="${isOn(c.id, x.v)}" title="${x.tip}">${choiceIcon(x, 24)}<span>${x.name}</span></button>`).join('');
 				// The second bar also carries what belongs to the view: here, the names over each screen.
-				if (c.id === 'view') html += `<span class="split"></span><button class="pick extra ${state.names ? 'is-on' : ''}" data-names aria-pressed="${state.names}" aria-label="Names" title="${state.names ? 'Hide' : 'Show'} the names over each screen">${icon('names', 24)}</button>`;
+				if (c.id === 'view') html += `<span class="split"></span><button class="pick extra ${state.names ? 'is-on' : ''}" data-names aria-pressed="${state.names}" title="${state.names ? 'Hide' : 'Show'} the names over each screen">${icon('names', 24)}<span>Names</span></button>`;
 				trayRow.innerHTML = html;
+			}
+
+			/** The More sheet: one section per kind of thing, the way the app's edit panels group their fields. */
+			function toMore() {
+				const seg = (key, list) => `<div class="seg">${list.map(([v, name]) => `<button class="${extras[key] === v ? 'is-on' : ''}" data-x="${key}" data-v="${v}">${name}</button>`).join('')}</div>`;
+				const sw = (key, label) => `<div class="line"><span>${label}</span><button class="sw ${extras[key] ? 'is-on' : ''}" data-x="${key}" aria-pressed="${!!extras[key]}" aria-label="${label}"></button></div>`;
+				return `<section><h4>This page</h4>
+						<div class="line"><span>Opens in</span>${seg('opens', [['page', 'Page'], ['screens', 'Screens'], ['canvas', 'Canvas']])}</div>
+						${sw('present', 'Presentation')}
+					</section>
+					<section><h4>Props <small>on a component's page</small></h4>
+						<div class="line"><span>size</span>${seg('size', [['sm', 'sm'], ['md', 'md'], ['lg', 'lg']])}</div>
+						<div class="line"><span>color</span>${seg('color', [['primary', 'primary'], ['secondary', 'second'], ['danger', 'danger']])}</div>
+						${sw('disabled', 'disabled')}
+						<div class="line"><span>label</span><input value="${extras.label}" data-x="label" aria-label="label" /></div>
+					</section>
+					<section><h4>Helpers <small>on a component's page</small></h4>
+						${sw('debug', 'Debug outlines')}
+						${sw('rails', 'Rails')}
+					</section>
+					<section><h4>Container</h4>
+						${sw('hold', "Hold the container's width")}
+						${extras.hold ? `<div class="line"><span>Width</span><input type="number" value="${extras.width}" data-x="width" aria-label="Container width" /></div>` : ''}
+					</section>
+					<section><h4>Links</h4>
+						<div class="copy"><button>Client link</button><button>Settings</button></div>
+						<p class="note">Made up here: these show where each thing would sit.</p>
+					</section>`;
 			}
 
 			dock.addEventListener('click', (e) => {
@@ -834,7 +916,20 @@
 				const choice = e.target.closest('[data-ctl]');
 				if (choice) return pick(choice.dataset.ctl, choice.dataset.val);
 				if (e.target.closest('[data-names]')) return toggleNames();
-				if (!openId && e.target.closest('.tray')) return openTray(ui.last && CONTROL[ui.last] ? ui.last : 'view');
+				const extra = e.target.closest('[data-x]');
+				if (extra && extra.tagName === 'BUTTON') {
+					const key = extra.dataset.x;
+					extras[key] = extra.dataset.v ?? !extras[key];
+					keep();
+					return onPaint();
+				}
+				if (!openId && e.target.closest('.tray')) return openTray(ui.last && (CONTROL[ui.last] || ui.last === 'more') ? ui.last : 'view');
+			});
+			dock.addEventListener('input', (e) => {
+				const field = e.target.closest('input[data-x]');
+				if (!field) return;
+				extras[field.dataset.x] = field.type === 'number' ? Number(field.value) : field.value;
+				keep();
 			});
 			// A press anywhere else slides the second bar back down to its sliver.
 			document.addEventListener('pointerdown', (e) => {
