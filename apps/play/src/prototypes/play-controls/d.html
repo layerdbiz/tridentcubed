@@ -1,7 +1,13 @@
 <!doctype html>
 <!--
 	PROTOTYPE, throwaway (#659; Justin, 2026-12-05): the choices that slide up from Play's black bottom bar must never
-	wrap onto two lines. Round 2 (7:24 AM) adds D and E:
+	wrap onto two lines. Round 3 (3:06 PM) changes D, the one he likes most:
+	  D now: Theme, Colour theme and Background are three icons again, each tray one line. View is Page, Screens and
+	     Present, always. Names and Stacked move into More, under Show. Fit is a round button at the bottom right,
+	     just above the black bar, that rides up on top of the grey bar when it opens. The grey bar is narrower: it
+	     meets the black bar where the black bar's ends start to curve (28px in). More stays up while the page is
+	     used; drag its grab bar to size it, tap it or drag it down to close it.
+	Round 2 (7:24 AM) added D and E:
 	  D: fewer icons. Theme, Colour theme and Background are one icon, Look, with three rows of choices. View always
 	     has the same four choices (Page, Screens, Present, Names), and Stacked moves to Direction, so nothing in a
 	     group comes and goes when another choice is picked. Its rows are sized as in B.
@@ -24,7 +30,7 @@
 		<meta charset="utf-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 		<meta name="robots" content="noindex, nofollow" />
-		<title>Bar choices: D, fewer icons, one Look</title>
+		<title>Bar choices: D, three look icons, Fit above</title>
 		<style>
 			:root {
 				color-scheme: light dark;
@@ -181,14 +187,15 @@
 			/* ===== The grey second bar (A, B and More in C) ===== */
 			.tray-clip {
 				position: absolute;
-				left: 10px;
-				right: 10px;
+				/* It meets the black bar where the bar's round ends start to curve: half the bar's height in. */
+				left: 28px;
+				right: 28px;
 				bottom: 28px;
 				overflow: hidden;
 				border-radius: 14px 14px 0 0;
 				pointer-events: none;
 			}
-			.tray-clip.tall { height: min(70dvh, 600px); }
+			.tray-clip.tall { height: var(--sheet, min(70dvh, 600px)); }
 			.tray {
 				position: relative;
 				display: flex;
@@ -217,6 +224,8 @@
 				cursor: pointer;
 				pointer-events: auto;
 			}
+			.tall .grab { height: 24px; cursor: ns-resize; touch-action: none; }
+			.tray.dragging { transition: none; }
 			.grab span { width: 40px; height: 5px; border-radius: 9px; background: var(--grab); }
 			.tray-body { min-height: 0; transition: opacity 0.2s; }
 			.tray:not(.open) .tray-body { opacity: 0; }
@@ -365,6 +374,30 @@
 				box-shadow: 0 1px 4px rgb(15 23 42 / 0.16);
 			}
 
+			/* D: Fit, a round button at the bottom right, just above the black bar, riding up on the grey bar. */
+			.fit {
+				position: absolute;
+				right: 28px;
+				bottom: 82px;
+				z-index: 3;
+				display: grid;
+				place-items: center;
+				width: 44px;
+				height: 44px;
+				border: 0;
+				border-radius: 999px;
+				background: var(--shade);
+				color: #fff;
+				box-shadow: 0 6px 18px rgb(0 0 0 / 0.26);
+				cursor: pointer;
+				pointer-events: auto;
+				transition: bottom 0.3s cubic-bezier(0.2, 0.9, 0.3, 1), opacity 0.2s, background-color 0.2s;
+			}
+			.fit[aria-disabled='true'] { opacity: 0.5; cursor: default; }
+			.fit.done { background: var(--primary); }
+			.switch { border: 0; padding: 4px 12px; border-radius: 999px; background: var(--tray); font-size: 13px; font-weight: 600; cursor: pointer; }
+			.switch[aria-pressed='true'] { background: var(--primary); color: #fff; }
+
 			/* ===== More: the tall sheet of cards ===== */
 			.cards { display: grid; gap: 10px; }
 			.cards section { display: grid; gap: 8px; padding: 12px; border-radius: 12px; background: var(--card); }
@@ -377,7 +410,7 @@
 		</style>
 	</head>
 	<body>
-		<p class="hint">D: Theme, Colour theme and Background are one icon, Look. View keeps the same four choices. Press an icon below.</p>
+		<p class="hint">D: Theme, Colour theme and Background are their own icons. Fit sits above the bar. Names and Stacked are in More.</p>
 		<main class="stage" id="stage"></main>
 		<nav class="controls" aria-label="Controls" id="controls">
 			<div class="tray-clip" id="clip">
@@ -387,6 +420,7 @@
 				</div>
 			</div>
 			<div class="column" id="column"></div>
+			<button type="button" class="fit" id="fit" aria-label="Fit every screen in view" title="Fit every screen in view"></button>
 			<div class="bar" id="bar"></div>
 		</nav>
 		<script>
@@ -461,15 +495,10 @@
 					return [
 						['page', 'Page', icon('page'), state.view === 'page', () => (state.view = 'page')],
 						['screens', 'Screens', icon('screens'), state.view === 'screens', () => (state.view = 'screens')],
-						['present', 'Present', icon('present'), state.view === 'present', () => (state.view = 'present')],
-						['names', 'Names', icon('names'), state.names, () => (state.names = !state.names)]
+						['present', 'Present', icon('present'), state.view === 'present', () => (state.view = 'present')]
 					];
 				if (IS_FEWER && id === 'direction')
-					return [
-						...Object.entries(DIRECTIONS).map(([value, name]) => [value, name, icon(value), state.direction === value, () => (state.direction = value)]),
-						['stacked', 'Stacked', icon('stack'), state.stacked, () => (state.stacked = !state.stacked)],
-						['fit', 'Fit', icon('fit'), false, () => (state.direction = state.direction === 'free' ? 'auto' : state.direction)]
-					];
+					return Object.entries(DIRECTIONS).map(([value, name]) => [value, name, icon(value), state.direction === value, () => (state.direction = value)]);
 				if (id === 'look')
 					return [
 						...picksOf('theme').map((pick) => [...pick, 'Light and dark']),
@@ -502,7 +531,7 @@
 			}
 			const NAMES = { view: 'View', versions: 'Versions', theme: 'Theme', look: 'Look', devices: 'Devices', direction: 'Direction', background: 'Background', colour: 'Colour theme', more: 'More' };
 			const IDS = IS_FEWER
-				? ['view', 'versions', 'look', 'devices', 'direction', 'more']
+				? ['view', 'versions', 'theme', 'colour', 'background', 'devices', 'direction', 'more']
 				: ['view', 'versions', 'theme', 'devices', 'direction', 'background', 'colour', 'more'];
 			/** The most choices any one row has: B and D size every choice to fit this many. */
 			const MOST = Math.max(...['view', 'versions', 'theme', 'devices', 'direction', 'background', 'colour'].map((id) => picksOf(id).length));
@@ -579,6 +608,7 @@
 				const seg = (key, options) => `<div class="segs">${options.map(([value, name]) => `<button type="button" data-seg="${key}" data-value="${value}" aria-pressed="${state[key] === value}">${name}</button>`).join('')}</div>`;
 				return `<div class="cards">
 					<section><b>This page</b><div class="field"><span>Opens in</span>${seg('opens', [['page', 'Page'], ['screens', 'Screens']])}</div></section>
+					${IS_FEWER ? `<section><b>Show</b><div class="field"><span>Names over the screens and slides</span><button type="button" class="switch" data-flip="names" aria-pressed="${state.names}">${state.names ? 'On' : 'Off'}</button></div><div class="field"><span>Stacked screens</span><button type="button" class="switch" data-flip="stacked" aria-pressed="${state.stacked}">${state.stacked ? 'On' : 'Off'}</button></div></section>` : ''}
 					<section><b>Size on the screens</b><div class="field"><span>Width</span><span>Auto · Device</span></div><div class="field"><span>Height</span><span>Auto · Full</span></div></section>
 					<section><b>Props</b><div class="field"><span>Label</span><span>Ship today</span></div><div class="field"><span>Size</span><span>Medium</span></div><div class="field"><span>Disabled</span><span>Off</span></div></section>
 					<section><b>Helpers</b><div class="field"><span>Grid</span><span>Off</span></div><div class="field"><span>Rails</span><span>Off</span></div></section>
@@ -661,11 +691,36 @@
 					.map(([, name, glyph, isOn], index) => `<button type="button" data-pick="${index}" aria-pressed="${isOn}" aria-label="${name}" style="width:${size - 4}px;height:${size - 4}px">${glyph}<small>${name}</small></button>`)
 					.join('');
 			}
+			/** D: Fit sits just above the black bar, and rides up on the grey bar while it is open. */
+			const fit = document.getElementById('fit');
+			let fitTimer;
+			function paintFit() {
+				fit.hidden = !IS_FEWER;
+				if (!IS_FEWER) return;
+				fit.innerHTML = icon('fit', 24);
+				const isOff = state.view !== 'screens';
+				fit.setAttribute('aria-disabled', String(isOff));
+				fit.title = isOff ? 'Fit works on the Screens view' : 'Fit every screen in view';
+				const isUp = Boolean(open) && !IS_COLUMN;
+				// The grey bar rests 46px tall with 28px of it behind the black bar.
+				const top = isUp ? 28 + tray.offsetHeight : 28 + 46;
+				fit.style.bottom = `${top + 8}px`;
+			}
+			fit.addEventListener('click', () => {
+				if (fit.getAttribute('aria-disabled') === 'true') return;
+				if (state.direction === 'free') state.direction = 'auto';
+				keep();
+				paint();
+				fit.classList.add('done');
+				clearTimeout(fitTimer);
+				fitTimer = setTimeout(() => fit.classList.remove('done'), 500);
+			});
 			function paint() {
 				paintBar();
 				paintTray();
 				paintColumn();
 				paintStage();
+				paintFit();
 			}
 
 			bar.addEventListener('click', (event) => {
@@ -676,7 +731,41 @@
 				if (open) last = open;
 				paint();
 			});
-			document.getElementById('grab').addEventListener('click', () => {
+			// More's sheet: drag the grab bar to size it; a tap or a drag all the way down closes it.
+			const grab = document.getElementById('grab');
+			let sheet = Math.min(600, innerHeight * 0.7);
+			let drag = null;
+			let isTaken = false;
+			grab.addEventListener('pointerdown', (event) => {
+				if (open !== 'more') return;
+				drag = { id: event.pointerId, y: event.clientY, height: sheet };
+				grab.setPointerCapture(event.pointerId);
+				tray.classList.add('dragging');
+			});
+			grab.addEventListener('pointermove', (event) => {
+				if (!drag || event.pointerId !== drag.id) return;
+				sheet = Math.max(180, Math.min(innerHeight - 140, drag.height - (event.clientY - drag.y)));
+				controls.style.setProperty('--sheet', `${sheet}px`);
+				paintFit();
+			});
+			function letGo(event) {
+				if (!drag || event.pointerId !== drag.id) return;
+				const moved = event.clientY - drag.y;
+				const was = drag.height;
+				drag = null;
+				tray.classList.remove('dragging');
+				isTaken = event.type === 'pointerup';
+				if (Math.abs(moved) < 6 || was - moved < 180) {
+					sheet = was;
+					controls.style.setProperty('--sheet', `${sheet}px`);
+					open = null;
+					paint();
+				}
+			}
+			grab.addEventListener('pointerup', letGo);
+			grab.addEventListener('pointercancel', letGo);
+			grab.addEventListener('click', () => {
+				if (isTaken) return void (isTaken = false);
 				open = open ? null : last;
 				paint();
 			});
@@ -688,6 +777,12 @@
 				paint();
 			}
 			body.addEventListener('click', (event) => {
+				const flip = event.target.closest('[data-flip]');
+				if (flip) {
+					state[flip.dataset.flip] = !state[flip.dataset.flip];
+					keep();
+					return paint();
+				}
 				const seg = event.target.closest('[data-seg]');
 				if (seg) {
 					state[seg.dataset.seg] = seg.dataset.value;
@@ -697,9 +792,9 @@
 				onPick(event);
 			});
 			column.addEventListener('click', onPick);
-			// A press anywhere but the bars slides the choices back down.
+			// A press anywhere but the bars slides the choices back down; More's sheet stays up while the page is used.
 			document.addEventListener('pointerdown', (event) => {
-				if (open && !controls.contains(event.target)) {
+				if (open && open !== 'more' && !controls.contains(event.target)) {
 					open = null;
 					paint();
 				}
