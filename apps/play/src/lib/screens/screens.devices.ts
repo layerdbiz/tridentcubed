@@ -1,10 +1,11 @@
 // The devices a page is shown on (#342), drawn at their real sizes in CSS pixels. Each has a body (bezel and
 // buttons, a lid and base, a panel on a stand), a screen of the size the device reports, and on that screen the bar
 // the device keeps for itself (a phone's status bar, a browser's address bar), so the page gets the room a real page
-// gets there. A sheet of paper has no body and no bar: the page is the sheet. The sizes are worked out here so the
+// gets there. A sheet of paper has no body and no bar: the page is the sheet, and the Custom screen is the bare frame,
+// the page alone with nothing drawn round it (#643). The sizes are worked out here so the
 // packer can lay the devices out before any is drawn.
 
-export type DeviceKindType = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'window' | 'paper';
+export type DeviceKindType = 'phone' | 'tablet' | 'laptop' | 'desktop' | 'paper' | 'bare';
 
 /** A box inside its parent, in CSS pixels. */
 export type BoxType = { x: number; y: number; width: number; height: number };
@@ -30,14 +31,10 @@ export const PHONE = { bezel: 19, button: 3, radius: 66, screenRadius: 47, bar: 
 export const TABLET = { bezel: 40, button: 3, radius: 58, screenRadius: 18, bar: 24 };
 export const LAPTOP = { side: 26, top: 26, bottom: 36, radius: 22, screenRadius: 12, notch: 37 };
 export const MONITOR = { side: 14, top: 14, bottom: 34, radius: 10 };
-export const WINDOW = { border: 1, radius: 12 };
 /** A browser's tab and address bar. */
 export const BROWSER_BAR = 40;
 
-/**
- * The body round a `width` × `height` screen. A window is the one exception: its size is the page's (the Custom
- * screen sets what the prototype gets), and its address bar sits above.
- */
+/** The body round a `width` × `height` screen. */
 export function toBody(kind: DeviceKindType, width: number, height: number): BodyType {
 	if (kind === 'phone') {
 		const side = PHONE.bezel + PHONE.button;
@@ -101,31 +98,26 @@ export function toBody(kind: DeviceKindType, width: number, height: number): Bod
 		};
 	}
 
-	if (kind === 'paper') {
-		return {
-			kind,
-			width,
-			height,
-			screen: { x: 0, y: 0, width, height, radius: 0 },
-			bar: { kind: 'none', height: 0 },
-			page: { x: 0, y: 0, width, height }
-		};
-	}
-
-	const screen = { width, height: height + BROWSER_BAR };
 	return {
 		kind,
-		width: screen.width + 2 * WINDOW.border,
-		height: screen.height + 2 * WINDOW.border,
-		screen: {
-			x: WINDOW.border,
-			y: WINDOW.border,
-			...screen,
-			radius: WINDOW.radius - WINDOW.border
-		},
-		bar: { kind: 'browser', height: BROWSER_BAR },
-		page: { x: 0, y: BROWSER_BAR, width, height }
+		width,
+		height,
+		screen: { x: 0, y: 0, width, height, radius: 0 },
+		bar: { kind: 'none', height: 0 },
+		page: { x: 0, y: 0, width, height }
 	};
+}
+
+/**
+ * The body round a page of any size (#643): the device grows to hold it, its bars kept above it, so a page shown at
+ * its whole height stands in a tall phone and a component at its own size in a small one.
+ */
+export function toBodyAround(
+	kind: DeviceKindType,
+	page: { width: number; height: number }
+): BodyType {
+	const bar = toBody(kind, page.width, page.height).bar.height;
+	return toBody(kind, page.width, page.height + bar);
 }
 
 export function toLid(width: number, height: number) {

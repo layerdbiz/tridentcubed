@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { BROWSER_BAR, PHONE, toBody, toLaptopBase, toLid } from './screens.devices';
+import { BROWSER_BAR, PHONE, toBody, toLaptopBase, toLid, toBodyAround } from './screens.devices';
 
 function isInside(
 	inner: { x: number; y: number; width: number; height: number },
@@ -39,10 +39,10 @@ describe('toBody', () => {
 		expect(body.height).toBeGreaterThan(1080 + 48 + 150);
 	});
 
-	test('a window gives the page exactly the size asked for, with its address bar above', () => {
-		const body = toBody('window', 600, 800);
-		expect(body.page).toEqual({ x: 0, y: BROWSER_BAR, width: 600, height: 800 });
-		expect(body).toMatchObject({ width: 602, height: 800 + BROWSER_BAR + 2 });
+	test('the bare frame is the page alone: no body, no bar', () => {
+		const body = toBody('bare', 600, 800);
+		expect(body).toMatchObject({ width: 600, height: 800, bar: { kind: 'none', height: 0 } });
+		expect(body.page).toEqual({ x: 0, y: 0, width: 600, height: 800 });
 	});
 
 	test('a sheet of paper has no body and no bar: the page is the sheet', () => {
@@ -57,12 +57,26 @@ describe('toBody', () => {
 			['tablet', 820, 1180],
 			['laptop', 1470, 956],
 			['desktop', 1920, 1080],
-			['window', 500, 500],
+			['bare', 500, 500],
 			['paper', 816, 1056]
 		] as const) {
 			const body = toBody(kind, width, height);
 			expect(isInside(body.screen, body)).toBe(true);
 			expect(isInside(body.page, body.screen)).toBe(true);
 		}
+	});
+});
+
+describe('toBodyAround', () => {
+	test('each device grows round a page of any size, its bars kept above it', () => {
+		for (const kind of ['phone', 'tablet', 'laptop', 'desktop', 'bare', 'paper'] as const) {
+			const body = toBodyAround(kind, { width: 500, height: 4000 });
+			expect(body.page).toMatchObject({ width: 500, height: 4000 });
+			expect(body.kind).toBe(kind);
+		}
+	});
+
+	test('a page the device size gives the device itself', () => {
+		expect(toBodyAround('phone', { width: 393, height: 793 })).toEqual(toBody('phone', 393, 852));
 	});
 });

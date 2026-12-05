@@ -5,8 +5,9 @@
      are the same on every page and small: each choice is a dropdown, with no words of explanation, and what the
      viewer sets is kept in this browser for every page. Every control is also written into the address as words
      (`?view=screens&version=a,b&theme=both`, #641), and an address wins over what was kept. `view=standalone` shows
-     the first version alone, full screen, with nothing of play around it. Library pieces only, with the theme's
-     colours. -->
+     the first version alone, full screen, with nothing of play around it. On the screens each thing is drawn at the
+     Width and Height picked (#643): Auto starts a page on the device's width at its whole height and a component at
+     its own size, found by measuring it (`frame/frame.size.ts`). Library pieces only, with the theme's colours. -->
 <script lang="ts">
 	import { Accordion, Button, Component, Input, Select, Switch } from '@layerd/ui';
 	import { page } from '$app/state';
@@ -27,7 +28,8 @@
 	import Choice from '../controls/controls-choice.svelte';
 	import { setViews } from '../shell/shell.current.svelte';
 	import Device from '../screens/screens-device.svelte';
-	import { toBody } from '../screens/screens.devices';
+	import { toBody, toBodyAround } from '../screens/screens.devices';
+	import { toPageSize, type HeightType, type PageSizeType } from '../screens/screens.size';
 	import Dock from '../controls/controls-dock.svelte';
 	import { findComponent } from '../catalog/catalog.entries';
 	import Float from '../shell/shell-float.svelte';
@@ -39,7 +41,9 @@
 		BACKGROUNDS,
 		COLOURS,
 		CONTAINER_LIMITS,
+		HEIGHTS,
 		LAYOUTS,
+		WIDTHS,
 		MODES,
 		SCREENS,
 		SIZE_LIMITS,
@@ -104,6 +108,8 @@
 	const PROPS_KEY = 'play:v4:props';
 	/** The strip at the top that the two floating buttons sit over: the devices are fitted under it. */
 	const FLOATS = 52;
+	/** Where a typed width starts, in pixels. */
+	const TYPED = 1024;
 	/** The choice a prop's dropdown shows while the component is left to its own. */
 	const OWN = '-';
 	/** The Controls' dropdown choices in the theme's ink, not its second colour. */
@@ -213,12 +219,36 @@
 	const helpedCount = $derived(Object.keys(helped).length);
 	const groups = info ? toGroups(info.props) : [];
 
+	/**
+	 * What each frame on a screen is told: the device's own page size, and the width and height the Controls ask for.
+	 * The frame measures the thing in it and says the size it is drawn at (`measured`).
+	 */
+	const sizings = $derived(
+		frames.map((frame) => {
+			if (!frame.kind || !frame.width || !frame.height) return null;
+			const page = toBody(frame.kind, frame.width, frame.height).page;
+			return {
+				device: { width: page.width, height: page.height },
+				across: settings.across,
+				down: settings.down
+			};
+		})
+	);
+	/** The size each frame said its thing is drawn at, by the frame's key. */
+	let measured: Record<string, PageSizeType> = $state({});
+	/** What the things shown were found to be: a page or a component (the first that has been measured). */
+	const found = $derived(
+		frames.map((frame) => measured[frame.key]?.found).find((each) => each) ?? null
+	);
+	/** Each device, grown round its page at the size it is drawn at; the device's own size until it is measured. */
 	const bodies = $derived(
-		frames.map((frame) =>
-			frame.kind && frame.width && frame.height
-				? toBody(frame.kind, frame.width, frame.height)
-				: null
-		)
+		frames.map((frame, index) => {
+			const sizing = sizings[index];
+			if (!frame.kind || !sizing) return null;
+			const size =
+				measured[frame.key] ?? toPageSize(sizing.device, sizing.across, sizing.down, null);
+			return toBodyAround(frame.kind, size);
+		})
 	);
 	/**
 	 * The room the screens were last laid out for. It is read when they are laid out and not again when a side panel
@@ -272,6 +302,22 @@
 	/** What the screens show, whatever page they show it for: the same on the next page keeps the same view. */
 	const shape = $derived(
 		`${settings.layout}|${frames.map((frame) => `${frame.theme}:${frame.screen}`).join()}`
+	);
+
+	/** Auto says what it found: Device or Fit across, Full, Fit or Device down. */
+	const widthOptions = $derived(
+		toOptions(WIDTHS).map((option) =>
+			option.value === 'auto' && found
+				? { ...option, label: `Auto · ${found === 'component' ? 'Fit' : 'Device'}` }
+				: option
+		)
+	);
+	const heightOptions = $derived(
+		toOptions(HEIGHTS).map((option) =>
+			option.value === 'auto' && found
+				? { ...option, label: `Auto · ${found === 'component' ? 'Fit' : 'Full'}` }
+				: option
+		)
 	);
 
 	const viewOptions = options.map((option) => ({ value: option.slug, label: option.label }));
@@ -469,14 +515,46 @@
 		putBack();
 	}
 
-	/** The Custom screen pulled to a new size, on every device that shows it. */
-	function resizeScreen(width: number, height: number) {
+	/**
+	 * The Custom screen pulled to a new size, on every device that shows it. A side pulled is held where it was let
+	 * go: a typed width is typed again, and a width or height the thing chose for itself (Fit, Full) becomes the
+	 * screen's own.
+	 */
+	function resizeScreen(size: { width?: number; height?: number }) {
 		const hold = (value: number) =>
 			Math.round(Math.min(SIZE_LIMITS.most, Math.max(SIZE_LIMITS.least, value)));
 		set('size', () => {
-			settings.width = hold(width);
-			settings.height = hold(height);
+			if (size.width !== undefined) {
+				settings.width = hold(size.width);
+				if (typeof settings.across === 'number')
+					set('width', () => (settings.across = settings.width));
+				else if (settings.across === 'fit' || (settings.across === 'auto' && found === 'component'))
+					set('width', () => (settings.across = 'device'));
+			}
+			if (size.height !== undefined) {
+				settings.height = hold(size.height);
+				if (settings.down !== 'device') set('height', () => (settings.down = 'device'));
+			}
 		});
+	}
+
+	/** The Width control: a typed number starts where the last one was, or at `TYPED`. */
+	function setWidth(value: string) {
+		set('width', () => {
+			if (value !== 'number') settings.across = value as 'auto' | 'device' | 'fit';
+			else if (typeof settings.across !== 'number') settings.across = TYPED;
+		});
+	}
+
+	/** A frame says the size its thing is drawn at; the same size again changes nothing. */
+	function setMeasured(key: string, size: PageSizeType | null) {
+		const was = measured[key];
+		if (!size) {
+			if (was) delete measured[key];
+			return;
+		}
+		if (was?.width === size.width && was.height === size.height && was.found === size.found) return;
+		measured[key] = size;
 	}
 
 	function setProp(prop: PropType, value: unknown) {
@@ -905,6 +983,8 @@
 										depth={depths[index] ?? 1}
 										onfocus={() => canvas.show(place)}
 										onmove={(dx, dy) => moveScreen(frame.key, dx, dy)}
+										sizing={sizings[index] ?? { device: body.page, across: 'auto', down: 'auto' }}
+										onsize={(size) => setMeasured(frame.key, size)}
 										onresize={frame.screen === 'custom' ? resizeScreen : undefined}
 									/>
 								{/if}
@@ -1032,7 +1112,7 @@
 					{#if settings.screens.includes('custom')}
 						<div class="grid grid-cols-2 gap-2">
 							<Amount
-								label="Width"
+								label="Custom width"
 								bind:value={
 									() => settings.width, (width) => set('size', () => (settings.width = width))
 								}
@@ -1040,7 +1120,7 @@
 								most={SIZE_LIMITS.most}
 							/>
 							<Amount
-								label="Height"
+								label="Custom height"
 								bind:value={
 									() => settings.height, (height) => set('size', () => (settings.height = height))
 								}
@@ -1050,6 +1130,32 @@
 						</div>
 					{/if}
 					{#if !isNormal}
+						<!-- How wide and tall the thing is drawn on every screen (#643); Auto says what it found. -->
+						<div class="grid grid-cols-2 gap-2">
+							<Choice
+								label="Width"
+								options={widthOptions}
+								value={typeof settings.across === 'number' ? 'number' : settings.across}
+								onpick={setWidth}
+							/>
+							<Choice
+								label="Height"
+								options={heightOptions}
+								value={settings.down}
+								onpick={(down) => set('height', () => (settings.down = down as HeightType))}
+							/>
+						</div>
+						{#if typeof settings.across === 'number'}
+							<Amount
+								label="Width in pixels"
+								bind:value={
+									() => (typeof settings.across === 'number' ? settings.across : TYPED),
+									(width) => set('width', () => (settings.across = width))
+								}
+								least={SIZE_LIMITS.least}
+								most={SIZE_LIMITS.most}
+							/>
+						{/if}
 						<label class="flex items-center justify-between gap-3 px-1 text-sm">
 							<span>Screen names</span>
 							<Switch

@@ -2,14 +2,18 @@
      the theme, colour theme and container the controls set written straight into it (it shares play's address). What
      is done in it is done in the other frames showing with it (sync.ts). On
      the canvas, two fingers or Ctrl+wheel on the page zoom the canvas (#361); filling its room, the page keeps its
-     own. -->
+     own. On a screen it is measured (`frame.size.ts`, #643): whether it is a page or a component, and the size it is
+     drawn at, told again whenever what it draws changes. -->
 <script lang="ts">
-	import { onDestroy } from 'svelte';
+	import { onDestroy, untrack } from 'svelte';
 	import type { Canvas } from '../screens/screens.canvas.svelte';
 	import type { KindType } from '../catalog/catalog';
 	import { forwardGestures } from '../screens/screens.pinch';
 	import type { ColourType, ThemeType } from '../controls/controls.settings';
 	import { joinSync } from './frame.sync';
+	import { fixHeights, measureFrame } from './frame.size';
+	import type { HeightType, PageSizeType, WidthType } from '../screens/screens.size';
+	import type { SizeType } from '../screens/screens.viewport';
 
 	type PageProps = {
 		url: string;
@@ -22,6 +26,10 @@
 		/** The width the page's container is held to, for container queries; null leaves it alone. */
 		container: number | null;
 		canvas: Canvas | null;
+		/** On a screen: the device's own page size and the width and height the Controls ask for. */
+		sizing?: { device: SizeType; across: WidthType; down: HeightType } | null;
+		/** The size the thing is drawn at on the screen; null when it cannot be measured (another site). */
+		onsize?: (size: PageSizeType | null) => void;
 		/** The frames that move together (sync.ts): every frame on the page unless named, as one Presentation slide's. */
 		group?: string;
 		/** Handed the page's window once it has loaded, when play may reach into it; what it returns undoes it. */
@@ -37,9 +45,14 @@
 		colour,
 		container,
 		canvas,
+		sizing = null,
+		onsize = undefined,
 		group = '',
 		onframe
 	}: PageProps = $props();
+
+	/** How soon after a change in the page it is measured again, at most, in milliseconds. */
+	const SETTLE = 120;
 
 	/** The set a library icon named by a plain word is drawn from. */
 	const ICONS = 'mdi';
@@ -49,6 +62,9 @@
 
 	let stopGuard = () => {};
 	let stopSync = () => {};
+	let stopSizing = () => {};
+	/** Whether the page's screen heights are written as pixels now (Full). */
+	let isFixed = false;
 	let stopFrame = () => {};
 
 	// A page that shows every component at once draws each in a small frame of its own, which joins through this.
@@ -66,6 +82,53 @@
 		stopFrame();
 		const win = doc?.defaultView;
 		stopFrame = win && onframe ? onframe(win) : () => {};
+		isFixed = false;
+		watchSize();
+	}
+
+	/** Measures the thing and says the size it is drawn at; in Full its screen heights are held to the device's. */
+	function resize() {
+		if (!iframe || !sizing) return;
+		const size = measureFrame(iframe, sizing.device, sizing.across, sizing.down);
+		const isFull =
+			size !== null &&
+			!size.isShell &&
+			(sizing.down === 'full' || (sizing.down === 'auto' && size.found === 'page'));
+		if (isFull || isFixed) fixHeights(iframe, isFull ? sizing.device.height : null);
+		isFixed = isFull;
+		onsize?.(size && { width: size.width, height: size.height, found: size.found });
+	}
+
+	/** Measures again whenever the page changes what it draws or its size: as it loads, opens something, or grows. */
+	function watchSize() {
+		stopSizing();
+		stopSizing = () => {};
+		const doc = toDocument();
+		const view = doc?.defaultView;
+		if (!sizing || !doc?.body || !view) {
+			onsize?.(null);
+			return;
+		}
+		let timer: ReturnType<typeof setTimeout> | undefined;
+		const later = () => {
+			timer ??= setTimeout(() => {
+				timer = undefined;
+				resize();
+			}, SETTLE);
+		};
+		// The page's own observers, so they follow its document.
+		const sizes = new view.ResizeObserver(later);
+		sizes.observe(doc.documentElement);
+		sizes.observe(doc.body);
+		const changes = new view.MutationObserver(later);
+		changes.observe(doc.body, { childList: true, subtree: true, characterData: true });
+		void doc.fonts?.ready.then(later);
+		stopSizing = () => {
+			clearTimeout(timer);
+			sizes.disconnect();
+			changes.disconnect();
+		};
+		resize();
 	}
 
 	/**
@@ -142,7 +205,17 @@
 		dress();
 	});
 
+	// The Controls ask for another width or height, or the device's size changes: measured again.
+	const sizingKey = $derived(
+		sizing ? `${sizing.device.width}x${sizing.device.height}:${sizing.across}:${sizing.down}` : ''
+	);
+	$effect(() => {
+		void sizingKey;
+		untrack(resize);
+	});
+
 	onDestroy(() => {
+		stopSizing();
 		stopGestures();
 		stopGuard();
 		stopSync();
