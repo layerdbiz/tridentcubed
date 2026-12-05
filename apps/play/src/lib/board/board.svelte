@@ -82,9 +82,10 @@
 	// The page is remade for each entry ({#key} in its route), so the entry it opened on is the one it keeps.
 	const { kind, slug, options } = untrack(() => entry);
 	const isComponent = kind === 'component';
-	/** An address typed into the menu; one on another site is drawn as that site sends it. */
+	/** An address typed into the menu. A public site is passed through play and measured like play's own pages (#653);
+	 * one play cannot pass through (the viewer's own computer) is drawn as that site sends it. */
 	const isAddress = kind === 'address';
-	const isOut = isAddress && isOutside(slug);
+	const isOut = isAddress && isOutside(options[0]?.url ?? slug);
 	/** A library component's props and notes; nothing for the other kinds, or for a page of every component. */
 	const info = isComponent ? findComponent(slug) : undefined;
 	// What the viewer sets is kept for every page, so a choice made on one page is still made on the next.
@@ -674,7 +675,7 @@
 	 * component's props. A page on another site is sent as its own address.
 	 */
 	function toClientLink(): string {
-		if (isOut) return slug;
+		if (isAddress && isOutside(slug)) return slug;
 		const words = toWords({ ...settings, views: settings.views.slice(0, 1) }, 'standalone');
 		const props =
 			isComponent && Object.keys(given).length

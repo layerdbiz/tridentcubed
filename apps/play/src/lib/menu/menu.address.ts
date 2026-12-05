@@ -1,12 +1,15 @@
 // Any address on the screens (#584; Justin, 2026-12-02: "put in the URL of what I wanted to test, and it would bring
 // it up in the light mode screens and the dark mode screens"). The menu's box takes what is typed, this turns it into
-// an address a frame can load, and `/open?u=<address>` shows it like any other page of play. A page on play's own
-// address is dressed and moves with its other frames like every other; a page on another site is drawn as that site
-// sends it, since a browser lets no page reach into one from elsewhere.
+// an address a frame can load, and `/site?url=<address>` shows it like any other page of play (#653; Justin,
+// 2026-12-05, `/open?u=` before). A page on play's own address is dressed and moves with its other frames like every
+// other. A public site on https is passed through play (`site/site.through.ts`), so it is measured like one of play's
+// own pages; any other (the viewer's own computer) is drawn as it is sent, since a browser lets no page reach into one
+// from elsewhere.
 import type { EntryType } from '../catalog/catalog';
+import { toThrough } from '../site/site.through';
 
 /** The page of play that shows an address. */
-export const OPEN_PAGE = '/open';
+export const SITE_PAGE = '/site';
 
 /**
  * What was typed, as an address to load: `/docs/colors` stays on play, `localhost:5173` is the viewer's own
@@ -43,19 +46,22 @@ export function toAddressLabel(address: string): string {
 	return address.replace(/^https?:\/\//i, '').replace(/\/$/, '') || '/';
 }
 
-export function toOpenHref(address: string): string {
-	return `${OPEN_PAGE}?u=${encodeURIComponent(address)}`;
+/** The page of play that shows `address`, said as it is typed: `/site?url=tridentcubed.com/about`. */
+export function toSiteHref(address: string): string {
+	const short = address.replace(/^https:\/\//i, '').replace(/(.)\/$/, '$1');
+	const said = encodeURIComponent(short).replace(/%2F/g, '/').replace(/%3A/g, ':');
+	return `${SITE_PAGE}?url=${said}`;
 }
 
-/** The address as an entry the board shows: one page, with no versions. */
+/** The address as an entry the board shows: one page, with no versions, passed through play when it can be. */
 export function toAddressEntry(address: string): EntryType {
 	return {
 		kind: 'address',
 		slug: address,
 		label: toAddressLabel(address),
 		path: [],
-		href: toOpenHref(address),
-		options: [{ slug: 'main', label: 'Main', url: address }]
+		href: toSiteHref(address),
+		options: [{ slug: 'main', label: 'Main', url: toThrough(address) ?? address }]
 	};
 }
 

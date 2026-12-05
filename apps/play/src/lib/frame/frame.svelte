@@ -12,6 +12,8 @@
 	import type { ColourType, ThemeType } from '../controls/controls.settings';
 	import { joinSync } from './frame.sync';
 	import { fixHeights, measureFrame } from './frame.size';
+	import { followThrough } from './frame.through';
+	import { THROUGH } from '../site/site.through';
 	import type { HeightType, PageSizeType, WidthType } from '../screens/screens.size';
 	import type { SizeType } from '../screens/screens.viewport';
 
@@ -66,6 +68,7 @@
 	/** Whether the page's screen heights are written as pixels now (Full). */
 	let isFixed = false;
 	let stopFrame = () => {};
+	let stopThrough = () => {};
 
 	// A page that shows every component at once draws each in a small frame of its own, which joins through this.
 	window.playJoin = joinSync;
@@ -82,6 +85,10 @@
 		stopFrame();
 		const win = doc?.defaultView;
 		stopFrame = win && onframe ? onframe(win) : () => {};
+		// A site passed through play: its links load the next page through play too, so it is measured again (#653).
+		stopThrough();
+		stopThrough =
+			doc && kind === 'address' && url.startsWith(`${THROUGH}/`) ? followThrough(doc) : () => {};
 		isFixed = false;
 		watchSize();
 	}
@@ -220,6 +227,7 @@
 		stopGuard();
 		stopSync();
 		stopFrame();
+		stopThrough();
 	});
 </script>
 

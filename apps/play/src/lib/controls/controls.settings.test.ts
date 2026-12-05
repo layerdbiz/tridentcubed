@@ -274,7 +274,7 @@ describe('the address', () => {
 
 	test('joins words on with a ? or an &, as the address needs', () => {
 		expect(joinAddress('/prototype/menus', 'view=page')).toBe('/prototype/menus?view=page');
-		expect(joinAddress('/open?u=x', 'view=page')).toBe('/open?u=x&view=page');
+		expect(joinAddress('/site?url=x', 'view=page')).toBe('/site?url=x&view=page');
 		expect(joinAddress('/prototype/menus', '')).toBe('/prototype/menus');
 	});
 });

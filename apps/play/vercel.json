@@ -21,6 +21,18 @@
 			"source": "/library/:path*",
 			"destination": "/playground/:path*",
 			"permanent": false
+		},
+		{
+			"source": "/open",
+			"has": [
+				{
+					"type": "query",
+					"key": "u",
+					"value": "(?<u>.*)"
+				}
+			],
+			"destination": "/site?url=:u",
+			"permanent": false
 		}
 	]
 }

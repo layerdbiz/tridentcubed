@@ -18,7 +18,7 @@
 	import { page } from '$app/state';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
-	import { OPEN_PAGE, toAddress, toAddressLabel, toOpenHref, toRecent } from './menu.address';
+	import { SITE_PAGE, toAddress, toAddressLabel, toRecent, toSiteHref } from './menu.address';
 	import { readViews } from '../shell/shell.current.svelte';
 	import { SECTIONS } from '../catalog/catalog.entries';
 	import { keep, readKept } from '../shell/shell.keep';
@@ -123,11 +123,14 @@
 
 	/** An address opens on the screens last shown, in light and dark, like a page of play. */
 	function toOpen(address: string): string {
-		return joinAddress(toOpenHref(address), 'view=screens');
+		return joinAddress(toSiteHref(address), 'view=screens');
 	}
 
 	function isOpenHere(address: string): boolean {
-		return page.url.pathname === OPEN_PAGE && page.url.searchParams.get('u') === address;
+		return (
+			page.url.pathname === SITE_PAGE &&
+			toAddress(page.url.searchParams.get('url') ?? '', location.origin) === address
+		);
 	}
 
 	function openAddress(event?: Event) {
@@ -151,7 +154,10 @@
 	// The box shows the address on the screens, so what is in it is what is showing; typing a new one and pressing
 	// Enter puts that one on the screens instead.
 	$effect(() => {
-		const here = page.url.pathname === OPEN_PAGE ? page.url.searchParams.get('u') : null;
+		const here =
+			page.url.pathname === SITE_PAGE
+				? toAddress(page.url.searchParams.get('url') ?? '', location.origin)
+				: null;
 		untrack(() => {
 			typed = here ? toAddressLabel(here) : '';
 			isRefused = false;

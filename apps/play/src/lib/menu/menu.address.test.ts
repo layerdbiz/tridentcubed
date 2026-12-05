@@ -4,8 +4,8 @@ import {
 	toAddress,
 	toAddressEntry,
 	toAddressLabel,
-	toOpenHref,
-	toRecent
+	toRecent,
+	toSiteHref
 } from './menu.address';
 
 const PLAY = 'https://play.example.com';
@@ -37,21 +37,28 @@ describe('toAddress', () => {
 });
 
 describe('an address as a page of play', () => {
-	test('it is one entry with one page, opened at /open', () => {
+	test('it is one entry with one page, opened at /site and passed through play', () => {
 		const entry = toAddressEntry('https://app.example.com/projects');
 		expect(entry).toMatchObject({
 			kind: 'address',
 			label: 'app.example.com/projects',
-			href: '/open?u=https%3A%2F%2Fapp.example.com%2Fprojects'
+			href: '/site?url=app.example.com/projects'
 		});
 		expect(entry.options).toEqual([
-			{
-				slug: 'main',
-				label: 'Main',
-				url: 'https://app.example.com/projects'
-			}
+			{ slug: 'main', label: 'Main', url: '/through/app.example.com/projects' }
 		]);
-		expect(toOpenHref('/docs/colors')).toBe('/open?u=%2Fdocs%2Fcolors');
+	});
+
+	test("the viewer's own computer is loaded as it is", () => {
+		const entry = toAddressEntry('http://localhost:5173/');
+		expect(entry.href).toBe('/site?url=http://localhost:5173');
+		expect(entry.options[0].url).toBe('http://localhost:5173/');
+	});
+
+	test('the address reads as it was typed', () => {
+		expect(toSiteHref('https://tridentcubed.com/')).toBe('/site?url=tridentcubed.com');
+		expect(toSiteHref('/docs/colors')).toBe('/site?url=/docs/colors');
+		expect(toSiteHref('https://x.com/a?b=1&c=2')).toBe('/site?url=x.com/a%3Fb%3D1%26c%3D2');
 	});
 
 	test('only an address on another site is outside', () => {
