@@ -5,11 +5,15 @@
      same icon, on the grab bar's sliver or anywhere else slides it back. The icons are always the same ones: a control
      that does nothing on a page shows dim and says why. Only the black bar, the grab bar and an open second bar take a
      press, so the screens under them can still be dragged and pinched everywhere else (Justin, 2026-12-05). The last icon, More, grows it into a tall sheet
-     for what is not a quick pick. On a phone it runs nearly the whole width; on a desktop it sits in the middle. It is
+     for what is not a quick pick. It stays up while the page under it is used, and its grab bar sets its height by
+     dragging; a tap on the grab bar or a drag all the way down closes it (Justin, 2026-12-05, `controls.sheet.ts`).
+     On a phone it runs nearly the whole width; on a desktop it sits in the middle. It is
      play's own piece, on the library's base Component, since the library has no such bar and is frozen. -->
 <script lang="ts">
 	import { Component } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
+	import { keep, readKept } from '../shell/shell.keep';
+	import { fromKeptSheet, toLetGo, toSheetHeight } from './controls.sheet';
 
 	/** One icon in the bar: a control, said by its icon class or by letters (the versions picked). */
 	export type BarButtonType = {
@@ -41,15 +45,56 @@
 	const isTall = $derived(open === tall);
 	const shownButton = $derived(buttons.find((button) => button.id === shown));
 
+	/** The tall sheet's height, kept in this browser. */
+	const SHEET_KEY = 'play:v4:sheet';
+	let sheet = $state(fromKeptSheet(readKept(SHEET_KEY), innerHeight));
+	/** A drag on the grab bar while the sheet is up: where it started, and the height it had. */
+	let drag: { id: number; y: number; height: number } | null = null;
+	let isDragging = $state(false);
+	/** The press on the grab bar was taken as a drag or a tap already, so its click does nothing more. */
+	let isTaken = false;
+
+	function grabDown(event: PointerEvent) {
+		if (!isTall) return;
+		drag = { id: event.pointerId, y: event.clientY, height: sheet };
+		(event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
+	}
+
+	function grabMove(event: PointerEvent) {
+		if (!drag || event.pointerId !== drag.id) return;
+		isDragging = true;
+		sheet = toSheetHeight(drag.height - (event.clientY - drag.y), innerHeight);
+	}
+
+	function grabUp(event: PointerEvent) {
+		if (!drag || event.pointerId !== drag.id) return;
+		const moved = event.clientY - drag.y;
+		const was = drag.height;
+		drag = null;
+		isDragging = false;
+		isTaken = event.type === 'pointerup';
+		if (toLetGo(moved, was - moved) === 'close') {
+			sheet = was;
+			open = null;
+		} else keep(SHEET_KEY, String(sheet));
+	}
+
+	/** A click on the grab bar: a press already taken does nothing more; from the keyboard it closes the sheet. */
+	function grabClick() {
+		if (isTaken) isTaken = false;
+		else if (isTall) open = null;
+		else toggle(shown);
+	}
+
 	function toggle(id: string) {
 		open = open === id ? null : id;
 		if (open) last = open;
 	}
 
-	/** A press anywhere but the bars slides the second bar back down. */
+	/** A press anywhere but the bars slides the second bar back down; More's sheet stays up while the page is used. */
 	function closeOutside(node: HTMLElement) {
 		const down = (event: PointerEvent) => {
-			if (open && !node.contains(event.target as Node)) open = null;
+			if (open && open !== tall && !node.contains(event.target as Node)) open = null;
 		};
 		document.addEventListener('pointerdown', down);
 		return () => document.removeEventListener('pointerdown', down);
@@ -68,21 +113,36 @@
 		<!-- The second bar: it rests behind the first with only its grab bar showing above it. Its box is as tall as
 		     the choices last shown even while it rests, so it takes no press until it is up. -->
 		<div
-			class="absolute inset-x-2.5 bottom-7 overflow-hidden rounded-t-[14px] {isTall
-				? 'h-[min(70dvh,600px)]'
-				: ''}"
+			class="absolute inset-x-2.5 bottom-7 overflow-hidden rounded-t-[14px]"
+			style:height={isTall ? `${sheet}px` : undefined}
 		>
 			<div
-				class="relative flex flex-col rounded-t-[14px] bg-base-100-800 px-2.5 pt-[18px] pb-9 text-base-950-50 shadow-[0_-6px_24px_rgb(15_23_42/0.16)] transition-transform duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)] {isTall
+				class="relative flex flex-col rounded-t-[14px] bg-base-100-800 px-2.5 pt-[18px] pb-9 text-base-950-50 shadow-[0_-6px_24px_rgb(15_23_42/0.16)] {isDragging
+					? ''
+					: 'transition-transform'} duration-300 ease-[cubic-bezier(0.2,0.9,0.3,1)] {isTall
 					? 'h-full'
 					: 'min-h-[46px]'} {open ? 'pointer-events-auto' : 'translate-y-[calc(100%-46px)]'}"
 			>
 				<button
 					type="button"
-					class="pointer-events-auto absolute inset-x-0 top-0 flex h-[18px] cursor-pointer items-start justify-center border-0 bg-transparent pt-[7px]"
-					aria-label={open ? 'Slide the choices down' : 'Show the last choices'}
-					title={open ? 'Slide the choices down' : 'Show the last choices'}
-					onclick={() => toggle(shown)}
+					class="pointer-events-auto absolute inset-x-0 top-0 flex h-[18px] items-start justify-center border-0 bg-transparent pt-[7px] {isTall
+						? 'h-6 cursor-ns-resize touch-none'
+						: 'cursor-pointer'}"
+					aria-label={isTall
+						? 'Drag to size the sheet, tap or drag down to close it'
+						: open
+							? 'Slide the choices down'
+							: 'Show the last choices'}
+					title={isTall
+						? 'Drag to size the sheet, tap or drag down to close it'
+						: open
+							? 'Slide the choices down'
+							: 'Show the last choices'}
+					onpointerdown={grabDown}
+					onpointermove={grabMove}
+					onpointerup={grabUp}
+					onpointercancel={grabUp}
+					onclick={grabClick}
 				>
 					<span class="h-[5px] w-10 rounded-full bg-base-400-600"></span>
 				</button>

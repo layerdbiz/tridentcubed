@@ -21,12 +21,13 @@
 		toStartProps,
 		type HelperType
 	} from '../render/render';
-	import { isOutside } from '../menu/menu.address';
+	import { isOutside, toSiteHref } from '../menu/menu.address';
+	import { fromThrough, THROUGH } from '../site/site.through';
 	import Amount from '../controls/controls-amount.svelte';
 	import { Canvas, EDGE } from '../screens/screens.canvas.svelte';
 	import type { EntryType } from '../catalog/catalog';
 	import Choice from '../controls/controls-choice.svelte';
-	import { setViews } from '../shell/shell.current.svelte';
+	import { readMoved, setMoved, setViews } from '../shell/shell.current.svelte';
 	import Device from '../screens/screens-device.svelte';
 	import { toBody, toBodyAround } from '../screens/screens.devices';
 	import { toPageSize, type HeightType, type PageSizeType } from '../screens/screens.size';
@@ -137,7 +138,26 @@
 	 * new page is drawn before the browser's own address has moved to it.
 	 */
 	const opened = untrack(() => `${page.url.search}&${page.url.hash.slice(1)}`);
-	const own = isAddress ? untrack(() => entry.href) : untrack(() => page.url.pathname);
+	/**
+	 * Where a site passed through play is now: a link pressed inside it moves every frame there, and play's address
+	 * says the new page (#653; Justin, 2026-12-05). Nothing has moved when the board opens.
+	 */
+	setMoved('');
+	const opening = isAddress ? (options[0]?.url ?? '') : '';
+	let here = $state(opening);
+	$effect(() => {
+		const to = readMoved();
+		if (isAddress && to && opening.startsWith(`${THROUGH}/`)) untrack(() => (here = to));
+	});
+	const own = $derived.by(() => {
+		if (!isAddress) return untrack(() => page.url.pathname);
+		const site = here === opening ? null : fromThrough(here);
+		return site ? toSiteHref(site.href) : untrack(() => entry.href);
+	});
+	/** The versions as the frames load them: a site passed through play, at the page it has gone to. */
+	const shownOptions = $derived(
+		here === opening ? options : options.map((option) => ({ ...option, url: here }))
+	);
 	/** The Standalone view: the first version alone, full screen, nothing of play around it. */
 	const isAlone = $derived(toView(page.url.search) === 'standalone');
 	// What was kept, then whatever the address names on top: a link with version=b changes the version and nothing
@@ -172,7 +192,7 @@
 	const canvas = new Canvas();
 	canvas.top = FLOATS;
 	canvas.bottom = BAR;
-	const frames = $derived(toFrames(settings, options, system, own));
+	const frames = $derived(toFrames(settings, shownOptions, system, own));
 	/** What Standalone shows: the first version, in the viewer's own theme unless one was picked. */
 	const aloneFrame = $derived(
 		isAlone
@@ -183,7 +203,7 @@
 						mode: settings.mode === 'both' ? 'system' : settings.mode,
 						screens: []
 					},
-					options,
+					shownOptions,
 					system
 				)[0]
 			: undefined
@@ -1283,12 +1303,7 @@
 	</Component>
 {:else}
 	<Component class="theme-heavy relative flex min-h-0 flex-1">
-		<div
-			class="relative flex min-h-0 min-w-0 flex-1"
-			style:padding-bottom={isNormal
-				? `calc(env(safe-area-inset-bottom, 0px) + ${BAR}px)`
-				: undefined}
-		>
+		<div class="relative flex min-h-0 min-w-0 flex-1">
 			{#if isPresenting}
 				<Present
 					slides={options}

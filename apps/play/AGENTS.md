@@ -202,9 +202,9 @@ and again as they arrive (`frame/frame.svelte`).
 Play puts two things over a page: the menu's floating button top left
 (`shell/shell-float.svelte`, `shell/shell.svelte`), and the Controls' bar at
 the bottom (below). There is no top bar and no zoom buttons: the devices
-take the whole room, fitted clear of both (`canvas.top`, `canvas.bottom`),
-and the page view keeps the strip under the bar clear, so a prototype's own
-bar at its foot is never hidden.
+take the whole room, fitted clear of both (`canvas.top`, `canvas.bottom`).
+The page view fills the room all the way down, under the bar (Justin,
+2026-12-05: the bar took up room below the page).
 
 ### The Controls (`board/board.svelte`, `controls/controls.settings.ts`, `controls/controls-bar.svelte`, `controls/controls-picks.svelte`)
 
@@ -383,7 +383,7 @@ and place the viewer leaves the canvas on are kept for those screens
 Fit goes back to the fitted view.
 
 The bar and its second bar lie over the screens and never shrink or move
-them (Justin, 2026-12-03); the page view keeps clear of the bar itself.
+them (Justin, 2026-12-03); the page view runs on under the bar too.
 
 Every control is written into the address as words (see Views and
 addresses), and an address wins over what was kept. What the viewer picks is

@@ -19,7 +19,8 @@
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import { SITE_PAGE, toAddress, toAddressLabel, toRecent, toSiteHref } from './menu.address';
-	import { readViews } from '../shell/shell.current.svelte';
+	import { readMoved, readViews } from '../shell/shell.current.svelte';
+	import { fromThrough } from '../site/site.through';
 	import { SECTIONS } from '../catalog/catalog.entries';
 	import { keep, readKept } from '../shell/shell.keep';
 	import { joinAddress, toggle } from '../controls/controls.settings';
@@ -153,9 +154,13 @@
 
 	// The box shows the address on the screens, so what is in it is what is showing; typing a new one and pressing
 	// Enter puts that one on the screens instead.
+	// A link pressed inside a site passed through play moves it on, and the box follows.
 	$effect(() => {
-		const here =
-			page.url.pathname === SITE_PAGE
+		const isSite = page.url.pathname === SITE_PAGE;
+		const moved = isSite ? fromThrough(readMoved()) : null;
+		const here = moved
+			? moved.href
+			: isSite
 				? toAddress(page.url.searchParams.get('url') ?? '', location.origin)
 				: null;
 		untrack(() => {
