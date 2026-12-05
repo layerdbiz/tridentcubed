@@ -221,9 +221,12 @@ picked ones lit (`controls-picks.svelte`). A press on the same icon, on the
 grab bar or anywhere else slides it back. The last icon, **More**, grows it
 into a tall sheet of cards for what is not a quick pick: Opens in, the
 Width and Height on the screens, a component's Props and Helpers, the
-Container, and the two links. A control that does nothing on a page is not
-in the bar (Background only for a component, Colour theme not for a
-prototype or a site).
+Container, and the two links. The icons are the same on every page
+(Justin, 2026-12-05): a control that does nothing there (Versions with one
+version, Background but for a component, Colour theme for a prototype or a
+site) shows dim, and its choices say why. Only the black bar, the grab bar
+and an open second bar take a press: the second bar's box stays as tall as
+its last choices while it rests, and once took every press over the screens.
 
 - **View**: Page or Screens, with what belongs to the view beside them:
   Present and Names (the slides' names) on a page with more than one

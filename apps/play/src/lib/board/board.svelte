@@ -729,16 +729,26 @@
 	/** The Direction control as it stands: Free on the screens until a direction is picked, and once one is dragged. */
 	const direction = $derived(!isNormal && (isFree || hasMoved) ? FREE : settings.layout);
 
-	/** The bar's icons, each showing what is picked now; a control that does nothing here is left out. */
+	/** What a page of its own brings itself, so the Colour theme leaves it be. */
+	const ownColours = kind === 'prototype' ? 'A prototype' : isAddress ? 'A site' : '';
+
+	/**
+	 * The bar's icons, each showing what is picked now. They are the same on every page (Justin, 2026-12-05): a control
+	 * that does nothing here shows dim and says why in its choices.
+	 */
 	const barButtons: BarButtonType[] = $derived([
 		{
 			id: 'view',
 			label: `View: ${isNormal ? 'Page' : 'Screens'}`,
 			icon: isNormal ? 'icon-[mdi--file-document-outline]' : 'icon-[mdi--monitor-cellphone]'
 		},
-		...(options.length > 1
-			? [{ id: 'versions', label: 'Versions', letters: toPickedLetters(settings.views) }]
-			: []),
+		{
+			id: 'versions',
+			label: 'Versions',
+			letters: toPickedLetters(settings.views),
+			isOff: options.length < 2,
+			note: 'This page has only one version.'
+		},
 		{ id: 'theme', label: `Theme: ${MODES[settings.mode]}`, icon: MODE_ICONS[settings.mode] },
 		{
 			id: 'devices',
@@ -751,24 +761,20 @@
 			label: `Direction: ${direction === FREE ? 'Free' : DIRECTION_NAMES[direction as DirectionType]}`,
 			icon: DIRECTION_ICONS[direction as DirectionType]
 		},
-		...(isComponent
-			? [
-					{
-						id: 'background',
-						label: `Background: ${BACKGROUNDS[settings.background]}`,
-						icon: BACKGROUND_ICONS[settings.background]
-					}
-				]
-			: []),
-		...(kind !== 'prototype' && !isAddress
-			? [
-					{
-						id: 'colour',
-						label: `Colour theme: ${COLOURS[settings.colour]}`,
-						icon: 'icon-[mdi--palette-outline]'
-					}
-				]
-			: []),
+		{
+			id: 'background',
+			label: `Background: ${BACKGROUNDS[settings.background]}`,
+			icon: BACKGROUND_ICONS[settings.background],
+			isOff: !isComponent,
+			note: 'Only a component gets a background. A page brings its own.'
+		},
+		{
+			id: 'colour',
+			label: `Colour theme: ${COLOURS[settings.colour]}`,
+			icon: 'icon-[mdi--palette-outline]',
+			isOff: Boolean(ownColours),
+			note: `${ownColours} brings its own colours.`
+		},
 		{ id: 'more', label: 'More: props, helpers, size and links', icon: 'icon-[mdi--tune-variant]' }
 	]);
 
