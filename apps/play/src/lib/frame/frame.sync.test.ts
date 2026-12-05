@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, test } from 'vite-plus/test';
-import { fromPlace, toMarkedSelector, toPlace, toShare } from './frame.sync';
+import { fromPlace, toMarkedSelector, toPlace, toPressable, toShare } from './frame.sync';
 
 describe('an element is found again by its place in the page', () => {
 	test('which child of which child, down from the body', () => {
@@ -68,5 +68,23 @@ describe('a look only the browser can set also answers to a mark', () => {
 
 	test('a rule done once is not done again', () => {
 		expect(toMarkedSelector('.a:is(:hover, [data-play-hover])')).toBeNull();
+	});
+});
+
+describe('a press is passed on to what can be pressed', () => {
+	test('a press on an icon drawn in SVG goes to its button', () => {
+		document.body.innerHTML =
+			'<button id="b"><svg viewBox="0 0 24 24"><path d="M0 0h1"/></svg></button>';
+		const path = document.querySelector('path');
+		expect(toPressable(path)?.id).toBe('b');
+	});
+
+	test('a button is its own', () => {
+		document.body.innerHTML = '<button id="b">Go</button>';
+		expect(toPressable(document.getElementById('b'))?.id).toBe('b');
+	});
+
+	test('nothing found is nothing', () => {
+		expect(toPressable(null)).toBeNull();
 	});
 });

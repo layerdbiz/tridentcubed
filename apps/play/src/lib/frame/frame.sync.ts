@@ -145,6 +145,17 @@ function mark(doc: Document, kind: 'hover' | 'focus', element: Element | null, i
 	}
 }
 
+/**
+ * The element a press is passed on to: the one pressed, or the nearest that holds it and can be pressed. An icon
+ * drawn in SVG cannot be pressed from a script, so a press on a button's icon is passed on to the button (Justin,
+ * 2026-12-05: presses on icons stayed in the one frame).
+ */
+export function toPressable(element: Element | null): HTMLElement | null {
+	let at = element;
+	while (at && !('click' in at && typeof at.click === 'function')) at = at.parentElement;
+	return at as HTMLElement | null;
+}
+
 /** A frame's page joins the others of its group. Returns what takes it out again. */
 export function joinSync(doc: Document, group = ''): () => void {
 	function others(): Document[] {
@@ -185,8 +196,8 @@ export function joinSync(doc: Document, group = ''): () => void {
 		const place = toPlace(event.target);
 		if (!place?.length) return;
 		for (const other of others()) {
-			const to = fromPlace(other, place);
-			if (to && 'click' in to) (to as HTMLElement).click();
+			const to = toPressable(fromPlace(other, place));
+			to?.click();
 		}
 	}
 
