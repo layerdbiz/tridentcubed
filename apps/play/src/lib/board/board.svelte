@@ -716,8 +716,6 @@
 	// ===== The bar at the bottom (#654) =====
 	/** Each version's letter, as Presentation's strip says it. */
 	const LETTERS = toLetters(options.map((option) => option.label));
-	/** The Direction control's pick that fits every screen in view, beside the directions. */
-	const FIT = 'fit';
 	const MODE_ICONS: Record<ModeType, string> = {
 		system: 'icon-[mdi--brightness-auto]',
 		light: 'icon-[mdi--white-balance-sunny]',
@@ -759,8 +757,12 @@
 	const barButtons: BarButtonType[] = $derived([
 		{
 			id: 'view',
-			label: `View: ${isNormal ? 'Page' : 'Screens'}`,
-			icon: isNormal ? 'icon-[mdi--file-document-outline]' : 'icon-[mdi--monitor-cellphone]'
+			label: `View: ${isPresenting ? 'Present' : isNormal ? 'Page' : 'Screens'}`,
+			icon: isPresenting
+				? 'icon-[mdi--presentation-play]'
+				: isNormal
+					? 'icon-[mdi--file-document-outline]'
+					: 'icon-[mdi--monitor-cellphone]'
 		},
 		{
 			id: 'versions',
@@ -770,6 +772,20 @@
 			note: 'This page has only one version.'
 		},
 		{ id: 'theme', label: `Theme: ${MODES[settings.mode]}`, icon: MODE_ICONS[settings.mode] },
+		{
+			id: 'colour',
+			label: `Colour theme: ${COLOURS[settings.colour]}`,
+			icon: 'icon-[mdi--palette-outline]',
+			isOff: Boolean(ownColours),
+			note: `${ownColours} brings its own colours.`
+		},
+		{
+			id: 'background',
+			label: `Background: ${BACKGROUNDS[settings.background]}`,
+			icon: BACKGROUND_ICONS[settings.background],
+			isOff: !isComponent,
+			note: 'Only a component gets a background. A page brings its own.'
+		},
 		{
 			id: 'devices',
 			label: 'Devices',
@@ -781,68 +797,41 @@
 			label: `Direction: ${direction === FREE ? 'Free' : DIRECTION_NAMES[direction as DirectionType]}`,
 			icon: DIRECTION_ICONS[direction as DirectionType]
 		},
-		{
-			id: 'background',
-			label: `Background: ${BACKGROUNDS[settings.background]}`,
-			icon: BACKGROUND_ICONS[settings.background],
-			isOff: !isComponent,
-			note: 'Only a component gets a background. A page brings its own.'
-		},
-		{
-			id: 'colour',
-			label: `Colour theme: ${COLOURS[settings.colour]}`,
-			icon: 'icon-[mdi--palette-outline]',
-			isOff: Boolean(ownColours),
-			note: `${ownColours} brings its own colours.`
-		},
 		{ id: 'more', label: 'More: props, helpers, size and links', icon: 'icon-[mdi--tune-variant]' }
 	]);
 
-	/** The View control's choices, with what belongs to the view beside them. */
+	/**
+	 * The View control's choices, the same three everywhere (Justin, 2026-12-05: choices that came and went with the
+	 * view confused him). Present needs more than one version, and says so when there is only one.
+	 */
 	const viewPicks: PickType[] = $derived([
-		{ value: 'page', label: 'Page', icon: 'icon-[mdi--file-document-outline]', isOn: isNormal },
+		{
+			value: 'page',
+			label: 'Page',
+			icon: 'icon-[mdi--file-document-outline]',
+			isOn: isNormal && !isPresenting
+		},
 		{ value: 'screens', label: 'Screens', icon: 'icon-[mdi--monitor-cellphone]', isOn: !isNormal },
-		...(isNormal && options.length > 1
-			? [
-					{
-						value: 'present',
-						label: 'Present',
-						icon: 'icon-[mdi--presentation-play]',
-						isOn: settings.isPresenting,
-						title: 'The versions one at a time, like slides'
-					},
-					...(settings.isPresenting
-						? [
-								{
-									value: 'slide-names',
-									label: 'Names',
-									icon: 'icon-[mdi--format-letter-case]',
-									isOn: settings.hasSlideNames,
-									title: 'Names beside the letters in the strip'
-								}
-							]
-						: [])
-				]
-			: []),
-		...(isNormal
-			? []
-			: [
-					{
-						value: 'names',
-						label: 'Names',
-						icon: 'icon-[mdi--label-outline]',
-						isOn: isNamed,
-						title: 'The line over each screen with its name'
-					},
-					{
-						value: 'stacked',
-						label: 'Stacked',
-						icon: 'icon-[mdi--layers-outline]',
-						isOn: settings.isStacked,
-						title: 'Each version in each theme piled on each other'
-					}
-				])
+		{
+			value: 'present',
+			label: 'Present',
+			icon: 'icon-[mdi--presentation-play]',
+			isOn: isPresenting,
+			isOff: options.length < 2,
+			title:
+				options.length < 2
+					? 'This page has only one version to present'
+					: 'The versions one at a time, like slides'
+		}
 	]);
+
+	/** Names on the slides and over the screens, one switch for both (More's Show card). */
+	const hasNames = $derived(isNormal ? settings.hasSlideNames : isNamed);
+
+	function setNames(isOn: boolean) {
+		isNamed = isOn;
+		set('names', () => (settings.hasSlideNames = isOn));
+	}
 
 	/** The letters of the versions picked, as the bar's icon says them. */
 	function toPickedLetters(views: string[]): string {
@@ -867,12 +856,10 @@
 	}
 
 	function pickInView(value: string) {
-		if (value === 'page' || value === 'screens') openOnScreens(value === 'screens');
-		else if (value === 'present') setPresenting(!settings.isPresenting);
-		else if (value === 'slide-names')
-			set('names', () => (settings.hasSlideNames = !settings.hasSlideNames));
-		else if (value === 'names') isNamed = !isNamed;
-		else if (value === 'stacked') setStacked(!settings.isStacked);
+		if (value === 'screens') return openOnScreens(true);
+		if (value === 'present' && options.length < 2) return;
+		openOnScreens(false);
+		if (settings.isPresenting !== (value === 'present')) setPresenting(value === 'present');
 	}
 
 	onDestroy(() => {
@@ -1101,20 +1088,9 @@
 				...(isNormal
 					? []
 					: [{ value: FREE, label: 'Free', icon: DIRECTION_ICONS.free, isOn: direction === FREE }]),
-				...toPicks(DIRECTION_NAMES, DIRECTION_ICONS, (each) => direction === each),
-				...(isNormal
-					? []
-					: [
-							{
-								value: FIT,
-								label: 'Fit',
-								icon: 'icon-[mdi--fit-to-screen-outline]',
-								isOn: false,
-								title: 'Fit every screen in view'
-							}
-						])
+				...toPicks(DIRECTION_NAMES, DIRECTION_ICONS, (each) => direction === each)
 			]}
-			onpick={(value) => (value === FIT ? fitAll() : setLayout(value))}
+			onpick={setLayout}
 		/>
 	{:else if id === 'background'}
 		<Picks
@@ -1157,6 +1133,31 @@
 					move together.
 				</p>
 			{/if}
+		</section>
+		<!-- What shows with the things shown (Justin, 2026-12-05, prototype D): moved here from View, where they came
+		     and went with the view. -->
+		<section class="grid gap-2 rounded-xl bg-base-50-900 p-3">
+			<b class="text-sm">Show</b>
+			<label
+				class="flex items-center justify-between gap-3 text-sm"
+				title="The names over the screens, and beside the letters while presenting"
+			>
+				<span>Names over the screens and slides</span>
+				<Switch
+					label="Names"
+					bind:checked={() => hasNames, setNames}
+				/>
+			</label>
+			<label
+				class="flex items-center justify-between gap-3 text-sm"
+				title="Each version in each theme piled on each other, on the screens"
+			>
+				<span>Stacked screens</span>
+				<Switch
+					label="Stacked"
+					bind:checked={() => settings.isStacked, setStacked}
+				/>
+			</label>
 		</section>
 		{#if !isNormal}
 			<!-- How wide and tall the thing is drawn on every screen (#643); Auto says what it found. -->
@@ -1360,6 +1361,11 @@
 			buttons={barButtons}
 			bind:open={openControl}
 			tray={trayOf}
+			fit={{
+				isOff: isNormal,
+				label: isNormal ? 'Fit works on the Screens view' : 'Fit every screen in view',
+				onfit: fitAll
+			}}
 		/>
 	</Component>
 {/if}
