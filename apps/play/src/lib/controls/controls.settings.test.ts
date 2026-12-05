@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vite-plus/test';
 import {
 	createSettings,
 	fromAddress,
+	fromLink,
 	joinAddress,
 	pickScreen,
 	toWords,
@@ -197,6 +198,20 @@ describe('the address', () => {
 		expect(fromAddress('layout=down', base(), OPTIONS).layout).toBe('vertical');
 		expect(fromAddress('#d=down', base(), OPTIONS).layout).toBe('vertical');
 		expect(fromAddress('layout=sideways', base(), OPTIONS).layout).toBe('auto');
+	});
+
+	test('a link that names no version shows every version, and Standalone only Main', () => {
+		expect(fromLink('?view=screens&screens=phone', base(), OPTIONS).views).toEqual([
+			'main',
+			'a',
+			'b'
+		]);
+		expect(fromLink('', base(), OPTIONS).views).toEqual(['main', 'a', 'b']);
+		expect(fromLink('?view=standalone', { ...base(), views: ['b'] }, OPTIONS).views).toEqual([
+			'main'
+		]);
+		expect(fromLink('?view=page&version=a,b', base(), OPTIONS).views).toEqual(['a', 'b']);
+		expect(fromLink('#v=b&s=on', base(), OPTIONS).views).toEqual(['b']);
 	});
 
 	test('reads a repeated value once', () => {

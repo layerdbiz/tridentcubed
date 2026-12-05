@@ -51,6 +51,7 @@
 		OPENS,
 		createSettings,
 		fromAddress,
+		fromLink,
 		joinAddress,
 		pickScreen,
 		toWords,
@@ -137,11 +138,11 @@
 	/** The Standalone view: the first version alone, full screen, nothing of play around it. */
 	const isAlone = $derived(toView(page.url.search) === 'standalone');
 	// What was kept, then whatever the address names on top: a link with version=b changes the version and nothing
-	// else.
+	// else, and one that names no version shows them all (spec #640).
 	let settings = $state(toStart());
 
 	function toStart() {
-		const start = fromAddress(
+		const start = fromLink(
 			opened,
 			fromAddress(kept, createSettings(options, kind), options),
 			options
@@ -644,11 +645,14 @@
 	$effect(() => keep(DOCK_KEY, isDockOpen ? 'open' : 'shut'));
 
 	// A link in the menu to another file of this entry, or to its screens, changes only the address's words: they are
-	// read over what is showing. The board writes its own words straight to the browser, so this follows links only.
+	// read over what is showing. The board writes its own words straight to the browser, so this follows links only;
+	// the address it opened on was read already, with an older link's `#` (`toStart`).
+	const openedUrl = untrack(() => page.url);
 	$effect(() => {
-		const words = page.url.search;
+		const url = page.url;
+		if (url === openedUrl) return;
 		untrack(() => {
-			settings = fromAddress(words, settings, options);
+			settings = fromLink(url.search, settings, options);
 		});
 	});
 

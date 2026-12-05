@@ -114,9 +114,10 @@ address after a `?`, with every control as a word and no `#`:
   people; "Client link" in the Controls copies it (with a component's props as
   `props=`). Never send Justin a Standalone link: his links are the Page view.
 
-`version=` names the versions (a component's stories), commas between. A link
-with no view named opens where the Controls' **Opens in** says (Page to
-start). The words are `toWords` and `fromAddress` in
+`version=` names the versions (a component's stories), commas between; a link
+that names none shows every version, and Standalone the first, Main
+(`fromLink`). A link with no view named opens where the Controls' **Opens
+in** says (Page to start). The words are `toWords` and `fromAddress` in
 `controls/controls.settings.ts`; an older link with letters after a `#`
 (`#v=a&s=on`) still opens on the same view. There are no short addresses
 (`/workflow/a`) any more.
@@ -421,7 +422,7 @@ and the monorepo pull it in.
   piece it lacks is built in this app from the library's base `Component`
   (`shell/shell-float.svelte`, `controls/controls-sheet.svelte`), and a library piece is dressed from outside with classes
   (the menu's Accordion).
-- The first link, `/kit/starter`, forwards to `/kit`, and the old
+- The first link, `/kit/starter`, forwards to `/prototype/kit`, and the old
   `/library/...` addresses forward to `/playground/...` (`vercel.json`).
 - The site is public and so is this repository: made-up sample data only,
   never client names, jobs, photos or documents. Search engines are kept out

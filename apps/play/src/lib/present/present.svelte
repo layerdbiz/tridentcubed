@@ -39,9 +39,9 @@
 	let room: HTMLElement | undefined;
 
 	/** Shows a slide: at once, or sliding on from where a finger left them. */
-	function go(to: number, eased = false) {
+	function go(to: number, shouldEase = false) {
 		offset = 0;
-		isEased = eased;
+		isEased = shouldEase;
 		const next = slides[to];
 		if (next && next.slug !== at) onpick(next.slug);
 	}
