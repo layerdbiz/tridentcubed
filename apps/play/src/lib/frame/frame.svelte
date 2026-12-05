@@ -22,9 +22,24 @@
 		/** The width the page's container is held to, for container queries; null leaves it alone. */
 		container: number | null;
 		canvas: Canvas | null;
+		/** The frames that move together (sync.ts): every frame on the page unless named, as one Presentation slide's. */
+		group?: string;
+		/** Handed the page's window once it has loaded, when play may reach into it; what it returns undoes it. */
+		onframe?: (win: Window) => () => void;
 	};
 
-	let { url, extra = '', title, kind, theme, colour, container, canvas }: PageProps = $props();
+	let {
+		url,
+		extra = '',
+		title,
+		kind,
+		theme,
+		colour,
+		container,
+		canvas,
+		group = '',
+		onframe
+	}: PageProps = $props();
 
 	/** The set a library icon named by a plain word is drawn from. */
 	const ICONS = 'mdi';
@@ -34,6 +49,7 @@
 
 	let stopGuard = () => {};
 	let stopSync = () => {};
+	let stopFrame = () => {};
 
 	// A page that shows every component at once draws each in a small frame of its own, which joins through this.
 	window.playJoin = joinSync;
@@ -44,9 +60,12 @@
 		// What is done in this frame is done in the others showing with it (sync.ts).
 		stopSync();
 		const doc = toDocument();
-		stopSync = doc ? joinSync(doc) : () => {};
+		stopSync = doc ? joinSync(doc, group) : () => {};
 		stopGestures();
 		if (iframe && canvas) stopGestures = forwardGestures(iframe, canvas);
+		stopFrame();
+		const win = doc?.defaultView;
+		stopFrame = win && onframe ? onframe(win) : () => {};
 	}
 
 	/**
@@ -127,6 +146,7 @@
 		stopGestures();
 		stopGuard();
 		stopSync();
+		stopFrame();
 	});
 </script>
 
