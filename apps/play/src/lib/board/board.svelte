@@ -2,16 +2,16 @@
      page gives it, side by side when there is more than one. With screens picked it is drawn on each device at its
      real size, run the Direction picked (`screens.layout.ts`, `screens.direction.ts`, #644), and every device is the viewer's to drag from there. Where the
      screens lie and the view of them never follow the menu or the Controls opening (Justin, 2026-12-02). The Controls
-     are the same on every page and small: each choice is a dropdown, with no words of explanation, and what the
-     viewer sets is kept in this browser for every page. Every control is also written into the address as words
+     are a black bar at the bottom, the same on every page (#654): each icon slides up its choices as icons with their
+     names, More holds the rest, and what the viewer sets is kept in this browser for every page. Every control is also written into the address as words
      (`?view=screens&version=a,b&theme=both`, #641), and an address wins over what was kept. `view=standalone` shows
      the first version alone, full screen, with nothing of play around it. On the screens each thing is drawn at the
      Width and Height picked (#643): Auto starts a page on the device's width at its whole height and a component at
      its own size, found by measuring it (`frame/frame.size.ts`). Library pieces only, with the theme's colours. -->
 <script lang="ts">
-	import { Accordion, Button, Component, Input, Select, Switch } from '@layerd/ui';
+	import { Accordion, Button, Component, Input, Switch } from '@layerd/ui';
 	import { page } from '$app/state';
-	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
+	import { onDestroy, onMount, tick, untrack } from 'svelte';
 	import { MediaQuery } from 'svelte/reactivity';
 	import { toGroups, type PropType } from '../render/render.library';
 	import {
@@ -30,9 +30,10 @@
 	import Device from '../screens/screens-device.svelte';
 	import { toBody, toBodyAround } from '../screens/screens.devices';
 	import { toPageSize, type HeightType, type PageSizeType } from '../screens/screens.size';
-	import Dock from '../controls/controls-dock.svelte';
+	import Bar, { type BarButtonType } from '../controls/controls-bar.svelte';
+	import Picks, { type PickType } from '../controls/controls-picks.svelte';
+	import { toLetters } from '../present/present.slides';
 	import { findComponent } from '../catalog/catalog.entries';
-	import Float from '../shell/shell-float.svelte';
 	import { keep, readKept } from '../shell/shell.keep';
 	import { toBounds, toLaid } from '../screens/screens.layout';
 	import type { DirectionType } from '../screens/screens.direction';
@@ -90,7 +91,6 @@
 	const info = isComponent ? findComponent(slug) : undefined;
 	// What the viewer sets is kept for every page, so a choice made on one page is still made on the next.
 	const KEY = 'play:v4:controls';
-	const DOCK_KEY = 'play:v4:dock';
 	/** Where the canvas was left, so the next page opens on the same zoom and place. */
 	const VIEW_KEY = 'play:v4:view';
 	/** How far each screen was moved by hand from where its layout put it. */
@@ -108,8 +108,10 @@
 	 * it itself until the library's `persist` reaches its Switch and Select; then it moves over to `persist`.
 	 */
 	const PROPS_KEY = 'play:v4:props';
-	/** The strip at the top that the two floating buttons sit over: the devices are fitted under it. */
+	/** The strip at the top that the menu's floating button sits over: the devices are fitted under it. */
 	const FLOATS = 52;
+	/** The strip at the bottom that the Controls' bar sits over (#654): the devices are fitted above it. */
+	const BAR = 84;
 	/** Where a typed width starts, in pixels. */
 	const TYPED = 1024;
 	/** The choice a prop's dropdown shows while the component is left to its own. */
@@ -161,18 +163,15 @@
 	let helped: Record<string, unknown> = $state(readHelped());
 	/** How many times the component has told each of its events, since the page opened. */
 	let told: Record<string, number> = $state({});
-	let isDockOpen = $state(readKept(DOCK_KEY) === 'open');
-	/**
-	 * On a phone, the room the open Controls take at the bottom: the page alone keeps clear of it. On the screens the
-	 * sheet lies over them instead, so opening it never shrinks or moves them (Justin, 2026-12-03).
-	 */
-	let dockRest = $state(0);
+	/** The control whose choices are up in the bar's second bar; null while it rests (#654). */
+	let openControl: string | null = $state(null);
 	let copyNote = $state({ link: '', settings: '' });
 	let copied = $state('');
 	let copyTimer: ReturnType<typeof setTimeout> | undefined;
 
 	const canvas = new Canvas();
 	canvas.top = FLOATS;
+	canvas.bottom = BAR;
 	const frames = $derived(toFrames(settings, options, system, own));
 	/** What Standalone shows: the first version, in the viewer's own theme unless one was picked. */
 	const aloneFrame = $derived(
@@ -322,12 +321,6 @@
 		)
 	);
 
-	const viewOptions = options.map((option) => ({ value: option.slug, label: option.label }));
-	const screenOptions = toOptions(
-		Object.fromEntries(
-			(Object.keys(SCREENS) as ScreenType[]).map((screen) => [screen, SCREENS[screen].label])
-		) as Record<ScreenType, string>
-	);
 	function toOptions<T extends string>(names: Record<T, string>): { value: T; label: string }[] {
 		return (Object.keys(names) as T[]).map((value) => ({ value, label: names[value] }));
 	}
@@ -643,8 +636,6 @@
 	$effect(() => keep(FREE_KEY, isFree ? 'yes' : 'no'));
 	$effect(() => keep(NAMES_KEY, isNamed ? 'yes' : 'no'));
 
-	$effect(() => keep(DOCK_KEY, isDockOpen ? 'open' : 'shut'));
-
 	// A link in the menu to another file of this entry, or to its screens, changes only the address's words: they are
 	// read over what is showing. The board writes its own words straight to the browser, so this follows links only;
 	// the address it opened on was read already, with an older link's `#` (`toStart`).
@@ -702,6 +693,162 @@
 		copyTimer = setTimeout(() => (copyNote = { link: '', settings: '' }), 1600);
 	}
 
+	// ===== The bar at the bottom (#654) =====
+	/** Each version's letter, as Presentation's strip says it. */
+	const LETTERS = toLetters(options.map((option) => option.label));
+	/** The Direction control's pick that fits every screen in view, beside the directions. */
+	const FIT = 'fit';
+	const MODE_ICONS: Record<ModeType, string> = {
+		system: 'icon-[mdi--brightness-auto]',
+		light: 'icon-[mdi--white-balance-sunny]',
+		dark: 'icon-[mdi--weather-night]',
+		both: 'icon-[mdi--theme-light-dark]'
+	};
+	const SCREEN_ICONS: Record<ScreenType, string> = {
+		desktop: 'icon-[mdi--monitor]',
+		laptop: 'icon-[mdi--laptop]',
+		tablet: 'icon-[mdi--tablet]',
+		phone: 'icon-[mdi--cellphone]',
+		paper: 'icon-[mdi--file-outline]',
+		custom: 'icon-[mdi--crop-free]'
+	};
+	const SCREEN_NAMES = Object.fromEntries(
+		(Object.keys(SCREENS) as ScreenType[]).map((screen) => [screen, SCREENS[screen].label])
+	) as Record<ScreenType, string>;
+	const DIRECTION_ICONS: Record<DirectionType | typeof FREE, string> = {
+		free: 'icon-[mdi--cursor-move]',
+		horizontal: 'icon-[mdi--view-column-outline]',
+		vertical: 'icon-[mdi--view-agenda-outline]',
+		auto: 'icon-[mdi--view-dashboard-outline]'
+	};
+	const BACKGROUND_ICONS: Record<BackgroundType, string> = {
+		none: 'icon-[mdi--checkbox-blank-off-outline]',
+		grid: 'icon-[mdi--grid]',
+		checker: 'icon-[mdi--checkerboard]'
+	};
+	/** The Direction control as it stands: Free on the screens until a direction is picked, and once one is dragged. */
+	const direction = $derived(!isNormal && (isFree || hasMoved) ? FREE : settings.layout);
+
+	/** The bar's icons, each showing what is picked now; a control that does nothing here is left out. */
+	const barButtons: BarButtonType[] = $derived([
+		{
+			id: 'view',
+			label: `View: ${isNormal ? 'Page' : 'Screens'}`,
+			icon: isNormal ? 'icon-[mdi--file-document-outline]' : 'icon-[mdi--monitor-cellphone]'
+		},
+		...(options.length > 1
+			? [{ id: 'versions', label: 'Versions', letters: toPickedLetters(settings.views) }]
+			: []),
+		{ id: 'theme', label: `Theme: ${MODES[settings.mode]}`, icon: MODE_ICONS[settings.mode] },
+		{
+			id: 'devices',
+			label: 'Devices',
+			icon:
+				settings.screens.length === 1 ? SCREEN_ICONS[settings.screens[0]] : 'icon-[mdi--devices]'
+		},
+		{
+			id: 'direction',
+			label: `Direction: ${direction === FREE ? 'Free' : DIRECTION_NAMES[direction as DirectionType]}`,
+			icon: DIRECTION_ICONS[direction as DirectionType]
+		},
+		...(isComponent
+			? [
+					{
+						id: 'background',
+						label: `Background: ${BACKGROUNDS[settings.background]}`,
+						icon: BACKGROUND_ICONS[settings.background]
+					}
+				]
+			: []),
+		...(kind !== 'prototype' && !isAddress
+			? [
+					{
+						id: 'colour',
+						label: `Colour theme: ${COLOURS[settings.colour]}`,
+						icon: 'icon-[mdi--palette-outline]'
+					}
+				]
+			: []),
+		{ id: 'more', label: 'More: props, helpers, size and links', icon: 'icon-[mdi--tune-variant]' }
+	]);
+
+	/** The View control's choices, with what belongs to the view beside them. */
+	const viewPicks: PickType[] = $derived([
+		{ value: 'page', label: 'Page', icon: 'icon-[mdi--file-document-outline]', isOn: isNormal },
+		{ value: 'screens', label: 'Screens', icon: 'icon-[mdi--monitor-cellphone]', isOn: !isNormal },
+		...(isNormal && options.length > 1
+			? [
+					{
+						value: 'present',
+						label: 'Present',
+						icon: 'icon-[mdi--presentation-play]',
+						isOn: settings.isPresenting,
+						title: 'The versions one at a time, like slides'
+					},
+					...(settings.isPresenting
+						? [
+								{
+									value: 'slide-names',
+									label: 'Names',
+									icon: 'icon-[mdi--format-letter-case]',
+									isOn: settings.hasSlideNames,
+									title: 'Names beside the letters in the strip'
+								}
+							]
+						: [])
+				]
+			: []),
+		...(isNormal
+			? []
+			: [
+					{
+						value: 'names',
+						label: 'Names',
+						icon: 'icon-[mdi--label-outline]',
+						isOn: isNamed,
+						title: 'The line over each screen with its name'
+					},
+					{
+						value: 'stacked',
+						label: 'Stacked',
+						icon: 'icon-[mdi--layers-outline]',
+						isOn: settings.isStacked,
+						title: 'Each version in each theme piled on each other'
+					}
+				])
+	]);
+
+	/** The letters of the versions picked, as the bar's icon says them. */
+	function toPickedLetters(views: string[]): string {
+		const said = options
+			.map((option, index) => (views.includes(option.slug) ? LETTERS[index] : ''))
+			.filter(Boolean);
+		return said.length > 3 ? `${said.slice(0, 2).join('')}+` : said.join('');
+	}
+
+	/** A control's choices as icons with their names, the picked ones lit. */
+	function toPicks<T extends string>(
+		names: Record<T, string>,
+		icons: Record<T, string>,
+		isOn: (value: T) => boolean
+	): PickType[] {
+		return (Object.keys(names) as T[]).map((value) => ({
+			value,
+			label: names[value],
+			icon: icons[value],
+			isOn: isOn(value)
+		}));
+	}
+
+	function pickInView(value: string) {
+		if (value === 'page' || value === 'screens') openOnScreens(value === 'screens');
+		else if (value === 'present') setPresenting(!settings.isPresenting);
+		else if (value === 'slide-names')
+			set('names', () => (settings.hasSlideNames = !settings.hasSlideNames));
+		else if (value === 'names') isNamed = !isNamed;
+		else if (value === 'stacked') setStacked(!settings.isStacked);
+	}
+
 	onDestroy(() => {
 		clearTimeout(copyTimer);
 		clearTimeout(viewTimer);
@@ -714,21 +861,6 @@
 <svelte:head>
 	<title>{entry.label} · Playground</title>
 </svelte:head>
-
-{#snippet fold(name: string, now: string, body: Snippet)}
-	<Accordion
-		sm
-		open={false}
-		icon="icon-[mdi--chevron-down]"
-		class="border-t border-base-200-800"
-	>
-		{#snippet head()}
-			<b class="shrink-0">{name}</b>
-			<span class="min-w-0 flex-1 truncate text-end text-base-500-400">{now}</span>
-		{/snippet}
-		{@render body()}
-	</Accordion>
-{/snippet}
 
 <!-- A component's props, each kind in a panel of its own that folds away (Justin, 2026-12-02). -->
 {#snippet propsPanels()}
@@ -905,6 +1037,205 @@
 	</div>
 {/snippet}
 
+<!-- One control's choices in the bar's second bar, or More's tall sheet (#654). -->
+{#snippet trayOf(id: string)}
+	{#if id === 'view'}
+		<Picks
+			name="View"
+			picks={viewPicks}
+			onpick={pickInView}
+		/>
+	{:else if id === 'versions'}
+		<Picks
+			name={isPresenting ? 'Version shown' : 'Versions'}
+			picks={options.map((option, index) => ({
+				value: option.slug,
+				label: option.label,
+				letters: LETTERS[index],
+				isOn: settings.views.includes(option.slug)
+			}))}
+			onpick={pickView}
+		/>
+	{:else if id === 'theme'}
+		<Picks
+			name="Theme"
+			picks={toPicks(MODES, MODE_ICONS, (mode) => settings.mode === mode)}
+			onpick={(mode) => set('theme', () => (settings.mode = mode as ModeType))}
+		/>
+	{:else if id === 'devices'}
+		<Picks
+			name={isNormal ? 'Show on a device' : 'Devices'}
+			picks={toPicks(SCREEN_NAMES, SCREEN_ICONS, (screen) => settings.screens.includes(screen))}
+			onpick={(screen) => showScreen(screen as ScreenType)}
+		/>
+	{:else if id === 'direction'}
+		<Picks
+			name="Direction"
+			picks={[
+				...(isNormal
+					? []
+					: [{ value: FREE, label: 'Free', icon: DIRECTION_ICONS.free, isOn: direction === FREE }]),
+				...toPicks(DIRECTION_NAMES, DIRECTION_ICONS, (each) => direction === each),
+				...(isNormal
+					? []
+					: [
+							{
+								value: FIT,
+								label: 'Fit',
+								icon: 'icon-[mdi--fit-to-screen-outline]',
+								isOn: false,
+								title: 'Fit every screen in view'
+							}
+						])
+			]}
+			onpick={(value) => (value === FIT ? fitAll() : setLayout(value))}
+		/>
+	{:else if id === 'background'}
+		<Picks
+			name="Background"
+			picks={toPicks(BACKGROUNDS, BACKGROUND_ICONS, (each) => settings.background === each)}
+			onpick={(background) =>
+				set('background', () => (settings.background = background as BackgroundType))}
+		/>
+	{:else if id === 'colour'}
+		<Picks
+			name="Colour theme"
+			picks={(Object.keys(COLOURS) as ColourType[]).map((colour) => ({
+				value: colour,
+				label: COLOURS[colour],
+				colour: colour === 'default' ? '' : colour,
+				isOn: settings.colour === colour
+			}))}
+			onpick={(colour) => set('colour', () => (settings.colour = colour as ColourType))}
+		/>
+	{:else}
+		{@render moreSheet()}
+	{/if}
+{/snippet}
+
+<!-- More: what is not a quick pick, one card each, the way the app's edit panels group their fields (#654). -->
+{#snippet moreSheet()}
+	<div class="grid gap-2.5 {INK}">
+		<section class="grid gap-2 rounded-xl bg-base-50-900 p-3">
+			<b class="text-sm">This page</b>
+			<!-- Where every page opens from the menu, or from a link that names no view (Justin, 2026-12-05). -->
+			<Choice
+				label="Opens in"
+				options={toOptions(OPENS)}
+				value={opensScreens() ? 'screens' : 'page'}
+				onpick={(view) => setOpensScreens(view === 'screens')}
+			/>
+			{#if isOut}
+				<p class="m-0 text-xs text-base-500-400">
+					This page is on your own computer, so it keeps its own light or dark and its frames do not
+					move together.
+				</p>
+			{/if}
+		</section>
+		{#if !isNormal}
+			<!-- How wide and tall the thing is drawn on every screen (#643); Auto says what it found. -->
+			<section class="grid gap-2 rounded-xl bg-base-50-900 p-3">
+				<b class="text-sm">Size on the screens</b>
+				<div class="grid grid-cols-2 gap-2">
+					<Choice
+						label="Width"
+						options={widthOptions}
+						value={typeof settings.across === 'number' ? 'number' : settings.across}
+						onpick={setWidth}
+					/>
+					<Choice
+						label="Height"
+						options={heightOptions}
+						value={settings.down}
+						onpick={(down) => set('height', () => (settings.down = down as HeightType))}
+					/>
+				</div>
+				{#if typeof settings.across === 'number'}
+					<Amount
+						label="Width in pixels"
+						bind:value={
+							() => (typeof settings.across === 'number' ? settings.across : TYPED),
+							(width) => set('width', () => (settings.across = width))
+						}
+						least={SIZE_LIMITS.least}
+						most={SIZE_LIMITS.most}
+					/>
+				{/if}
+				{#if settings.screens.includes('custom')}
+					<div class="grid grid-cols-2 gap-2">
+						<Amount
+							label="Custom width"
+							bind:value={
+								() => settings.width, (width) => set('size', () => (settings.width = width))
+							}
+							least={SIZE_LIMITS.least}
+							most={SIZE_LIMITS.most}
+						/>
+						<Amount
+							label="Custom height"
+							bind:value={
+								() => settings.height, (height) => set('size', () => (settings.height = height))
+							}
+							least={SIZE_LIMITS.least}
+							most={SIZE_LIMITS.most}
+						/>
+					</div>
+				{/if}
+			</section>
+		{/if}
+		{#if info}
+			<section class="overflow-hidden rounded-xl bg-base-50-900 pb-1">
+				{@render propsPanels()}
+			</section>
+		{/if}
+		{#if isComponent}
+			<section class="grid gap-2 rounded-xl bg-base-50-900 p-3">
+				<b class="text-sm"
+					>Helpers <span class="font-normal text-base-500-400"
+						>{helpedCount ? `${helpedCount} on` : 'Off'}</span
+					></b
+				>
+				{@render helpersBody()}
+			</section>
+		{/if}
+		<section class="grid gap-2 rounded-xl bg-base-50-900 p-3">
+			<b class="text-sm">Container</b>
+			{@render containerBody()}
+		</section>
+		<!-- The two links to copy, last: they are not what the Controls are opened for. -->
+		<section class="grid gap-2 rounded-xl bg-base-50-900 p-3">
+			<div class="grid grid-cols-2 gap-2">
+				<Button
+					primary
+					sm
+					width="full"
+					icon="icon-[mdi--link-variant]"
+					label={copyNote.link || 'Client link'}
+					title="Copy the link to send: this page on its own, with no menu and no buttons"
+					onclick={() => copy('link')}
+				/>
+				<Button
+					lite
+					sm
+					width="full"
+					icon="icon-[mdi--content-copy]"
+					label={copyNote.settings || 'Settings'}
+					title="Copy this page in play, with every control as it is now"
+					onclick={() => copy('settings')}
+				/>
+			</div>
+			{#if copied}
+				<textarea
+					readonly
+					rows="3"
+					aria-label="What was copied, as text"
+					class="theme-heavy w-full resize-none rounded-box border-0 p-2 font-mono text-[11px]"
+					value={copied}></textarea>
+			{/if}
+		</section>
+	</div>
+{/snippet}
+
 {#snippet containerBody()}
 	<label class="flex items-center justify-between gap-3 text-sm">
 		<span>Hold the container's width</span>
@@ -948,7 +1279,9 @@
 	<Component class="theme-heavy relative flex min-h-0 flex-1">
 		<div
 			class="relative flex min-h-0 min-w-0 flex-1"
-			style:padding-bottom="{isWide() || !isNormal ? 0 : dockRest}px"
+			style:padding-bottom={isNormal
+				? `calc(env(safe-area-inset-bottom, 0px) + ${BAR}px)`
+				: undefined}
 		>
 			{#if isPresenting}
 				<Present
@@ -998,250 +1331,14 @@
 					{/if}
 				</Stage>
 			{/if}
-
-			<Float side="right">
-				<div class="flex">
-					<!-- The quick way between the two views: the page filling the room, or the page on the screens. -->
-					<Button
-						ghost
-						variant="icon"
-						icon={isNormal ? 'icon-[mdi--monitor-cellphone]' : 'icon-[mdi--fullscreen]'}
-						label={isNormal ? 'Show on the screens' : 'Show the page alone'}
-						aria-label={isNormal ? 'Show on the screens' : 'Show the page alone'}
-						title={isNormal ? 'Show on the screens' : 'Show the page alone'}
-						onclick={() => openOnScreens(isNormal)}
-					/>
-					{#if !isDockOpen}
-						<Button
-							ghost
-							variant="icon"
-							icon="icon-[mdi--tune-variant]"
-							label="Controls"
-							aria-label="Controls"
-							aria-expanded={false}
-							onclick={() => (isDockOpen = true)}
-						/>
-					{/if}
-				</div>
-			</Float>
 		</div>
 
-		<Dock
-			bind:isOpen={isDockOpen}
-			bind:rest={dockRest}
-		>
-			<!-- The library's dropdown writes its choices in the theme's second colour, which is rose in the library's
-		     own theme. Here they are plain words, so that colour is the theme's ink for everything in the Controls. -->
-			<div class={INK}>
-				<div class="grid gap-2 px-3 pt-1 pb-3">
-					{#if options.length > 1}
-						<Select
-							sm
-							variant="text icon"
-							label="Versions"
-							multiple
-							many="versions"
-							isSearchable={false}
-							options={viewOptions}
-							value={settings.views}
-							onpick={pickView}
-						/>
-						{#if isNormal}
-							<!-- The versions one at a time, like slides (#642): off, the page is used as normal. -->
-							<label class="flex items-center justify-between gap-3 px-1 text-sm">
-								<span>Presentation</span>
-								<Switch
-									label="Presentation"
-									bind:checked={() => settings.isPresenting, setPresenting}
-								/>
-							</label>
-							{#if settings.isPresenting}
-								<label class="flex items-center justify-between gap-3 px-1 text-sm">
-									<span>Show names</span>
-									<Switch
-										label="Show names"
-										bind:checked={
-											() => settings.hasSlideNames,
-											(isOn) => set('names', () => (settings.hasSlideNames = isOn))
-										}
-									/>
-								</label>
-							{/if}
-						{/if}
-					{/if}
-					<div class="grid grid-cols-2 gap-2">
-						<Choice
-							label="Theme"
-							options={toOptions(MODES)}
-							value={settings.mode}
-							onpick={(mode) => set('theme', () => (settings.mode = mode as ModeType))}
-						/>
-						<Choice
-							label="Direction"
-							options={isNormal
-								? toOptions(DIRECTION_NAMES)
-								: [{ value: FREE, label: 'Free' }, ...toOptions(DIRECTION_NAMES)]}
-							value={!isNormal && (isFree || hasMoved) ? FREE : settings.layout}
-							onpick={setLayout}
-						/>
-						{#if isComponent}
-							<Choice
-								label="Background"
-								options={toOptions(BACKGROUNDS)}
-								value={settings.background}
-								onpick={(background) =>
-									set('background', () => (settings.background = background as BackgroundType))}
-							/>
-						{/if}
-						{#if kind !== 'prototype' && !isAddress}
-							<Choice
-								label="Colour theme"
-								options={toOptions(COLOURS)}
-								value={settings.colour}
-								onpick={(colour) => set('colour', () => (settings.colour = colour as ColourType))}
-							/>
-						{/if}
-					</div>
-					<Select
-						sm
-						variant="text icon"
-						label="Screens"
-						multiple
-						many="screens"
-						placeholder="None"
-						isSearchable={false}
-						options={screenOptions}
-						value={settings.screens}
-						onpick={(screen) => showScreen(screen as ScreenType)}
-					/>
-					{#if settings.screens.includes('custom')}
-						<div class="grid grid-cols-2 gap-2">
-							<Amount
-								label="Custom width"
-								bind:value={
-									() => settings.width, (width) => set('size', () => (settings.width = width))
-								}
-								least={SIZE_LIMITS.least}
-								most={SIZE_LIMITS.most}
-							/>
-							<Amount
-								label="Custom height"
-								bind:value={
-									() => settings.height, (height) => set('size', () => (settings.height = height))
-								}
-								least={SIZE_LIMITS.least}
-								most={SIZE_LIMITS.most}
-							/>
-						</div>
-					{/if}
-					{#if !isNormal}
-						<!-- How wide and tall the thing is drawn on every screen (#643); Auto says what it found. -->
-						<div class="grid grid-cols-2 gap-2">
-							<Choice
-								label="Width"
-								options={widthOptions}
-								value={typeof settings.across === 'number' ? 'number' : settings.across}
-								onpick={setWidth}
-							/>
-							<Choice
-								label="Height"
-								options={heightOptions}
-								value={settings.down}
-								onpick={(down) => set('height', () => (settings.down = down as HeightType))}
-							/>
-						</div>
-						{#if typeof settings.across === 'number'}
-							<Amount
-								label="Width in pixels"
-								bind:value={
-									() => (typeof settings.across === 'number' ? settings.across : TYPED),
-									(width) => set('width', () => (settings.across = width))
-								}
-								least={SIZE_LIMITS.least}
-								most={SIZE_LIMITS.most}
-							/>
-						{/if}
-						<label class="flex items-center justify-between gap-3 px-1 text-sm">
-							<span>Screen names</span>
-							<Switch
-								label="Screen names"
-								bind:checked={isNamed}
-							/>
-						</label>
-						<label class="flex items-center justify-between gap-3 px-1 text-sm">
-							<span>Stacked</span>
-							<Switch
-								label="Stacked"
-								bind:checked={() => settings.isStacked, (isOn) => setStacked(isOn)}
-							/>
-						</label>
-						<Button
-							lite
-							sm
-							width="full"
-							label="Fit"
-							title="Fit every screen in view"
-							icon="icon-[mdi--fit-to-screen-outline]"
-							onclick={fitAll}
-						/>
-					{/if}
-					<!-- Where every page opens from the menu, or from a link that names no view (Justin, 2026-12-05). -->
-					<Choice
-						label="Opens in"
-						options={toOptions(OPENS)}
-						value={opensScreens() ? 'screens' : 'page'}
-						onpick={(view) => setOpensScreens(view === 'screens')}
-					/>
-				</div>
-				{#if isOut}
-					<p class="m-0 border-t border-base-200-800 px-3 py-2 text-xs text-base-500-400">
-						This page is on another site, so it keeps its own light or dark and its frames do not
-						move together.
-					</p>
-				{/if}
-				{#if info}
-					{@render propsPanels()}
-				{/if}
-				{#if isComponent}
-					{@render fold('Helpers', helpedCount ? `${helpedCount} on` : 'Off', helpersBody)}
-				{/if}
-				{@render fold(
-					'Container',
-					settings.isContainerOn ? `${settings.container} px` : 'Off',
-					containerBody
-				)}
-				<!-- The two links to copy, last: they are not what the Controls are opened for. -->
-				<div class="grid gap-2 border-t border-base-200-800 px-3 pt-3 pb-3">
-					<div class="grid grid-cols-2 gap-2">
-						<Button
-							primary
-							sm
-							width="full"
-							icon="icon-[mdi--link-variant]"
-							label={copyNote.link || 'Client link'}
-							title="Copy the link to send: this page on its own, with no menu and no buttons"
-							onclick={() => copy('link')}
-						/>
-						<Button
-							lite
-							sm
-							width="full"
-							icon="icon-[mdi--content-copy]"
-							label={copyNote.settings || 'Settings'}
-							title="Copy this page in play, with every control as it is now"
-							onclick={() => copy('settings')}
-						/>
-					</div>
-					{#if copied}
-						<textarea
-							readonly
-							rows="3"
-							aria-label="What was copied, as text"
-							class="theme-heavy w-full resize-none rounded-box border-0 p-2 font-mono text-[11px]"
-							value={copied}></textarea>
-					{/if}
-				</div>
-			</div>
-		</Dock>
+		<!-- The Controls: a black bar at the bottom like the app's own, each icon sliding up its choices (#654; Justin,
+		     2026-12-05, prototype A of #650). -->
+		<Bar
+			buttons={barButtons}
+			bind:open={openControl}
+			tray={trayOf}
+		/>
 	</Component>
 {/if}
