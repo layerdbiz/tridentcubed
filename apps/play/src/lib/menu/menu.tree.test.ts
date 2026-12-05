@@ -17,16 +17,20 @@ function entry(
 		options: options.map((option) => ({
 			slug: option,
 			label: option.toUpperCase(),
-			url: `/${option}.html`,
-			page: option === 'main' ? `/${slug}` : `/${slug}/${option}`
+			url: `/${option}.html`
 		}))
 	};
 }
 
 describe('toLink', () => {
-	test('one option of a shell page, in the normal view or on the devices', () => {
-		expect(toLink('/prototype/menus', 'a', 'none')).toBe('/prototype/menus#v=a&s=none');
-		expect(toLink('/prototype/menus', 'a', 'on')).toBe('/prototype/menus#v=a&s=on');
+	test('one option of a shell page in a view, said in words', () => {
+		expect(toLink('/prototype/menus', 'a', 'page')).toBe('/prototype/menus?view=page&version=a');
+		expect(toLink('/prototype/menus', 'a', 'screens')).toBe(
+			'/prototype/menus?view=screens&version=a'
+		);
+		expect(toLink('/open?u=x', 'main', 'standalone')).toBe(
+			'/open?u=x&view=standalone&version=main'
+		);
 	});
 });
 
@@ -52,14 +56,13 @@ describe('toTree', () => {
 		expect(tree[2].children).toMatchObject([{ label: 'Cover', key: 'prototype:report/cover' }]);
 	});
 
-	test('every file has three ways in: the normal view, the devices, and the page alone', () => {
+	test('every file has three ways in: the page, the screens, and standalone', () => {
 		const [kit] = toTree([entry(['kit'])]);
 		expect(kit.files[0]).toMatchObject({
-			href: '/prototype/kit#v=main&s=none',
-			devices: '/prototype/kit#v=main&s=on'
+			href: '/prototype/kit?view=page&version=main',
+			devices: '/prototype/kit?view=screens&version=main',
+			alone: '/prototype/kit?view=standalone&version=main'
 		});
-		expect(kit.files[0].alone).not.toContain('#');
-		expect(kit.files[0].alone).not.toBe('');
 	});
 
 	test("a press on a folder's name opens its Main", () => {

@@ -3,8 +3,10 @@
      real size, in the layout picked (`screens.layout.ts`), and every device is the viewer's to drag from there. Where the
      screens lie and the view of them never follow the menu or the Controls opening (Justin, 2026-12-02). The Controls
      are the same on every page and small: each choice is a dropdown, with no words of explanation, and what the
-     viewer sets is kept in this browser for every page. Every control is also written into the address, and an
-     address wins over what was kept. Library pieces only, with the theme's colours. -->
+     viewer sets is kept in this browser for every page. Every control is also written into the address as words
+     (`?view=screens&version=a,b&theme=both`, #641), and an address wins over what was kept. `view=standalone` shows
+     the first version alone, full screen, with nothing of play around it. Library pieces only, with the theme's
+     colours. -->
 <script lang="ts">
 	import { Accordion, Button, Component, Input, Select, Switch } from '@layerd/ui';
 	import { page } from '$app/state';
@@ -40,12 +42,15 @@
 		MODES,
 		SCREENS,
 		SIZE_LIMITS,
+		OPENS,
 		createSettings,
-		fromHash,
+		fromAddress,
+		joinAddress,
 		pickScreen,
+		toWords,
 		toFrames,
-		toHash,
 		toKept,
+		toView,
 		toFlow,
 		toGrid,
 		toPicked,
@@ -114,19 +119,28 @@
 	const kept = readKept(KEY) ?? '';
 	/** The controls the viewer has set themselves: only these are kept, so the rest keep each page's own start. */
 	const picked = new Set<KeptType>(toPicked(kept));
-	// What was kept, then whatever the address names on top: a link with #v=b changes the version and nothing else.
+	/**
+	 * The address as it came: its words, and an older link's letters after a `#`. The page that opens an address
+	 * typed into the menu keeps its own `u` first, so the words are added after it. Both are read from the router: a
+	 * new page is drawn before the browser's own address has moved to it.
+	 */
+	const opened = untrack(() => `${page.url.search}&${page.url.hash.slice(1)}`);
+	const own = isAddress ? untrack(() => entry.href) : untrack(() => page.url.pathname);
+	/** The Standalone view: the first version alone, full screen, nothing of play around it. */
+	const isAlone = $derived(toView(page.url.search) === 'standalone');
+	// What was kept, then whatever the address names on top: a link with version=b changes the version and nothing
+	// else.
 	let settings = $state(toStart());
 
 	function toStart() {
-		const address = untrack(() => page.url.hash) || location.hash;
-		const start = fromHash(
-			address,
-			fromHash(kept, createSettings(options, kind), options),
+		const start = fromAddress(
+			opened,
+			fromAddress(kept, createSettings(options, kind), options),
 			options
 		);
-		// A page opened with no word on screens in its address (typed, or a link from outside) follows the Controls'
-		// choice of where pages open, as the menu's own links do.
-		if (!/(^|[#&])s=/.test(address) && opensScreens()) start.screens = [...start.devices];
+		// A page opened with no view in its address (typed, or a link from outside) follows the Controls' Opens in, as
+		// the menu's own links do.
+		if (toView(opened) === null && opensScreens()) start.screens = [...start.devices];
 		return start;
 	}
 	/** How far each screen was moved from where the layout put it, by its frame's key, in the canvas's pixels. */
@@ -149,7 +163,22 @@
 
 	const canvas = new Canvas();
 	canvas.top = FLOATS;
-	const frames = $derived(toFrames(settings, options, system));
+	const frames = $derived(toFrames(settings, options, system, own));
+	/** What Standalone shows: the first version, in the viewer's own theme unless one was picked. */
+	const aloneFrame = $derived(
+		isAlone
+			? toFrames(
+					{
+						...settings,
+						views: settings.views.slice(0, 1),
+						mode: settings.mode === 'both' ? 'system' : settings.mode,
+						screens: []
+					},
+					options,
+					system
+				)[0]
+			: undefined
+	);
 	const themes = $derived(toThemes(settings.mode, system));
 	const isNormal = $derived(settings.screens.length === 0);
 	/** Whether the window is wider than it is tall: the normal view's Auto runs across when it is, down when not. */
@@ -242,19 +271,15 @@
 	}
 
 	function showScreen(screen: ScreenType) {
-		set('e', () => {
+		set('devices', () => {
 			settings.screens = pickScreen(settings.screens, screen);
 			if (settings.screens.length) settings.devices = [...settings.screens];
 		});
-		setOpensScreens(settings.screens.length > 0);
 	}
 
-	/**
-	 * Where pages open, here and from the menu from now on: on the screens last shown, or filling the page.
-	 */
+	/** The quick way between the Page and Screens views, for this page; the Controls' Opens in stays as it is. */
 	function openOnScreens(isOn: boolean) {
 		settings.screens = isOn ? [...settings.devices] : [];
-		setOpensScreens(isOn);
 	}
 
 	/** Every component's kept props, by its place in the library. */
@@ -269,9 +294,16 @@
 		}
 	}
 
-	/** The props this component was left with, or its start. */
+	/** The props a link names (a Client link carries them), else the ones this component was left with, or its start. */
 	function readGiven(): Record<string, unknown> {
 		if (!info) return {};
+		try {
+			const sent: unknown = JSON.parse(new URLSearchParams(opened).get('props') ?? 'null');
+			if (sent && typeof sent === 'object' && !Array.isArray(sent))
+				return { ...(sent as Record<string, unknown>) };
+		} catch {
+			// A link cut short: the props kept here are used instead.
+		}
 		const kept = readAllGiven()[slug];
 		return kept && typeof kept === 'object' ? { ...kept } : toStartProps(info);
 	}
@@ -362,7 +394,7 @@
 	function setLayout(layout: string) {
 		isFree = layout === FREE;
 		if (isFree) return;
-		set('d', () => (settings.layout = layout as LayoutType));
+		set('layout', () => (settings.layout = layout as LayoutType));
 		putBack();
 	}
 
@@ -400,7 +432,7 @@
 
 	/** Stacked turned on or off: the screens are piled, or unpiled, in the layout there is, and fitted. */
 	function setStacked(isOn: boolean) {
-		set('p', () => (settings.isStacked = isOn));
+		set('stacked', () => (settings.isStacked = isOn));
 		putBack();
 	}
 
@@ -408,7 +440,7 @@
 	function resizeScreen(width: number, height: number) {
 		const hold = (value: number) =>
 			Math.round(Math.min(SIZE_LIMITS.most, Math.max(SIZE_LIMITS.least, value)));
-		set('w', () => {
+		set('size', () => {
 			settings.width = hold(width);
 			settings.height = hold(height);
 		});
@@ -422,10 +454,10 @@
 	}
 
 	$effect(() => {
-		const hash = toHash(settings);
+		const address = joinAddress(own, toWords(settings, isAlone ? 'standalone' : undefined));
 		keep(KEY, toKept(settings, picked));
-		// Straight to the browser and in order, keeping SvelteKit's own history state: only the hash changes.
-		history.replaceState(history.state, '', `#${hash}`);
+		// Straight to the browser and in order, keeping SvelteKit's own history state: only the words change.
+		history.replaceState(history.state, '', address);
 		setViews(settings.views);
 	});
 
@@ -500,35 +532,47 @@
 
 	$effect(() => keep(DOCK_KEY, isDockOpen ? 'open' : 'shut'));
 
+	// A link in the menu to another file of this entry, or to its screens, changes only the address's words: they are
+	// read over what is showing. The board writes its own words straight to the browser, so this follows links only.
+	$effect(() => {
+		const words = page.url.search;
+		untrack(() => {
+			settings = fromAddress(words, settings, options);
+		});
+	});
+
 	onMount(() => {
-		// A link in the menu to another file of this entry, or to its devices, changes only the address's hash.
-		const onHash = () => (settings = fromHash(location.hash, settings, options));
 		// A component's frame says when one of its events is told (lib/render, the render page).
 		const onMessage = (event: MessageEvent) => {
 			if (event.origin !== location.origin || event.data?.play !== 'event') return;
 			const name = String(event.data.name);
 			told[name] = (told[name] ?? 0) + 1;
 		};
-		window.addEventListener('hashchange', onHash);
 		window.addEventListener('message', onMessage);
 		return () => {
-			window.removeEventListener('hashchange', onHash);
 			window.removeEventListener('message', onMessage);
 		};
 	});
 
-	/** The link to send a client: the first version shown, on a page of its own, with nothing of play around it. */
+	/**
+	 * The link to send a client: the first version shown, Standalone, with every control as it is now and a
+	 * component's props. A page on another site is sent as its own address.
+	 */
 	function toClientLink(): string {
-		const view = options.find((option) => option.slug === settings.views[0]) ?? options[0];
-		const link = view?.page ?? '/';
-		return `${isOutside(link) ? '' : location.origin}${link}${extra}`;
+		if (isOut) return slug;
+		const words = toWords({ ...settings, views: settings.views.slice(0, 1) }, 'standalone');
+		const props =
+			isComponent && Object.keys(given).length
+				? `&props=${encodeURIComponent(JSON.stringify(given))}`
+				: '';
+		return joinAddress(`${location.origin}${own}`, `${words}${props}`);
 	}
 
 	async function copy(what: 'link' | 'settings') {
 		const text =
 			what === 'link'
 				? toClientLink()
-				: toSettingsText(settings, options, `${location.origin}${location.pathname}`);
+				: toSettingsText(settings, options, `${location.origin}${own}`);
 		try {
 			await navigator.clipboard.writeText(text);
 			copied = '';
@@ -704,285 +748,308 @@
 		<Switch
 			label="Hold the container's width"
 			bind:checked={
-				() => settings.isContainerOn, (isOn) => set('c', () => (settings.isContainerOn = isOn))
+				() => settings.isContainerOn,
+				(isOn) => set('container', () => (settings.isContainerOn = isOn))
 			}
 		/>
 	</label>
 	{#if settings.isContainerOn}
 		<Amount
 			label="Container width"
-			bind:value={() => settings.container, (width) => set('c', () => (settings.container = width))}
+			bind:value={
+				() => settings.container, (width) => set('container', () => (settings.container = width))
+			}
 			least={CONTAINER_LIMITS.least}
 			most={CONTAINER_LIMITS.most}
 		/>
 	{/if}
 {/snippet}
 
-<Component class="theme-heavy relative flex min-h-0 flex-1">
-	<div
-		class="relative flex min-h-0 min-w-0 flex-1"
-		style:padding-bottom="{isWide() || !isNormal ? 0 : dockRest}px"
-	>
-		{#if isNormal}
-			<div
-				class="grid min-w-0 flex-1 gap-px bg-base-300-700"
-				style:grid-auto-flow={grid.flow}
-				style:grid-template-columns={grid.flow === 'row'
-					? `repeat(${grid.columns}, minmax(0, 1fr))`
-					: undefined}
-				style:grid-template-rows={grid.flow === 'column'
-					? `repeat(${grid.rows}, minmax(0, 1fr))`
-					: undefined}
-				style:grid-auto-columns="minmax(0, 1fr)"
-				style:grid-auto-rows="minmax(0, 1fr)"
-			>
-				{#each frames as frame (frame.key)}
-					<div class="theme-base relative min-h-0 min-w-0">
-						<Page
-							url={frame.url}
-							{extra}
-							title={frame.name || entry.label}
-							{kind}
-							theme={frame.theme}
-							colour={settings.colour}
-							{container}
-							canvas={null}
-						/>
-						{#if frame.name}
-							<!-- Its name lies over the page's foot, so the page keeps the whole room. -->
-							<Component
-								class="theme-base pointer-events-none absolute bottom-2 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-full border border-base-200-800 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm"
-							>
-								{frame.name}
-							</Component>
-						{/if}
-					</div>
-				{/each}
-			</div>
-		{:else}
-			<!-- The canvas is there before the screens are, so it can be measured and they can be laid out for it. -->
-			<Stage {canvas}>
-				{#if packed}
-					<div class="relative">
-						{#each frames as frame, index (frame.key)}
-							{@const body = bodies[index]}
-							{@const place = places[index]}
-							{#if body && place}
-								<Device
-									{frame}
-									{body}
-									{place}
-									label={label / packed.scale}
-									fit={packed.scale}
-									{address}
-									{kind}
-									colour={settings.colour}
-									{extra}
-									{container}
-									{canvas}
-									depth={depths[index] ?? 1}
-									onfocus={() => canvas.show(place)}
-									onmove={(dx, dy) => moveScreen(frame.key, dx, dy)}
-									onresize={frame.screen === 'custom' ? resizeScreen : undefined}
-								/>
+{#if isAlone && aloneFrame}
+	<!-- Standalone (#641): the first version alone, full screen, over the shell, which hides its menu too. -->
+	<Component class="theme-base fixed inset-0 z-50 flex">
+		<div class="relative flex min-h-0 min-w-0 flex-1">
+			<Page
+				url={aloneFrame.url}
+				{extra}
+				title={entry.label}
+				{kind}
+				theme={aloneFrame.theme}
+				colour={settings.colour}
+				{container}
+				canvas={null}
+			/>
+		</div>
+	</Component>
+{:else}
+	<Component class="theme-heavy relative flex min-h-0 flex-1">
+		<div
+			class="relative flex min-h-0 min-w-0 flex-1"
+			style:padding-bottom="{isWide() || !isNormal ? 0 : dockRest}px"
+		>
+			{#if isNormal}
+				<div
+					class="grid min-w-0 flex-1 gap-px bg-base-300-700"
+					style:grid-auto-flow={grid.flow}
+					style:grid-template-columns={grid.flow === 'row'
+						? `repeat(${grid.columns}, minmax(0, 1fr))`
+						: undefined}
+					style:grid-template-rows={grid.flow === 'column'
+						? `repeat(${grid.rows}, minmax(0, 1fr))`
+						: undefined}
+					style:grid-auto-columns="minmax(0, 1fr)"
+					style:grid-auto-rows="minmax(0, 1fr)"
+				>
+					{#each frames as frame (frame.key)}
+						<div class="theme-base relative min-h-0 min-w-0">
+							<Page
+								url={frame.url}
+								{extra}
+								title={frame.name || entry.label}
+								{kind}
+								theme={frame.theme}
+								colour={settings.colour}
+								{container}
+								canvas={null}
+							/>
+							{#if frame.name}
+								<!-- Its name lies over the page's foot, so the page keeps the whole room. -->
+								<Component
+									class="theme-base pointer-events-none absolute bottom-2 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-full border border-base-200-800 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm"
+								>
+									{frame.name}
+								</Component>
 							{/if}
-						{/each}
-					</div>
-				{/if}
-			</Stage>
-		{/if}
+						</div>
+					{/each}
+				</div>
+			{:else}
+				<!-- The canvas is there before the screens are, so it can be measured and they can be laid out for it. -->
+				<Stage {canvas}>
+					{#if packed}
+						<div class="relative">
+							{#each frames as frame, index (frame.key)}
+								{@const body = bodies[index]}
+								{@const place = places[index]}
+								{#if body && place}
+									<Device
+										{frame}
+										{body}
+										{place}
+										label={label / packed.scale}
+										fit={packed.scale}
+										{address}
+										{kind}
+										colour={settings.colour}
+										{extra}
+										{container}
+										{canvas}
+										depth={depths[index] ?? 1}
+										onfocus={() => canvas.show(place)}
+										onmove={(dx, dy) => moveScreen(frame.key, dx, dy)}
+										onresize={frame.screen === 'custom' ? resizeScreen : undefined}
+									/>
+								{/if}
+							{/each}
+						</div>
+					{/if}
+				</Stage>
+			{/if}
 
-		<Float side="right">
-			<div class="flex">
-				<!-- The quick way between the two views: the page filling the room, or the page on the screens. -->
-				<Button
-					ghost
-					variant="icon"
-					icon={isNormal ? 'icon-[mdi--monitor-cellphone]' : 'icon-[mdi--fullscreen]'}
-					label={isNormal ? 'Show on the screens' : 'Show the page alone'}
-					aria-label={isNormal ? 'Show on the screens' : 'Show the page alone'}
-					title={isNormal ? 'Show on the screens' : 'Show the page alone'}
-					onclick={() => openOnScreens(isNormal)}
-				/>
-				{#if !isDockOpen}
+			<Float side="right">
+				<div class="flex">
+					<!-- The quick way between the two views: the page filling the room, or the page on the screens. -->
 					<Button
 						ghost
 						variant="icon"
-						icon="icon-[mdi--tune-variant]"
-						label="Controls"
-						aria-label="Controls"
-						aria-expanded={false}
-						onclick={() => (isDockOpen = true)}
+						icon={isNormal ? 'icon-[mdi--monitor-cellphone]' : 'icon-[mdi--fullscreen]'}
+						label={isNormal ? 'Show on the screens' : 'Show the page alone'}
+						aria-label={isNormal ? 'Show on the screens' : 'Show the page alone'}
+						title={isNormal ? 'Show on the screens' : 'Show the page alone'}
+						onclick={() => openOnScreens(isNormal)}
 					/>
-				{/if}
-			</div>
-		</Float>
-	</div>
+					{#if !isDockOpen}
+						<Button
+							ghost
+							variant="icon"
+							icon="icon-[mdi--tune-variant]"
+							label="Controls"
+							aria-label="Controls"
+							aria-expanded={false}
+							onclick={() => (isDockOpen = true)}
+						/>
+					{/if}
+				</div>
+			</Float>
+		</div>
 
-	<Dock
-		bind:isOpen={isDockOpen}
-		bind:rest={dockRest}
-	>
-		<!-- The library's dropdown writes its choices in the theme's second colour, which is rose in the library's
+		<Dock
+			bind:isOpen={isDockOpen}
+			bind:rest={dockRest}
+		>
+			<!-- The library's dropdown writes its choices in the theme's second colour, which is rose in the library's
 		     own theme. Here they are plain words, so that colour is the theme's ink for everything in the Controls. -->
-		<div class={INK}>
-			<div class="grid gap-2 px-3 pt-1 pb-3">
-				{#if options.length > 1}
+			<div class={INK}>
+				<div class="grid gap-2 px-3 pt-1 pb-3">
+					{#if options.length > 1}
+						<Select
+							sm
+							variant="text icon"
+							label="Versions"
+							multiple
+							many="versions"
+							isSearchable={false}
+							options={viewOptions}
+							value={settings.views}
+							onpick={(view) => (settings.views = toggle(settings.views, view))}
+						/>
+					{/if}
+					<div class="grid grid-cols-2 gap-2">
+						<Choice
+							label="Theme"
+							options={toOptions(MODES)}
+							value={settings.mode}
+							onpick={(mode) => set('theme', () => (settings.mode = mode as ModeType))}
+						/>
+						<Choice
+							label="Layout"
+							options={isNormal
+								? toOptions(LAYOUTS)
+								: [{ value: FREE, label: 'Free' }, ...toOptions(LAYOUTS)]}
+							value={!isNormal && (isFree || hasMoved) ? FREE : settings.layout}
+							onpick={setLayout}
+						/>
+						{#if isComponent}
+							<Choice
+								label="Background"
+								options={toOptions(BACKGROUNDS)}
+								value={settings.background}
+								onpick={(background) =>
+									set('background', () => (settings.background = background as BackgroundType))}
+							/>
+						{/if}
+						{#if kind !== 'prototype' && !isAddress}
+							<Choice
+								label="Colour theme"
+								options={toOptions(COLOURS)}
+								value={settings.colour}
+								onpick={(colour) => set('colour', () => (settings.colour = colour as ColourType))}
+							/>
+						{/if}
+					</div>
 					<Select
 						sm
 						variant="text icon"
-						label="Versions"
+						label="Screens"
 						multiple
-						many="versions"
+						many="screens"
+						placeholder="None"
 						isSearchable={false}
-						options={viewOptions}
-						value={settings.views}
-						onpick={(view) => (settings.views = toggle(settings.views, view))}
+						options={screenOptions}
+						value={settings.screens}
+						onpick={(screen) => showScreen(screen as ScreenType)}
 					/>
-				{/if}
-				<div class="grid grid-cols-2 gap-2">
-					<Choice
-						label="Theme"
-						options={toOptions(MODES)}
-						value={settings.mode}
-						onpick={(mode) => set('t', () => (settings.mode = mode as ModeType))}
-					/>
-					<Choice
-						label="Layout"
-						options={isNormal
-							? toOptions(LAYOUTS)
-							: [{ value: FREE, label: 'Free' }, ...toOptions(LAYOUTS)]}
-						value={!isNormal && (isFree || hasMoved) ? FREE : settings.layout}
-						onpick={setLayout}
-					/>
-					{#if isComponent}
-						<Choice
-							label="Background"
-							options={toOptions(BACKGROUNDS)}
-							value={settings.background}
-							onpick={(background) =>
-								set('b', () => (settings.background = background as BackgroundType))}
+					{#if settings.screens.includes('custom')}
+						<div class="grid grid-cols-2 gap-2">
+							<Amount
+								label="Width"
+								bind:value={
+									() => settings.width, (width) => set('size', () => (settings.width = width))
+								}
+								least={SIZE_LIMITS.least}
+								most={SIZE_LIMITS.most}
+							/>
+							<Amount
+								label="Height"
+								bind:value={
+									() => settings.height, (height) => set('size', () => (settings.height = height))
+								}
+								least={SIZE_LIMITS.least}
+								most={SIZE_LIMITS.most}
+							/>
+						</div>
+					{/if}
+					{#if !isNormal}
+						<label class="flex items-center justify-between gap-3 px-1 text-sm">
+							<span>Screen names</span>
+							<Switch
+								label="Screen names"
+								bind:checked={isNamed}
+							/>
+						</label>
+						<label class="flex items-center justify-between gap-3 px-1 text-sm">
+							<span>Stacked</span>
+							<Switch
+								label="Stacked"
+								bind:checked={() => settings.isStacked, (isOn) => setStacked(isOn)}
+							/>
+						</label>
+						<Button
+							lite
+							sm
+							width="full"
+							label="Fit them all"
+							icon="icon-[mdi--fit-to-screen-outline]"
+							onclick={fitAll}
 						/>
 					{/if}
-					{#if kind !== 'prototype' && !isAddress}
-						<Choice
-							label="Colour theme"
-							options={toOptions(COLOURS)}
-							value={settings.colour}
-							onpick={(colour) => set('k', () => (settings.colour = colour as ColourType))}
-						/>
-					{/if}
+					<!-- Where every page opens from the menu, or from a link that names no view (Justin, 2026-12-05). -->
+					<Choice
+						label="Opens in"
+						options={toOptions(OPENS)}
+						value={opensScreens() ? 'screens' : 'page'}
+						onpick={(view) => setOpensScreens(view === 'screens')}
+					/>
 				</div>
-				<Select
-					sm
-					variant="text icon"
-					label="Screens"
-					multiple
-					many="screens"
-					placeholder="None"
-					isSearchable={false}
-					options={screenOptions}
-					value={settings.screens}
-					onpick={(screen) => showScreen(screen as ScreenType)}
-				/>
-				{#if settings.screens.includes('custom')}
+				{#if isOut}
+					<p class="m-0 border-t border-base-200-800 px-3 py-2 text-xs text-base-500-400">
+						This page is on another site, so it keeps its own light or dark and its frames do not
+						move together.
+					</p>
+				{/if}
+				{#if info}
+					{@render propsPanels()}
+				{/if}
+				{#if isComponent}
+					{@render fold('Helpers', helpedCount ? `${helpedCount} on` : 'Off', helpersBody)}
+				{/if}
+				{@render fold(
+					'Container',
+					settings.isContainerOn ? `${settings.container} px` : 'Off',
+					containerBody
+				)}
+				<!-- The two links to copy, last: they are not what the Controls are opened for. -->
+				<div class="grid gap-2 border-t border-base-200-800 px-3 pt-3 pb-3">
 					<div class="grid grid-cols-2 gap-2">
-						<Amount
-							label="Width"
-							bind:value={() => settings.width, (width) => set('w', () => (settings.width = width))}
-							least={SIZE_LIMITS.least}
-							most={SIZE_LIMITS.most}
+						<Button
+							primary
+							sm
+							width="full"
+							icon="icon-[mdi--link-variant]"
+							label={copyNote.link || 'Client link'}
+							title="Copy the link to send: this page on its own, with no menu and no buttons"
+							onclick={() => copy('link')}
 						/>
-						<Amount
-							label="Height"
-							bind:value={
-								() => settings.height, (height) => set('w', () => (settings.height = height))
-							}
-							least={SIZE_LIMITS.least}
-							most={SIZE_LIMITS.most}
+						<Button
+							lite
+							sm
+							width="full"
+							icon="icon-[mdi--content-copy]"
+							label={copyNote.settings || 'Settings'}
+							title="Copy this page in play, with every control as it is now"
+							onclick={() => copy('settings')}
 						/>
 					</div>
-				{/if}
-				{#if !isNormal}
-					<label class="flex items-center justify-between gap-3 px-1 text-sm">
-						<span>Screen names</span>
-						<Switch
-							label="Screen names"
-							bind:checked={isNamed}
-						/>
-					</label>
-					<label class="flex items-center justify-between gap-3 px-1 text-sm">
-						<span>Stacked</span>
-						<Switch
-							label="Stacked"
-							bind:checked={() => settings.isStacked, (isOn) => setStacked(isOn)}
-						/>
-					</label>
-					<Button
-						lite
-						sm
-						width="full"
-						label="Fit them all"
-						icon="icon-[mdi--fit-to-screen-outline]"
-						onclick={fitAll}
-					/>
-				{/if}
-				<label class="flex items-center justify-between gap-3 px-1 text-sm">
-					<span>Open pages on the screens</span>
-					<Switch
-						label="Open pages on the screens"
-						bind:checked={() => !isNormal, (isOn) => openOnScreens(isOn)}
-					/>
-				</label>
-			</div>
-			{#if isOut}
-				<p class="m-0 border-t border-base-200-800 px-3 py-2 text-xs text-base-500-400">
-					This page is on another site, so it keeps its own light or dark and its frames do not move
-					together.
-				</p>
-			{/if}
-			{#if info}
-				{@render propsPanels()}
-			{/if}
-			{#if isComponent}
-				{@render fold('Helpers', helpedCount ? `${helpedCount} on` : 'Off', helpersBody)}
-			{/if}
-			{@render fold(
-				'Container',
-				settings.isContainerOn ? `${settings.container} px` : 'Off',
-				containerBody
-			)}
-			<!-- The two links to copy, last: they are not what the Controls are opened for. -->
-			<div class="grid gap-2 border-t border-base-200-800 px-3 pt-3 pb-3">
-				<div class="grid grid-cols-2 gap-2">
-					<Button
-						primary
-						sm
-						width="full"
-						icon="icon-[mdi--link-variant]"
-						label={copyNote.link || 'Client link'}
-						title="Copy the link to send: this page on its own, with no menu and no buttons"
-						onclick={() => copy('link')}
-					/>
-					<Button
-						lite
-						sm
-						width="full"
-						icon="icon-[mdi--content-copy]"
-						label={copyNote.settings || 'Settings'}
-						title="Copy this page in play, with every control as it is now"
-						onclick={() => copy('settings')}
-					/>
+					{#if copied}
+						<textarea
+							readonly
+							rows="3"
+							aria-label="What was copied, as text"
+							class="theme-heavy w-full resize-none rounded-box border-0 p-2 font-mono text-[11px]"
+							value={copied}></textarea>
+					{/if}
 				</div>
-				{#if copied}
-					<textarea
-						readonly
-						rows="3"
-						aria-label="What was copied, as text"
-						class="theme-heavy w-full resize-none rounded-box border-0 p-2 font-mono text-[11px]"
-						value={copied}></textarea>
-				{/if}
 			</div>
-		</div>
-	</Dock>
-</Component>
+		</Dock>
+	</Component>
+{/if}

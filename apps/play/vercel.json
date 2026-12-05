@@ -14,7 +14,7 @@
 	"redirects": [
 		{
 			"source": "/kit/starter",
-			"destination": "/kit",
+			"destination": "/prototype/kit",
 			"permanent": false
 		},
 		{

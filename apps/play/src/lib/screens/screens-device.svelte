@@ -354,13 +354,13 @@
 			>
 			<Button
 				ghost
-				href={frame.page}
+				href={frame.alone}
 				external
 				variant="icon"
 				icon="icon-[mdi--open-in-new]"
-				label="Open on its own"
-				aria-label="Open {frame.name || 'this page'} on its own"
-				title="Open on its own"
+				label="Open standalone"
+				aria-label="Open {frame.name || 'this page'} standalone"
+				title="Open standalone"
 				class="ms-auto shrink-0 p-[0.25em]!"
 			/>
 		</figcaption>

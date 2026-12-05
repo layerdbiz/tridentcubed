@@ -48,8 +48,7 @@ describe('an address as a page of play', () => {
 			{
 				slug: 'main',
 				label: 'Main',
-				url: 'https://app.example.com/projects',
-				page: 'https://app.example.com/projects'
+				url: 'https://app.example.com/projects'
 			}
 		]);
 		expect(toOpenHref('/docs/colors')).toBe('/open?u=%2Fdocs%2Fcolors');

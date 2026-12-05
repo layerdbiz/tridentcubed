@@ -1,23 +1,25 @@
 import { describe, expect, test } from 'vite-plus/test';
 import {
 	createSettings,
-	fromHash,
+	fromAddress,
+	joinAddress,
 	pickScreen,
+	toWords,
 	toFrames,
 	toggle,
-	toHash,
 	toKept,
 	toGrid,
 	toPicked,
 	toSettingsText,
 	toThemes,
+	toView,
 	type SettingsType
 } from './controls.settings';
 
 const OPTIONS = [
-	{ slug: 'main', label: 'Main', url: '/main.html', page: '/menus' },
-	{ slug: 'a', label: 'A', url: '/a.html', page: '/menus/a' },
-	{ slug: 'b', label: 'B', url: '/b.html', page: '/menus/b' }
+	{ slug: 'main', label: 'Main', url: '/main.html' },
+	{ slug: 'a', label: 'A', url: '/a.html' },
+	{ slug: 'b', label: 'B', url: '/b.html' }
 ];
 
 function base(): SettingsType {
@@ -61,7 +63,7 @@ describe('pickScreen', () => {
 });
 
 describe('the address', () => {
-	test('carries every control and reads back the same', () => {
+	test('carries every control as words and reads back the same', () => {
 		const settings: SettingsType = {
 			...base(),
 			views: ['main', 'b'],
@@ -78,39 +80,73 @@ describe('the address', () => {
 			container: 360
 		};
 
-		const hash = toHash(settings);
-		expect(hash).toBe('v=main.b&s=phone.custom&t=both&d=down&p=1&b=grid&k=dracula&w=480x700&c=360');
-		expect(fromHash(hash, base(), OPTIONS)).toEqual(settings);
+		const address = toWords(settings);
+		expect(address).toBe(
+			'view=screens&version=main,b&screens=phone,custom&stacked=on&size=480x700&theme=both&layout=down&background=grid&colour=dracula&container=360'
+		);
+		expect(fromAddress(address, base(), OPTIONS)).toEqual(settings);
 	});
 
-	test('the normal view is written as none', () => {
-		expect(toHash(base())).toBe('v=main&s=none&t=system&d=auto&p=0&b=none&k=default&w=600x800&c=0');
+	test('the page view says no screens, nor how they are stacked or sized', () => {
+		expect(toWords(base())).toBe(
+			'view=page&version=main&theme=system&layout=auto&background=none&colour=default&container=off'
+		);
 	});
 
-	test("the menu's two links: none is the normal view, on is the devices last shown", () => {
-		const kept = fromHash('e=tablet.phone', base(), OPTIONS);
-		expect(fromHash('#v=a&s=on', kept, OPTIONS)).toMatchObject({
+	test('Standalone is said when asked for, and shows no screens', () => {
+		const onScreens = { ...base(), screens: ['phone' as const], devices: ['phone' as const] };
+		expect(toWords(onScreens, 'standalone')).toMatch(/^view=standalone&version=main&theme=/);
+		expect(fromAddress('?view=standalone', onScreens, OPTIONS).screens).toEqual([]);
+	});
+
+	test('view=screens with no screens named opens the devices last shown', () => {
+		const kept = fromAddress('devices=tablet,phone', base(), OPTIONS);
+		expect(fromAddress('?view=screens&version=a', kept, OPTIONS)).toMatchObject({
 			views: ['a'],
 			screens: ['tablet', 'phone']
 		});
-		const onDevices = fromHash('s=phone', base(), OPTIONS);
-		expect(fromHash('#v=a&s=none', onDevices, OPTIONS)).toMatchObject({
+		const onDevices = fromAddress('view=screens&screens=phone', base(), OPTIONS);
+		expect(fromAddress('?view=page&version=a', onDevices, OPTIONS)).toMatchObject({
 			views: ['a'],
 			screens: [],
 			devices: ['phone']
 		});
 	});
 
+	test('with no view named, whether the screens show is left as it was', () => {
+		const onDevices = fromAddress('view=screens&screens=phone', base(), OPTIONS);
+		expect(fromAddress('?version=b', onDevices, OPTIONS).screens).toEqual(['phone']);
+		expect(toView('?version=b')).toBeNull();
+		expect(toView('?version=b&view=screens')).toBe('screens');
+		expect(toView('?screens=phone')).toBe('screens');
+	});
+
+	test('an old link with letters after a # still opens on the same view', () => {
+		expect(fromAddress('#v=main.b&s=phone&t=dark&p=1&k=retro&c=0', base(), OPTIONS)).toMatchObject({
+			views: ['main', 'b'],
+			screens: ['phone'],
+			mode: 'dark',
+			isStacked: true,
+			colour: 'retro',
+			isContainerOn: false
+		});
+		expect(toView('#v=a&s=none')).toBe('page');
+		expect(toView('#v=a&s=on')).toBe('screens');
+		expect(
+			fromAddress('#v=a&s=on', fromAddress('e=tablet', base(), OPTIONS), OPTIONS).screens
+		).toEqual(['tablet']);
+	});
+
 	test('reads a repeated value once', () => {
-		expect(fromHash('v=main.main&s=phone.phone', base(), OPTIONS)).toMatchObject({
+		expect(fromAddress('version=main,main&screens=phone,phone', base(), OPTIONS)).toMatchObject({
 			views: ['main'],
 			screens: ['phone']
 		});
 	});
 
 	test('changes only what the address names, over what was kept', () => {
-		const kept = fromHash('s=phone&t=dark&k=retro', base(), OPTIONS);
-		expect(fromHash('#v=b', kept, OPTIONS)).toMatchObject({
+		const kept = fromAddress('view=screens&screens=phone&theme=dark&colour=retro', base(), OPTIONS);
+		expect(fromAddress('?version=b', kept, OPTIONS)).toMatchObject({
 			views: ['b'],
 			screens: ['phone'],
 			mode: 'dark',
@@ -119,7 +155,9 @@ describe('the address', () => {
 	});
 
 	test('drops what it does not know and keeps the rest', () => {
-		expect(fromHash('#v=zzz.a&s=huge&t=neon&k=dracula', base(), OPTIONS)).toMatchObject({
+		expect(
+			fromAddress('?version=zzz,a&screens=huge&theme=neon&colour=dracula', base(), OPTIONS)
+		).toMatchObject({
 			views: ['a'],
 			screens: [],
 			mode: 'system',
@@ -127,7 +165,7 @@ describe('the address', () => {
 		});
 	});
 
-	test('only the controls the viewer set are kept, and never the versions or whether the devices show', () => {
+	test('only the controls the viewer set are kept, and never the versions or the view', () => {
 		const settings: SettingsType = {
 			...base(),
 			views: ['b'],
@@ -135,9 +173,9 @@ describe('the address', () => {
 			screens: ['phone'],
 			devices: ['phone']
 		};
-		expect(toKept(settings, ['t', 'e'])).toBe('t=light&e=phone');
+		expect(toKept(settings, ['theme', 'devices'])).toBe('theme=light&devices=phone');
 		expect(toKept(settings, [])).toBe('');
-		expect(fromHash(toKept(settings, ['t', 'e']), base(), OPTIONS)).toMatchObject({
+		expect(fromAddress(toKept(settings, ['theme', 'devices']), base(), OPTIONS)).toMatchObject({
 			views: ['main'],
 			mode: 'light',
 			screens: [],
@@ -146,13 +184,21 @@ describe('the address', () => {
 	});
 
 	test('a control never set keeps its own start on each page: a component still opens in both themes', () => {
-		const kept = toKept({ ...base(), colour: 'retro' }, ['k']);
-		expect(fromHash(kept, createSettings(OPTIONS, 'component'), OPTIONS)).toMatchObject({
+		const kept = toKept({ ...base(), colour: 'retro' }, ['colour']);
+		expect(fromAddress(kept, createSettings(OPTIONS, 'component'), OPTIONS)).toMatchObject({
 			mode: 'both',
 			colour: 'retro'
 		});
-		expect(toPicked(kept)).toEqual(['k']);
-		expect(toPicked('t=dark&zzz=1&c=0')).toEqual(['t', 'c']);
+		expect(toPicked(kept)).toEqual(['colour']);
+		expect(toPicked('theme=dark&zzz=1&container=off')).toEqual(['theme', 'container']);
+		// What a browser kept in letters before the words came still counts.
+		expect(toPicked('t=dark&c=0')).toEqual(['theme', 'container']);
+	});
+
+	test('joins words on with a ? or an &, as the address needs', () => {
+		expect(joinAddress('/prototype/menus', 'view=page')).toBe('/prototype/menus?view=page');
+		expect(joinAddress('/open?u=x', 'view=page')).toBe('/open?u=x&view=page');
+		expect(joinAddress('/prototype/menus', '')).toBe('/prototype/menus');
 	});
 });
 
@@ -169,7 +215,8 @@ describe('toFrames', () => {
 		const frames = toFrames(
 			{ ...base(), views: ['main', 'a'], screens: ['tablet', 'phone'], mode: 'both' },
 			OPTIONS,
-			'light'
+			'light',
+			'/prototype/menus'
 		);
 
 		expect(frames.map((frame) => `${frame.name} ${frame.label}`)).toEqual([
@@ -188,7 +235,7 @@ describe('toFrames', () => {
 			height: 852,
 			theme: 'light',
 			url: '/main.html',
-			page: '/menus'
+			alone: '/prototype/menus?view=standalone&version=main&theme=light'
 		});
 	});
 
@@ -236,7 +283,7 @@ describe('toSettingsText', () => {
 
 		expect(text).toBe(
 			'Versions: Main, B · Theme: System · Layout: Auto · Background: None · Colour theme: Default · Screens: Phone · Container: Off\n' +
-				'https://play.tridentcubed.com/prototype/menus#v=main.b&s=phone&t=system&d=auto&p=0&b=none&k=default&w=600x800&c=0'
+				'https://play.tridentcubed.com/prototype/menus?view=screens&version=main,b&screens=phone&theme=system&layout=auto&background=none&colour=default&container=off'
 		);
 	});
 });
