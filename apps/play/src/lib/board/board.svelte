@@ -1,0 +1,988 @@
+<!-- One entry in the shell (#342, #584). In the normal view each version, in each theme picked, fills the room the
+     page gives it, side by side when there is more than one. With screens picked it is drawn on each device at its
+     real size, in the layout picked (`screens.layout.ts`), and every device is the viewer's to drag from there. Where the
+     screens lie and the view of them never follow the menu or the Controls opening (Justin, 2026-12-02). The Controls
+     are the same on every page and small: each choice is a dropdown, with no words of explanation, and what the
+     viewer sets is kept in this browser for every page. Every control is also written into the address, and an
+     address wins over what was kept. Library pieces only, with the theme's colours. -->
+<script lang="ts">
+	import { Accordion, Button, Component, Input, Select, Switch } from '@layerd/ui';
+	import { page } from '$app/state';
+	import { onDestroy, onMount, tick, untrack, type Snippet } from 'svelte';
+	import { MediaQuery } from 'svelte/reactivity';
+	import { toGroups, type PropType } from '../render/render.library';
+	import {
+		HELPERS,
+		toPropValue,
+		toRenderExtra,
+		toStartProps,
+		type HelperType
+	} from '../render/render';
+	import { isOutside } from '../menu/menu.address';
+	import Amount from '../controls/controls-amount.svelte';
+	import { Canvas, EDGE } from '../screens/screens.canvas.svelte';
+	import type { EntryType } from '../catalog/catalog';
+	import Choice from '../controls/controls-choice.svelte';
+	import { setViews } from '../shell/shell.current.svelte';
+	import Device from '../screens/screens-device.svelte';
+	import { toBody } from '../screens/screens.devices';
+	import Dock from '../controls/controls-dock.svelte';
+	import { findComponent } from '../catalog/catalog.entries';
+	import Float from '../shell/shell-float.svelte';
+	import { keep, readKept } from '../shell/shell.keep';
+	import { toBounds, toLaid } from '../screens/screens.layout';
+	import Page from '../frame/frame.svelte';
+	import {
+		BACKGROUNDS,
+		COLOURS,
+		CONTAINER_LIMITS,
+		LAYOUTS,
+		MODES,
+		SCREENS,
+		SIZE_LIMITS,
+		createSettings,
+		fromHash,
+		pickScreen,
+		toFrames,
+		toHash,
+		toKept,
+		toFlow,
+		toGrid,
+		toPicked,
+		toSettingsText,
+		toThemes,
+		toggle,
+		type BackgroundType,
+		type ColourType,
+		type LayoutType,
+		type KeptType,
+		type ModeType,
+		type ScreenType,
+		type ThemeType
+	} from '../controls/controls.settings';
+	import { isWide, opensScreens, setOpensScreens } from '../menu/menu.side.svelte';
+	import Stage from '../screens/screens-stage.svelte';
+
+	type BoardProps = { entry: EntryType };
+
+	let { entry }: BoardProps = $props();
+
+	// The page is remade for each entry ({#key} in its route), so the entry it opened on is the one it keeps.
+	const { kind, slug, options } = untrack(() => entry);
+	const isComponent = kind === 'component';
+	/** An address typed into the menu; one on another site is drawn as that site sends it. */
+	const isAddress = kind === 'address';
+	const isOut = isAddress && isOutside(slug);
+	/** A library component's props and notes; nothing for the other kinds, or for a page of every component. */
+	const info = isComponent ? findComponent(slug) : undefined;
+	// What the viewer sets is kept for every page, so a choice made on one page is still made on the next.
+	const KEY = 'play:v4:controls';
+	const DOCK_KEY = 'play:v4:dock';
+	/** Where the canvas was left, so the next page opens on the same zoom and place. */
+	const VIEW_KEY = 'play:v4:view';
+	/** How far each screen was moved by hand from where its layout put it. */
+	const SPOTS_KEY = 'play:v4:spots';
+	/** Whether the Layout control says Free: the screens are the viewer's to place (the start). */
+	const FREE_KEY = 'play:v4:free';
+	/** Whether each screen's name line shows above it (Justin, 2026-12-03: it gets in the way on a phone). */
+	const NAMES_KEY = 'play:v4:names';
+	/** The Layout control's own choice for it. */
+	const FREE = 'free';
+	/** The helpers set for every component, kept from page to page. */
+	const HELPERS_KEY = 'play:v4:helpers';
+	/**
+	 * What the Props panel set, kept per component (Justin, 2026-12-04: every pick in the Controls is kept). Play keeps
+	 * it itself until the library's `persist` reaches its Switch and Select; then it moves over to `persist`.
+	 */
+	const PROPS_KEY = 'play:v4:props';
+	/** The strip at the top that the two floating buttons sit over: the devices are fitted under it. */
+	const FLOATS = 52;
+	/** The choice a prop's dropdown shows while the component is left to its own. */
+	const OWN = '-';
+	/** The Controls' dropdown choices in the theme's ink, not its second colour. */
+	const INK =
+		'[--theme-color-secondary:var(--color-base-950)] [--color-secondary-400:var(--color-base-700)]';
+	/** On screen at the fitted zoom: each device's name line, and the space between devices (less on a phone). */
+	let isNamed = $state(readKept(NAMES_KEY) !== 'no');
+	/** The line above each screen for its name, in screen pixels; none while the names are hidden. */
+	const label = $derived(isNamed ? (isWide() ? 30 : 22) : 0);
+	const gap = $derived(isWide() ? 28 : 20);
+
+	const dark = new MediaQuery('prefers-color-scheme: dark');
+	const system: ThemeType = $derived(dark.current ? 'dark' : 'light');
+
+	const kept = readKept(KEY) ?? '';
+	/** The controls the viewer has set themselves: only these are kept, so the rest keep each page's own start. */
+	const picked = new Set<KeptType>(toPicked(kept));
+	// What was kept, then whatever the address names on top: a link with #v=b changes the version and nothing else.
+	let settings = $state(toStart());
+
+	function toStart() {
+		const address = untrack(() => page.url.hash) || location.hash;
+		const start = fromHash(
+			address,
+			fromHash(kept, createSettings(options, kind), options),
+			options
+		);
+		// A page opened with no word on screens in its address (typed, or a link from outside) follows the Controls'
+		// choice of where pages open, as the menu's own links do.
+		if (!/(^|[#&])s=/.test(address) && opensScreens()) start.screens = [...start.devices];
+		return start;
+	}
+	/** How far each screen was moved from where the layout put it, by its frame's key, in the canvas's pixels. */
+	let spots: Record<string, { x: number; y: number }> = $state(readSpots());
+	/** What the Props panel has set on a library component. */
+	let given: Record<string, unknown> = $state(readGiven());
+	/** The helpers every library component is built with, set here for every drawing on the page. */
+	let helped: Record<string, unknown> = $state(readHelped());
+	/** How many times the component has told each of its events, since the page opened. */
+	let told: Record<string, number> = $state({});
+	let isDockOpen = $state(readKept(DOCK_KEY) === 'open');
+	/**
+	 * On a phone, the room the open Controls take at the bottom: the page alone keeps clear of it. On the screens the
+	 * sheet lies over them instead, so opening it never shrinks or moves them (Justin, 2026-12-03).
+	 */
+	let dockRest = $state(0);
+	let copyNote = $state({ link: '', settings: '' });
+	let copied = $state('');
+	let copyTimer: ReturnType<typeof setTimeout> | undefined;
+
+	const canvas = new Canvas();
+	canvas.top = FLOATS;
+	const frames = $derived(toFrames(settings, options, system));
+	const themes = $derived(toThemes(settings.mode, system));
+	const isNormal = $derived(settings.screens.length === 0);
+	/** Whether the window is wider than it is tall: the normal view's Auto runs across when it is, down when not. */
+	const landscape = new MediaQuery('min-aspect-ratio: 1/1');
+	const grid = $derived(
+		toGrid(settings.views.length, themes.length, toFlow(settings.layout, landscape.current))
+	);
+	const address = isAddress ? untrack(() => entry.label) : `${location.host}${location.pathname}`;
+	const container = $derived(settings.isContainerOn ? settings.container : null);
+	/** A component's frame is told its props and background in its address, so a change needs no reload. */
+	const extra = $derived(isComponent ? toRenderExtra(given, settings.background, helped) : '');
+	const helpedCount = $derived(Object.keys(helped).length);
+	const groups = info ? toGroups(info.props) : [];
+
+	const bodies = $derived(
+		frames.map((frame) =>
+			frame.kind && frame.width && frame.height
+				? toBody(frame.kind, frame.width, frame.height)
+				: null
+		)
+	);
+	/**
+	 * The room the screens were last laid out for. It is read when they are laid out and not again when a side panel
+	 * opens or shuts (Justin, 2026-12-02: the panels "should be independent from the view of these device screens"),
+	 * so where the screens lie never depends on the menu or the Controls. Null until the canvas has been measured.
+	 */
+	let room: { width: number; height: number } | null = $state(null);
+	const packed = $derived.by(() => {
+		if (isNormal || !room) return null;
+		return toLaid(
+			frames.map((frame, index) => ({
+				width: bodies[index]?.width ?? 0,
+				height: bodies[index]?.height ?? 0,
+				// One version in one theme on every device belongs together.
+				group: `${frame.view}:${frame.theme}`
+			})),
+			room,
+			settings.layout,
+			gap,
+			label,
+			settings.isStacked
+		);
+	});
+
+	/** Where each device lies: where the layout put it, moved by however far the viewer dragged it. */
+	const places = $derived(
+		(packed?.places ?? []).map((place, index) => {
+			const spot = spots[frames[index]?.key ?? ''];
+			return spot ? { ...place, x: place.x + spot.x, y: place.y + spot.y } : place;
+		})
+	);
+	const hasMoved = $derived(frames.some((frame) => spots[frame.key]));
+	/**
+	 * Free is where the Layout control starts (Justin, 2026-12-02: "there should always be a free mode where you can
+	 * default to"): the screens start in the last layout picked and are the viewer's to drag, in any layout. The
+	 * control says Free until a layout is picked, and again as soon as a screen is dragged.
+	 */
+	let isFree = $state(readKept(FREE_KEY) !== 'no');
+	/**
+	 * Which screen lies over which: always the smaller over the larger, so a phone dragged onto a monitor, or a
+	 * monitor dragged onto a phone, leaves the phone in front (Justin, 2026-12-02).
+	 */
+	const depths = $derived.by(() => {
+		const order = bodies
+			.map((body, index) => ({ index, area: (body?.width ?? 0) * (body?.height ?? 0) }))
+			.toSorted((a, b) => b.area - a.area);
+		const found: number[] = [];
+		for (const [at, each] of order.entries()) found[each.index] = at + 1;
+		return found;
+	});
+	/** What the screens show, whatever page they show it for: the same on the next page keeps the same view. */
+	const shape = $derived(
+		`${settings.layout}|${frames.map((frame) => `${frame.theme}:${frame.screen}`).join()}`
+	);
+
+	const viewOptions = options.map((option) => ({ value: option.slug, label: option.label }));
+	const screenOptions = toOptions(
+		Object.fromEntries(
+			(Object.keys(SCREENS) as ScreenType[]).map((screen) => [screen, SCREENS[screen].label])
+		) as Record<ScreenType, string>
+	);
+	function toOptions<T extends string>(names: Record<T, string>): { value: T; label: string }[] {
+		return (Object.keys(names) as T[]).map((value) => ({ value, label: names[value] }));
+	}
+
+	/** The viewer sets a control: it is changed, and kept for every page from now on. */
+	function set(key: KeptType, change: () => void) {
+		picked.add(key);
+		change();
+	}
+
+	function showScreen(screen: ScreenType) {
+		set('e', () => {
+			settings.screens = pickScreen(settings.screens, screen);
+			if (settings.screens.length) settings.devices = [...settings.screens];
+		});
+		setOpensScreens(settings.screens.length > 0);
+	}
+
+	/**
+	 * Where pages open, here and from the menu from now on: on the screens last shown, or filling the page.
+	 */
+	function openOnScreens(isOn: boolean) {
+		settings.screens = isOn ? [...settings.devices] : [];
+		setOpensScreens(isOn);
+	}
+
+	/** Every component's kept props, by its place in the library. */
+	function readAllGiven(): Record<string, Record<string, unknown>> {
+		try {
+			const kept: unknown = JSON.parse(readKept(PROPS_KEY) ?? '{}');
+			return kept && typeof kept === 'object'
+				? (kept as Record<string, Record<string, unknown>>)
+				: {};
+		} catch {
+			return {};
+		}
+	}
+
+	/** The props this component was left with, or its start. */
+	function readGiven(): Record<string, unknown> {
+		if (!info) return {};
+		const kept = readAllGiven()[slug];
+		return kept && typeof kept === 'object' ? { ...kept } : toStartProps(info);
+	}
+
+	/** Keeps the props as they are now; Reset takes this component off the list, so it starts afresh next time. */
+	function keepGiven(isReset = false) {
+		if (!info) return;
+		const all = readAllGiven();
+		if (isReset) delete all[slug];
+		else all[slug] = $state.snapshot(given);
+		keep(PROPS_KEY, JSON.stringify(all));
+	}
+
+	function resetGiven() {
+		given = info ? toStartProps(info) : {};
+		keepGiven(true);
+	}
+
+	function readHelped(): Record<string, unknown> {
+		try {
+			const kept: unknown = JSON.parse(readKept(HELPERS_KEY) ?? '{}');
+			return kept && typeof kept === 'object' ? (kept as Record<string, unknown>) : {};
+		} catch {
+			return {};
+		}
+	}
+
+	function setHelper(helper: HelperType, value: unknown) {
+		if (value === undefined || value === '' || value === false) delete helped[helper.name];
+		else helped[helper.name] = value;
+	}
+
+	function readSpots(): Record<string, { x: number; y: number }> {
+		try {
+			const kept: unknown = JSON.parse(readKept(SPOTS_KEY) ?? '{}');
+			return kept && typeof kept === 'object'
+				? (kept as Record<string, { x: number; y: number }>)
+				: {};
+		} catch {
+			return {};
+		}
+	}
+
+	/** The views the canvas was left on, by what the screens showed (`shape`). */
+	function readLeft(): Record<string, { scale: number; x: number; y: number }> {
+		try {
+			const kept: unknown = JSON.parse(readKept(VIEW_KEY) ?? '{}');
+			return kept && typeof kept === 'object'
+				? (kept as Record<string, { scale: number; x: number; y: number }>)
+				: {};
+		} catch {
+			return {};
+		}
+	}
+
+	/** The view left on these same screens, when the viewer had moved or zoomed it. */
+	function readView(): { scale: number; x: number; y: number } | null {
+		const left = readLeft()[shape];
+		const isKnown = left && [left.scale, left.x, left.y].every((each) => Number.isFinite(each));
+		return isKnown ? { scale: left.scale, x: left.x, y: left.y } : null;
+	}
+
+	/** Keeps the view as it is now for these screens; a fitted view is not kept, so the next page fits too. */
+	function keepView() {
+		const left = readLeft();
+		if (canvas.isFitted) delete left[shape];
+		else left[shape] = canvas.view;
+		keep(VIEW_KEY, JSON.stringify(left));
+	}
+
+	function readRoom() {
+		return {
+			width: Math.max(1, canvas.room.width - 2 * EDGE),
+			height: Math.max(1, canvas.room.height - 2 * EDGE)
+		};
+	}
+
+	/** Lays the screens out for the room there is now; nothing changes when it is the room they were laid out for. */
+	function setRoom() {
+		const now = readRoom();
+		if (room?.width !== now.width || room?.height !== now.height) room = now;
+	}
+
+	/**
+	 * A layout is picked: every screen goes to where that layout puts it, in the room there is now. Free changes
+	 * nothing: the screens stay where they are, the viewer's to drag.
+	 */
+	function setLayout(layout: string) {
+		isFree = layout === FREE;
+		if (isFree) return;
+		set('d', () => (settings.layout = layout as LayoutType));
+		putBack();
+	}
+
+	/** The screens moved by hand go back to their layout, laid out again for the room there is now, and are fitted. */
+	async function putBack() {
+		spots = {};
+		if (isNormal) return;
+		setRoom();
+		await tick();
+		canvas.fit();
+	}
+
+	/** Fits every screen in view. Screens nobody moved are laid out again first, for the room there is now. */
+	async function fitAll() {
+		if (!hasMoved) setRoom();
+		await tick();
+		canvas.fit();
+	}
+
+	/** A screen is dragged; when stacked, its whole pile goes with it (Justin, 2026-12-02). */
+	function moveScreen(key: string, dx: number, dy: number) {
+		isFree = true;
+		const moved = frames.find((frame) => frame.key === key);
+		const keys =
+			settings.isStacked && moved
+				? frames
+						.filter((frame) => frame.view === moved.view && frame.theme === moved.theme)
+						.map((frame) => frame.key)
+				: [key];
+		for (const each of keys) {
+			const spot = spots[each] ?? { x: 0, y: 0 };
+			spots[each] = { x: spot.x + dx, y: spot.y + dy };
+		}
+	}
+
+	/** Stacked turned on or off: the screens are piled, or unpiled, in the layout there is, and fitted. */
+	function setStacked(isOn: boolean) {
+		set('p', () => (settings.isStacked = isOn));
+		putBack();
+	}
+
+	/** The Custom screen pulled to a new size, on every device that shows it. */
+	function resizeScreen(width: number, height: number) {
+		const hold = (value: number) =>
+			Math.round(Math.min(SIZE_LIMITS.most, Math.max(SIZE_LIMITS.least, value)));
+		set('w', () => {
+			settings.width = hold(width);
+			settings.height = hold(height);
+		});
+	}
+
+	function setProp(prop: PropType, value: unknown) {
+		const next = toPropValue(prop, value);
+		if (next === undefined) delete given[prop.name];
+		else given[prop.name] = next;
+		keepGiven();
+	}
+
+	$effect(() => {
+		const hash = toHash(settings);
+		keep(KEY, toKept(settings, picked));
+		// Straight to the browser and in order, keeping SvelteKit's own history state: only the hash changes.
+		history.replaceState(history.state, '', `#${hash}`);
+		setViews(settings.views);
+	});
+
+	// The canvas is measured, or its size changes. The first time, the screens are laid out for the room. After that
+	// only the window itself changing size counts: a side panel that opens or shuts changes nothing here, neither
+	// where the screens lie nor the view (Justin, 2026-12-02). A window that changes size lays out again screens
+	// nobody has moved or zoomed, and fits again a view that was fitted.
+	let lastWindow = '';
+	$effect(() => {
+		const stage = canvas.stage;
+		if (isNormal || stage.width <= 1) return;
+		untrack(() => {
+			const size = `${innerWidth}x${innerHeight}`;
+			const isResized = lastWindow !== '' && size !== lastWindow;
+			lastWindow = size;
+			if (!room) room = readRoom();
+			else if (isResized && canvas.isFitted && !canvas.isHeld) {
+				if (hasMoved) canvas.fit();
+				else setRoom();
+			}
+		});
+	});
+
+	// Other screens are picked: they are laid out for the room there is now, not the one the last ones were laid out
+	// for.
+	const shownKey = $derived(frames.map((frame) => frame.key).join());
+	$effect(() => {
+		void shownKey;
+		untrack(() => {
+			if (room && !isNormal && canvas.stage.width > 1) setRoom();
+		});
+	});
+
+	// The box that holds every screen, wherever each was put: what "Fit them all" fits.
+	$effect(() => {
+		if (packed) canvas.content = toBounds(places);
+	});
+
+	// The screens are laid out: fit them. A page opened on the same screens as the one before opens on the view that
+	// one was left on, so nothing jumps from page to page, and a view the viewer zoomed or moved is left where it is
+	// when the same screens are only laid out again.
+	let laidOut = '';
+	$effect(() => {
+		if (!packed) return;
+		const key = `${settings.layout}|${settings.isStacked}|${isNamed}|${frames.map((frame) => frame.key).join()}`;
+		const isFirst = laidOut === '';
+		const isNew = key !== laidOut;
+		laidOut = key;
+		untrack(() => {
+			canvas.content = toBounds(places);
+			// An address opened from the menu always starts fitted, every screen in view (Justin, 2026-12-02).
+			const left = isFirst && !isAddress ? readView() : null;
+			if (left) canvas.set(left);
+			else if (isNew || (canvas.isFitted && !canvas.isHeld)) canvas.fit();
+		});
+	});
+
+	// Where the canvas is left, once it has stopped moving.
+	let viewTimer: ReturnType<typeof setTimeout> | undefined;
+	$effect(() => {
+		if (isNormal) return;
+		// Read so that every move, zoom and fit is followed.
+		void [canvas.isFitted, canvas.scale, canvas.x, canvas.y, shape];
+		clearTimeout(viewTimer);
+		viewTimer = setTimeout(keepView, 200);
+	});
+
+	$effect(() => keep(SPOTS_KEY, JSON.stringify(spots)));
+	$effect(() => keep(HELPERS_KEY, JSON.stringify(helped)));
+	$effect(() => keep(FREE_KEY, isFree ? 'yes' : 'no'));
+	$effect(() => keep(NAMES_KEY, isNamed ? 'yes' : 'no'));
+
+	$effect(() => keep(DOCK_KEY, isDockOpen ? 'open' : 'shut'));
+
+	onMount(() => {
+		// A link in the menu to another file of this entry, or to its devices, changes only the address's hash.
+		const onHash = () => (settings = fromHash(location.hash, settings, options));
+		// A component's frame says when one of its events is told (lib/render, the render page).
+		const onMessage = (event: MessageEvent) => {
+			if (event.origin !== location.origin || event.data?.play !== 'event') return;
+			const name = String(event.data.name);
+			told[name] = (told[name] ?? 0) + 1;
+		};
+		window.addEventListener('hashchange', onHash);
+		window.addEventListener('message', onMessage);
+		return () => {
+			window.removeEventListener('hashchange', onHash);
+			window.removeEventListener('message', onMessage);
+		};
+	});
+
+	/** The link to send a client: the first version shown, on a page of its own, with nothing of play around it. */
+	function toClientLink(): string {
+		const view = options.find((option) => option.slug === settings.views[0]) ?? options[0];
+		const link = view?.page ?? '/';
+		return `${isOutside(link) ? '' : location.origin}${link}${extra}`;
+	}
+
+	async function copy(what: 'link' | 'settings') {
+		const text =
+			what === 'link'
+				? toClientLink()
+				: toSettingsText(settings, options, `${location.origin}${location.pathname}`);
+		try {
+			await navigator.clipboard.writeText(text);
+			copied = '';
+			copyNote[what] = 'Copied';
+		} catch {
+			// No clipboard here (an older phone, or no permission): show the text to select instead.
+			copied = text;
+			copyNote[what] = 'Select and copy';
+		}
+		clearTimeout(copyTimer);
+		copyTimer = setTimeout(() => (copyNote = { link: '', settings: '' }), 1600);
+	}
+
+	onDestroy(() => {
+		clearTimeout(copyTimer);
+		clearTimeout(viewTimer);
+		// The view is kept as it is now, in case the timer had not run yet.
+		if (!isNormal && laidOut) keepView();
+		setViews([]);
+	});
+</script>
+
+<svelte:head>
+	<title>{entry.label} · Playground</title>
+</svelte:head>
+
+{#snippet fold(name: string, now: string, body: Snippet)}
+	<Accordion
+		sm
+		open={false}
+		icon="icon-[mdi--chevron-down]"
+		class="border-t border-base-200-800"
+	>
+		{#snippet head()}
+			<b class="shrink-0">{name}</b>
+			<span class="min-w-0 flex-1 truncate text-end text-base-500-400">{now}</span>
+		{/snippet}
+		{@render body()}
+	</Accordion>
+{/snippet}
+
+<!-- A component's props, each kind in a panel of its own that folds away (Justin, 2026-12-02). -->
+{#snippet propsPanels()}
+	<div class="flex items-center justify-between gap-2 border-t border-base-200-800 py-1 ps-3 pe-2">
+		<b class="text-[11px] tracking-[0.08em] text-base-500-400 uppercase">Props</b>
+		<Button
+			ghost
+			xs
+			label="Reset"
+			icon="icon-[mdi--restore]"
+			onclick={resetGiven}
+		/>
+	</div>
+	{#each groups as group (group.name)}
+		<Accordion
+			sm
+			open={false}
+			icon="icon-[mdi--chevron-down]"
+			class="border-t border-base-200-800"
+		>
+			{#snippet head()}
+				<b class="shrink-0">{group.name}</b>
+				<span class="min-w-0 flex-1 truncate text-end text-base-500-400 tabular-nums">
+					{group.props.length}
+				</span>
+			{/snippet}
+			<div class="grid gap-2">
+				{#each group.props as prop (prop.name)}
+					{#if prop.control === 'switch'}
+						<label
+							class="flex items-center justify-between gap-3 text-sm"
+							title={prop.description}
+						>
+							<span>{prop.name}</span>
+							<Switch
+								label={prop.name}
+								bind:checked={() => given[prop.name] === true, (isOn) => setProp(prop, isOn)}
+							/>
+						</label>
+					{:else if prop.control === 'choice'}
+						<Choice
+							label={prop.name}
+							options={[
+								{ value: OWN, label: 'Its own' },
+								...(prop.options ?? []).map((value) => ({ value, label: value }))
+							]}
+							value={typeof given[prop.name] === 'string' ? (given[prop.name] as string) : OWN}
+							onpick={(value) => setProp(prop, value === OWN ? undefined : value)}
+						/>
+					{:else if prop.control === 'event'}
+						<p
+							class="m-0 flex items-center justify-between gap-3 text-sm"
+							title={prop.description}
+						>
+							<span>{prop.name}</span>
+							<span class="text-base-500-400 tabular-nums">
+								{told[prop.name] ? `told ${told[prop.name]}×` : 'not yet'}
+							</span>
+						</p>
+					{:else}
+						<Input
+							sm
+							type={prop.control === 'number' ? 'number' : 'text'}
+							label={prop.name}
+							bind:value={
+								() => (given[prop.name] === undefined ? '' : String(given[prop.name])),
+								(value) => setProp(prop, value)
+							}
+						/>
+					{/if}
+				{/each}
+			</div>
+		</Accordion>
+	{:else}
+		<p class="m-0 px-3 pb-2 text-sm text-base-500-400">No props a control can set.</p>
+	{/each}
+{/snippet}
+
+<!-- The helpers built into every library component (Justin, 2026-12-02), apart from a component's own props: set
+     here, every drawing on the page wears them, on this page and the next. -->
+{#snippet helpersBody()}
+	<div class="grid gap-2">
+		{#each HELPERS as helper (helper.name)}
+			{#if helper.control === 'switch'}
+				<label
+					class="flex items-center justify-between gap-3 text-sm"
+					title={helper.hint}
+				>
+					<span>{helper.name}</span>
+					<Switch
+						label={helper.name}
+						bind:checked={() => helped[helper.name] === true, (isOn) => setHelper(helper, isOn)}
+					/>
+				</label>
+			{:else if helper.control === 'choice'}
+				<div title={helper.hint}>
+					<Choice
+						label={helper.name}
+						options={[
+							{ value: OWN, label: 'Off' },
+							...(helper.options ?? []).map((value) => ({ value, label: value }))
+						]}
+						value={typeof helped[helper.name] === 'string' ? (helped[helper.name] as string) : OWN}
+						onpick={(value) => setHelper(helper, value === OWN ? undefined : value)}
+					/>
+				</div>
+			{:else}
+				<div title={helper.hint}>
+					<Input
+						sm
+						label={helper.name}
+						bind:value={
+							() => (helped[helper.name] === undefined ? '' : String(helped[helper.name])),
+							(value) => setHelper(helper, value)
+						}
+					/>
+				</div>
+			{/if}
+		{/each}
+		<Button
+			ghost
+			xs
+			label="Turn them all off"
+			icon="icon-[mdi--restore]"
+			onclick={() => (helped = {})}
+		/>
+	</div>
+{/snippet}
+
+{#snippet containerBody()}
+	<label class="flex items-center justify-between gap-3 text-sm">
+		<span>Hold the container's width</span>
+		<Switch
+			label="Hold the container's width"
+			bind:checked={
+				() => settings.isContainerOn, (isOn) => set('c', () => (settings.isContainerOn = isOn))
+			}
+		/>
+	</label>
+	{#if settings.isContainerOn}
+		<Amount
+			label="Container width"
+			bind:value={() => settings.container, (width) => set('c', () => (settings.container = width))}
+			least={CONTAINER_LIMITS.least}
+			most={CONTAINER_LIMITS.most}
+		/>
+	{/if}
+{/snippet}
+
+<Component class="theme-heavy relative flex min-h-0 flex-1">
+	<div
+		class="relative flex min-h-0 min-w-0 flex-1"
+		style:padding-bottom="{isWide() || !isNormal ? 0 : dockRest}px"
+	>
+		{#if isNormal}
+			<div
+				class="grid min-w-0 flex-1 gap-px bg-base-300-700"
+				style:grid-auto-flow={grid.flow}
+				style:grid-template-columns={grid.flow === 'row'
+					? `repeat(${grid.columns}, minmax(0, 1fr))`
+					: undefined}
+				style:grid-template-rows={grid.flow === 'column'
+					? `repeat(${grid.rows}, minmax(0, 1fr))`
+					: undefined}
+				style:grid-auto-columns="minmax(0, 1fr)"
+				style:grid-auto-rows="minmax(0, 1fr)"
+			>
+				{#each frames as frame (frame.key)}
+					<div class="theme-base relative min-h-0 min-w-0">
+						<Page
+							url={frame.url}
+							{extra}
+							title={frame.name || entry.label}
+							{kind}
+							theme={frame.theme}
+							colour={settings.colour}
+							{container}
+							canvas={null}
+						/>
+						{#if frame.name}
+							<!-- Its name lies over the page's foot, so the page keeps the whole room. -->
+							<Component
+								class="theme-base pointer-events-none absolute bottom-2 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-full border border-base-200-800 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm"
+							>
+								{frame.name}
+							</Component>
+						{/if}
+					</div>
+				{/each}
+			</div>
+		{:else}
+			<!-- The canvas is there before the screens are, so it can be measured and they can be laid out for it. -->
+			<Stage {canvas}>
+				{#if packed}
+					<div class="relative">
+						{#each frames as frame, index (frame.key)}
+							{@const body = bodies[index]}
+							{@const place = places[index]}
+							{#if body && place}
+								<Device
+									{frame}
+									{body}
+									{place}
+									label={label / packed.scale}
+									fit={packed.scale}
+									{address}
+									{kind}
+									colour={settings.colour}
+									{extra}
+									{container}
+									{canvas}
+									depth={depths[index] ?? 1}
+									onfocus={() => canvas.show(place)}
+									onmove={(dx, dy) => moveScreen(frame.key, dx, dy)}
+									onresize={frame.screen === 'custom' ? resizeScreen : undefined}
+								/>
+							{/if}
+						{/each}
+					</div>
+				{/if}
+			</Stage>
+		{/if}
+
+		<Float side="right">
+			<div class="flex">
+				<!-- The quick way between the two views: the page filling the room, or the page on the screens. -->
+				<Button
+					ghost
+					variant="icon"
+					icon={isNormal ? 'icon-[mdi--monitor-cellphone]' : 'icon-[mdi--fullscreen]'}
+					label={isNormal ? 'Show on the screens' : 'Show the page alone'}
+					aria-label={isNormal ? 'Show on the screens' : 'Show the page alone'}
+					title={isNormal ? 'Show on the screens' : 'Show the page alone'}
+					onclick={() => openOnScreens(isNormal)}
+				/>
+				{#if !isDockOpen}
+					<Button
+						ghost
+						variant="icon"
+						icon="icon-[mdi--tune-variant]"
+						label="Controls"
+						aria-label="Controls"
+						aria-expanded={false}
+						onclick={() => (isDockOpen = true)}
+					/>
+				{/if}
+			</div>
+		</Float>
+	</div>
+
+	<Dock
+		bind:isOpen={isDockOpen}
+		bind:rest={dockRest}
+	>
+		<!-- The library's dropdown writes its choices in the theme's second colour, which is rose in the library's
+		     own theme. Here they are plain words, so that colour is the theme's ink for everything in the Controls. -->
+		<div class={INK}>
+			<div class="grid gap-2 px-3 pt-1 pb-3">
+				{#if options.length > 1}
+					<Select
+						sm
+						variant="text icon"
+						label="Versions"
+						multiple
+						many="versions"
+						isSearchable={false}
+						options={viewOptions}
+						value={settings.views}
+						onpick={(view) => (settings.views = toggle(settings.views, view))}
+					/>
+				{/if}
+				<div class="grid grid-cols-2 gap-2">
+					<Choice
+						label="Theme"
+						options={toOptions(MODES)}
+						value={settings.mode}
+						onpick={(mode) => set('t', () => (settings.mode = mode as ModeType))}
+					/>
+					<Choice
+						label="Layout"
+						options={isNormal
+							? toOptions(LAYOUTS)
+							: [{ value: FREE, label: 'Free' }, ...toOptions(LAYOUTS)]}
+						value={!isNormal && (isFree || hasMoved) ? FREE : settings.layout}
+						onpick={setLayout}
+					/>
+					{#if isComponent}
+						<Choice
+							label="Background"
+							options={toOptions(BACKGROUNDS)}
+							value={settings.background}
+							onpick={(background) =>
+								set('b', () => (settings.background = background as BackgroundType))}
+						/>
+					{/if}
+					{#if kind !== 'prototype' && !isAddress}
+						<Choice
+							label="Colour theme"
+							options={toOptions(COLOURS)}
+							value={settings.colour}
+							onpick={(colour) => set('k', () => (settings.colour = colour as ColourType))}
+						/>
+					{/if}
+				</div>
+				<Select
+					sm
+					variant="text icon"
+					label="Screens"
+					multiple
+					many="screens"
+					placeholder="None"
+					isSearchable={false}
+					options={screenOptions}
+					value={settings.screens}
+					onpick={(screen) => showScreen(screen as ScreenType)}
+				/>
+				{#if settings.screens.includes('custom')}
+					<div class="grid grid-cols-2 gap-2">
+						<Amount
+							label="Width"
+							bind:value={() => settings.width, (width) => set('w', () => (settings.width = width))}
+							least={SIZE_LIMITS.least}
+							most={SIZE_LIMITS.most}
+						/>
+						<Amount
+							label="Height"
+							bind:value={
+								() => settings.height, (height) => set('w', () => (settings.height = height))
+							}
+							least={SIZE_LIMITS.least}
+							most={SIZE_LIMITS.most}
+						/>
+					</div>
+				{/if}
+				{#if !isNormal}
+					<label class="flex items-center justify-between gap-3 px-1 text-sm">
+						<span>Screen names</span>
+						<Switch
+							label="Screen names"
+							bind:checked={isNamed}
+						/>
+					</label>
+					<label class="flex items-center justify-between gap-3 px-1 text-sm">
+						<span>Stacked</span>
+						<Switch
+							label="Stacked"
+							bind:checked={() => settings.isStacked, (isOn) => setStacked(isOn)}
+						/>
+					</label>
+					<Button
+						lite
+						sm
+						width="full"
+						label="Fit them all"
+						icon="icon-[mdi--fit-to-screen-outline]"
+						onclick={fitAll}
+					/>
+				{/if}
+				<label class="flex items-center justify-between gap-3 px-1 text-sm">
+					<span>Open pages on the screens</span>
+					<Switch
+						label="Open pages on the screens"
+						bind:checked={() => !isNormal, (isOn) => openOnScreens(isOn)}
+					/>
+				</label>
+			</div>
+			{#if isOut}
+				<p class="m-0 border-t border-base-200-800 px-3 py-2 text-xs text-base-500-400">
+					This page is on another site, so it keeps its own light or dark and its frames do not move
+					together.
+				</p>
+			{/if}
+			{#if info}
+				{@render propsPanels()}
+			{/if}
+			{#if isComponent}
+				{@render fold('Helpers', helpedCount ? `${helpedCount} on` : 'Off', helpersBody)}
+			{/if}
+			{@render fold(
+				'Container',
+				settings.isContainerOn ? `${settings.container} px` : 'Off',
+				containerBody
+			)}
+			<!-- The two links to copy, last: they are not what the Controls are opened for. -->
+			<div class="grid gap-2 border-t border-base-200-800 px-3 pt-3 pb-3">
+				<div class="grid grid-cols-2 gap-2">
+					<Button
+						primary
+						sm
+						width="full"
+						icon="icon-[mdi--link-variant]"
+						label={copyNote.link || 'Client link'}
+						title="Copy the link to send: this page on its own, with no menu and no buttons"
+						onclick={() => copy('link')}
+					/>
+					<Button
+						lite
+						sm
+						width="full"
+						icon="icon-[mdi--content-copy]"
+						label={copyNote.settings || 'Settings'}
+						title="Copy this page in play, with every control as it is now"
+						onclick={() => copy('settings')}
+					/>
+				</div>
+				{#if copied}
+					<textarea
+						readonly
+						rows="3"
+						aria-label="What was copied, as text"
+						class="theme-heavy w-full resize-none rounded-box border-0 p-2 font-mono text-[11px]"
+						value={copied}></textarea>
+				{/if}
+			</div>
+		</div>
+	</Dock>
+</Component>

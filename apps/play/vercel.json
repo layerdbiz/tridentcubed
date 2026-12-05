@@ -1,0 +1,26 @@
+{
+	"$schema": "https://openapi.vercel.sh/vercel.json",
+	"headers": [
+		{
+			"source": "/(.*)",
+			"headers": [
+				{
+					"key": "X-Robots-Tag",
+					"value": "noindex, nofollow"
+				}
+			]
+		}
+	],
+	"redirects": [
+		{
+			"source": "/kit/starter",
+			"destination": "/kit",
+			"permanent": false
+		},
+		{
+			"source": "/library/:path*",
+			"destination": "/playground/:path*",
+			"permanent": false
+		}
+	]
+}
