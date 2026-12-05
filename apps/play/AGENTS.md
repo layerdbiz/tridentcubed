@@ -209,8 +209,9 @@ bar at its foot is never hidden.
 ### The Controls (`board/board.svelte`, `controls/controls.settings.ts`, `controls/controls-bar.svelte`, `controls/controls-picks.svelte`)
 
 A black bar at the bottom, the same on every page and every screen size
-(#654; Justin, 2026-12-05, who picked controls prototype A of #650,
-`src/prototypes/play-controls/a.html`). It is the app's own phone menu bar
+(#654; Justin, 2026-12-05, who picked controls prototype A of #650; its
+choices that must never wrap are tried in `src/prototypes/play-controls/`,
+#659). It is the app's own phone menu bar
 (`apps/app/src/lib/shell/shell-bar.svelte`: round, the theme's shade, icons
 only), nearly the whole width on a phone and in the middle on a desktop.
 Each icon shows what is picked now (the versions as their letters). Behind
