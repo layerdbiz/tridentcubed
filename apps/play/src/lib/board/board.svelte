@@ -36,6 +36,7 @@
 	import { keep, readKept } from '../shell/shell.keep';
 	import { toBounds, toLaid } from '../screens/screens.layout';
 	import Page from '../frame/frame.svelte';
+	import Present from '../present/present.svelte';
 	import {
 		BACKGROUNDS,
 		COLOURS,
@@ -63,6 +64,7 @@
 		toggle,
 		type BackgroundType,
 		type ColourType,
+		type FrameType,
 		type LayoutType,
 		type KeptType,
 		type ModeType,
@@ -187,11 +189,29 @@
 	);
 	const themes = $derived(toThemes(settings.mode, system));
 	const isNormal = $derived(settings.screens.length === 0);
+	/**
+	 * Presentation (#642): on the page view, a page with more than one version shows them one at a time, the first one
+	 * picked filling the room, and a swipe, an arrow key or a drag turns to the next.
+	 */
+	const isPresenting = $derived(isNormal && settings.isPresenting && options.length > 1);
+	/** Each version's pages as a slide: the version alone, in each theme picked. */
+	const slideFrames = $derived(
+		isPresenting
+			? Object.fromEntries(
+					options.map((option) => [
+						option.slug,
+						toFrames({ ...settings, views: [option.slug], screens: [] }, options, system, own)
+					])
+				)
+			: {}
+	);
 	/** Whether the window is wider than it is tall: the normal view's Auto runs across when it is, down when not. */
 	const landscape = new MediaQuery('min-aspect-ratio: 1/1');
 	const grid = $derived(
 		toGrid(settings.views.length, themes.length, toFlow(settings.layout, landscape.current))
 	);
+	/** A slide's one version, in each theme picked. */
+	const slideGrid = $derived(toGrid(1, themes.length, toFlow(settings.layout, landscape.current)));
 	const address = isAddress ? untrack(() => entry.label) : `${location.host}${location.pathname}`;
 	const container = $derived(settings.isContainerOn ? settings.container : null);
 	/** A component's frame is told its props and background in its address, so a change needs no reload. */
@@ -321,6 +341,19 @@
 			settings.screens = pickScreen(settings.screens, screen);
 			if (settings.screens.length) settings.devices = [...settings.screens];
 		});
+	}
+
+	/** Presentation on or off; on, the first version picked is the one shown. */
+	function setPresenting(isOn: boolean) {
+		set('present', () => {
+			settings.isPresenting = isOn;
+			if (isOn) settings.views = settings.views.slice(0, 1);
+		});
+	}
+
+	/** A version picked in the Controls: beside the others, or while presenting the one shown. */
+	function pickView(view: string) {
+		settings.views = isPresenting ? [view] : toggle(settings.views, view);
 	}
 
 	/** The quick way between the Page and Screens views, for this page; the Controls' Opens in stays as it is. */
@@ -820,6 +853,53 @@
 	</div>
 {/snippet}
 
+<!-- Pages filling the room, side by side: the page view's, or one Presentation slide's. Frames of one `group` move
+     together. -->
+{#snippet pages(
+	list: FrameType[],
+	layout: { columns: number; rows: number; flow: 'row' | 'column' },
+	group: string,
+	follow: ((win: Window) => () => void) | undefined
+)}
+	<div
+		class="grid min-w-0 flex-1 gap-px bg-base-300-700"
+		style:grid-auto-flow={layout.flow}
+		style:grid-template-columns={layout.flow === 'row'
+			? `repeat(${layout.columns}, minmax(0, 1fr))`
+			: undefined}
+		style:grid-template-rows={layout.flow === 'column'
+			? `repeat(${layout.rows}, minmax(0, 1fr))`
+			: undefined}
+		style:grid-auto-columns="minmax(0, 1fr)"
+		style:grid-auto-rows="minmax(0, 1fr)"
+	>
+		{#each list as frame (frame.key)}
+			<div class="theme-base relative min-h-0 min-w-0">
+				<Page
+					url={frame.url}
+					{extra}
+					title={frame.name || entry.label}
+					{kind}
+					theme={frame.theme}
+					colour={settings.colour}
+					{container}
+					canvas={null}
+					{group}
+					onframe={follow}
+				/>
+				{#if frame.name && !follow}
+					<!-- Its name lies over the page's foot, so the page keeps the whole room. -->
+					<Component
+						class="theme-base pointer-events-none absolute bottom-2 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-full border border-base-200-800 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm"
+					>
+						{frame.name}
+					</Component>
+				{/if}
+			</div>
+		{/each}
+	</div>
+{/snippet}
+
 {#snippet containerBody()}
 	<label class="flex items-center justify-between gap-3 text-sm">
 		<span>Hold the container's width</span>
@@ -865,42 +945,20 @@
 			class="relative flex min-h-0 min-w-0 flex-1"
 			style:padding-bottom="{isWide() || !isNormal ? 0 : dockRest}px"
 		>
-			{#if isNormal}
-				<div
-					class="grid min-w-0 flex-1 gap-px bg-base-300-700"
-					style:grid-auto-flow={grid.flow}
-					style:grid-template-columns={grid.flow === 'row'
-						? `repeat(${grid.columns}, minmax(0, 1fr))`
-						: undefined}
-					style:grid-template-rows={grid.flow === 'column'
-						? `repeat(${grid.rows}, minmax(0, 1fr))`
-						: undefined}
-					style:grid-auto-columns="minmax(0, 1fr)"
-					style:grid-auto-rows="minmax(0, 1fr)"
+			{#if isPresenting}
+				<Present
+					slides={options}
+					at={settings.views[0] ?? ''}
+					hasNames={settings.hasSlideNames}
+					onpick={(view) => (settings.views = [view])}
 				>
-					{#each frames as frame (frame.key)}
-						<div class="theme-base relative min-h-0 min-w-0">
-							<Page
-								url={frame.url}
-								{extra}
-								title={frame.name || entry.label}
-								{kind}
-								theme={frame.theme}
-								colour={settings.colour}
-								{container}
-								canvas={null}
-							/>
-							{#if frame.name}
-								<!-- Its name lies over the page's foot, so the page keeps the whole room. -->
-								<Component
-									class="theme-base pointer-events-none absolute bottom-2 left-1/2 max-w-[90%] -translate-x-1/2 truncate rounded-full border border-base-200-800 px-2.5 py-0.5 text-[11px] font-semibold shadow-sm"
-								>
-									{frame.name}
-								</Component>
-							{/if}
-						</div>
-					{/each}
-				</div>
+					{#snippet slide(slug, follow)}
+						<!-- Each version's frames move together, never with another version's. -->
+						{@render pages(slideFrames[slug] ?? [], slideGrid, `slide:${slug}`, follow)}
+					{/snippet}
+				</Present>
+			{:else if isNormal}
+				{@render pages(frames, grid, '', undefined)}
 			{:else}
 				<!-- The canvas is there before the screens are, so it can be measured and they can be laid out for it. -->
 				<Stage {canvas}>
@@ -981,8 +1039,30 @@
 							isSearchable={false}
 							options={viewOptions}
 							value={settings.views}
-							onpick={(view) => (settings.views = toggle(settings.views, view))}
+							onpick={pickView}
 						/>
+						{#if isNormal}
+							<!-- The versions one at a time, like slides (#642): off, the page is used as normal. -->
+							<label class="flex items-center justify-between gap-3 px-1 text-sm">
+								<span>Presentation</span>
+								<Switch
+									label="Presentation"
+									bind:checked={() => settings.isPresenting, setPresenting}
+								/>
+							</label>
+							{#if settings.isPresenting}
+								<label class="flex items-center justify-between gap-3 px-1 text-sm">
+									<span>Show names</span>
+									<Switch
+										label="Show names"
+										bind:checked={
+											() => settings.hasSlideNames,
+											(isOn) => set('names', () => (settings.hasSlideNames = isOn))
+										}
+									/>
+								</label>
+							{/if}
+						{/if}
 					{/if}
 					<div class="grid grid-cols-2 gap-2">
 						<Choice

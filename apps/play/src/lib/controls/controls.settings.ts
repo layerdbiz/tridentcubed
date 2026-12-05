@@ -47,6 +47,13 @@ export type SettingsType = {
 	/** Whether the page's container is held to `container` pixels wide, for container queries. */
 	isContainerOn: boolean;
 	container: number;
+	/**
+	 * Presentation, on the page view (#642): one version fills the room at a time, a swipe, an arrow key or a drag
+	 * moves to the next, and a strip of letters at the bottom says which. Off, the page is used as normal.
+	 */
+	isPresenting: boolean;
+	/** Whether the strip shows each version's name beside its letter. */
+	hasSlideNames: boolean;
 };
 
 export type FrameType = {
@@ -154,7 +161,9 @@ export function createSettings(options: OptionType[], kind: KindType): SettingsT
 		across: 'auto',
 		down: 'auto',
 		isContainerOn: false,
-		container: 360
+		container: 360,
+		isPresenting: false,
+		hasSlideNames: false
 	};
 }
 
@@ -195,7 +204,9 @@ export type KeptType =
 	| 'size'
 	| 'width'
 	| 'height'
-	| 'container';
+	| 'container'
+	| 'present'
+	| 'names';
 
 const KEPT: KeptType[] = [
 	'theme',
@@ -207,7 +218,9 @@ const KEPT: KeptType[] = [
 	'size',
 	'width',
 	'height',
-	'container'
+	'container',
+	'present',
+	'names'
 ];
 
 /**
@@ -235,7 +248,8 @@ export function joinAddress(address: string, words: string): string {
 /**
  * Every control as words for the address (Justin, 2026-12-05: `?view=screens&version=a,b&screens=phone,laptop`), so
  * a link opens on the same view: the view, the versions, then each control. The screens, whether they are stacked,
- * the Custom screen's size, and the width and height things are drawn at (#643) are said only on the screens.
+ * the Custom screen's size, and the width and height things are drawn at (#643) are said only on the screens;
+ * Presentation, and its names while it is on, only on the page.
  */
 export function toWords(settings: SettingsType, view?: ViewNameType): string {
 	const shown = view ?? (settings.screens.length ? 'screens' : 'page');
@@ -246,6 +260,10 @@ export function toWords(settings: SettingsType, view?: ViewNameType): string {
 		if (settings.screens.includes('custom'))
 			words.push(`size=${settings.width}x${settings.height}`);
 		words.push(`width=${settings.across}`, `height=${settings.down}`);
+	}
+	if (shown === 'page') {
+		words.push(`present=${toOnOff(settings.isPresenting)}`);
+		if (settings.isPresenting) words.push(`names=${toOnOff(settings.hasSlideNames)}`);
 	}
 	words.push(
 		`theme=${settings.mode}`,
@@ -284,7 +302,9 @@ export function toKept(settings: SettingsType, picked: Iterable<KeptType>): stri
 		size: `${settings.width}x${settings.height}`,
 		width: String(settings.across),
 		height: settings.down,
-		container: settings.isContainerOn ? String(settings.container) : 'off'
+		container: settings.isContainerOn ? String(settings.container) : 'off',
+		present: toOnOff(settings.isPresenting),
+		names: toOnOff(settings.hasSlideNames)
 	};
 	const kept = new Set(picked);
 	return KEPT.filter((key) => kept.has(key))
@@ -328,9 +348,9 @@ export function fromAddress(
 
 	settings.mode = pickOne(params.get('theme'), MODES) ?? settings.mode;
 	settings.layout = pickOne(params.get('layout'), LAYOUTS) ?? settings.layout;
-	const stacked = params.get('stacked');
-	if (stacked === 'on' || stacked === '1') settings.isStacked = true;
-	if (stacked === 'off' || stacked === '0') settings.isStacked = false;
+	settings.isStacked = fromOnOff(params.get('stacked')) ?? settings.isStacked;
+	settings.isPresenting = fromOnOff(params.get('present')) ?? settings.isPresenting;
+	settings.hasSlideNames = fromOnOff(params.get('names')) ?? settings.hasSlideNames;
 	settings.background = pickOne(params.get('background'), BACKGROUNDS) ?? settings.background;
 	settings.colour = pickOne(params.get('colour'), COLOURS) ?? settings.colour;
 
@@ -491,7 +511,20 @@ export function toSettingsText(
 			: []),
 		`Container: ${settings.isContainerOn ? `${settings.container} px` : 'Off'}`
 	];
+	if (settings.isPresenting && !settings.screens.length)
+		words.push(`Presentation: On${settings.hasSlideNames ? ', with names' : ''}`);
 	return `${words.join(' · ')}\n${joinAddress(link, toWords(settings))}`;
+}
+
+function toOnOff(isOn: boolean): 'on' | 'off' {
+	return isOn ? 'on' : 'off';
+}
+
+/** A switch's word: on or off (`1` and `0` from an older link); null when it says neither. */
+function fromOnOff(value: string | null): boolean | null {
+	if (value === 'on' || value === '1') return true;
+	if (value === 'off' || value === '0') return false;
+	return null;
 }
 
 function inOrder(screens: ScreenType[]): ScreenType[] {

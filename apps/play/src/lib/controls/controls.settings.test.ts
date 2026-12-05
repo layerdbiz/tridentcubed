@@ -112,8 +112,38 @@ describe('the address', () => {
 
 	test('the page view says no screens, nor how they are stacked or sized', () => {
 		expect(toWords(base())).toBe(
-			'view=page&version=main&theme=system&layout=auto&background=none&colour=default&container=off'
+			'view=page&version=main&present=off&theme=system&layout=auto&background=none&colour=default&container=off'
 		);
+	});
+
+	test('Presentation is said on the page view, with Show names while it is on, and reads back', () => {
+		const presenting: SettingsType = { ...base(), views: ['b'], isPresenting: true };
+		expect(toWords(presenting)).toMatch(/^view=page&version=b&present=on&names=off&theme=/);
+		const named = { ...presenting, hasSlideNames: true };
+		expect(toWords(named)).toMatch(/&present=on&names=on&/);
+		expect(fromAddress(toWords(named), base(), OPTIONS)).toEqual(named);
+		expect(fromAddress('?present=off', named, OPTIONS)).toMatchObject({
+			isPresenting: false,
+			hasSlideNames: true
+		});
+	});
+
+	test('Presentation is not said on the screens or Standalone', () => {
+		const presenting = { ...base(), isPresenting: true, screens: ['phone' as const] };
+		expect(toWords(presenting)).not.toMatch(/present=/);
+		expect(toWords({ ...base(), isPresenting: true }, 'standalone')).not.toMatch(/present=/);
+	});
+
+	test('Presentation and Show names start off, and are kept once set', () => {
+		expect(base()).toMatchObject({ isPresenting: false, hasSlideNames: false });
+		const settings = { ...base(), isPresenting: true, hasSlideNames: true };
+		const kept = toKept(settings, ['present', 'names']);
+		expect(kept).toBe('present=on&names=on');
+		expect(toPicked(kept)).toEqual(['present', 'names']);
+		expect(fromAddress(kept, base(), OPTIONS)).toMatchObject({
+			isPresenting: true,
+			hasSlideNames: true
+		});
 	});
 
 	test('Standalone is said when asked for, and shows no screens', () => {
@@ -308,5 +338,15 @@ describe('toSettingsText', () => {
 			'Versions: Main, B · Theme: System · Layout: Auto · Background: None · Colour theme: Default · Screens: Phone · Width: Auto · Height: Auto · Container: Off\n' +
 				'https://play.tridentcubed.com/prototype/menus?view=screens&version=main,b&screens=phone&width=auto&height=auto&theme=system&layout=auto&background=none&colour=default&container=off'
 		);
+	});
+
+	test('says Presentation on the page view while it is on', () => {
+		const text = toSettingsText(
+			{ ...base(), isPresenting: true, hasSlideNames: true },
+			OPTIONS,
+			'/prototype/menus'
+		);
+		expect(text).toMatch(/· Presentation: On, with names\n/);
+		expect(toSettingsText(base(), OPTIONS, '/x')).not.toMatch(/Presentation/);
 	});
 });

@@ -30,6 +30,7 @@ src/lib/
 ├─ controls/   the Controls panel: dock, sheet, choice, amount, settings
 ├─ screens/    the devices on the canvas: stage, device, layout, pack, pinch
 ├─ frame/      one page in a device: dressing it and moving frames together
+├─ present/    Presentation on the page view: slides, swipes, the strip of letters
 ├─ render/     drawing library components: reader, render, examples
 └─ components/ pieces the library lacks (molecules/nav)
 ```
@@ -89,7 +90,24 @@ address after a `?`, with every control as a word and no `#`:
 `/prototype/permissions?view=screens&version=a,b&screens=laptop,phone&theme=both`.
 
 - **Page** (`view=page`): the menu, the Controls, and the thing filling the
-  room, usable as normal.
+  room, usable as normal. Its **Presentation** switch (`present=on`, #642)
+  turns it into a slideshow of the versions (a component's stories), one
+  filling the room at a time, the app's own presentation mode copied
+  (`present/`, from `apps/app/src/lib/report/report.presentation.svelte.ts`):
+  a swipe on a touch screen or a drag with the mouse slides with the finger
+  and turns when let go past a sixth of the way or flicked; the side arrow
+  keys and a press on a letter turn at once. A strip at the bottom says
+  each version by its letter (`toLetters` in `present/present.slides.ts`:
+  Main M, Next N, an idea its own letter, two that start the same a second
+  letter, Appearance Ap), the one shown lit; **Show names** (`names=on`)
+  adds the names. The slide shown stays a page in use: a press, a scroll, or
+  a press that moves up or down first is the page's own, and only a press
+  that moves sideways first turns (`present/present.swipe.ts`, followed in
+  the frame's own page). The slide's frames move together, never with
+  another version's (`group` in `frame/frame.svelte`). The version shown is
+  `version=`. Both switches start off and are kept like the other controls;
+  the Screens view is not changed by them. A group page such as
+  `/component/atoms` has one version, so it shows no switch.
 - **Screens** (`view=screens`): the zoomable board with the devices.
 - **Standalone** (`view=standalone`): the first version alone, full screen,
   with nothing of play around it, not even the menu. This is the link to send
@@ -168,7 +186,9 @@ The same on every page, as his Storybook had them, kept small (Justin,
 2026-12-02): no describing text, each choice a library Select dropdown, and
 the long lists (Props, Container) folded away until opened.
 
-- **Versions**: one, or several side by side.
+- **Versions**: one, or several side by side; while presenting, the one shown.
+- **Presentation** and **Show names**, on the page view of a page with more
+  than one version: see Views and addresses.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
 - **Layout** (`d=` in the address, `screens/screens.layout.ts`): how things shown together are
   laid out. Auto is the packer (`screens/screens.pack.ts`): the arrangement that draws the
