@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
-# Setup script for the "☁️ Trident Cubed" cloud environment. The copy that runs is the one
-# pasted in Project settings > Environment > Setup script: paste this whole file there after
-# every change. It runs only when a new thread's machine is built, never when a thread resumes.
+# Setup script for the Trident Cubed cloud environment. The copy that runs is the one saved in
+# Project settings > Environment > Setup script: after a change here, save it there too (a thread can
+# propose that save on an approval card). It runs only when a new thread's machine is built, not on a resume.
 # Never fatal: a failed step prints one WARNING line and the session starts with everything else done.
 warn() { echo "WARNING: setup: $*" >&2; }
 BASE=next # the branch every new thread starts on (Justin, 2026-12-05)
