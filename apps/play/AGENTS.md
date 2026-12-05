@@ -194,8 +194,8 @@ the page that asks for an address from the site's root (`fetch('/api')`)
 asks play instead; and the viewer's own computer (`localhost`), which
 play's server cannot reach, is only shown: it keeps its own light or dark
 and its frames do not move together, and the Controls say so. The page is
-measured once it has loaded with its pictures, which can take a few
-seconds on a big page.
+measured as soon as it has been read, before its pictures have all come,
+and again as they arrive (`frame/frame.svelte`).
 
 ### No top bar: floating buttons
 

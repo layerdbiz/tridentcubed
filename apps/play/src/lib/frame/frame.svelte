@@ -69,11 +69,14 @@
 	let isFixed = false;
 	let stopFrame = () => {};
 	let stopThrough = () => {};
+	/** The page last made ready, so a site passed through play is made ready once per page, as soon as it is read. */
+	let shown: Document | null = null;
 
 	// A page that shows every component at once draws each in a small frame of its own, which joins through this.
 	window.playJoin = joinSync;
 
 	function onload() {
+		shown = toDocument();
 		dress();
 		guard();
 		// What is done in this frame is done in the others showing with it (sync.ts).
@@ -210,6 +213,18 @@
 		void container;
 		void colour;
 		dress();
+	});
+
+	// A site passed through play waits for every picture before it says it has loaded, which can take seconds on a big
+	// page. Its page is made ready as soon as it has been read instead, and again when it has loaded (#653).
+	$effect(() => {
+		if (kind !== 'address' || !url.startsWith(`${THROUGH}/`)) return;
+		const timer = setInterval(() => {
+			const doc = toDocument();
+			if (doc && doc !== shown && doc.readyState !== 'loading' && doc.URL !== 'about:blank')
+				untrack(onload);
+		}, 150);
+		return () => clearInterval(timer);
 	});
 
 	// The Controls ask for another width or height, or the device's size changes: measured again.
