@@ -7,6 +7,7 @@ const generated = [
 	'packages/tools/**',
 	'packages/config/ts/**',
 	'apps/*/src/lib/index.ts',
+	'apps/*/src/lib/*/index.ts',
 	'apps/app/src/lib/releases/releases.json',
 	'packages/ui/src/lib/index.ts',
 	'packages/ui/src/lib/base/index.ts',
@@ -28,7 +29,7 @@ const outOfScope = [
 	'pnpm-lock.yaml',
 	'prototypes/**',
 	// play's prototypes and components are standalone HTML copied in as made (#342)
-	'apps/play/src/prototypes/**',
+	'apps/play/src/lib/prototypes/+html/**',
 	'apps/play/src/components/**'
 ];
 

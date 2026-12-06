@@ -1,0 +1,187 @@
+<!doctype html>
+<!--
+	The paper starter (#584; Justin, 2026-12-02). Copy this file to start a page made to be printed, like a report:
+	  apps/play/src/lib/prototypes/+html/<your-topic>/main.html
+
+	The page is the sheet. It is laid out for Letter paper (816 x 1056 CSS pixels) and has no zoom, canvas or buttons
+	of its own: in play, pick the Paper screen in the Controls to see it at its real size, and zoom the canvas around
+	it. On a wider screen the sheet sits in the middle; on a narrower one it takes the width it is given.
+
+	Light and dark come from data-theme="light|dark" on <html>, which play sets. Made-up names and numbers only.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Paper starter</title>
+		<style>
+			:root {
+				color-scheme: light dark;
+				--desk: light-dark(#e6e8ec, #0d0f13);
+				--sheet: light-dark(#ffffff, #171b22);
+				--line: light-dark(#d9dde3, #2b323d);
+				--text: light-dark(#141a22, #eef1f5);
+				--muted: light-dark(#5d6877, #98a3b3);
+				--brand: light-dark(#1f6feb, #6ea8ff);
+			}
+			:root[data-theme='light'] {
+				color-scheme: light;
+			}
+			:root[data-theme='dark'] {
+				color-scheme: dark;
+			}
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				margin: 0;
+			}
+			body {
+				/* The page scrolls up and down only: long words break instead of pushing it wider than its screen. */
+				overflow-x: hidden;
+				overflow-wrap: anywhere;
+				background: var(--desk);
+				color: var(--text);
+				font:
+					15px/1.5 system-ui,
+					-apple-system,
+					'Segoe UI',
+					Roboto,
+					sans-serif;
+			}
+			.sheet {
+				display: flex;
+				flex-direction: column;
+				gap: 28px;
+				width: 100%;
+				max-width: 816px;
+				min-height: 1056px;
+				margin: 0 auto;
+				padding: 64px 72px;
+				background: var(--sheet);
+			}
+			@media (max-width: 600px) {
+				.sheet {
+					padding: 32px 24px;
+				}
+			}
+			header {
+				display: flex;
+				flex-wrap: wrap;
+				justify-content: space-between;
+				align-items: flex-end;
+				gap: 16px;
+				padding-bottom: 16px;
+				border-bottom: 3px solid var(--brand);
+			}
+			h1,
+			h2,
+			p {
+				margin: 0;
+			}
+			h1 {
+				font-size: 28px;
+				line-height: 1.15;
+			}
+			h2 {
+				font-size: 16px;
+				margin-bottom: 8px;
+			}
+			small,
+			.muted {
+				color: var(--muted);
+			}
+			table {
+				width: 100%;
+				border-collapse: collapse;
+			}
+			th,
+			td {
+				padding: 9px 4px;
+				border-bottom: 1px solid var(--line);
+				text-align: left;
+			}
+			th {
+				font-size: 12px;
+				text-transform: uppercase;
+				letter-spacing: 0.06em;
+				color: var(--muted);
+			}
+			td:last-child,
+			th:last-child {
+				text-align: right;
+			}
+			footer {
+				display: flex;
+				justify-content: space-between;
+				margin-top: auto;
+				padding-top: 16px;
+				border-top: 1px solid var(--line);
+				font-size: 12px;
+				color: var(--muted);
+			}
+		</style>
+	</head>
+	<body>
+		<article class="sheet">
+			<header>
+				<div>
+					<small>Inspection report</small>
+					<h1>Dock crane check</h1>
+				</div>
+				<p class="muted">Pier 4, Northgate</p>
+			</header>
+
+			<section>
+				<h2>Summary</h2>
+				<p>
+					This is the paper starter: a page made to be printed. Copy
+					<code>src/lib/prototypes/+html/paper/main.html</code> to a folder of your own and change everything in
+					it. Every name and number here is made up.
+				</p>
+			</section>
+
+			<section>
+				<h2>Findings</h2>
+				<table>
+					<thead>
+						<tr>
+							<th>Part</th>
+							<th>Finding</th>
+							<th>Rating</th>
+						</tr>
+					</thead>
+					<tbody>
+						<tr>
+							<td>Main boom</td>
+							<td>Paint worn at the lower joint</td>
+							<td>Fair</td>
+						</tr>
+						<tr>
+							<td>Hoist cable</td>
+							<td>No broken strands found</td>
+							<td>Good</td>
+						</tr>
+						<tr>
+							<td>Rail stops</td>
+							<td>One bolt loose on the east stop</td>
+							<td>Fix soon</td>
+						</tr>
+						<tr>
+							<td>Cab glass</td>
+							<td>Clear, no cracks</td>
+							<td>Good</td>
+						</tr>
+					</tbody>
+				</table>
+			</section>
+
+			<footer>
+				<span>Harbor Jobs, sample report</span>
+				<span>Page 1 of 1</span>
+			</footer>
+		</article>
+	</body>
+</html>

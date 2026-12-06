@@ -18,7 +18,9 @@
 		},
 		"./barrels": "./src/generators/barrels.ts",
 		"./symlinks": "./src/generators/symlinks.ts",
-		"./workspace": "./src/generators/workspace-launcher.ts"
+		"./workspace": "./src/generators/workspace-launcher.ts",
+		"./files": "./src/files.ts",
+		"./files.component": "./src/files.component.ts"
 	},
 	"scripts": {
 		"barrels:run": "node ./bin/barrels.js",

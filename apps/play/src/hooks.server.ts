@@ -3,7 +3,7 @@
 // (`toThroughFallback`): a passed-through page never asks for anything of play's own.
 import type { Handle } from '@sveltejs/kit/hooks';
 import { building } from '$app/env';
-import { toThroughFallback } from '#lib/site/site.through.js';
+import { toThroughFallback } from '#lib/app/site/site.through.js';
 
 export const handle: Handle = async ({ event, resolve }) => {
 	// Pages written out at build time have no asker, and no search to read.

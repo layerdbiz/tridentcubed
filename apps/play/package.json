@@ -6,7 +6,9 @@
 		"node": "24.x"
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
+		"#lib/app": "./src/lib/app/index.js",
+		"#lib/components": "./src/lib/components/index.js",
+		"#lib/prototypes": "./src/lib/prototypes/index.js",
 		"#lib/*": "./src/lib/*",
 		"#app.css": "./src/app.css",
 		"#ui.css": "@layerd/ui/theme.css"
@@ -26,6 +28,7 @@
 	"devDependencies": {
 		"@csstools/postcss-light-dark-function": "^3.0.9",
 		"@layerd/config-vite": "workspace:*",
+		"@layerd/tools": "workspace:*",
 		"@sveltejs/kit": "^3.4.1",
 		"@tailwindcss/forms": "^0.5.11",
 		"@tailwindcss/typography": "^0.5.20",

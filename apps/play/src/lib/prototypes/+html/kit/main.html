@@ -1,0 +1,283 @@
+<!doctype html>
+<!--
+	The prototype starter (#584; Justin, 2026-12-02). Copy this file to start a prototype:
+	  apps/play/src/lib/prototypes/+html/<your-topic>/main.html
+
+	It is a plain page that fills whatever screen it is on, like a real app: no zoom, no canvas and no buttons of its
+	own. play gives it the screen (the whole window, or a Monitor, Laptop, Tablet or Phone at its real size), the theme
+	and nothing else.
+
+	The rules a prototype follows:
+	  1. Fill the screen. Lay out with the page's own width and height (100dvh, flex, grid, media or container
+	     queries). Never draw a fixed-size page and scale it.
+	  2. Light and dark come from data-theme="light|dark" on <html>, which play sets. With none set, follow the device.
+	  3. Made-up names and numbers only. Anyone with the link can open play.
+	  4. One file, nothing loaded from elsewhere: styles and scripts live in the file.
+	     The page scrolls up and down only, never sideways.
+	  5. Versions are files: main.html is the one agreed on, next.html the agreed change being made, a.html, b.html…
+	     ideas to try.
+-->
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+		<meta name="robots" content="noindex, nofollow" />
+		<title>Prototype starter</title>
+		<style>
+			/* Colours: one set, switched by the theme. */
+			:root {
+				color-scheme: light dark;
+				--page: light-dark(#f4f5f7, #101318);
+				--surface: light-dark(#ffffff, #1a1f27);
+				--line: light-dark(#dfe3e9, #2b323d);
+				--text: light-dark(#141a22, #eef1f5);
+				--muted: light-dark(#5d6877, #98a3b3);
+				--brand: light-dark(#1f6feb, #6ea8ff);
+				--on-brand: light-dark(#ffffff, #0b1220);
+				--good: light-dark(#18794e, #5fd39a);
+				--wait: light-dark(#9a6700, #f0c36a);
+			}
+			:root[data-theme='light'] {
+				color-scheme: light;
+			}
+			:root[data-theme='dark'] {
+				color-scheme: dark;
+			}
+
+			* {
+				box-sizing: border-box;
+			}
+			html,
+			body {
+				height: 100%;
+				margin: 0;
+			}
+			body {
+				display: flex;
+				flex-direction: column;
+				min-height: 100dvh;
+				/* The page scrolls up and down only: long words break instead of pushing it wider than its screen. */
+				overflow-x: hidden;
+				overflow-wrap: anywhere;
+				background: var(--page);
+				color: var(--text);
+				font:
+					16px/1.45 system-ui,
+					-apple-system,
+					'Segoe UI',
+					Roboto,
+					sans-serif;
+				-webkit-text-size-adjust: 100%;
+			}
+			h1,
+			h2,
+			p {
+				margin: 0;
+			}
+			button {
+				font: inherit;
+				color: inherit;
+			}
+
+			/* The bar across the top. It keeps clear of a phone's notch. */
+			.bar {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				padding: 12px 16px;
+				padding-top: max(12px, env(safe-area-inset-top));
+				background: var(--surface);
+				border-bottom: 1px solid var(--line);
+			}
+			.bar h1 {
+				flex: 1;
+				font-size: 18px;
+			}
+			.pill {
+				padding: 8px 14px;
+				border: 0;
+				border-radius: 999px;
+				background: var(--brand);
+				color: var(--on-brand);
+				font-weight: 600;
+				cursor: pointer;
+			}
+
+			/* The page under it: one column on a phone, a list beside a detail from a tablet up. */
+			.page {
+				flex: 1;
+				min-height: 0;
+				display: grid;
+				grid-template-columns: 1fr;
+				gap: 16px;
+				padding: 16px;
+				padding-bottom: max(16px, env(safe-area-inset-bottom));
+				overflow: auto;
+			}
+			@media (min-width: 760px) {
+				.page {
+					grid-template-columns: minmax(280px, 360px) 1fr;
+					overflow: hidden;
+				}
+				.list,
+				.detail {
+					overflow: auto;
+				}
+			}
+
+			.card {
+				background: var(--surface);
+				border: 1px solid var(--line);
+				border-radius: 14px;
+			}
+			.list {
+				display: flex;
+				flex-direction: column;
+				padding: 6px;
+			}
+			.row {
+				display: flex;
+				align-items: center;
+				gap: 12px;
+				width: 100%;
+				padding: 12px;
+				border: 0;
+				border-radius: 10px;
+				background: none;
+				text-align: left;
+				cursor: pointer;
+			}
+			.row:hover,
+			.row[aria-current='true'] {
+				background: color-mix(in oklab, var(--brand) 12%, transparent);
+			}
+			.row b {
+				display: block;
+			}
+			.row small {
+				color: var(--muted);
+			}
+			.row .grow {
+				flex: 1;
+				min-width: 0;
+			}
+			.tag {
+				padding: 2px 10px;
+				border-radius: 999px;
+				font-size: 12px;
+				font-weight: 600;
+				color: var(--good);
+				background: color-mix(in oklab, var(--good) 14%, transparent);
+			}
+			.tag.wait {
+				color: var(--wait);
+				background: color-mix(in oklab, var(--wait) 16%, transparent);
+			}
+
+			.detail {
+				display: flex;
+				flex-direction: column;
+				gap: 16px;
+				padding: 20px;
+			}
+			.detail h2 {
+				font-size: 22px;
+			}
+			.detail p {
+				color: var(--muted);
+			}
+			.facts {
+				display: grid;
+				grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+				gap: 12px;
+			}
+			.fact {
+				padding: 14px;
+				border: 1px solid var(--line);
+				border-radius: 12px;
+			}
+			.fact small {
+				display: block;
+				color: var(--muted);
+			}
+			.fact b {
+				font-size: 20px;
+			}
+			.hint {
+				margin-top: auto;
+				padding: 14px;
+				border: 1px dashed var(--line);
+				border-radius: 12px;
+				font-size: 14px;
+			}
+		</style>
+	</head>
+	<body>
+		<header class="bar">
+			<h1>Harbor Jobs</h1>
+			<button class="pill" type="button">New job</button>
+		</header>
+
+		<main class="page">
+			<nav class="card list" aria-label="Jobs"></nav>
+
+			<section class="card detail" aria-live="polite">
+				<div>
+					<h2 id="title"></h2>
+					<p id="place"></p>
+				</div>
+				<div class="facts">
+					<div class="fact"><small>Crew</small><b id="crew"></b></div>
+					<div class="fact"><small>Hours so far</small><b id="hours"></b></div>
+					<div class="fact"><small>Photos</small><b id="photos"></b></div>
+				</div>
+				<p class="hint">
+					This is the prototype starter: a plain page that fills its screen. Copy
+					<code>src/lib/prototypes/+html/kit/main.html</code> to a folder of your own and change everything in
+					it. Every name and number here is made up.
+				</p>
+			</section>
+		</main>
+
+		<script>
+			// Made-up sample data. Never real clients, jobs, photos or documents.
+			const JOBS = [
+				{ name: 'Dock crane check', place: 'Pier 4, Northgate', crew: 3, hours: 12.5, photos: 18, isDone: true },
+				{ name: 'Warehouse roof survey', place: 'Lot B, Eastfield', crew: 2, hours: 6, photos: 41, isDone: false },
+				{ name: 'Tank wall scan', place: 'Yard 7, Millbrook', crew: 4, hours: 21, photos: 63, isDone: false },
+				{ name: 'Bridge joint review', place: 'Span 2, Riverside', crew: 2, hours: 9.25, photos: 27, isDone: true }
+			];
+
+			const list = document.querySelector('.list');
+			let picked = 0;
+
+			function draw() {
+				list.replaceChildren(
+					...JOBS.map((job, index) => {
+						const row = document.createElement('button');
+						row.type = 'button';
+						row.className = 'row';
+						row.setAttribute('aria-current', String(index === picked));
+						row.innerHTML = `<span class="grow"><b></b><small></small></span><span class="tag ${job.isDone ? '' : 'wait'}">${job.isDone ? 'Done' : 'Open'}</span>`;
+						row.querySelector('b').textContent = job.name;
+						row.querySelector('small').textContent = job.place;
+						row.addEventListener('click', () => {
+							picked = index;
+							draw();
+						});
+						return row;
+					})
+				);
+
+				const job = JOBS[picked];
+				document.getElementById('title').textContent = job.name;
+				document.getElementById('place').textContent = job.place;
+				document.getElementById('crew').textContent = job.crew;
+				document.getElementById('hours').textContent = job.hours;
+				document.getElementById('photos').textContent = job.photos;
+			}
+
+			draw();
+		</script>
+	</body>
+</html>

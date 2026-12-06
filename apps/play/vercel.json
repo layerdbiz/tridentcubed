@@ -18,8 +18,33 @@
 			"permanent": false
 		},
 		{
+			"source": "/playground/:path*",
+			"destination": "/demos/:path*",
+			"permanent": false
+		},
+		{
+			"source": "/demo/:path*",
+			"destination": "/demos/:path*",
+			"permanent": false
+		},
+		{
+			"source": "/ssr",
+			"destination": "/demos/mq/ssr",
+			"permanent": false
+		},
+		{
+			"source": "/client",
+			"destination": "/demos/mq/client",
+			"permanent": false
+		},
+		{
+			"source": "/pages/:name",
+			"destination": "/docs/:name",
+			"permanent": false
+		},
+		{
 			"source": "/library/:path*",
-			"destination": "/playground/:path*",
+			"destination": "/demos/:path*",
 			"permanent": false
 		},
 		{
