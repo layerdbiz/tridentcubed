@@ -180,6 +180,11 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
 - **Components** are built on the base component, as the Button is, with
   their look set from outside (Justin, 2026-11-26): what that means is in
   `CODING_STANDARDS.md`, and the look check stops a commit that breaks it.
+- **Using a piece** (Justin, 2026-12-05, #674): props first (`xxs`,
+  `base lite`, `disabled`), then the app's theme file (`src/theme.css`),
+  then a class that only places it; never a class aimed inside it. Read the
+  piece's props and `<style>` first: `CODING_STANDARDS.md`, "Library
+  first". The reach check stops a commit that breaks it.
   Every component, library or app, is designed with Matt Pocock's
   `/codebase-design` (Justin, 2026-11-29).
 - **Plans before building.** Before any component, utility, route or other

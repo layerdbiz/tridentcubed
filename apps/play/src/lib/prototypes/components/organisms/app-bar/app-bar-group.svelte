@@ -1,6 +1,9 @@
 <!-- One control's choices in the App Bar's second bar (#654, #668; Justin, 2026-12-05: "names of the options
      underneath the icons"): each the library's Button with its icon above its name (`direction="vertical"`), the
-     picked ones lit. A choice is said by an icon class, by letters (a version), or by a dot in a colour theme's own
+     picked ones lit. Its look is the Button's own props only (#674; Justin, 2026-12-05: "everything is already
+     built-in"): `xxs`, lit as `base lite` and quiet as `neutral ghost`, dim as `disabled`, with the sizes Play's
+     Chrome theme gives an `xxs` Button (src/theme.css); its class only places it in the row. A choice that does
+     nothing here is dim, and a line under the row says why, on a phone too. A choice is said by an icon class, by letters (a version), or by a dot in a colour theme's own
      colour. They never wrap (Justin, 2026-12-05): every choice is as wide as the row fits the biggest group (`most`,
      Devices' six), the same size in every group, so nothing moves from one group to the next; a group with more (a
      component's stories) shares the row out among them all. -->
@@ -15,7 +18,7 @@
 		/** A colour theme: a dot in that theme's own colour. */
 		colour?: string;
 		isOn: boolean;
-		/** Shown dim and takes no press: the choice does nothing here, and its title says why. */
+		/** Shown dim and takes no press: the choice does nothing here, and its title, under the row, says why. */
 		isOff?: boolean;
 		title?: string;
 	};
@@ -56,23 +59,22 @@
 			{/if}
 		{/snippet}
 		<Button
-			ghost
+			xxs
+			color={pick.isOn ? 'base' : 'neutral'}
+			appearance={pick.isOn ? 'lite' : 'ghost'}
+			disabled={pick.isOff}
 			variant="icon text"
 			direction="vertical"
 			icon={pick.letters || pick.colour !== undefined ? mark : pick.icon}
 			label={pick.label}
-			class="min-w-0 shrink-0 [--radius-button:10px] [--theme-button-gap-vertical:3px] [--theme-button-icon:1.5rem] [--theme-button-p:7px_1px_6px] [&_.btn-label]:max-w-full [&_.btn-label]:truncate [&_.btn-label]:text-[10.5px] [&_.btn-label]:leading-[1.1] [&_.btn-label]:font-semibold [&_.btn-label]:tracking-[-0.01em] {pick.isOn
-				? 'bg-base-50-700 text-base-950-50 shadow-[0_1px_3px_rgb(15_23_42/0.14)]'
-				: 'text-base-500-400 hover:text-base-950-50'} {pick.isOff
-				? 'cursor-default opacity-50'
-				: ''}"
+			class="min-w-0 shrink-0"
 			style="flex-basis: {share}"
 			aria-pressed={pick.isOn}
-			aria-disabled={pick.isOff}
 			title={pick.title ?? pick.label}
-			onclick={() => {
-				if (!pick.isOff) onpick(pick.value);
-			}}
+			onclick={() => onpick(pick.value)}
 		/>
 	{/each}
 </div>
+{#each picks.filter((pick) => pick.isOff && pick.title) as pick (pick.value)}
+	<p class="m-0 mt-1 px-1 text-center text-xs text-base-500-400">{pick.title}</p>
+{/each}

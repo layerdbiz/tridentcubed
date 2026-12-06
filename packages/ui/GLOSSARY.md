@@ -90,6 +90,10 @@ A named whole look, such as default, dracula, retro, corporate or cyberpunk: eve
 **Theme variable**:
 One knob a theme sets: a theme color, the theme font, the Scale, a radius, or the edge width. Apps override theme variables to skin the whole library.
 
+**Component theme variable**:
+A theme variable for one component, often at one Size: the Button's padding, icon size, gap and words' weight (`--theme-button-p-xxs`, `--theme-button-icon-xxs`), the light look's shades (`--theme-lite-base-bg`). An app's theme sets them to make a piece bigger, smaller or quieter everywhere it is used, without touching the piece (apps/app/src/theme.css).
+_Avoid_: override, custom property (as the term)
+
 **Theme color**:
 A friendly color name a theme defines: base, neutral, primary, secondary, accent, and the status colors. A Color is a theme color a component wears.
 
@@ -104,8 +108,12 @@ _Avoid_: tone-1, tone-2 (numbered names say nothing of the color)
 The theme's color for what is raised over the page when no look is given: a dialog's sheet, a switch's thumb, the ring round an avatar. White unless a theme sets it. With it, the overlay colors a theme sets the same way: the scrim that dims the page, the grab handle, the sheet's shadow.
 
 **Look set from outside**:
-A component's look comes only from what its caller gives it (Color, Appearance, Size, their shorthands, class) and from the theme, never from colors fixed inside it, so one component serves every screen. Every library component is built this way (Justin, 2026-11-26); `CODING_STANDARDS.md` says how, and the look check enforces it.
-_Avoid_: built-in look, fixed look
+A component's look comes only from what its caller gives it and from the theme, never from colors fixed inside it, so one component serves every screen. Every library component is built this way (Justin, 2026-11-26); `CODING_STANDARDS.md` says how, and the look check enforces it. A caller sets it in this order (Justin, 2026-12-05): its props (Variant, Size, Color, Appearance, their shorthands, `disabled`), then the app's theme (theme variables and component theme variables), then a placing class. A class that reaches inside a component styles what the component owns, and the reach check stops it.
+_Avoid_: built-in look, fixed look, dressing a component with classes
+
+**Placing class**:
+A class on a component that only says where it sits among its neighbours: its share of a row, `min-w-0`, a margin, its order. It never changes how the component looks inside.
+_Avoid_: styling class
 
 **Color scale**:
 The eleven steps, 50 through 950, generated from one theme color: lighter below 500, the color itself at 500, darker above.

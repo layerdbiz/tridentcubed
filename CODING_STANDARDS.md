@@ -41,6 +41,29 @@ check stops the commit). So each piece is one of three, in this order:
    could use, only once Justin says yes to that change. A library bug in
    the way is the same: tell him, and keep building in the app meanwhile.
 
+**A piece is used through what it gives** (Justin, 2026-12-05, #674:
+"everything is already built-in! so learn how to use it properly"), the
+library's and the app's own alike, in this order:
+
+1. **Its props**: `variant`, `size` (`xxs`), `color` and `appearance` or
+   their shorthands (`base lite`, `neutral ghost`), `disabled`, and its own.
+   Read the piece's props and its `<style>` block before using it.
+2. **The app's theme file** (`apps/app/src/theme.css`; Play's Chrome theme,
+   `apps/play/src/theme.css`) for anything the props leave: the library's
+   theme variables and component theme variables
+   (`--theme-button-p-xxs`, `--theme-lite-base-bg`). The library works out
+   its own values (`--radius-button`, `--color-secondary-400`) once on the
+   page's root, so a theme set lower down sets those too.
+3. **A placing class**: its share of a row, `min-w-0`, a margin. Never a
+   class aimed inside it (`[&_.btn-label]:truncate`,
+   `[&>.accordion-head]:p-0`) or one setting a theme variable on it
+   (`[--theme-button-p:7px]`).
+
+When none of the three can do it, the piece lacks a knob: tell Justin, as a
+library bug above. The reach check (`packages/tools/src/checks/reach.ts`)
+stops a commit with a class that reaches inside; the files that had them
+when it began are listed in `packages/tools/reach.json` and may only shrink.
+
 An app component moves into the library only on Justin's word, as its own
 ticket.
 

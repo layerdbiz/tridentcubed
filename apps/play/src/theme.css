@@ -1,0 +1,29 @@
+/* Play's Chrome theme (#674; Justin, 2026-12-05: "everything is already built-in"): the theme Play's own frame wears,
+ * its menu, its App Bar and its floating buttons, set once on the shell (`data-theme="play"`,
+ * lib/app/shell/shell.svelte). Every page Play shows is drawn in a frame of its own, so none of this reaches a
+ * library component Play shows: those wear the library as it is.
+ *
+ * Library pieces in Play's frame take their look from their props first (`xxs`, `base lite`, `neutral ghost`,
+ * `disabled`), then from the values below, and a class only places them. These are the library's own theme variables
+ * (packages/ui/GLOSSARY.md, "Component theme variable"), the way apps/app/src/theme.css sets the app's.
+ */
+[data-theme='play'] {
+	/* the App Bar's choices (lib/components/organisms/app-bar/app-bar-group.svelte): `xxs` Buttons, an icon above
+	   its name, the icon as big as the black bar's, the name in semibold */
+	--theme-button-p-xxs: calc(var(--spacing) * 1.75) 1px calc(var(--spacing) * 1.5);
+	--theme-button-icon-xxs: calc(var(--spacing) * 6);
+	--theme-button-weight-xxs: var(--font-weight-semibold);
+	--theme-button-gap-vertical: 3px;
+	/* buttons with small corners, like the second bar they sit in (set as the library's own --radius-button, since
+	   the library works it out once on the page's root from --theme-radius-button) */
+	--radius-button: 10px;
+	/* a picked choice: the light look in the edit panels' white, its words in the ink */
+	--theme-lite-base-bg: var(--color-base-50-700);
+	--theme-lite-base-text: var(--color-base-950-50);
+	/* a choice not picked: the quiet grey, with no shape */
+	--theme-lite-neutral-text: var(--color-base-500-400);
+	/* the Controls' dropdowns in the ink, not the theme's second colour: the shade they read, set as the library's
+	   own value, since the library works its shades out once on the page's root (a class on the Controls' cards
+	   before #674) */
+	--color-secondary-400: var(--color-base-700);
+}

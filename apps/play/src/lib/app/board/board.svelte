@@ -119,9 +119,6 @@
 	const TYPED = 1024;
 	/** The choice a prop's dropdown shows while the component is left to its own. */
 	const OWN = '-';
-	/** The Controls' dropdown choices in the theme's ink, not its second colour. */
-	const INK =
-		'[--theme-color-secondary:var(--color-base-950)] [--color-secondary-400:var(--color-base-700)]';
 	/** On screen at the fitted zoom: each device's name line, and the space between devices (less on a phone). */
 	let isNamed = $state(readKept(NAMES_KEY) !== 'no');
 	/** The line above each screen for its name, in screen pixels; none while the names are hidden. */
@@ -1125,7 +1122,7 @@
 
 <!-- More: what is not a quick pick, one card each, the way the app's edit panels group their fields (#654). -->
 {#snippet moreSheet()}
-	<div class="grid gap-2.5 {INK}">
+	<div class="grid gap-2.5">
 		<section class="grid gap-2 rounded-xl bg-base-50-900 p-3">
 			<b class="text-sm">This page</b>
 			<!-- Where every page opens from the menu, or from a link that names no view (Justin, 2026-12-05). -->
