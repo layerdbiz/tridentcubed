@@ -69,4 +69,19 @@ describe('Button', () => {
 			true
 		);
 	});
+
+	// Play's App Bar (Justin, 2026-12-05): an icon above its name, from outside, with nothing else changed.
+	it('stacks the icon above the words when direction is vertical', () => {
+		render(Button, {
+			props: { label: 'Page', icon: 'mdi--file', variant: 'icon text', direction: 'vertical' }
+		});
+		render(Button, { props: { label: 'Screens', icon: 'mdi--monitor', variant: 'icon text' } });
+
+		const stacked = screen.getByRole('button', { name: 'Page' });
+		const row = screen.getByRole('button', { name: 'Screens' });
+		expect(stacked.className).toContain('btn-direction-vertical');
+		expect(stacked.className).toContain('btn-variant-icon-text');
+		expect(row.className).not.toContain('btn-direction-vertical');
+		expect(stacked.hasAttribute('direction')).toBe(false);
+	});
 });

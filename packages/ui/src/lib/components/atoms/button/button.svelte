@@ -65,6 +65,9 @@
 
 		// Explicit layout control. When omitted, the component infers a sensible layout.
 		variant?: 'text' | 'icon' | 'icon text' | 'text icon' | 'icon text icon';
+		/** Which way the variant's icon and words run: side by side (the default), or stacked with the icon above the
+		 * words (Justin, 2026-12-05, for Play's App Bar). */
+		direction?: 'horizontal' | 'vertical';
 
 		// Layout controls
 		width?: 'auto' | 'full';
@@ -115,6 +118,7 @@
 		toggled = undefined,
 		onToggle = undefined,
 		variant = undefined,
+		direction = 'horizontal',
 		width = 'auto',
 		padding = 'default',
 		align = undefined,
@@ -227,6 +231,8 @@
 		if (!unstyled) {
 			classes.push('btn');
 			classes.push(`btn-variant-${effectiveVariant.replace(/\s+/g, '-')}`);
+
+			if (direction === 'vertical') classes.push('btn-direction-vertical');
 
 			if (width === 'full') classes.push('btn-width-full');
 
@@ -528,6 +534,13 @@
 
 		&:where(.btn-align-around) {
 			@apply justify-around;
+		}
+
+		/* Stacked: the same pieces in the same order, top to bottom, centred, with the padding of an icon alone on
+		 * every side and a smaller gap the theme may set (`--theme-button-gap-vertical`). */
+		&:where(.btn-direction-vertical) {
+			@apply flex-col items-center justify-center p-(--btn-p) text-center;
+			gap: var(--theme-button-gap-vertical, 0.25em);
 		}
 
 		/* sizes: the words' size, and each value above as the theme sets it for the size (md's words only when the
