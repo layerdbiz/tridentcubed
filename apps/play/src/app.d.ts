@@ -5,7 +5,8 @@
 
 declare global {
 	/** Every component in the UI library, read from its source when play is built (vite.config.ts). */
-	const __LIBRARY__: import('./lib/render/render.library').ComponentInfoType[];
+	const __LIBRARY__: import('@layerd/tools/files.component').ComponentInfoType[];
+	const __PROTOTYPES__: import('@layerd/tools/files.component').ComponentInfoType[];
 
 	interface Window {
 		/**

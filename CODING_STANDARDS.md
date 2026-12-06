@@ -60,9 +60,36 @@ way the app's was settled (2026-11-29 and 2026-11-30):
   the base `Component`, as the library's are.
 - **Nothing loose** in `src/lib` but the generated `index.ts`.
 
+**Every app moves to the split lib** (Justin, 2026-12-05, #668: "This needs
+to be done in every app"), one ticket each; Play is the first. Its `src/lib`
+holds only three folders, each with its own generated barrel, and no
+catch-all `#lib`, so an import says where a piece comes from:
+
+- `lib/app/<place>/`, the app's own places as above (`#lib/app`);
+- `lib/components/<tier>/<name>/`, its reusable pieces (`#lib/components`);
+- `lib/prototypes/`, ideas to try (`#lib/prototypes`), below.
+
 The folders check (`packages/tools/src/checks/folders.ts`, #619) stops a
-commit, and `pnpm check`, on a `.svelte` file that breaks these. It reads
-only `src/lib`, so Play's HTML prototypes and demo routes are left alone.
+commit, and `pnpm check`, on a `.svelte` file that breaks these, reading
+each app as it is: an app with `lib/app/` is held to the split rules. It
+also stops any file outside `lib/prototypes` that imports a prototype.
+
+### Prototypes are lettered copies
+
+Justin, 2026-12-05 (`apps/play/docs/adr/0001-*.md`):
+
+- A prototype of a real piece is an **exact copy** at the real piece's
+  place under `lib/prototypes/`, with **the same name plus a letter**:
+  `lib/components/organisms/app-bar/app-bar.svelte` is copied to
+  `lib/prototypes/components/organisms/app-bar/app-bar.svelte` (Main) and
+  `app-bar-a.svelte`, `app-bar-b.svelte` (ideas). Never a `variant` prop.
+- A whole page with no real piece yet is `lib/prototypes/pages/<topic>/`,
+  and hand-written HTML waits in `lib/prototypes/+html/` until it becomes
+  Svelte.
+- **A winner replaces the real file.** Two winners both worth keeping
+  become a `variant` prop on the real piece (`<AppBar variant="a" />`).
+- **Only `lib/prototypes` imports a prototype**, so the real piece and a
+  copy never meet on one page.
 
 ### Pieces to copy
 

@@ -8,7 +8,7 @@ import {
 	toThrough,
 	toThroughCss,
 	toThroughHtml
-} from '#lib/site/site.through.js';
+} from '#lib/app/site/site.through.js';
 import type { RequestHandler } from './$types';
 
 export const prerender = false;

@@ -6,86 +6,103 @@ apps needs to cross over to all of the other apps that we make"):
 
 - **The Play app itself** (`src/lib`, `src/routes`) follows every rule the
   app follows: the root `AGENTS.md`, `CODING_STANDARDS.md` and the folder
-  rules of `apps/app/AGENTS.md`. `src/lib` holds one folder per place of
-  Play, each file named for its place (`menu/menu-sidebar.svelte`,
-  `screens/screens.layout.ts`), and a piece the library lacks goes in
-  `src/lib/components/<atoms|molecules|organisms>/<name>/`. The root folders
-  check stops a commit that breaks this. Never pile pieces into one folder
-  with bare names.
-- **Prototypes and demos are loose**: the hand-written HTML in
-  `src/prototypes/` and the old demo pages under `src/routes/(play)/` and
-  `(mq)` may break any rule, since they are sketches. Nothing in them is a
-  template for the library or the apps. The MQ and rails demo routes under
-  `src/routes/(play)/demo/` are the working reference that ADR 0002 cites;
-  keep those running.
+  rules of `apps/app/AGENTS.md`. Its `src/lib` is split (#668, ADR
+  `docs/adr/0001-*.md`): `lib/app/<place>/` holds Play's own places, each
+  file named for its place (`app/menu/menu-sidebar.svelte`), `lib/components/`
+  the pieces the library lacks, and `lib/prototypes/` the ideas to try. Each
+  has its own generated barrel, imported as `#lib/app`, `#lib/components`
+  and `#lib/prototypes`; there is no `#lib`. The root folders check stops a
+  commit that breaks this. Words: `GLOSSARY.md`.
+- **Prototypes and demos are loose**: a prototype's ideas, the hand-written
+  HTML in `lib/prototypes/+html/` and the demo routes under
+  `src/routes/(app)/demos/` may break any rule but the folders, since they
+  are sketches. Nothing in them is a template for the library or the apps.
+  The MQ and rails demos (`demos/mq/`, `demos/rails-*`, `demos/mq-*`) are the
+  working reference that the library's ADR 0002 cites; keep those running.
 
 ### Where each part of Play lives (`src/lib`)
 
 ```
 src/lib/
-├─ shell/      the frame around everything: shell, shell-float, what is kept
-├─ menu/       the left menu: menu-sidebar, the folder tree, addresses
-├─ catalog/    what the menu lists, found from files
-├─ board/      one entry: the page alone or on the screens, and its Controls
-├─ controls/   the Controls panel: dock, sheet, choice, amount, settings
-├─ screens/    the devices on the canvas: stage, device, layout, direction, pinch
-├─ frame/      one page in a device: dressing it and moving frames together
-├─ present/    Presentation on the page view: slides, swipes, the strip of letters
-├─ render/     drawing library components: reader, render, examples
-├─ site/       a page on another site passed through play (#653)
-└─ components/ pieces the library lacks (molecules/nav)
+├─ app/
+│  ├─ shell/      the frame around everything: shell, shell-float, what is kept
+│  ├─ menu/       the left menu: menu-sidebar, the folder tree, addresses
+│  ├─ catalog/    what the menu lists, found from files
+│  ├─ board/      one entry: the page alone or on the screens, and its Controls
+│  ├─ controls/   the Controls' settings, choice and amount
+│  ├─ screens/    the devices on the canvas: stage, device, layout, direction, pinch
+│  ├─ frame/      one page in a device: dressing it and moving frames together
+│  ├─ present/    Presentation on the page view: slides, swipes, the strip of letters
+│  ├─ render/     drawing library components: render, examples
+│  └─ site/       a page on another site passed through play (#653)
+├─ components/
+│  └─ organisms/app-bar/   the App Bar, its App Bar Group and its sheet
+└─ prototypes/
+   ├─ components/organisms/app-bar/   App Bar Main (a copy), A and B, and its example
+   └─ +html/      hand-written HTML prototypes, until each becomes Svelte
 ```
 
 ## The play shell (#342, #584)
 
 play.tridentcubed.com is a Svelte shell, like Storybook: a menu lists
 everything, and each entry opens in the page beside it. The shell's code is
-`src/lib/` (see the tree above); its pages are `src/routes/(shell)/`; the pages it frames
-are `src/routes/(bare)/`. Justin set its shape on 2026-12-02 (#584).
+`src/lib/` (see the tree above); its pages are `src/routes/(app)/`, where the docs and demos
+are routes of their own that Play frames at the same address with `?frame=on`
+(`(app)/+layout.svelte`); the frame that draws a component is `src/routes/render/`. Justin set its shape on 2026-12-02 (#584).
 
 ### What it lists
 
-Four kinds, each found from files at build time (`catalog/catalog.ts`,
-`catalog/catalog.entries.ts`), so adding one is adding a file:
+Four kinds, each found from files at build time (`app/catalog/catalog.ts`,
+`app/catalog/catalog.entries.ts`), so adding one is adding a file:
 
-- **Docs**: `src/routes/(bare)/pages/<name>/+page.svelte`. Welcome is the
+- **Docs**: `src/routes/(app)/docs/<name>/+page.svelte`. Welcome is the
   first page (`/`); Colors and Typography open at `/docs/<name>`. Written
   with library pieces and theme classes, in plain words.
-- **Prototypes**: whole screens written by hand, one HTML file per version
-  at `src/prototypes/<topic>/<version>.html`, opened at
-  `/prototype/<topic>`. The versions work like the branches (Justin,
+- **Prototypes**: ideas to try, opened at `/prototype/<topic>`, in two
+  forms (#668, ADR `docs/adr/0001-*.md`). A **Svelte prototype** is an exact
+  copy of a real piece at its place under `src/lib/prototypes/`, the same
+  name plus a letter: `prototypes/components/organisms/app-bar/app-bar.svelte`
+  is App Bar's Main and `app-bar-a.svelte` idea A. It is read from its file
+  like a library component (`readFiles` in `packages/tools/src/files.ts`),
+  drawn by `/render`, and a folder's `<name>.example.svelte` draws it on a
+  made-up page with what it needs. A winner replaces the real file; two
+  winners become a `variant` prop. Only `lib/prototypes` imports a prototype.
+  An **HTML prototype**, written by hand, is one file per version at
+  `src/lib/prototypes/+html/<topic>/<version>.html` until it becomes Svelte. The versions work like the branches (Justin,
   2026-12-01): `main.html` is the one agreed on, `next.html` the agreed
   change being made, and `a.html`, `b.html`, `c.html`… ideas to try that may
   not be wanted. An idea becomes Next, and Next becomes Main, only on his
   word (git history keeps the old one). Any other name stops the build. New
   prototype work is a new letter unless he says it is the agreed change.
-  Topics may sit in folders (`src/prototypes/report/cover/main.html` opens
+  Topics may sit in folders (`src/lib/prototypes/+html/report/cover/main.html` opens
   at `/prototype/report/cover`), and a file on its own
-  (`src/prototypes/x.html`) is a topic with only Main.
+  (`+html/x.html`) is a topic with only Main.
 - **Components**: every component in the UI library, read from the library
   itself. See "Components from the library" below. Nothing is written by
   hand here and nothing is copied.
-- **Playground**: the play app's own Svelte test pages
-  (`src/routes/(play)` and `(mq)`), each opened at `/playground/<path>`; the
-  pages themselves still work at their old addresses.
+- **Demos**: Justin's own Svelte test pages, each a real route at
+  `src/routes/(app)/demos/<name>/+page.svelte` opened at `/demos/<name>`,
+  free to do anything (`demos/mq/ssr` is drawn on the server). They have no
+  menu of their own: Play's menu is the only one (Justin, 2026-12-05). Old
+  `/playground/...` and demo addresses forward there (`vercel.json`).
 
 ### A prototype is a plain page
 
 A prototype fills whatever screen it is given, like a real app: no zoom, no
-canvas and no buttons of its own. Start from `src/prototypes/kit/main.html`
-(a screen) or `src/prototypes/paper/main.html` (a page made to be printed,
+canvas and no buttons of its own. Start from `src/lib/prototypes/+html/kit/main.html`
+(a screen) or `src/lib/prototypes/+html/paper/main.html` (a page made to be printed,
 Letter size, seen on the Paper screen). The rules are in the kit's first
 comment: lay out with the page's own width and height, read
 `data-theme="light|dark"` on `<html>`, one file with nothing loaded from
 elsewhere, made-up names and numbers only. For the Container control a
 prototype marks the box its container queries measure with `data-container`
-(otherwise the body is used). `src/prototypes/workflow/main.html` is an older
+(otherwise the body is used). `src/lib/prototypes/+html/workflow/main.html` is an older
 poster with a zoom of its own and is sent to the client: leave it byte for
 byte unless Justin asks.
 
 ### Views and addresses (#640, #641; Justin, 2026-12-05)
 
-Everything play shows (prototypes, components, playground and docs pages, an
+Everything play shows (prototypes, components, demos and docs pages, an
 address opened from the menu) is shown in one of three views, named in its
 address after a `?`, with every control as a word and no `#`:
 `/prototype/permissions?view=screens&version=a,b&screens=laptop,phone&theme=both`.
@@ -94,18 +111,18 @@ address after a `?`, with every control as a word and no `#`:
   room, usable as normal. Its **Presentation** switch (`present=on`, #642)
   turns it into a slideshow of the versions (a component's stories), one
   filling the room at a time, the app's own presentation mode copied
-  (`present/`, from `apps/app/src/lib/report/report.presentation.svelte.ts`):
+  (`app/present/`, from `apps/app/src/lib/report/report.presentation.svelte.ts`):
   a swipe on a touch screen or a drag with the mouse slides with the finger
   and turns when let go past a sixth of the way or flicked; the side arrow
   keys and a press on a letter turn at once. A strip at the bottom says
-  each version by its letter (`toLetters` in `present/present.slides.ts`:
+  each version by its letter (`toLetters` in `app/present/present.slides.ts`:
   Main M, Next N, an idea its own letter, two that start the same a second
   letter, Appearance Ap), the one shown lit; **Show names** (`names=on`)
   adds the names. The slide shown stays a page in use: a press, a scroll, or
   a press that moves up or down first is the page's own, and only a press
-  that moves sideways first turns (`present/present.swipe.ts`, followed in
+  that moves sideways first turns (`app/present/present.swipe.ts`, followed in
   the frame's own page). The slide's frames move together, never with
-  another version's (`group` in `frame/frame.svelte`). The version shown is
+  another version's (`group` in `app/frame/frame.svelte`). The version shown is
   `version=`. Both switches start off and are kept like the other controls;
   the Screens view is not changed by them. A group page such as
   `/component/atoms` has one version, so it shows no switch.
@@ -119,11 +136,11 @@ address after a `?`, with every control as a word and no `#`:
 that names none shows every version, and Standalone the first, Main
 (`fromLink`). A link with no view named opens where the Controls' **Opens
 in** says (Page to start). The words are `toWords` and `fromAddress` in
-`controls/controls.settings.ts`; an older link with letters after a `#`
+`app/controls/controls.settings.ts`; an older link with letters after a `#`
 (`#v=a&s=on`) still opens on the same view. There are no short addresses
 (`/workflow/a`) any more.
 
-### The menu (`menu/menu-sidebar.svelte`, `menu/menu.tree.ts`)
+### The menu (`app/menu/menu-sidebar.svelte`, `app/menu/menu.tree.ts`)
 
 The library's Logo ("Playground"), a search Input, then four sections that
 fold away like the app's menu sections (they keep the small arrow).
@@ -135,13 +152,13 @@ unfolds it, and a press on an open one folds it again; the menu stays open on
 a phone so the viewer can go on down into it. An open folder has a soft
 background, no line beside it, and its icon in the theme's blue. A folder
 that holds folders shows how many pages lie under it in a library Chip
-(`count` in `menu/menu.tree.ts`), and lists no row for its own single page (`toRows`):
+(`count` in `app/menu/menu.tree.ts`), and lists no row for its own single page (`toRows`):
 Atoms has no "All" row, its name opens that page. A file of the page that is
 open has a small plus that shows it beside what is showing, on the same
 screens, and a minus that takes it away again (`toBeside`). A press on a file's name opens it and shuts
 the menu on a phone. Where a press opens a page is the Controls' "Opens in":
 Page, or Screens on the devices last shown (`play:v4:open`, `opensScreens()`
-in `menu/menu.side.svelte.ts`). The small arrow at the far right of a row
+in `app/menu/menu.side.svelte.ts`). The small arrow at the far right of a row
 opens the same file Standalone, in a new tab; it always shows on a phone and only under the pointer on a
 desktop. The open file's whole row is lit as one piece. Folders start shut
 but for the one the page is in; what the viewer folds by hand is kept on the
@@ -151,14 +168,14 @@ The menu closes from inside: a close button beside the Logo, on a phone and
 on a desktop. The floating menu button shows only while the menu is away.
 
 Atoms, Molecules and Organisms are pages too: `/component/atoms` shows every
-piece of that folder at once, each in a card that opens it (`catalog/catalog.ts`
+piece of that folder at once, each in a card that opens it (`app/catalog/catalog.ts`
 adds the entry, `/render#all=atoms` draws it). Every card is a small frame of
 its own (`/render#c=…&card=1`), so a piece that opens over the whole screen or
 takes its whole width shows there as it does anywhere. The card tells the
 page how tall it is, wears the page's theme, and draws the Controls'
 background inside itself; the page around the cards has none.
 
-### Any address on the screens (`menu/menu.address.ts`, `/site`, `site/`)
+### Any address on the screens (`app/menu/menu.address.ts`, `/site`, `app/site/`)
 
 Under the menu's search box, "Open an address" takes any address
 (`tridentcubed.com`, `localhost:5173`, `/pages/colors`) and opens
@@ -176,13 +193,13 @@ script is ever added to a site just to measure it). A browser lets no page
 measure one from another site, so play's server fetches the page and sends
 it from play's own address, `/through/<host>/<path>`
 (`routes/through/[...path]/+server.ts`, run on the server for each request;
-the rules are `site/site.through.ts`). The frame then holds a page of
+the rules are `app/site/site.through.ts`). The frame then holds a page of
 play's own: it is measured, Full grows to its whole height at every width,
 and its frames move together like any other page. Addresses that start at
 the site's root (`/photos/a.webp`) are written to start at its place on
 play; pictures, video and documents come straight from the site, so only
 the page, its styles, scripts and fonts pass through. A link pressed inside
-(`frame/frame.through.ts`) loads the next page of the same site (with or
+(`app/frame/frame.through.ts`) loads the next page of the same site (with or
 without `www.`) through play too, so it is measured again; a link to
 another site opens in a new tab. A passed-through page is sent only into a
 frame of play's: opened any other way (a shared link) it goes to the site
@@ -195,22 +212,22 @@ asks play instead; and the viewer's own computer (`localhost`), which
 play's server cannot reach, is only shown: it keeps its own light or dark
 and its frames do not move together, and the Controls say so. The page is
 measured as soon as it has been read, before its pictures have all come,
-and again as they arrive (`frame/frame.svelte`).
+and again as they arrive (`app/frame/frame.svelte`).
 
 ### No top bar: the menu's button and the Controls' bar
 
 Play puts two things over a page: the menu's floating button top left
-(`shell/shell-float.svelte`, `shell/shell.svelte`), and the Controls' bar at
+(`app/shell/shell-float.svelte`, `app/shell/shell.svelte`), and the Controls' bar at
 the bottom (below). There is no top bar and no zoom buttons: the devices
 take the whole room, fitted clear of both (`canvas.top`, `canvas.bottom`).
 The page view fills the room all the way down, under the bar (Justin,
 2026-12-05: the bar took up room below the page).
 
-### The Controls (`board/board.svelte`, `controls/controls.settings.ts`, `controls/controls-bar.svelte`, `controls/controls-picks.svelte`)
+### The Controls (`app/board/board.svelte`, `app/controls/controls.settings.ts`, `components/organisms/app-bar/app-bar.svelte`, `components/organisms/app-bar/app-bar-group.svelte`)
 
 A black bar at the bottom, the same on every page and every screen size
 (#654; Justin, 2026-12-05, who picked controls prototype A of #650, then
-idea D of #659 for its icons: `src/prototypes/play-controls/main.html`,
+idea D of #659 for its icons: `src/lib/prototypes/+html/play-controls/main.html`,
 with `a.html` and `b.html` for his next ideas). It is the app's own phone menu bar
 (`apps/app/src/lib/shell/shell-bar.svelte`: round, the theme's shade, icons
 only), nearly the whole width on a phone and in the middle on a desktop.
@@ -218,7 +235,7 @@ Each icon shows what is picked now (the versions as their letters). Behind
 it rests a second bar in the light grey of the app's edit panels, with small
 corners and its grab bar always in sight; a press on an icon slides it up
 with that control's choices, each an icon with its name under it, the
-picked ones lit (`controls-picks.svelte`). The choices never wrap: each is
+picked ones lit (`app-bar-group.svelte`). The choices never wrap: each is
 as wide as the row fits the biggest group (Devices' six), the same size in
 every group. The second bar sits 28 px in from each end of the black bar,
 where its round ends start to curve. A press on the same icon, on the grab
@@ -227,7 +244,7 @@ bar or anywhere else, a page's frame too, slides it back. The last icon,
 Opens in, Show (Names and Stacked), the Width and Height on the screens, a
 component's Props and Helpers, the Container, and the two links. More stays
 up while the page is used; its grab bar sets its height by dragging
-(`play:v4:sheet`, `controls/controls.sheet.ts`), and a tap on it or a drag
+(`play:v4:sheet`, `components/organisms/app-bar/app-bar.sheet.ts`), and a tap on it or a drag
 all the way down closes it. **Fit** is a round button at the bottom right,
 just above the black bar, that rides up on top of the second bar while it
 is up; it fits every screen in view, and is dim on the page view. The icons are the same on every page
@@ -247,7 +264,7 @@ Devices, Direction, More.
 - **Versions**: one, or several side by side; while presenting, the one shown.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
 - **Direction** (#644; Justin, 2026-12-05; `layout=` in the address,
-  `screens/screens.layout.ts`, `screens/screens.direction.ts`): which way
+  `app/screens/screens.layout.ts`, `app/screens/screens.direction.ts`): which way
   things shown together run, in the app's words and logic, copied from how
   a report page lays its photos out (`photoPlaceOf` in
   `apps/app/src/lib/photo/photo.attachments.ts`, `DIRECTIONS` in
@@ -268,7 +285,7 @@ Devices, Direction, More.
   where it was put is kept for every page (`play:v4:spots`,
   `play:v4:free`). Free is not said in the address. Picking a direction
   puts every screen back in it; dragging one says Free again. A smaller
-  screen always lies over a larger one (`depths` in `board/board.svelte`).
+  screen always lies over a larger one (`depths` in `app/board/board.svelte`).
   On the page view the same words lay several versions side by side:
   Horizontal in a row, Vertical in a column, and Auto across in a wide
   window and down in a tall one.
@@ -287,14 +304,14 @@ Devices, Direction, More.
   prototypes, which bring their own colours.
 - **Screens**: none is the normal view. Monitor 1920 × 1080, Laptop
   1470 × 956, Tablet 820 × 1180, Phone 393 × 852, Paper 816 × 1056 or
-  Custom draw the page on each at its real size (`screens/screens.devices.ts`,
-  `screens/screens-device.svelte`), run the Direction picked at one scale (`screens/screens.direction.ts`). The
+  Custom draw the page on each at its real size (`app/screens/screens.devices.ts`,
+  `app/screens/screens-device.svelte`), run the Direction picked at one scale (`app/screens/screens.direction.ts`). The
   page inside a device has no zoom of its own; the canvas around them zooms
   (drag, scroll, Ctrl+wheel, pinch anywhere, #361). Names are generic, never
   a make or model.
   Custom is the bare frame: the page alone, with no device drawn round it
-  (`bare` in `screens/screens.devices.ts`). It has a grip on every edge and corner: pulling one sets its
-  size on every device that shows it (`onresize` in `screens/screens-device.svelte`); a side pulled
+  (`bare` in `app/screens/screens.devices.ts`). It has a grip on every edge and corner: pulling one sets its
+  size on every device that shows it (`onresize` in `app/screens/screens-device.svelte`); a side pulled
   while Fit or Full holds it turns that side to Device. A page
   in light wears a dark device and a page in dark a white one.
 - **Width** and **Height**, on the screens: see "Width and height on the
@@ -302,7 +319,7 @@ Devices, Direction, More.
 - **Props**, for a component, each kind in a panel of its own: see below.
 - **Helpers**, for a component: what the base component gives every library
   component (debug, grid, rails, rail, inset, cols, rows, gap, scroll;
-  `HELPERS` in `render/render.ts`), apart from a component's own props (Justin,
+  `HELPERS` in `app/render/render.ts`), apart from a component's own props (Justin,
   2026-12-02). They are set for every drawing, on this page and the next
   (`play:v4:helpers`), ride in a frame's address as `h=`, and reach every
   card on a page of all components.
@@ -316,7 +333,7 @@ Devices, Direction, More.
 ### Width and height on the screens (#643; Justin, 2026-12-05)
 
 Each thing on the screens is drawn at the Width and Height the Controls
-pick, for every screen at once (`screens/screens.size.ts`, `toPageSize`):
+pick, for every screen at once (`app/screens/screens.size.ts`, `toPageSize`):
 
 - **Width**: Device (the screen's own width), Number (a typed width in
   pixels), or Fit (the thing's own width).
@@ -333,7 +350,7 @@ They are words in the address on the screens (`width=fit&height=full`,
 controls (`width`, `height` in `play:v4:controls`).
 
 Whether a thing is a page or a component is found by itself, **never by a
-mark in a file** (`frame/frame.size.ts`, `measureFrame`): the frame is set
+mark in a file** (`app/frame/frame.size.ts`, `measureFrame`): the frame is set
 to the device's width and to 240 px wider, and what it draws is measured
 each time (text, pictures and controls, and boxes with an edge, a shadow or
 a fill; a fill over the whole frame is the page's background and does not
@@ -341,9 +358,9 @@ count). A thing whose right edge follows the frame, or that is centred and
 moves half the way, is a page; one that keeps its width is a component, and
 its right and bottom edges are its Fit size. The frame is put back before
 the browser paints, so nothing flickers, and it is measured again whenever
-the page changes what it draws (`frame/frame.svelte`, `watchSize`). Only a
+the page changes what it draws (`app/frame/frame.svelte`, `watchSize`). Only a
 frame on play's own address can be measured (prototypes, components through
-`/render`, playground and docs pages, and a public site passed through
+`/render`, demos and docs pages, and a public site passed through
 play); the viewer's own computer keeps the device's size, though a typed
 width still holds.
 
@@ -353,7 +370,7 @@ screen heights (`100vh`, `svh`, `dvh`, `lvh`) are written as the device's
 height in pixels while it is Full (`fixHeights`), so a part built on the
 screen's height keeps the device's height instead of stretching. An app's
 shell that scrolls only inside (a bar over a list that scrolls, the kit's
-starter, the playground's pages) grows by what its longest scroller hides,
+starter, the demos) grows by what its longest scroller hides,
 and keeps its screen heights so the shell grows with the frame. In Full the
 page's script is told its window is the device's height (`innerHeight`,
 `fixWindowHeight`), so a drawing it sizes to the window stays a screen tall:
@@ -362,10 +379,10 @@ graphics hold, and the screens glitched. Left as they are: height media
 queries see the tall frame in Full, and a shell with several scrollers grows
 only by the longest.
 
-A single-choice dropdown is `controls/controls-choice.svelte`: the library Select with Up and
+A single-choice dropdown is `app/controls/controls-choice.svelte`: the library Select with Up and
 Down stepping to the next choice, as a plain select menu does.
 
-Frames move together, always (`frame/frame.sync.ts`; Justin, 2026-12-02): with one page
+Frames move together, always (`app/frame/frame.sync.ts`; Justin, 2026-12-02): with one page
 shown several times (light beside dark, every device), a scroll moves each
 the same share of the way, and a press or what is typed lands on the same
 element in each, found by its place in the page. The look an element has
@@ -377,16 +394,16 @@ made to answer to a mark as well (`:hover` becomes `:is(:hover,
 rule itself is changed, never copied: a copy of a "while not in use" rule
 holds in the frame that is in use, which dropped a typed-in field's label. The
 cards of one component on the pages of every piece move together too: they
-join through `window.playJoin`, which `frame/frame.svelte` sets.
+join through `window.playJoin`, which `app/frame/frame.svelte` sets.
 
-On the canvas (`screens/screens-stage.svelte`, `screens/screens.canvas.svelte.ts`, `screens/screens.pinch.ts`): a drag on the
+On the canvas (`app/screens/screens-stage.svelte`, `app/screens/screens.canvas.svelte.ts`, `app/screens/screens.pinch.ts`): a drag on the
 background moves it, a press there does nothing else (no zoom on a tap;
 Justin, 2026-12-02), and Ctrl+wheel zooms it by a small step a notch
 (`toWheelZoom`). The menu and the Controls never move the screens: they are
 laid out for the room there is when they are picked, a direction is picked or
 **Fit** (fit every screen in view, the app's word) is pressed, and a panel that opens or shuts changes neither
 where they lie nor the view; only the window itself changing size lays out
-again screens nobody moved (`room` in `board/board.svelte`). Inside a device the page keeps every press, so Ctrl held and
+again screens nobody moved (`room` in `app/board/board.svelte`). Inside a device the page keeps every press, so Ctrl held and
 a drag moves the canvas from there, and two fingers do on a phone. The zoom
 and place the viewer leaves the canvas on are kept for those screens
 (`play:v4:view`), so the next page opens on the same view and nothing jumps;
@@ -413,7 +430,7 @@ on a real page. Several values of a story stack one under the other. Only a
 piece that needs room to stand in gets a box, and only a height
 (`render-examples.svelte`, `box`). A component wider than the screen shows
 it, since that is the component's to fix. In a
-frame the Controls choose the theme: `frame/frame.svelte` puts back any change a
+frame the Controls choose the theme: `app/frame/frame.svelte` puts back any change a
 drawn piece makes to the page's theme, and says which icon set the page uses
 (`data-icons`), without which the library draws no icon named by a plain
 word.
@@ -425,9 +442,12 @@ and the monorepo pull it in.
 
 - **Reading.** `vite.config.ts` reads the library's own source files from
   `packages/ui/src/lib/components/{atoms,molecules,organisms}` when the
-  build (or the dev server) starts, runs the reader `render/render.library.ts`
-  (`toLibrary`), and hands play the result as the constant `__LIBRARY__`
-  (`catalog/catalog.entries.ts` exports it as `library`). The reader finds each component's
+  build (or the dev server) starts, with `readFiles(root, { folders, type:
+  'svelte', as: 'component', with })` from `packages/tools/src/files.ts`
+  (the description itself is `toLibrary` in `files.component.ts`), and
+  hands play the result as the constant `__LIBRARY__`, and its own Svelte
+  prototypes as `__PROTOTYPES__`
+  (`app/catalog/catalog.entries.ts` exports it as `library`). The reader finds each component's
   props from its TypeScript, follows `extends` into the base component, and
   reads Justin's notes (`@tags`, `@story`, `@props name (control) [Category]
   - description`, `@ignore`, `@enable`, `@layout`), the rules of his old
@@ -436,7 +456,7 @@ and the monorepo pull it in.
   as a placeholder, or one that draws nothing on the page (Checkbox, Navbar
   and Metadata today), is left out (`isEmpty`). The dev server reads once:
   restart it after adding a component or a prop.
-- **Drawing.** `/render` (`src/routes/(bare)/render/+page.svelte`) draws one
+- **Drawing.** `/render` (`src/routes/render/+page.svelte`) draws one
   component live. Vite brings the component files in through the workspace
   link (`import.meta.glob('@layerd/ui/components/...')`) and loads one only
   when its page opens. Its address says what to draw after the `#`:
@@ -446,7 +466,7 @@ and the monorepo pull it in.
 - **Every component draws for real** (Justin, 2026-12-02: no "cannot be
   drawn" or "shows nothing" words, ever). One that needs more than the panel
   can give (a list, rows, something put inside it, room to stand in) gets a
-  small made-up example in `render/render-examples.svelte`: `toExample(slug, story)` gives
+  small made-up example in `app/render/render-examples.svelte`: `toExample(slug, story)` gives
   its props, the box it is drawn in, whether it takes the whole width or the
   whole frame, and, for a part that only shows inside another (Indicator in
   Nav, Item in Grid), the piece drawn in its place. When a new library
@@ -472,10 +492,10 @@ and the monorepo pull it in.
   classes (`theme-base`, `theme-heavy`, `bg-base-200-800`...). The library is
   frozen (Justin, 2026-11-30): never change `packages/ui` without his yes; a
   piece it lacks is built in this app from the library's base `Component`
-  (`shell/shell-float.svelte`, `controls/controls-bar.svelte`), and a library piece is dressed from outside with classes
+  (`app/shell/shell-float.svelte`, `components/organisms/app-bar/app-bar.svelte`), and a library piece is dressed from outside with classes
   (the menu's Accordion).
 - The first link, `/kit/starter`, forwards to `/prototype/kit`, and the old
-  `/library/...` addresses forward to `/playground/...` (`vercel.json`).
+  `/library/...` and `/playground/...` addresses forward to `/demos/...` (`vercel.json`).
 - The site is public and so is this repository: made-up sample data only,
   never client names, jobs, photos or documents. Search engines are kept out
   by `vercel.json` (X-Robots-Tag) and the robots meta in `src/app.html`.
@@ -483,6 +503,7 @@ and the monorepo pull it in.
   "Where work lands"), and the same push can change the library, the app or
   anything else Play needs. Every push to `next` builds Play on Vercel in
   about a minute. Play is checked like the other apps (types, tests, a
-  build) on its way into `dev`. A prototype becomes Svelte only when it wins
-  and turns into real app code in `apps/app`.
-- Tests: `pnpm --filter play test` (logic in `src/lib/<place>/*.test.ts`).
+  build) on its way into `dev`. An HTML prototype moves to `lib/prototypes`
+  as Svelte when it is next worked on; a Svelte winner replaces the real
+  piece it copies.
+- Tests: `pnpm --filter play test` (logic in `src/lib/app/<place>/*.test.ts`).

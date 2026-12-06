@@ -6,7 +6,9 @@
  * changes by running `pnpm barrels` on a clean checkout and getting no diff.
  *
  * Targets: the five UI barrels in ../config.ts (root, base, helpers, utils,
- * components) plus one per app that has src/lib, discovered at run time.
+ * components) plus one per app that has src/lib, discovered at run time; an
+ * app whose lib is split (lib/app, lib/components, lib/prototypes) gets one per
+ * folder instead (#668).
  * Sources: .svelte, .ts and .svelte.ts under each lib path. Excluded: tests,
  * index.ts, backup files, `server` dirs and `.server.` files, css/json/config.
  * `.remote.ts` files are included, so app barrels export remote functions.
@@ -23,6 +25,7 @@
  */
 
 import { promises as fs } from "fs";
+import { join } from "path";
 import chokidar from "chokidar";
 import { TOOLS_CONFIG, type UiBarrelTargetConfig } from "../config.ts";
 import {
@@ -159,12 +162,34 @@ const UI_ROOT_BARREL_TARGET = UI_BARREL_TARGETS.find((target) =>
 	target.mode === "ui-root"
 );
 
+/** The folders of an app's split lib, each with a barrel of its own. */
+const SPLIT_LIB = ["app", "components", "prototypes"];
+
 async function getWorkspaceBarrelTargets(): Promise<BarrelTarget[]> {
 	const apps = await getWorkspaceApps();
 	const appTargets: BarrelTarget[] = [];
 
 	for (const app of apps) {
 		if (!(await fileExists(app.libPath))) {
+			continue;
+		}
+
+		// An app split into lib/app, lib/components and lib/prototypes (#668; Justin, 2026-12-05) gets one barrel per
+		// folder and none at the root, so an import names where a piece comes from (`#lib/app`, `#lib/components`,
+		// `#lib/prototypes`), and a prototype that keeps its real piece's name never meets that piece in one barrel.
+		if (await fileExists(join(app.libPath, "app"))) {
+			for (const part of SPLIT_LIB) {
+				const libPath = join(app.libPath, part);
+				if (!(await fileExists(libPath))) continue;
+				appTargets.push({
+					name: `${app.packageName}/${part}`,
+					label: `${app.packageName.toUpperCase()} ${part.toUpperCase()}`,
+					emoji: "🚀",
+					libPath,
+					barrelFile: join(libPath, "index.ts"),
+					mode: part === "components" ? "components" : "app",
+				});
+			}
 			continue;
 		}
 
