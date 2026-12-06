@@ -19,6 +19,10 @@ describe('toLetters', () => {
 	test('a name of one letter that another starts with keeps its one letter', () => {
 		expect(toLetters(['A', 'Appearance'])).toEqual(['A', 'Ap']);
 	});
+
+	test('a version of an idea keeps its number: A1, A2', () => {
+		expect(toLetters(['Main', 'A', 'A1', 'A2'])).toEqual(['M', 'A', 'A1', 'A2']);
+	});
 });
 
 describe('turnOf', () => {

@@ -26,8 +26,11 @@ Play itself.
 
 **Version**:
 One file of a prototype. **Main** is the one agreed on, **Next** the agreed change being made, and **A, B, C…** ideas
-that may not be wanted. A Svelte prototype's Main has the real piece's name (`app-bar.svelte`), and each idea adds its
-letter (`app-bar-a.svelte`).
+that may not be wanted. **A1, A2…** are versions of idea A, each trying one more change to it (Justin, 2026-12-05: "A1
+would be prototype A version 1"). A Svelte prototype's Main has the real piece's name (`app-bar.svelte`), each idea
+adds its letter (`app-bar-a.svelte`), and each version of an idea its number (`app-bar-a1.svelte`, `app-bar-a2.svelte`).
+A version is always named for the prototype, even when what it changes is one of its parts.
+_Avoid_: a part named for an idea (`app-bar-group-a.svelte`)
 
 **Winner**:
 The version Justin picks. A Svelte winner replaces the real piece's file. Two winners both worth keeping become a

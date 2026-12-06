@@ -83,6 +83,10 @@ Justin, 2026-12-05 (`apps/play/docs/adr/0001-*.md`):
   `lib/components/organisms/app-bar/app-bar.svelte` is copied to
   `lib/prototypes/components/organisms/app-bar/app-bar.svelte` (Main) and
   `app-bar-a.svelte`, `app-bar-b.svelte` (ideas). Never a `variant` prop.
+- **A1, A2… are versions of idea A** (Justin, 2026-12-05): each tries one
+  more change to it, `app-bar-a1.svelte`, `app-bar-a2.svelte`. A version is
+  named for the prototype even when it changes one of its parts: never
+  `app-bar-group-a.svelte`.
 - A whole page with no real piece yet is `lib/prototypes/pages/<topic>/`,
   and hand-written HTML waits in `lib/prototypes/+html/` until it becomes
   Svelte.

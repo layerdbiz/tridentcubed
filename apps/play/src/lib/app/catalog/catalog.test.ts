@@ -26,10 +26,19 @@ describe('toEntries', () => {
 		});
 	});
 
-	test('a prototype is versioned Main, Next and A, B, C…, so any other name stops the build', () => {
-		expect(() => toEntries({ '/src/lib/prototypes/+html/workflow/v3.html': '/x.html' })).toThrow(
-			'main.html, next.html or one letter'
+	test('a prototype is versioned Main, Next, A, B, C… and A1, A2…, so any other name stops the build', () => {
+		expect(() =>
+			toEntries({ '/src/lib/prototypes/+html/workflow/v3.html': '/x.html' })
+		).not.toThrow();
+		expect(() => toEntries({ '/src/lib/prototypes/+html/workflow/ab.html': '/x.html' })).toThrow(
+			'main.html, next.html, one letter'
 		);
+		const [menus] = toEntries({
+			'/src/lib/prototypes/+html/menus/a2.html': '/a2.html',
+			'/src/lib/prototypes/+html/menus/a.html': '/a.html',
+			'/src/lib/prototypes/+html/menus/a1.html': '/a1.html'
+		});
+		expect(menus.options.map((option) => option.label)).toEqual(['A', 'A1', 'A2']);
 	});
 
 	test('a file on its own is a topic with one option, and topics may sit in folders', () => {
@@ -148,7 +157,8 @@ describe('toPieces', () => {
 			piece('prototypes/organisms/app-bar/app-bar-b'),
 			piece('prototypes/organisms/app-bar'),
 			piece('prototypes/organisms/app-bar/app-bar-group'),
-			piece('prototypes/organisms/app-bar/app-bar-a')
+			piece('prototypes/organisms/app-bar/app-bar-a'),
+			piece('prototypes/organisms/app-bar/app-bar-a1')
 		]);
 
 		expect(entries).toHaveLength(1);
@@ -161,6 +171,7 @@ describe('toPieces', () => {
 		expect(entries[0].options).toEqual([
 			{ slug: 'main', label: 'Main', url: '/render#c=prototypes/organisms/app-bar' },
 			{ slug: 'a', label: 'A', url: '/render#c=prototypes/organisms/app-bar/app-bar-a' },
+			{ slug: 'a1', label: 'A1', url: '/render#c=prototypes/organisms/app-bar/app-bar-a1' },
 			{ slug: 'b', label: 'B', url: '/render#c=prototypes/organisms/app-bar/app-bar-b' }
 		]);
 	});
