@@ -20,11 +20,15 @@ lib/
 └─ prototypes/   copies at the real piece's place, and +html/ for hand-written HTML    #lib/prototypes
    ├─ components/organisms/app-bar/app-bar.svelte    Main, a copy of the real one
    │                                app-bar-a.svelte  idea A
+   │                                app-bar-a1.svelte idea A, version 1
    └─ +html/<topic>/<version>.html
 ```
 
 - **A copy, never a switch.** A prototype is a file of its own, not a `variant` prop on the real piece (Justin: "more
   problematic than it's worth"). Main keeps the real name, so its barrel exports `AppBar`, `AppBarA`, `AppBarB`.
+- **A1, A2… try changes to idea A** (Justin, 2026-12-05: "A1 would be prototype A version 1, or A2 would be prototype
+  A version 2"). A version is named for the prototype, never for a part it changes: `app-bar-a1.svelte`, not
+  `app-bar-group-a.svelte`, so the menu lists it under App Bar beside A.
 - **A winner replaces the real file** (`app-bar-a.svelte` becomes `components/organisms/app-bar/app-bar.svelte`). Two
   winners both worth keeping become a `variant` prop on the real piece.
 - **One barrel per folder**, and no catch-all `#lib`: an import says where a piece comes from. Everything in lib is

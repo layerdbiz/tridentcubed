@@ -12,7 +12,8 @@
 // draws only the page (`(app)/+layout.svelte`).
 //
 // A prototype's files are its versions, the way the branches work (Justin, 2026-12-01): Main is the one agreed on,
-// Next the agreed change being made, and A, B, C… ideas to try that may not be wanted. An idea becomes Next, and Next
+// Next the agreed change being made, and A, B, C… ideas to try that may not be wanted; A1, A2… are versions of idea A,
+// each trying a change to it (Justin, 2026-12-05), whatever part of it they change. An idea becomes Next, and Next
 // becomes Main, only on his word; a Svelte idea that wins replaces the real piece it copies.
 import type { ComponentInfoType } from '@layerd/tools/files.component';
 
@@ -45,7 +46,8 @@ const PROTOTYPE = /^\/src\/lib\/prototypes\/\+html\/((?:[a-z0-9-]+\/)*)([a-z0-9-
 
 /** A prototype's versions, in the order they are listed; any letter after these. */
 const VERSIONS = ['main', 'next'];
-const VERSION = /^(main|next|[a-z])$/;
+/** Main, Next, an idea's letter, or a letter and a number: a version of that idea (Justin, 2026-12-05: A1, A2). */
+const VERSION = /^(main|next|[a-z][0-9]*)$/;
 
 const DEMO_PAGE = /^\/src\/routes\/\(app\)\/demos\/(.+)\/\+page\.svelte$/;
 const DOCS_PAGE = /^\/src\/routes\/\(app\)\/docs\/([a-z0-9-]+)\/\+page\.svelte$/;
@@ -73,7 +75,7 @@ export function toEntries(found: Record<string, string>): EntryType[] {
 		const option = folders ? file : 'main';
 		if (!VERSION.test(option))
 			throw new Error(
-				`${path}: a prototype's files are its versions, main.html, next.html or one letter (a.html, b.html…); see apps/play/AGENTS.md`
+				`${path}: a prototype's files are its versions, main.html, next.html, one letter (a.html, b.html…) or a letter and a number (a1.html); see apps/play/AGENTS.md`
 			);
 		const parts = slug.split('/');
 		const entry = byTopic.get(slug) ?? {
@@ -104,7 +106,7 @@ export function toPieces(pieces: ComponentInfoType[]): EntryType[] {
 	for (const piece of pieces) {
 		const [, , name, file = name] = piece.slug.split('/');
 		const version = file === name ? 'main' : file.slice(name.length + 1);
-		if (!file.startsWith(name) || !/^(main|next|[a-z])$/.test(version)) continue;
+		if (!file.startsWith(name) || !VERSION.test(version)) continue;
 		const entry = byName.get(name) ?? {
 			kind: 'prototype',
 			slug: name,

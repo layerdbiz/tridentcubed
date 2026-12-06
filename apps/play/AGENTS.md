@@ -62,7 +62,10 @@ Four kinds, each found from files at build time (`app/catalog/catalog.ts`,
   forms (#668, ADR `docs/adr/0001-*.md`). A **Svelte prototype** is an exact
   copy of a real piece at its place under `src/lib/prototypes/`, the same
   name plus a letter: `prototypes/components/organisms/app-bar/app-bar.svelte`
-  is App Bar's Main and `app-bar-a.svelte` idea A. It is read from its file
+  is App Bar's Main, `app-bar-a.svelte` idea A, and `app-bar-a1.svelte`,
+  `app-bar-a2.svelte` versions of idea A, each trying one more change to it
+  (Justin, 2026-12-05), named for the prototype even when the change is to
+  one of its parts (never `app-bar-group-a.svelte`). It is read from its file
   like a library component (`readFiles` in `packages/tools/src/files.ts`),
   drawn by `/render`, and a folder's `<name>.example.svelte` draws it on a
   made-up page with what it needs. A winner replaces the real file; two
@@ -70,8 +73,8 @@ Four kinds, each found from files at build time (`app/catalog/catalog.ts`,
   An **HTML prototype**, written by hand, is one file per version at
   `src/lib/prototypes/+html/<topic>/<version>.html` until it becomes Svelte. The versions work like the branches (Justin,
   2026-12-01): `main.html` is the one agreed on, `next.html` the agreed
-  change being made, and `a.html`, `b.html`, `c.html`… ideas to try that may
-  not be wanted. An idea becomes Next, and Next becomes Main, only on his
+  change being made, `a.html`, `b.html`, `c.html`… ideas to try that may
+  not be wanted, and `a1.html`, `a2.html`… versions of idea A. An idea becomes Next, and Next becomes Main, only on his
   word (git history keeps the old one). Any other name stops the build. New
   prototype work is a new letter unless he says it is the agreed change.
   Topics may sit in folders (`src/lib/prototypes/+html/report/cover/main.html` opens
@@ -116,7 +119,7 @@ address after a `?`, with every control as a word and no `#`:
   and turns when let go past a sixth of the way or flicked; the side arrow
   keys and a press on a letter turn at once. A strip at the bottom says
   each version by its letter (`toLetters` in `app/present/present.slides.ts`:
-  Main M, Next N, an idea its own letter, two that start the same a second
+  Main M, Next N, an idea its own letter, a version of it A1, two that start the same a second
   letter, Appearance Ap), the one shown lit; **Show names** (`names=on`)
   adds the names. The slide shown stays a page in use: a press, a scroll, or
   a press that moves up or down first is the page's own, and only a press
