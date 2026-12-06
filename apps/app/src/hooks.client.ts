@@ -2,7 +2,7 @@
 // phone) has no `crypto.randomUUID`; see uuid.ts. Install App starts hearing the browser here, because the browser
 // can offer its one-tap install before any page is drawn (#203). The app also leaves the server its hint about this
 // device (#331), for the device beside each person in the menu's Online panel.
-import { install, DEVICE_COOKIE, toDeviceHint } from '#lib';
+import { install, DEVICE_COOKIE, toDeviceHint } from '#lib/app';
 import { ensureRandomUuid } from './uuid';
 
 ensureRandomUuid();

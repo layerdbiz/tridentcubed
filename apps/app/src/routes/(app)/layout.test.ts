@@ -9,7 +9,7 @@ import { describe, expect, it } from 'vite-plus/test';
 const SOURCE = join(import.meta.dirname, '../..');
 const LAYOUT = 'routes/(app)/+layout.svelte';
 // Where each state and its test helper (`withRows`, `withLook`) are written.
-const HOMES = ['lib/rows/rows.state.svelte.ts', 'lib/look/look.state.svelte.ts'];
+const HOMES = ['lib/app/rows/rows.state.svelte.ts', 'lib/app/look/look.state.svelte.ts'];
 const MAKES = ['new RowsState(', 'setRows(', 'new LookState(', 'setLook(', 'new SyncLoop('];
 
 function listSourceFiles(folder: string): string[] {

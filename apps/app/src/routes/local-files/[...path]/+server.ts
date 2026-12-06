@@ -3,9 +3,9 @@
 // would with Supabase Storage. The signature is the whole check (the guard leaves these open). Anywhere files go to
 // Supabase, or nowhere, these addresses do not exist.
 import { error } from '@sveltejs/kit';
-import { FILE_TYPES } from '#lib';
-import { getServer } from '#lib/server/server.js';
-import type { LocalStoreType } from '#lib/server/store.js';
+import { FILE_TYPES } from '#lib/app';
+import { getServer } from '#lib/app/server/server.js';
+import type { LocalStoreType } from '#lib/app/server/store.js';
 import type { RequestHandler } from './$types';
 
 const TYPES: Record<string, string> = Object.fromEntries(

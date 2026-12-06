@@ -22,7 +22,7 @@
 		LOADING_SCREEN_LIMIT_MS,
 		Spinner,
 		type LoadingScreenState
-	} from '#lib';
+	} from '#lib/components';
 
 	export interface LoadingScreenProps extends Omit<ComponentProps, 'label'> {
 		/** What it waits for; the one the place that draws it set with `setLoadingScreen` unless given. */

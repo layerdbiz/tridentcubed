@@ -2,7 +2,7 @@
 	// Waiting for access (#182): where a Guest (signed in, in no organization) is kept. Plain on purpose: their
 	// email, what happens next, and Log Out. It wears the login page's dark top and wave so it reads as the same door.
 	// The server hook sends a Guest here from every other page, and a member away from it.
-	import { signOut } from '#lib';
+	import { signOut } from '#lib/app';
 	import { fetchWaiting } from './waiting.remote';
 	import { Button, Divider } from '@layerd/ui';
 

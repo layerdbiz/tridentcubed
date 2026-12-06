@@ -594,7 +594,7 @@ stage_switch() {
 }
 
 # stage_seed loads the starting data into trident-dev (#194): the SQL comes from
-# the app's own seed (apps/app/src/lib/server/db/seed.ts), so its rows cannot
+# the app's own seed (apps/app/src/lib/app/server/db/seed.ts), so its rows cannot
 # drift from it. Every insert skips a row already there, so running it twice
 # changes nothing. Vercel builds never touch the database, so new starting rows
 # (the transport modes and facilities, 2026-11-16) arrive only through this.

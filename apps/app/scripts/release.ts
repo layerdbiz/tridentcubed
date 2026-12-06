@@ -1,10 +1,10 @@
 // Works out the release a push makes and writes its notes (#157): `node apps/app/scripts/release.ts`, run by
 // .github/workflows/release.yml on each push to dev and to next. On dev it reads the tags and the commits since the
-// newest one and applies the release rule (src/lib/releases/releases.utils.ts); on next every push is the next
+// newest one and applies the release rule (src/lib/app/releases/releases.utils.ts); on next every push is the next
 // prerelease of the release to come, v1.0.0-next.4 (Justin, 2026-11-27). It writes the notes the GitHub release
 // shows: What's New's days, each under its date, with their features and fixes in plain words, then, folded away,
 // the rest. Next's first prerelease lists everything up to it, the same as What's New. A release on dev is told in
-// its highlights (src/lib/releases/highlights.ts): each feature under a short title with its highlights, then the
+// its highlights (src/lib/app/releases/highlights.ts): each feature under a short title with its highlights, then the
 // fixes; with none written for it, nothing is made and the run fails, saying so (Justin, 2026-11-28). The workflow tags the
 // commit and publishes the release; this script never writes to git. Plain Node, no packages, so the workflow
 // needs no install.
@@ -21,16 +21,16 @@
 // GitHub release that failed to publish is made the second time.
 import { appendFileSync, writeFileSync } from 'node:fs';
 import { parseArgs } from 'node:util';
-import { HIGHLIGHTS } from '../src/lib/releases/highlights.ts';
-import { readLanded } from '../src/lib/releases/history.server.ts';
+import { HIGHLIGHTS } from '../src/lib/app/releases/highlights.ts';
+import { readLanded } from '../src/lib/app/releases/history.server.ts';
 import {
 	isHidden,
 	isMissingHighlights,
 	toHistory,
 	toPlainLines,
 	toReleaseNotes
-} from '../src/lib/releases/history.utils.ts';
-import { HIDDEN_TICKETS, PLAIN } from '../src/lib/releases/notes.ts';
+} from '../src/lib/app/releases/history.utils.ts';
+import { HIDDEN_TICKETS, PLAIN } from '../src/lib/app/releases/notes.ts';
 import {
 	git,
 	isHeld,
@@ -41,7 +41,7 @@ import {
 	readTags,
 	toReleaseRange,
 	type TagType
-} from '../src/lib/releases/releases.server.ts';
+} from '../src/lib/app/releases/releases.server.ts';
 import {
 	FIRST_SUMMARY,
 	IS_RELEASING,
@@ -50,7 +50,7 @@ import {
 	toReleaseChanges,
 	toReleaseRef,
 	toTag
-} from '../src/lib/releases/releases.utils.ts';
+} from '../src/lib/app/releases/releases.utils.ts';
 
 const { values } = parseArgs({
 	options: {
@@ -102,7 +102,7 @@ if (values.branch === PRERELEASE_BRANCH) {
 			say(
 				state.last
 					? `No release: nothing since ${toTag(state.last.version)} is a new feature or a fix.`
-					: 'No release: releases are not turned on yet (IS_RELEASING in src/lib/releases/releases.utils.ts).'
+					: 'No release: releases are not turned on yet (IS_RELEASING in src/lib/app/releases/releases.utils.ts).'
 			);
 			process.exit(0);
 		}
@@ -118,7 +118,7 @@ if (values.branch === PRERELEASE_BRANCH) {
 // A release on dev is told in its highlights: without them it is not made (a dry run only says so).
 if (isMissingHighlights(version, HIGHLIGHTS)) {
 	say(
-		`${toTag(version)} has no highlights: write them in apps/app/src/lib/releases/highlights.ts on next, then move next to dev again.`
+		`${toTag(version)} has no highlights: write them in apps/app/src/lib/app/releases/highlights.ts on next, then move next to dev again.`
 	);
 	if (!values['dry-run']) process.exit(1);
 }

@@ -10,7 +10,7 @@
 	// Its look is set from outside (Justin, 2026-11-26): it is the base component, so `tag`, `color`, `size` and `class`
 	// land on its one element, a span with no look of its own until its place gives one. It takes the base component's
 	// light path: one element, its words.
-	import { VERSION_LABEL } from '#lib';
+	import { VERSION_LABEL } from '#lib/app';
 	import { Component, type ComponentProps } from '@layerd/ui';
 
 	let props: ComponentProps = $props();

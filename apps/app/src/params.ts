@@ -3,7 +3,7 @@
 // Edit or Preview (#499): `/projects/<id>/edit`, while its Page has no tab in the address. A link built with
 // `resolve` takes only these names, so a mistyped list or tab fails the type check.
 import { defineParams } from '@sveltejs/kit/params';
-import { toDashboardList } from '#lib/dashboard/dashboard.utils.ts';
-import { toProjectTab } from '#lib/project/project.utils.ts';
+import { toDashboardList } from '#lib/app/dashboard/dashboard.utils.ts';
+import { toProjectTab } from '#lib/app/project/project.utils.ts';
 
 export const params = defineParams({ list: toDashboardList, tab: toProjectTab });

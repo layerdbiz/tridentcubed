@@ -3,7 +3,7 @@
 	// downloaded PDF or on the Preview, since a PDF cannot play one. `/video/<file id>` sits behind sign-in like every
 	// app address: a signed-out visitor signs in first and lands back here. The file itself is the app's address of
 	// it (`/files/<id>`), which checks the member is of its organization.
-	import { FILE_PREFIX } from '#lib';
+	import { FILE_PREFIX } from '#lib/app';
 
 	let { id }: { id: string } = $props();
 

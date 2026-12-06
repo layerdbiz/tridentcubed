@@ -3,7 +3,7 @@
 // v1.0.0 did.
 import { render } from '@testing-library/svelte';
 import { afterEach, describe, expect, it } from 'vite-plus/test';
-import { VERSION_LABEL } from '#lib/releases/releases.constants.js';
+import { VERSION_LABEL } from '#lib/app/releases/releases.constants.js';
 import Version from './version.svelte';
 
 describe('Version', () => {

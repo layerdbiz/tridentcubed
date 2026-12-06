@@ -1,5 +1,5 @@
 # Makes a release after each push to dev (#157): the team works on dev.app, so what lands on dev is what they get.
-# The version comes from the commit titles since the last release (src/lib/releases/releases.utils.ts holds the rule):
+# The version comes from the commit titles since the last release (src/lib/app/releases/releases.utils.ts holds the rule):
 # any breaking change is major, else any ✨ feat is minor, else any 🐛 fix or ⚡ perf is patch; with none of those,
 # there is no release. A release is two things, both made here, and nothing is committed:
 # - the tag v1.1.0 on dev's newest commit, the one record of the version: every build reads it from git;
@@ -8,7 +8,7 @@
 # The tag is pushed with the workflow's own token, so it starts no other workflow. The app's build on dev does not
 # wait for it: it works the version out by the same rule, so it already says v1.1.0 (releases.server.ts).
 #
-# The first release waits for Justin's word: until IS_RELEASING in src/lib/releases/releases.utils.ts is true, a push
+# The first release waits for Justin's word: until IS_RELEASING in src/lib/app/releases/releases.utils.ts is true, a push
 # to dev with no v* tag makes nothing. Turned on, the push that brings it makes v1.0.0, its notes listing everything
 # up to it, the same as What's New. A hand run (Actions → release → Run workflow, or
 # `gh api -X POST repos/<owner>/<repo>/actions/workflows/release.yml/dispatches -f ref=dev`) does what a push would,

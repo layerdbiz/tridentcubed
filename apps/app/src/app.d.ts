@@ -3,8 +3,8 @@
 
 /// <reference types="unplugin-icons/types/svelte" />
 
-import type { AuthType } from '#lib/server/auth.js';
-import type { ActorType } from '#lib/server/db/claims.js';
+import type { AuthType } from '#lib/app/server/auth.js';
+import type { ActorType } from '#lib/app/server/db/claims.js';
 
 declare global {
 	/** The commit this build was made from, written in by vite.config.ts from Vercel's settings; empty elsewhere. */

@@ -3,8 +3,8 @@
 // member's organization's, then answers it (#481): a picture or a PDF (#573) itself, which the member's device keeps
 // for good, or anything else sent on to a short-lived signed link. A guessed or foreign address gets nothing.
 import { error } from '@sveltejs/kit';
-import { answerFile } from '#lib/server/files.js';
-import { getServer } from '#lib/server/server.js';
+import { answerFile } from '#lib/app/server/files.js';
+import { getServer } from '#lib/app/server/server.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params, locals }) => {

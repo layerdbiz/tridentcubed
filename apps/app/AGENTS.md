@@ -10,7 +10,7 @@ Layout confirmed against SvelteKit docs on #42
 ```text
 src/env.ts                     the settings the app reads (Kit 3 defineEnvVars), all optional
 src/hooks.server.ts            session and actor into event.locals, Better Auth's /api/auth/*, the guard
-src/lib/server/                server-only code: db/ (Drizzle schema, schema.sql, clients, claims.ts the
+src/lib/app/server/            server-only code: db/ (Drizzle schema, schema.sql, clients, claims.ts the
                                claims helper, policy.ts its SQL, triggers.ts what the database does by
                                itself, seed.ts the one seed and its SQL),
                                auth.ts, server.ts (the one claims helper + auth, and `requireStaff` /
@@ -25,26 +25,26 @@ src/lib/server/                server-only code: db/ (Drizzle schema, schema.sql
                                (the export browser), activity.ts (the Activity's read, and what the
                                app records itself, #306)
 scripts/seed-sql.ts            prints the one seed as SQL (`pnpm --silent --filter app db:seed-sql`)
-src/lib/rows/                  saving: rows.schema.ts (the row registry), rows.remote.ts (`saveRows`,
+src/lib/app/rows/              saving: rows.schema.ts (the row registry), rows.remote.ts (`saveRows`,
                                `fetchLists`), rows.utils.ts (the difference), rows.state.svelte.ts (the rows
                                state, #497: the one copy of the rows every screen reads and edits, who is
                                signed in, and its sync loop, rows.sync.svelte.ts)
-src/lib/files/                 files: files.schema.ts (the upload and convert requests, the picture sizes and
+src/lib/app/files/             files: files.schema.ts (the upload and convert requests, the picture sizes and
                                the types the server converts, what kind an attachment is and its icon),
                                files.remote.ts (`askUpload`), files.utils.ts (shrink, or send untouched, on the
                                device), files.state.svelte.ts (the upload helper: `Upload`, `startUpload`, and
                                `AttachmentUpload` for a PDF or video and the picture made of it, #327)
-src/lib/pdf/                   PDFs in photo groups (#327): pdf.utils.ts (PDF.js on the device: a PDF's pages
+src/lib/app/pdf/               PDFs in photo groups (#327): pdf.utils.ts (PDF.js on the device: a PDF's pages
                                counted and drawn, once), pdf.constants.ts (the decoders, fonts and character
                                maps PDF.js reads for some PDFs, served with the app), pdf.state.svelte.ts (a
                                stored PDF's page count read from the PDF itself, for an Items PDF, #295)
-src/lib/video/                 videos in photo groups (#327): video.utils.ts (the length and the Thumbnail
+src/lib/app/video/             videos in photo groups (#327): video.utils.ts (the length and the Thumbnail
                                made on the device, the app address that plays one)
-src/lib/metadata/              metadata.utils.ts: every metadata field of a picture carried byte for byte into
+src/lib/app/metadata/          metadata.utils.ts: every metadata field of a picture carried byte for byte into
                                the shrunk copy, the original's field list for the File row (#292), and the
                                time and place the file says; the test pictures in fixtures/ (drawn, no
                                client data)
-src/lib/start/                 the starting files the seed's rows point at, served at /start/... (routes/start)
+src/lib/app/start/             the starting files the seed's rows point at, served at /start/... (routes/start)
 src/routes/login/              the login page (server-rendered; emailed code, then Google/Microsoft)
 src/routes/waiting/            Waiting for access, where a Guest is kept (server-rendered)
 src/routes/(app)/              the signed-in app, drawn on the device (ssr off in its +layout.ts); its
@@ -53,16 +53,16 @@ src/routes/(app)/              the signed-in app, drawn on the device (ssr off i
                                (`getRows()`, `getLook()`; the loop is `getRows().sync`); it also
                                makes the Loading screen (#486, lib/components/), which a piece on the first screen
                                holds until it is whole (`getLoadingScreen().hold()`: the list, the map, a project's rows),
-                               and draws the app, lib/shell/shell-app.svelte, once for every screen (#498)
+                               and draws the app, lib/app/shell/shell-app.svelte, once for every screen (#498)
 src/routes/(app)/[[list=list]]/ the Dashboard at `/` and each list at its own address (`/customers`, #498); its
                                page draws nothing, since the layout draws every list
 src/routes/(app)/projects/[project]/[[tab=tab]]/
                                a project at its own address, its Page, `/edit` and `/preview` (#499): its page
-                               hands the id to the project query (lib/project/project.open.ts) and holds the
+                               hands the id to the project query (lib/app/project/project.open.ts) and holds the
                                Loading screen for its rows; the layout draws the project over the Dashboard
 src/params.ts                  the names a route's parameter may take (Kit 3 `defineParams`): `list` is one of the
-                               Dashboard's lists (lib/dashboard/dashboard.utils.ts), `tab` a project's Edit or
-                               Preview (lib/project/project.utils.ts)
+                               Dashboard's lists (lib/app/dashboard/dashboard.utils.ts), `tab` a project's Edit or
+                               Preview (lib/app/project/project.utils.ts)
 e2e/                           the browser test (#498, Playwright, `playwright.config.ts`): a build served by
                                `vp preview` with the in-process database, signed in with the code the server
                                logs; `pnpm --filter app exec vp build`, then `pnpm test:e2e` from the root (a
@@ -75,32 +75,32 @@ src/routes/video/[id]/         plays a stored video: what a video's Thumbnail li
 src/routes/local-files/        the local folder store's signed addresses (no Supabase settings only)
 src/routes/report/             a report's link, /report/<project>/<page>: what a report page's QR code
                                holds; sends the browser on to that project's Preview (behind sign-in)
-src/lib/report/                the report (#468): its Preview (report-preview.svelte) and pages (pages/), a stored
+src/lib/app/report/            the report (#468): its Preview (report-preview.svelte) and pages (pages/), a stored
                                PDF's page in its spot (report-pdf-page.svelte), the trip line, the zoom bar,
                                the page strip, presenting, the PDF download and how a panel flows into pages
                                (report.flow.ts); and the report link: report.utils.ts builds it and the app
                                address it opens
-src/lib/activity/              the Activity (#306): activity.remote.ts (`fetchActivity`, an Admin's only;
+src/lib/app/activity/          the Activity (#306): activity.remote.ts (`fetchActivity`, an Admin's only;
                                `recordActivity`, a project opened or its PDF downloaded), activity.note.ts
                                (`noteActivity`, which loads that command when first used), activity.types.ts
                                and activity.utils.ts (the Grouped view's runs); its pieces (#465): the log
                                (activity-log.svelte, drawn in Settings, and its rows, activity-list.svelte),
                                the phone's sheet (activity-sheet.svelte) and the bell with its state
                                (activity-bell.svelte, activity.bell.svelte.ts)
-src/lib/signature/             Email Signature (#354): signature.utils.ts (a signature from the Team record, the
+src/lib/app/signature/         Email Signature (#354): signature.utils.ts (a signature from the Team record, the
                                signature Sheets filling in the rest), .types.ts, .constants.ts, and the
                                editor's state, signature.state.svelte.ts (#464); the server's
-                               work is lib/server/signature.ts (who may open which), its pictures made with
-                               sharp in lib/server/picture.ts and the Sheets read in lib/server/sheets.ts,
+                               work is lib/app/server/signature.ts (who may open which), its pictures made with
+                               sharp in lib/app/server/picture.ts and the Sheets read in lib/app/server/sheets.ts,
                                asked at routes/api/signature (its own Vercel function);
                                routes/signature/[file] answers a signature's pictures to anyone, since every
                                reader's mail app loads them signed out (`/signature/<hash>.png`, kept for
                                emails already sent); everything a copied signature holds is on the go
-                               address (#604, lib/server/go.ts: GO_ORIGIN, else the app's own address; on the
+                               address (#604, lib/app/server/go.ts: GO_ORIGIN, else the app's own address; on the
                                go host nothing else answers), at clean names with no code in them (#624): its
                                photo and banner are Live pictures (#605), routes/team/[name]/[file]
                                answering `/team/<name>/signature.png`, `banner.png` and `banner` (the link of
-                               the banner showing now) from the signature's live record (lib/server/live.ts,
+                               the banner showing now) from the signature's live record (lib/app/server/live.ts,
                                the `signature_live` table, read by name with no one signed in; a group's
                                addresses, `/email/groups/<name>/`, are built but answered only with #616);
                                the name is the Team record's name, or a group's short name, in kebab-case
@@ -109,13 +109,13 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                byte for byte by routes/email/[file], and its logo is the folder's
                                `/branding/logo-dark-horizontal.png`; signature.live.ts builds the addresses
                                and says which banner shows now and how long an answer is kept, and
-                               lib/server/purge.ts resets a changed one on Cloudflare under every name; the company
+                               lib/app/server/purge.ts resets a changed one on Cloudflare under every name; the company
                                banner (#606) is the banner every signature with none of its own shows, the
                                `default` row of the `signature_campaign` table an Admin sets
-                               (lib/server/campaign.ts, its plain rules in signature.campaign.ts), drawn for
+                               (lib/app/server/campaign.ts, its plain rules in signature.campaign.ts), drawn for
                                an Admin as the Campaigns list under the banner panel
                                (signature-campaigns.svelte, its window signature-campaign.svelte); the Banner
-                               library (#625) is the `signature_banner` table (lib/server/banner.ts, its plain rules
+                               library (#625) is the `signature_banner` table (lib/app/server/banner.ts, its plain rules
                                and file names in signature.banner.ts), its banners in three folders answering at
                                `/email/banners/<folder>/<file>` to anyone (routes/email/banners, `answerBanner`),
                                offered before the Drive banners in every banner picker as `library:<id>` and made
@@ -128,17 +128,17 @@ src/lib/signature/             Email Signature (#354): signature.utils.ts (a sig
                                next switch changed, and whoever a running one covers reads its note (#608,
                                signature-running.svelte, the answer's `running`) in their Banners and under
                                their Preview's page; the screen is the Team member's
-                               own record: its Edit holds lib/signature/signature-edit.svelte (the photo
-                               and banner panels, lib/photo/photo-panel.svelte, and the group emails), its Preview
-                               lib/signature/signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
-src/lib/start/files.server.ts  the starting files' built addresses, for routes/start and the signature pictures;
+                               own record: its Edit holds lib/app/signature/signature-edit.svelte (the photo
+                               and banner panels, lib/app/photo/photo-panel.svelte, and the group emails), its Preview
+                               lib/app/signature/signature-canvas.svelte (the report's canvas, Copy in the zoom bar)
+src/lib/app/start/files.server.ts the starting files' built addresses, for routes/start and the signature pictures;
                                server-only, so the app's barrel leaves its pictures out of what an installed app keeps
-src/lib/look/                  the look state every signed-in screen reads (look.state.svelte.ts, made in
+src/lib/app/look/              the look state every signed-in screen reads (look.state.svelte.ts, made in
                                routes/(app)/+layout.svelte): where the User is, since #497, with the rows in
-                               the rows state (lib/rows/); the shapes and helpers of what the screens show
+                               the rows state (lib/app/rows/); the shapes and helpers of what the screens show
                                (look.data.ts, look.records.ts, look.team.ts, the samples) and the mapper
                                between the rows state and the rows (mapper/) (#462)
-src/lib/shell/                 the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+layout.svelte
+src/lib/app/shell/             the signed-in app's frame (#475): shell-app.svelte, which routes/(app)/+layout.svelte
                                draws and which keeps the look state, the address and the rows state's sync loop going;
                                the shell around every screen (shell.svelte), its bar, the add and save sheets and the
                                confirm
@@ -150,8 +150,8 @@ src/lib/components/            the app's own reusable pieces, in the library's t
 src/lib/<feature>/             code two or more routes share: <feature>.remote.ts, .types.ts, .schema.ts
 src/lib/<place>/               the app's own pieces for one place, by place (Justin, 2026-11-29): its
                                components, utils, types and state together, every name starting with
-                               the place (lib/page/page-detail.svelte, page.utils.ts); a piece many places
-                               use gets a folder named for what it is (lib/photo/)
+                               the place (lib/app/page/page-detail.svelte, page.utils.ts); a piece many places
+                               use gets a folder named for what it is (lib/app/photo/)
 src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <route>.<role>.ts beside it
 ```
 
@@ -172,17 +172,22 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
   server-only takes `.server.ts`.
 - Route-colocated components are kebab nouns (`photo-grid.svelte`).
   Route-local types end in `Type`.
-- Imports: `@layerd/ui` for the library, `#lib` for the app's own pieces
-  (Kit 3 replaced the `$lib` alias with `package.json#imports`). Decided
-  2026-11-29 (#430), built on #461: `apps/app/package.json` carries the
-  library's `sideEffects` line, so the build leaves out what a page does not
-  use, and a file outside `src/lib` imports the app's pieces from the one
-  barrel, `import { PageDetail } from '#lib'`, and so does a component
-  inside it. A TypeScript module inside `src/lib` imports another by path
-  (`./x`, `#lib/<folder>/<file>.js`): the barrel imported from inside
+- `src/lib` is split like Play's (#670, model #668; CODING_STANDARDS.md
+  "Folders"): the app's places in `lib/app/<place>/`, its reusable pieces in
+  `lib/components/<tier>/<name>/`, and `lib/prototypes/` once the app has a
+  lettered copy. Each has its own generated barrel; there is no catch-all `#lib`.
+- Imports: `@layerd/ui` for the library, `#lib/app` and `#lib/components` for
+  the app's own pieces (Kit 3 replaced the `$lib` alias with
+  `package.json#imports`). Decided 2026-11-29 (#430), built on #461:
+  `apps/app/package.json` carries the library's `sideEffects` line, so the
+  build leaves out what a page does not use, and a file outside `src/lib`
+  imports the app's pieces from their folder's barrel,
+  `import { PageDetail } from '#lib/app'`, `import { List } from '#lib/components'`,
+  and so does a component inside it. A TypeScript module inside `src/lib`
+  imports another by path (`./x`, `#lib/app/<place>/<file>.js`): the barrel imported from inside
   itself makes a loop, and a value a module builds as it loads came out
   empty when the file it reads had not run yet. Also by path: a lazy `import()`, what the barrel
-  leaves out (`lib/server/`, `.server.ts`, tests), and the service worker,
+  leaves out (`lib/app/server/`, `.server.ts`, tests), and the service worker,
   type-checked on its own. A module only the server uses is named
   `.server.ts`: in the barrel, the pictures it brings in would join the
   files the installed app keeps. A component test gets stand-ins for the
@@ -192,28 +197,28 @@ src/routes/<group>/<route>/    +page.svelte thin; <route>.svelte renders it; <ro
 
 ## Data
 
-- Report definitions (inputs, panels, pages) are code in `src/lib/definitions/`,
-  imported directly (`#lib/definitions/index.js`); no remote function reads them (#48).
+- Report definitions (inputs, panels, pages) are code in `src/lib/app/definitions/`,
+  imported directly (`#lib/app/definitions/index.js`); no remote function reads them (#48).
 - Remote functions are the data layer: `fetchX` for `query`, `query.batch`
   and `query.live`; `getXData` for `prerender`; `submitX` for `form`.
   `command` naming is decided on the platform map with persistence.
 - Remote functions are public endpoints: each `.remote.ts` checks
   `getRequestEvent().locals` and throws or redirects itself. A
   `+page.server.ts` guards the page, not the data; the hook guards many
-  routes. `.remote.ts` files import `#lib/server/...` but never live under it.
+  routes. `.remote.ts` files import `#lib/app/server/...` but never live under it.
 - `load` remains for redirects only.
 
 ## Known exceptions
 
 The signed-in app is the look prototype's screens (#161), carried across
 whole by #180, and it is still drawn as one screen:
-`routes/(app)/+layout.svelte` draws `src/lib/shell/shell-app.svelte` once
+`routes/(app)/+layout.svelte` draws `src/lib/app/shell/shell-app.svelte` once
 for the Dashboard and every list, each at its own address since #498, and
 for every project tab, each at its own since #499 (its page opens the
 project, the layout draws it), and the other screens open over them from
 `?screen=`; every
-piece reads the look state (`src/lib/look/look.state.svelte.ts`) for where
-the User is and the rows state (`src/lib/rows/rows.state.svelte.ts`, #497)
+piece reads the look state (`src/lib/app/look/look.state.svelte.ts`) for where
+the User is and the rows state (`src/lib/app/rows/rows.state.svelte.ts`, #497)
 for the rows, and several files run to 1,000 lines. How that goes was decided on #449
 (2026-11-29): the dead looks the prototype selector used to switch were
 cleaned out on #459, so each part draws the one look it shows;
@@ -229,8 +234,8 @@ the look state holds moves into the address, remote functions and small
 states of each place, until it is gone. The browser-only Report Generator they replaced is
 in `.archive/apps/app`.
 
-The look state, its data and the mapper moved first, to `src/lib/look/`
-(#462). The mapper is split the same way in `src/lib/look/mapper/`:
+The look state, its data and the mapper moved first, to `src/lib/app/look/`
+(#462). The mapper is split the same way in `src/lib/app/look/mapper/`:
 `look.mapper.ts` and its parts named for what they map
 (`look.mapper.lists.ts`, `look.mapper.trip.ts`, `look.mapper.photos.ts`),
 with what they share in `look.mapper.utils.ts`. Each round trip test sits
@@ -254,7 +259,7 @@ the why is in ADR 0002, 0003 and 0005.
   `organizationPolicy('<table>')` from `db/policy.ts`, or `userPolicy('<table>')`
   for a table each User keeps for themselves (the menu's pins, `pinned`), whose
   `user_id` the save command sets.
-- **One save command: `saveRows`** (`src/lib/rows/rows.remote.ts`). Every
+- **One save command: `saveRows`** (`src/lib/app/rows/rows.remote.ts`). Every
   change to a row (records, projects, panels, stops, entries, photos, status,
   Trash, roles) goes to the server through it as a batch of row changes,
   `{ changes: [{ changeId, table, id, operation: 'put' | 'delete', values }] }`.
@@ -267,7 +272,7 @@ the why is in ADR 0002, 0003 and 0005.
   The screens read and edit one copy of the organization's rows, and the
   sync loop sends what changed through `saveRows`: typing never waits on
   the server, and Not saved retries by itself. The copy and its loop left
-  the look state for the rows state in `src/lib/rows/` (#497), made once
+  the look state for the rows state in `src/lib/app/rows/` (#497), made once
   in `routes/(app)/+layout.svelte` with `fetchLists` and `fetchSelf` and
   read with `getRows()`; a test (`routes/(app)/layout.test.ts`) fails when
   another place makes one. A project's page hands its id to
@@ -275,11 +280,11 @@ the why is in ADR 0002, 0003 and 0005.
   `form` or `command` of its own. The offline spec (ADR 0006) later keeps
   this same copy on the phone.
 - **Adding a table** is one entry in the row registry
-  (`src/lib/rows/rows.schema.ts`: its columns with their Valibot checks, its
+  (`src/lib/app/rows/rows.schema.ts`: its columns with their Valibot checks, its
   parent, its scope), its Drizzle table (with `rowColumns()` and
-  `organizationPolicy`) named in `DRIZZLE_TABLES` of `src/lib/server/rows.ts`, and a
+  `organizationPolicy`) named in `DRIZZLE_TABLES` of `src/lib/app/server/rows.ts`, and a
   rule in the one permission check only if it has one of its own. Then
-  teach the mapper (`src/lib/look/mapper/look.mapper.ts`) both directions (screen
+  teach the mapper (`src/lib/app/look/mapper/look.mapper.ts`) both directions (screen
   state to rows, rows to screen state) and add a round trip test at the save
   seam (`look.mapper.test.ts`): state through the mapper, the save command and
   the queries back to equal state, order included. The save command and the
@@ -313,7 +318,7 @@ the why is in ADR 0002, 0003 and 0005.
   2026-11-28: "anytime that we have data that can be entered in by a user,
   there has to be a help icon next to it").** On a library `Input`,
   `Textarea` or `Select` it is `help={rows.helpOf('<where>.<input>')}`, with
-  the first draft of its text in `src/lib/start/help.ts`; before sign-in,
+  the first draft of its text in `src/lib/app/start/help.ts`; before sign-in,
   where there is no rows state, the text itself. A new key's row is also added to
   each database's `help_text` (the seed only fills a new one), and the SQL
   goes with the change, or the ? stays hidden. The help check
@@ -328,7 +333,7 @@ the why is in ADR 0002, 0003 and 0005.
 - **A release is a tag and a GitHub release, nothing else (#157).** Each
   push to dev runs `.github/workflows/release.yml`: it works the version
   out from the commit titles since the newest `v*` tag
-  (`src/lib/releases/releases.utils.ts`, breaking = major, feat = minor,
+  (`src/lib/app/releases/releases.utils.ts`, breaking = major, feat = minor,
   fix or perf = patch, else no release), tags dev's newest commit and
   publishes the GitHub release with notes shaped like What's New
   (`scripts/release.ts`, `--dry-run` previews, `--first` previews v1.0.0,
@@ -336,7 +341,7 @@ the why is in ADR 0002, 0003 and 0005.
   release, so dev stays a fast-forward of next. Never tag or publish by
   hand.
 - **The version comes from the tags.** A build reads them from git
-  (`src/lib/releases/releases.server.ts`; Vercel's copy has none, so it
+  (`src/lib/app/releases/releases.server.ts`; Vercel's copy has none, so it
   fetches them from the public repository) and writes the label into the
   app (`__APP_VERSION__`, `vite.config.ts`) and into What's New's history.
   On dev and main a build with something new is the release being made, so
@@ -361,7 +366,7 @@ the why is in ADR 0002, 0003 and 0005.
 - **A dev release is told in its highlights (Justin, 2026-11-28).**
   next.app lists every commit's `What's New:` line, his view as the
   developer. People on dev.app get each release in its own words instead,
-  `src/lib/releases/highlights.ts`, keyed by version: under Features, each
+  `src/lib/app/releases/highlights.ts`, keyed by version: under Features, each
   feature a short bold title in the dark text with one to three short
   highlights on light green bullets, then Fixes the same way on blue.
   dev.app's What's New and the release's GitHub notes show them in place of
@@ -388,7 +393,7 @@ the why is in ADR 0002, 0003 and 0005.
      `Better photo editor`. Each point says what the feature does for
      people, and what they should do about it when that matters (`Team
      members: please set up your signature here soon. The old Google Sheet
-     is going away.`). `src/lib/releases/highlights.test.ts` holds the
+     is going away.`). `src/lib/app/releases/highlights.test.ts` holds the
      shape: titles of five words at most, one to three points of 25 words at
      most, and none of the words of the work behind the app.
   2. **next.app shows them as they stand.** Its What's New has two tabs,
@@ -467,7 +472,7 @@ the why is in ADR 0002, 0003 and 0005.
   ends a section, so each section is one release's day, naming its version
   and linking its GitHub notes.
   The days and the notes written from them live in
-  `src/lib/releases/history.utils.ts`.
+  `src/lib/app/releases/history.utils.ts`.
 - **Every commit says what it did, in plain words (Justin, 2026-11-29).**
   Its message body carries one line per thing it did: `What's New: Pin
   anything to the menu.` Short, everyday words an eighth grader reads
@@ -485,7 +490,7 @@ the why is in ADR 0002, 0003 and 0005.
   fixups excepted. A version whose commits still carry none lists their
   titles. A feature or fix with no line goes under the GitHub notes'
   folded Other changes. The commits made before this rule have their words
-  in `src/lib/releases/notes.ts`, keyed by their title words, with the
+  in `src/lib/app/releases/notes.ts`, keyed by their title words, with the
   housekeeping of the versions that said only "Behind the scenes"; never
   add to it, write the line instead. The repository and its releases are
   public: no client names, data or screenshots in either.
@@ -505,10 +510,10 @@ src/service-worker/                the service worker: index.ts, its own tsconfi
                                    service-worker.utils.ts, what it stores and what a request gets, as
                                    plain tested functions
 src/routes/offline/                the Needs Internet screen the service worker shows
-src/lib/install/                   Install App: install.constants.ts, install.state.svelte.ts (it starts
+src/lib/app/install/               Install App: install.constants.ts, install.state.svelte.ts (it starts
                                    hearing the browser in src/hooks.client.ts) and install-how-to.svelte; used by
-                                   lib/menu/menu-account.svelte and routes/login/login.svelte
-src/lib/update/                    the update rule What's New's button follows, its test and the
+                                   lib/app/menu/menu-account.svelte and routes/login/login.svelte
+src/lib/app/update/                the update rule What's New's button follows, its test and the
                                    service worker's words; in lib because the service worker reads its
                                    one message (update.constants.ts) too
 ```
@@ -537,16 +542,16 @@ src/lib/update/                    the update rule What's New's button follows, 
   it, in the lasting store (`trident-lasting`), which no update empties;
   a new version removes from it only the files it no longer reads. They
   are named in `service-worker.utils.ts` by pdfjs-dist's names, and its
-  test fails when `lib/pdf/pdf.constants.ts` lists one it misses.
+  test fails when `lib/app/pdf/pdf.constants.ts` lists one it misses.
 - **The app answers the manifest; it is not a static file.** A file in the
   shared static folder would be the Website's manifest too. The name
   follows the address the manifest was asked on: `app.tridentcubed.com`
   gives "Trident Cubed" and "Trident", any other address gives "Trident
   Cubed Dev" and "Trident Dev". No setting and no environment variable.
 - **Addresses and icon names are written once,** in
-  `src/lib/install/install.constants.ts` (`MANIFEST_PATH`, `OFFLINE_PATH`,
+  `src/lib/app/install/install.constants.ts` (`MANIFEST_PATH`, `OFFLINE_PATH`,
   `WORKER_PATH`, the icon URLs, `LOGO`, `KEPT_STATIC`, `BLACK`). Import
-  them. The sign-in guard (`src/lib/server/guard.ts`) opens those paths
+  them. The sign-in guard (`src/lib/app/server/guard.ts`) opens those paths
   and files, each by its one address, to a signed-out browser, which asks
   for the manifest, the icons and the service worker with no session.
 - **The Needs Internet screen works alone.** The service worker answers
@@ -564,7 +569,7 @@ src/lib/update/                    the update rule What's New's button follows, 
   browser keeping its copy (`cache: 'no-cache'`). What's New then asks the browser to
   fetch the new service worker, since an open app loads no page and the
   browser looks for one only then. When to switch is the update rule
-  (`src/lib/update/update.state.svelte.ts`); change it there, test first.
+  (`src/lib/app/update/update.state.svelte.ts`); change it there, test first.
 - **Each request names its version (#401).** Vercel's Skew Protection
   keeps a browser on the deployment it started with by a cookie
   (`__vdpl`), and a request sent from a service worker is no page load to
@@ -574,7 +579,7 @@ src/lib/update/                    the update rule What's New's button follows, 
   (`__DEPLOYMENT_ID__`, written in by `vite.config.ts`), and a page load
   is asked of the newest one (`x-deployment-id` empty, `cache:
   'no-store'`). The server sets the cookie to the deployment that served
-  each page and marks the page `no-store` (`src/lib/server/pin.ts`), so
+  each page and marks the page `no-store` (`src/lib/app/server/pin.ts`), so
   the page's files come from the same one. Navigation preload stays off:
   the page is asked for here, and preload would ask a second time. Before
   #401 an install asked for the new files under the old cookie, got 404s
@@ -583,7 +588,7 @@ src/lib/update/                    the update rule What's New's button follows, 
   version out, What's New's X, a tap outside and Escape do what its button
   does. A reload made for the newest version that still brings an older
   page clears the service worker and its caches and reloads once per
-  version and tab (`src/lib/update/rescue.ts`).
+  version and tab (`src/lib/app/update/rescue.ts`).
 - **Ask the browser what it can do.** Install App knows three things, each
   asked of the browser: whether the app runs installed, whether a one-tap
   install was offered, whether an install just happened. Nothing reads the

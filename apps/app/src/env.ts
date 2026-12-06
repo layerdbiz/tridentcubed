@@ -1,5 +1,5 @@
 // The settings the app reads (Kit 3 `defineEnvVars`, from the `sv create` scaffold; read through
-// `$app/env/private`). Every one is optional, so the app builds and runs with none: `#lib/server/settings.ts`
+// `$app/env/private`). Every one is optional, so the app builds and runs with none: `#lib/app/server/settings.ts`
 // decides what a missing one means, and a production deployment names what it lacks on the login page.
 // The names are the contract the setup wizard writes to Vercel (spec #179).
 import { defineEnvVars } from '@sveltejs/kit/env';

@@ -17,7 +17,8 @@
  * - lib/prototypes/, lettered copies of real pieces at the real piece's place (`components/<tier>/<name>/<name>-a`) or
  *   whole pages (`pages/<topic>/`), named for their folder, and `+html/` for hand-written HTML until it is Svelte.
  *
- * Every app moves to the split lib, one ticket each; until then the check reads each app as it is. Nothing outside
+ * Every app moved to the split lib, one ticket each (#668, #670, #671, #672); the check still reads each app as it is,
+ * so a new app's first lib is held to the place rules until it is split. Nothing outside
  * lib/prototypes imports from it (`#lib/prototypes`), so a prototype never stands in for the real piece it copies.
  *
  * The place and components rules read `.svelte` files; the code files beside them (`.ts`, `.svelte.ts`) are not held

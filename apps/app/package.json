@@ -6,7 +6,8 @@
 		"node": "24.x"
 	},
 	"imports": {
-		"#lib": "./src/lib/index.js",
+		"#lib/app": "./src/lib/app/index.js",
+		"#lib/components": "./src/lib/components/index.js",
 		"#lib/*": "./src/lib/*",
 		"#app.css": "./src/app.css",
 		"#ui.css": "@layerd/ui/theme.css"
@@ -29,7 +30,7 @@
 		"db:generate": "drizzle-kit generate",
 		"db:push": "drizzle-kit push",
 		"db:studio": "drizzle-kit studio",
-		"db:sql": "vp test run src/lib/server/db/schema.test.ts -u",
+		"db:sql": "vp test run src/lib/app/server/db/schema.test.ts -u",
 		"db:seed-sql": "node scripts/seed-sql.ts",
 		"icons": "node scripts/icons.ts"
 	},

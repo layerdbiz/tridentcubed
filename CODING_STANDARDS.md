@@ -84,8 +84,9 @@ way the app's was settled (2026-11-29 and 2026-11-30):
 - **Nothing loose** in `src/lib` but the generated `index.ts`.
 
 **Every app moves to the split lib** (Justin, 2026-12-05, #668: "This needs
-to be done in every app"), one ticket each; Play is the first. Its `src/lib`
-holds only three folders, each with its own generated barrel, and no
+to be done in every app"), one ticket each: Play first (#668), then
+overview (#672), the site (#671) and the app (#670), so every app today is
+split, and a new one starts split. Its `src/lib` holds only three folders, each with its own generated barrel, and no
 catch-all `#lib`, so an import says where a piece comes from:
 
 - `lib/app/<place>/`, the app's own places as above (`#lib/app`);

@@ -1,9 +1,9 @@
 // The starting files (spec #179 "Files"; #183): the pictures the starting rows point at (customer icons and logos;
-// #185 adds the team's photos), shipped with the app in `src/lib/start` and named by a stable address, `/start/...`,
+// #185 adds the team's photos), shipped with the app in `src/lib/app/start` and named by a stable address, `/start/...`,
 // that rows keep. The address sends the browser on to the file as the build named it. Signed-in Users only, like
 // every address of the app but the login page.
 import { error } from '@sveltejs/kit';
-import { toStartFile } from '#lib/start/files.server.js';
+import { toStartFile } from '#lib/app/start/files.server.js';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = async ({ params }) => {

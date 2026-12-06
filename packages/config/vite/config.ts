@@ -89,7 +89,7 @@ export function createAppConfig({ root, prerender, paths, test, define }: AppCon
 			// SvelteKit's image tool (#483), before SvelteKit as its docs say: lighter copies of pictures the code brings in,
 			// made when the app is built, the files themselves left as they are. It takes every picture brought in with a
 			// query (`?format=webp`, `?enhanced`, and `?url` too), so a picture that must stay byte for byte is brought in
-			// without one (apps/app src/lib/start/files.ts).
+			// without one (apps/app src/lib/app/start/files.ts).
 			enhancedImages(),
 			sveltekit({
 				preprocess: vitePreprocess(),

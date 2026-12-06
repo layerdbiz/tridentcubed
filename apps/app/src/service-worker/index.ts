@@ -15,7 +15,7 @@
 // reader's files live in the lasting store, kept the first time a PDF needs each and left there by every update.
 import { immutable } from '$app/manifest';
 import { self } from '$app/service-worker';
-import { DEPLOYMENT_ID } from '#lib/update/update.constants.js';
+import { DEPLOYMENT_ID } from '#lib/app/update/update.constants.js';
 import {
 	LASTING_STORE,
 	answer,
