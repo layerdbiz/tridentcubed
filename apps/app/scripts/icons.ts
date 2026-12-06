@@ -1,9 +1,9 @@
 // Makes the home screen icons (#200) again: `pnpm --filter app icons`. Each is the dark-background logo
 // (packages/ui/static/branding/logo-dark.svg) on solid black, drawn by a browser and saved as a PNG into the shared
-// static folder under the names in src/lib/install/install.constants.ts. The files are committed; run this only when
+// static folder under the names in src/lib/app/install/install.constants.ts. The files are committed; run this only when
 // the logo changes, then look at every file before committing it.
 //
-// The browser is the PDF export's (src/lib/server/pdf-browser.ts): the local Chrome or Edge, or the one named by
+// The browser is the PDF export's (src/lib/app/server/pdf-browser.ts): the local Chrome or Edge, or the one named by
 // PUPPETEER_EXECUTABLE_PATH. A bare Vite server loads the app's code, as scripts/seed-sql.ts does.
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -64,8 +64,8 @@ const server = await createServer({
 	appType: 'custom'
 });
 try {
-	const install = await server.ssrLoadModule('/src/lib/install/install.constants.ts');
-	const { launchBrowser } = await server.ssrLoadModule('/src/lib/server/pdf-browser.ts');
+	const install = await server.ssrLoadModule('/src/lib/app/install/install.constants.ts');
+	const { launchBrowser } = await server.ssrLoadModule('/src/lib/app/server/pdf-browser.ts');
 	const icons = [
 		{ path: install.ICON_192, size: 192, share: PLAIN_SHARE, isMaskable: false },
 		{ path: install.ICON_512, size: 512, share: PLAIN_SHARE, isMaskable: false },

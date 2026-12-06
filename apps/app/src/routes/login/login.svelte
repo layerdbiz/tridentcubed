@@ -10,7 +10,8 @@
 	// and height", then "underneath it"); a phone keeps the tall top. Under everything is a small Install App link
 	// (#203), for a visitor who wants the app on their phone before signing in.
 	import { page } from '$app/state';
-	import { InstallHowTo, install, Version } from '#lib';
+	import { InstallHowTo, install } from '#lib/app';
+	import { Version } from '#lib/components';
 	import { fetchSignInWays, submitCode, submitEmail, submitProvider } from './login.remote';
 	import { readWaiting, toWaiting } from './waiting';
 	import { Button, Divider, Input } from '@layerd/ui';

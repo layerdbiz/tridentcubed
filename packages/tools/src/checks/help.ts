@@ -2,7 +2,7 @@
  * The help check (Justin, 2026-11-28: "Every input that we have, anytime that we have data that can be entered in
  * by a user, there has to be a help icon next to it"): every library `Input`, `Textarea` and `Select` the app
  * renders carries a `help`, which draws the ? beside its label. In the app that is `help={rows.helpOf('<key>')}`,
- * the text an Admin can change, with its first draft in apps/app/src/lib/start/help.ts; before sign-in, where there
+ * the text an Admin can change, with its first draft in apps/app/src/lib/app/start/help.ts; before sign-in, where there
  * is no rows state, it is the text itself.
  *
  * It reads each .svelte file under apps/app/src that imports one of them from @layerd/ui, finds every opening tag
@@ -138,7 +138,7 @@ export function run(args = process.argv.slice(2)): void {
 	}
 	if (failures) {
 		console.error(
-			"help: every Input, Textarea and Select in the app shows a help ?: give it help={rows.helpOf('<key>')} and its text in apps/app/src/lib/start/help.ts (apps/app/AGENTS.md).",
+			"help: every Input, Textarea and Select in the app shows a help ?: give it help={rows.helpOf('<key>')} and its text in apps/app/src/lib/app/start/help.ts (apps/app/AGENTS.md).",
 		);
 		process.exitCode = 1;
 	}

@@ -13,8 +13,8 @@
 // count as a page load: the new version's files came back "not found", so it never installed, and Reload brought
 // the old app back every time. So a request from here names its deployment: an install asks for its files from the
 // deployment it was built in, and a page load asks the newest one.
-import { KEPT_STATIC, MANIFEST_PATH, OFFLINE_PATH } from '#lib/install/install.constants.js';
-import { DEPLOYMENT_HEADER, TAKE_OVER } from '#lib/update/update.constants.js';
+import { KEPT_STATIC, MANIFEST_PATH, OFFLINE_PATH } from '#lib/app/install/install.constants.js';
+import { DEPLOYMENT_HEADER, TAKE_OVER } from '#lib/app/update/update.constants.js';
 
 /** What the rule reads of a request; a real `Request` fits. */
 export type AskedType = Pick<Request, 'method' | 'mode' | 'url'>;
@@ -65,7 +65,7 @@ export const LASTING_STORE = 'trident-lasting';
 // Where the build puts its files, each named for what it holds: a file there never changes under its name.
 const BUILT_PREFIX = '/_app/immutable/';
 
-// The PDF reader's files, by pdfjs-dist's names (lib/pdf/pdf.constants.ts and the worker pdf.utils.ts brings in):
+// The PDF reader's files, by pdfjs-dist's names (lib/app/pdf/pdf.constants.ts and the worker pdf.utils.ts brings in):
 // the character maps and the fonts by their kind, the decoders and the worker by name. The build adds a hash before
 // the extension.
 const READER_KINDS = ['.bcmap', '.pfb'];

@@ -1,7 +1,7 @@
 /* The Trident theme: the app's colours, font, text scale, corners and edges.
  *
  * The library (@layerd/ui) reads every value here from <html data-theme="trident"> (app.html, and the PDF export's
- * page in lib/server/export.ts). It turns each colour into eleven shades, 50 to 950, by mixing it with white or
+ * page in lib/app/server/export.ts). It turns each colour into eleven shades, 50 to 950, by mixing it with white or
  * black (packages/ui/src/lib/css/1-theme/colors.css), and its looks take their colours from those shades
  * (css/3-presets/presets.css): a component's `color` (base, neutral, primary, secondary, accent) and `appearance`
  * (heavy, lite, outline, ghost, glass, gradient) props, or the boolean shorthands (`primary`, `lite`...), pick the

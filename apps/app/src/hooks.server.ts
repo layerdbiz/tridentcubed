@@ -2,7 +2,7 @@
 // finds its session into `event.locals` (renewing it once a day of use) and who its User is (`locals.actor`: their
 // organization, role and Super admin flag, or a Guest with none), then passes the sign-in guard. A staff User's use of
 // the app stamps their Team record as seen (#185), at most once a minute, with the device the request came from (#331).
-// Every page keeps the browser on the version that served it (#401, lib/server/pin.ts), and its first-frame cover
+// Every page keeps the browser on the version that served it (#401, lib/app/server/pin.ts), and its first-frame cover
 // shows the Spinner's own picture (#486, app.html). Before all of it, a request on the go address's host reaches only
 // a signature's pictures and links (#604, `toGoGuard`).
 import { building } from '$app/env';
@@ -11,13 +11,13 @@ import type { Handle } from '@sveltejs/kit/hooks';
 import { sequence } from '@sveltejs/kit/hooks';
 import { svelteKitHandler } from 'better-auth/svelte-kit';
 import spinner from '#lib/components/atoms/spinner/spinner.gif';
-import { DEVICE_COOKIE } from '#lib/presence/presence.constants.js';
-import { toDevice } from '#lib/presence/presence.utils.js';
-import { findActor, stampSeen } from '#lib/server/access.js';
-import { type AccessType, isClosed, toGoGuard, toGuard } from '#lib/server/guard.js';
-import { toPinnedPage } from '#lib/server/pin.js';
-import { getServer } from '#lib/server/server.js';
-import { DEPLOYMENT_ID } from '#lib/update/update.constants.js';
+import { DEVICE_COOKIE } from '#lib/app/presence/presence.constants.js';
+import { toDevice } from '#lib/app/presence/presence.utils.js';
+import { findActor, stampSeen } from '#lib/app/server/access.js';
+import { type AccessType, isClosed, toGoGuard, toGuard } from '#lib/app/server/guard.js';
+import { toPinnedPage } from '#lib/app/server/pin.js';
+import { getServer } from '#lib/app/server/server.js';
+import { DEPLOYMENT_ID } from '#lib/app/update/update.constants.js';
 
 const handleSession: Handle = async ({ event, resolve }) => {
 	if (building) return resolve(event);

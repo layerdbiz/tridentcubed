@@ -3,7 +3,7 @@
 // signed-out visitor is on the login page (and lands here again after signing in), a Guest on Waiting for access.
 // Whether the project is this member's organization's is the app's own check, as for any project address.
 import { redirect } from '@sveltejs/kit';
-import { toReportAddress } from '#lib';
+import { toReportAddress } from '#lib/app';
 import type { RequestHandler } from './$types';
 
 export const GET: RequestHandler = ({ params }) => {

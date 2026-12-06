@@ -10,7 +10,7 @@ import {
 	ICON_MASKABLE_192,
 	ICON_MASKABLE_512,
 	MANIFEST_PATH
-} from '#lib';
+} from '#lib/app';
 import { toManifest } from './manifest.utils';
 
 function manifest(address: string) {

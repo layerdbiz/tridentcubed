@@ -8,7 +8,7 @@ const generated = [
 	'packages/config/ts/**',
 	'apps/*/src/lib/index.ts',
 	'apps/*/src/lib/*/index.ts',
-	'apps/app/src/lib/releases/releases.json',
+	'apps/app/src/lib/app/releases/releases.json',
 	'packages/ui/src/lib/index.ts',
 	'packages/ui/src/lib/base/index.ts',
 	'packages/ui/src/lib/base/helpers/index.ts',

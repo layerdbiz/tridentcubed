@@ -4,10 +4,10 @@
 import { form, getRequestEvent, query } from '$app/server';
 import { redirect } from '@sveltejs/kit';
 import * as v from 'valibot';
-import { CODE_MINUTES } from '#lib/server/auth.js';
-import { toNext } from '#lib/server/guard.js';
-import { getServer } from '#lib/server/server.js';
-import { sendCode, verifyCode } from '#lib/server/signin.js';
+import { CODE_MINUTES } from '#lib/app/server/auth.js';
+import { toNext } from '#lib/app/server/guard.js';
+import { getServer } from '#lib/app/server/server.js';
+import { sendCode, verifyCode } from '#lib/app/server/signin.js';
 
 const NOT_CONNECTED = 'The app is not connected yet.';
 

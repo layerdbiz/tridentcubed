@@ -18,14 +18,14 @@ const { remote } = vi.hoisted(() => ({
 			])
 		)
 }));
-vi.mock('#lib/activity/activity.remote.js', () =>
+vi.mock('#lib/app/activity/activity.remote.js', () =>
 	remote(['fetchActivity', 'recordActivity', 'fetchNotifications'])
 );
-vi.mock('#lib/auth/auth.remote.js', () => remote(['signOut', 'fetchSelf']));
-vi.mock('#lib/files/files.remote.js', () =>
+vi.mock('#lib/app/auth/auth.remote.js', () => remote(['signOut', 'fetchSelf']));
+vi.mock('#lib/app/files/files.remote.js', () =>
 	remote(['askUpload', 'fetchFileDetails', 'fetchFieldList'])
 );
-vi.mock('#lib/rows/rows.remote.js', () => remote(['fetchLists', 'fetchProject', 'saveRows']));
+vi.mock('#lib/app/rows/rows.remote.js', () => remote(['fetchLists', 'fetchProject', 'saveRows']));
 
 {
 	class NoopObserver {

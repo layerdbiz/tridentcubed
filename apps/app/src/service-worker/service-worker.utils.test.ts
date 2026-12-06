@@ -5,9 +5,9 @@
 // gets it (a built file an older version holds is copied, #571), what it removes when a new version takes over, and
 // the one message that lets a waiting version take over an open app (#202).
 import { describe, expect, it } from 'vite-plus/test';
-import { KEPT_STATIC, LOGO, OFFLINE_PATH } from '#lib/install/install.constants.js';
-import { LIBRARY_FILES } from '#lib/pdf/pdf.constants.js';
-import { DEPLOYMENT_HEADER, TAKE_OVER } from '#lib/update/update.constants.js';
+import { KEPT_STATIC, LOGO, OFFLINE_PATH } from '#lib/app/install/install.constants.js';
+import { LIBRARY_FILES } from '#lib/app/pdf/pdf.constants.js';
+import { DEPLOYMENT_HEADER, TAKE_OVER } from '#lib/app/update/update.constants.js';
 import {
 	type AskedType,
 	LASTING_STORE,

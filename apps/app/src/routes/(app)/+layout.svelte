@@ -28,12 +28,9 @@
 		LookState,
 		setLook,
 		openAddress,
-		ShellApp,
-		LoadingScreen,
-		LoadingScreenState,
-		setLoadingScreen,
-		Spinner
-	} from '#lib';
+		ShellApp
+	} from '#lib/app';
+	import { LoadingScreen, LoadingScreenState, setLoadingScreen, Spinner } from '#lib/components';
 	import { Button, mq } from '@layerd/ui';
 
 	let { children } = $props();
@@ -48,7 +45,7 @@
 	};
 
 	// What is saved (#183) starts from the server's rows and goes back through the rows state's sync loop, which sends
-	// the difference (lib/shell/shell-app.svelte tells it of each change). The server and the screen are handed in:
+	// the difference (lib/app/shell/shell-app.svelte tells it of each change). The server and the screen are handed in:
 	// the save command, the lists asked again, the note a change shows and the word that a project left.
 	const rows = setRows(
 		new RowsState({

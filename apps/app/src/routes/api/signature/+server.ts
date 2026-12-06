@@ -17,23 +17,23 @@
 // its `folder` (`banner`, `campaign`, `yearly`), `name`, `date` (`YYYY-MM-DD`, or empty), `version` and `link`; the
 // app builds its file name, refuses one taken in its folder, and answers the signature as it is now.
 //
-// The work and who may ask are in #lib/server/signature.ts and #lib/server/campaign.ts, how the pictures are made in
-// #lib/server/picture.ts. The sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks
+// The work and who may ask are in #lib/app/server/signature.ts and #lib/app/server/campaign.ts, how the pictures are made in
+// #lib/app/server/picture.ts. The sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks
 // again itself, as a remote function would.
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
-import { getServer } from '#lib/server/server.js';
+import { getServer } from '#lib/app/server/server.js';
 import {
 	CAMPAIGN_COMPANY,
 	REPORT_CROP_RATIOS,
 	MAX_LINK,
 	MAX_UPLOAD_BYTES,
 	toLiveOwnerParts
-} from '#lib';
-import { saveCampaign, uploadCampaign } from '#lib/server/campaign.js';
-import { addBanner } from '#lib/server/banner.js';
-import { readUpload, UPLOAD_TYPES } from '#lib/server/picture.js';
-import { readSignature, saveSignature, uploadSignature } from '#lib/server/signature.js';
+} from '#lib/app';
+import { saveCampaign, uploadCampaign } from '#lib/app/server/campaign.js';
+import { addBanner } from '#lib/app/server/banner.js';
+import { readUpload, UPLOAD_TYPES } from '#lib/app/server/picture.js';
+import { readSignature, saveSignature, uploadSignature } from '#lib/app/server/signature.js';
 import type { RequestHandler } from './$types';
 
 // Its own Vercel function: sharp loads only here, with time for a cold start and a few pictures made at once.

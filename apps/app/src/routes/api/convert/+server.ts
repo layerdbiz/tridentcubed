@@ -1,13 +1,13 @@
 // Converting a picture a device sent untouched (#294; ADR 0004): a HEIC Chrome cannot read on Windows or Android, a
 // TIFF, or a photo whose own copy fell short (#292). The upload helper asks once the bytes are in storage, and gives
 // the row the file's address only when this answers done. The work, who may ask (the member who sent it) and what is
-// kept are in #lib/server/convert.ts. The sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks
+// kept are in #lib/app/server/convert.ts. The sign-in guard refuses a signed-out visitor or a Guest before this runs; this checks
 // again itself, as a remote function would.
 import { json } from '@sveltejs/kit';
 import * as v from 'valibot';
-import { CONVERT_REQUEST } from '#lib';
-import { convertFile } from '#lib/server/convert.js';
-import { getServer } from '#lib/server/server.js';
+import { CONVERT_REQUEST } from '#lib/app';
+import { convertFile } from '#lib/app/server/convert.js';
+import { getServer } from '#lib/app/server/server.js';
 import type { RequestHandler } from './$types';
 
 // Its own Vercel function: sharp and libheif load only here, with time for a cold start and a full-size photo.
