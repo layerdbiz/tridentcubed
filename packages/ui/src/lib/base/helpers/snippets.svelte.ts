@@ -323,10 +323,10 @@ export type SnippetSpelling = {
 
 /**
  * Every spelling of every position, written out once (#681), so a piece looks up only the names it was given
- * rather than trying all 7,020 spellings each time it draws. A spelling one position lists twice keeps its first
+ * rather than trying every spelling of every position each time it draws. A spelling one position lists twice keeps its first
  * rank, as trying them in turn would.
  */
-export function createSnippetSpellings(): Map<string, SnippetSpelling[]> {
+function createSnippetSpellings(): Map<string, SnippetSpelling[]> {
 	const spellings = new Map<string, SnippetSpelling[]>();
 	for (const [position, base] of baseSnippetNames.entries()) {
 		const family = getFamily(base);

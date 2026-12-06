@@ -380,7 +380,7 @@
 	{/if}
 {/snippet}
 
-{#snippet inside(layout: Snippet)}
+{#snippet buttonInside(layout: Snippet)}
 	{#if hasLayoutItems}
 		{@render layout()}
 	{:else}
@@ -414,7 +414,7 @@
 						handleFormControlChange(target.checked);
 					}}
 				/>
-				{@render inside(layout)}
+				{@render buttonInside(layout)}
 			</label>
 		{:else if href}
 			<a
@@ -432,7 +432,7 @@
 					props.onclick?.(e);
 				}}
 			>
-				{@render inside(layout)}
+				{@render buttonInside(layout)}
 			</a>
 		{:else}
 			<button
@@ -449,7 +449,7 @@
 					props.onclick?.(e);
 				}}
 			>
-				{@render inside(layout)}
+				{@render buttonInside(layout)}
 			</button>
 		{/if}
 	{/snippet}

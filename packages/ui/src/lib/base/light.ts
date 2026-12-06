@@ -30,7 +30,7 @@ const GRID_PROPS = new Set([
  * Whether Root takes this prop for itself: a layout snippet, by any spelling of its position (`left`, `a1`, and since
  * #681 `leftCC`, `a1c3`, `tl` too), or one of the grid's props.
  */
-export function isLayoutProp(key: string): boolean {
+function isLayoutProp(key: string): boolean {
 	return GRID_PROPS.has(key) || resolvableSourceKeys.has(key);
 }
 
