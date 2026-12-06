@@ -4,7 +4,7 @@
 -->
 <script lang="ts">
 	import { Section, Text, Button, trackEvent } from '@layerd/ui';
-	import { getSectionsData } from '#lib';
+	import { getSectionsData } from '#lib/app';
 
 	interface CtaProps {
 		/** Where Contact Sales goes; off the home page it needs the leading slash */

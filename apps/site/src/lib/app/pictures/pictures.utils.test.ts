@@ -6,7 +6,7 @@ import { fileURLToPath } from 'node:url';
 import { describe, expect, it } from 'vite-plus/test';
 import { toPicturesLighter } from './pictures.utils';
 
-const STATIC = fileURLToPath(new URL('../../../../../packages/ui/static/', import.meta.url));
+const STATIC = fileURLToPath(new URL('../../../../../../packages/ui/static/', import.meta.url));
 const HEAVY_BYTES = 300 * 1024;
 
 // Every WebP over 300 KB in the folders the services and team Sheets name pictures in, by its address on the site.

@@ -7,7 +7,7 @@
 	},
 	"type": "module",
 	"imports": {
-		"#lib": "./src/lib/index.js",
+		"#lib/app": "./src/lib/app/index.js",
 		"#lib/*": "./src/lib/*",
 		"#ui.css": "@layerd/ui/theme.css"
 	},

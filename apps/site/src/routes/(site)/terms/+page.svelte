@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { Section } from '@layerd/ui';
-	import { Cta, Legal, LEGAL_DOCUMENTS } from '#lib';
+	import { Cta, Legal, LEGAL_DOCUMENTS } from '#lib/app';
 
 	const { title } = LEGAL_DOCUMENTS.terms;
 </script>

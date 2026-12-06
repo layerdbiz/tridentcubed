@@ -29,7 +29,7 @@
 		configureAds,
 		reportPhoneTap,
 		toLegalHref
-	} from '#lib';
+	} from '#lib/app';
 	let { children } = $props();
 
 	onMount(configureAds);
@@ -37,7 +37,7 @@
 	/**
 	 * Opens a footer legal link in the dialog; modified clicks open the route as usual.
 	 * @param {MouseEvent} event
-	 * @param {import('#lib').LegalKind} kind
+	 * @param {import('#lib/app').LegalKind} kind
 	 */
 	function openLegal(event, kind) {
 		if (event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)
