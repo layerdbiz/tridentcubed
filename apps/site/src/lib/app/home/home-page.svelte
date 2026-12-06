@@ -36,9 +36,9 @@
 		validateField,
 		reportLeadConversion,
 		Cta
-	} from '#lib';
+	} from '#lib/app';
 
-	import { getGlobeLocations, getGlobePorts } from '#lib/globe/globe.remote.js';
+	import { getGlobeLocations, getGlobePorts } from '#lib/app/globe/globe.remote.js';
 
 	// ✅ READ REACTIVE STATE BEFORE ANY AWAITS - This prevents reactivity loss!
 	// These values are read at the top of the component, before any async boundaries

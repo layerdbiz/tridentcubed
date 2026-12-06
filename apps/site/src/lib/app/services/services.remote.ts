@@ -1,5 +1,5 @@
 import { prerender } from '$app/server';
-import { toPicturesLighter } from '#lib/pictures/pictures.utils.js';
+import { toPicturesLighter } from '#lib/app/pictures/pictures.utils.js';
 
 // ✅ Export interface for TypeScript support in components
 export interface ServiceData {

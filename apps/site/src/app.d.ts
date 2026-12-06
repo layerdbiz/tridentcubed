@@ -14,7 +14,7 @@ declare global {
 		// interface Locals {}
 		// interface PageData {}
 		interface PageState {
-			legal?: import('#lib/legal/legal').LegalKind;
+			legal?: import('#lib/app/legal/legal').LegalKind;
 		}
 		// interface Platform {}
 	}

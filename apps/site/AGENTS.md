@@ -3,9 +3,12 @@
 Shared conventions: root `AGENTS.md`. The app layout rules in
 `../app/AGENTS.md` apply here too; this file holds what differs.
 
-- Data lives in `src/lib/<topic>/<topic>.remote.ts` (about, contact, email,
+- `src/lib` is split like Play's (#671, model #668): the site's places in
+  `lib/app/<place>/`, imported from the `#lib/app` barrel; `lib/components`
+  and `lib/prototypes` come when first needed. There is no catch-all `#lib`.
+- Data lives in `src/lib/app/<topic>/<topic>.remote.ts` (about, contact, email,
   faq, globe, icons, partners, sections, services, team, testimonials) and
-  is imported from the `#lib` barrel (Kit 3's `package.json#imports`; `$lib`
+  is imported from `#lib/app` (Kit 3's `package.json#imports`; `$lib`
   is gone). `prerender` for build-time
   content (`getXData`), `query` for Sheetari reads (`fetchX`), `form` for
   contact (`submitX`).
