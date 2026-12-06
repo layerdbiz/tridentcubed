@@ -9,7 +9,8 @@
 		"help": "./bin/help.js",
 		"symlinks": "./bin/symlinks.js",
 		"workspace": "./bin/workspace.js",
-		"folders": "./bin/folders.js"
+		"folders": "./bin/folders.js",
+		"reach": "./bin/reach.js"
 	},
 	"exports": {
 		".": {
@@ -31,7 +32,8 @@
 		"symlinks:check": "node -e \"import('./src/generators/symlinks.ts').then(m => m.checkSymlinks())\"",
 		"workspace": "node ./bin/workspace.js",
 		"test": "vp test run",
-		"folders": "node ./bin/folders.js"
+		"folders": "node ./bin/folders.js",
+		"reach": "node ./bin/reach.js"
 	},
 	"devDependencies": {
 		"@types/node": "^24.19.4",

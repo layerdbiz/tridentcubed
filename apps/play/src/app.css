@@ -1,2 +1,4 @@
 @import 'tailwindcss';
 @import '@layerd/ui/ui.css';
+/* Play's Chrome theme: what its own frame wears (#674). */
+@import './theme.css';

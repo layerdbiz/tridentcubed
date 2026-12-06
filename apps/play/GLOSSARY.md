@@ -59,6 +59,11 @@ _Avoid_: controls bar, bottom bar
 One control's row of choices in the App Bar's grey bar, each an icon with its name under it.
 _Avoid_: picks
 
+**Chrome theme**:
+The theme Play's own frame wears (its menu, the App Bar, its floating buttons): the library's theme variables set for
+Play's frame only, never for the pages Play shows, which wear the library as it is.
+_Avoid_: Play's styles, overrides
+
 **Frame**:
 The box inside Play's page that holds the page being shown. A docs page or a demo is framed at its own address with
 `?frame=on`, which draws only the page.

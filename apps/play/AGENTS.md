@@ -262,7 +262,8 @@ Devices, Direction, More.
 
 - **View**: Page, Screens or Present, the same three everywhere (Justin,
   2026-12-05: choices that came and went with the view confused him).
-  Present is dim on a page with one version.
+  Present is dim on a page with one version, and a line under the
+  choices says why, on a phone too (a dim choice is the Button's `disabled`).
 
 - **Versions**: one, or several side by side; while presenting, the one shown.
 - **Theme**: System, Light, Dark or Both. Components open on Both.
@@ -495,8 +496,16 @@ and the monorepo pull it in.
   classes (`theme-base`, `theme-heavy`, `bg-base-200-800`...). The library is
   frozen (Justin, 2026-11-30): never change `packages/ui` without his yes; a
   piece it lacks is built in this app from the library's base `Component`
-  (`app/shell/shell-float.svelte`, `components/organisms/app-bar/app-bar.svelte`), and a library piece is dressed from outside with classes
-  (the menu's Accordion).
+  (`app/shell/shell-float.svelte`, `components/organisms/app-bar/app-bar.svelte`).
+  A library piece is used through its props, then Play's **Chrome theme**
+  (`src/theme.css`, `data-theme="play"` on the shell, #674), then a class
+  that only places it (`CODING_STANDARDS.md`, "Library first"): the App Bar
+  Group's choices are `xxs` Buttons, lit as `base lite`, quiet as
+  `neutral ghost`, dim as `disabled`. The Chrome theme dresses only Play's
+  frame; every page Play shows is in a frame of its own and wears the
+  library as it is. The menu still reaches inside the Accordion and the
+  Button (listed in `packages/tools/reach.json`) until those pieces get the
+  knobs it needs, on Justin's yes.
 - The first link, `/kit/starter`, forwards to `/prototype/kit`, and the old
   `/library/...` and `/playground/...` addresses forward to `/demos/...` (`vercel.json`).
 - The site is public and so is this repository: made-up sample data only,

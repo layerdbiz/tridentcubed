@@ -49,7 +49,10 @@ export default defineConfig({
 		'apps/*/src/lib/**': 'node packages/tools/bin/folders.js',
 		// The help check (Justin, 2026-11-28): an app Input, Textarea or Select with no help ? stops the commit
 		// (packages/tools/src/checks/help.ts, apps/app/AGENTS.md).
-		'apps/app/src/**/*.svelte': 'node packages/tools/bin/help.js'
+		'apps/app/src/**/*.svelte': 'node packages/tools/bin/help.js',
+		// The reach check (Justin, 2026-12-05, #674): a class that reaches inside a piece or sets a theme variable
+		// stops the commit; use the piece's props and the app's theme file (packages/tools/src/checks/reach.ts).
+		'apps/*/src/**/*.{svelte,ts}': 'node packages/tools/bin/reach.js'
 	},
 	// The root's half of `pnpm dev`: the barrels watcher, run beside each app's dev server under
 	// `vp run --parallel` (packages/tools, the workspace launcher; invariant 5). The apps' tasks

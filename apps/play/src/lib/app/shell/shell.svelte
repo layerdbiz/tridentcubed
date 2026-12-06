@@ -2,7 +2,8 @@
      slides in over the page. While the menu is away its button floats at the top left of the page; while it is
      open, its close button is inside it, at the top (Justin, 2026-12-02). Its colours are the UI library's theme;
      it brings none of its own. In the Standalone view (`?view=standalone`, #641) there is no menu at all: the board
-     shows the page alone. -->
+     shows the page alone. It wears Play's Chrome theme (`data-theme="play"`, src/theme.css, #674): the library's own
+     theme variables, set for Play's frame only, since every page Play shows is in a frame of its own. -->
 <script lang="ts">
 	import { Button, Component } from '@layerd/ui';
 	import { page } from '$app/state';
@@ -16,7 +17,10 @@
 	const isAlone = $derived(page.url.searchParams.get('view') === 'standalone');
 </script>
 
-<Component class="theme-base fixed inset-0 flex overflow-hidden [text-size-adjust:100%]">
+<Component
+	data-theme="play"
+	class="theme-base fixed inset-0 flex overflow-hidden [text-size-adjust:100%]"
+>
 	{#if isAlone}
 		<!-- Standalone: no menu. -->
 	{:else if isWide()}
