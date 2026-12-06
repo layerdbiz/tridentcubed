@@ -4,7 +4,7 @@
 	 * @type multi
 	 * @layout horizontal
 	 */
-	import { Icon, Component } from '@layerd/ui';
+	import { Icon, Component, pickItemSources } from '@layerd/ui';
 	import type { ComponentProps, ComponentReturn } from '@layerd/ui';
 	import type { Snippet } from 'svelte';
 
@@ -174,6 +174,10 @@
 	const hasChildren = $derived(children !== undefined);
 	const hasText = $derived(!!(label || children));
 	const displayText = $derived(label || (!hasChildren ? 'Button' : undefined));
+
+	// Layout snippets (`left`, `center`, `leftCC`... #681, Justin, 2026-12-06): given any, the Button draws them on the
+	// base component's grid in its own element, in place of its icon and words, as any base component does.
+	const hasLayoutItems = $derived(Object.keys(pickItemSources(props)).length > 0);
 
 	// Resolve the layout from the explicit variant or the provided content.
 	const effectiveVariant = $derived.by(() => {
@@ -376,6 +380,14 @@
 	{/if}
 {/snippet}
 
+{#snippet buttonInside(layout: Snippet)}
+	{#if hasLayoutItems}
+		{@render layout()}
+	{:else}
+		{@render buttonContent()}
+	{/if}
+{/snippet}
+
 <!-- Template 
 ::::::::::::::::::::::::::::::::::::::::::::: -->
 <Component
@@ -384,7 +396,7 @@
 	base={!unstyled}
 	class={buttonClasses}
 >
-	{#snippet component({ props }: { props: ComponentReturn })}
+	{#snippet component({ props, layout }: { props: ComponentReturn; layout: Snippet })}
 		{#if isFormControl}
 			<label
 				{...props}
@@ -402,7 +414,7 @@
 						handleFormControlChange(target.checked);
 					}}
 				/>
-				{@render buttonContent()}
+				{@render buttonInside(layout)}
 			</label>
 		{:else if href}
 			<a
@@ -420,7 +432,7 @@
 					props.onclick?.(e);
 				}}
 			>
-				{@render buttonContent()}
+				{@render buttonInside(layout)}
 			</a>
 		{:else}
 			<button
@@ -437,7 +449,7 @@
 					props.onclick?.(e);
 				}}
 			>
-				{@render buttonContent()}
+				{@render buttonInside(layout)}
 			</button>
 		{/if}
 	{/snippet}

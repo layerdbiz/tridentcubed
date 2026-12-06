@@ -4,41 +4,15 @@
 // back. These say when that is, and what the root element is given on it: exactly what Root would give it. `observe`
 // takes the light path too (#563, Justin, 2026-11-30): the base component watches the element itself, the way the full
 // path does, without Root and the debug and scroll watchers it would build beside it.
-import { createComponent, mergeStyles, type ComponentRenderProps } from '@layerd/ui';
+import {
+	createComponent,
+	mergeStyles,
+	resolvableSourceKeys,
+	type ComponentRenderProps
+} from '@layerd/ui';
 
-/** The layout props, which Root takes for itself: the zones, cells, rows, columns, halves and layers, and the grid's. */
-export const LAYOUT_PROPS = new Set([
-	'topLeft',
-	'top',
-	'topRight',
-	'left',
-	'center',
-	'right',
-	'bottomLeft',
-	'bottom',
-	'bottomRight',
-	'a1',
-	'b1',
-	'c1',
-	'a2',
-	'b2',
-	'c2',
-	'a3',
-	'b3',
-	'c3',
-	'row1',
-	'row2',
-	'row3',
-	'col1',
-	'col2',
-	'col3',
-	'topHalf',
-	'bottomHalf',
-	'leftHalf',
-	'rightHalf',
-	'bg',
-	'full',
-	'fg',
+/** The grid's own props, which Root takes for itself. */
+const GRID_PROPS = new Set([
 	'grid',
 	'rail',
 	'rails',
@@ -51,6 +25,14 @@ export const LAYOUT_PROPS = new Set([
 	'gap',
 	'inset'
 ]);
+
+/**
+ * Whether Root takes this prop for itself: a layout snippet, by any spelling of its position (`left`, `a1`, and since
+ * #681 `leftCC`, `a1c3`, `tl` too), or one of the grid's props.
+ */
+function isLayoutProp(key: string): boolean {
+	return GRID_PROPS.has(key) || resolvableSourceKeys.has(key);
+}
 
 // The base component's own props, which never reach the element.
 const OWN_PROPS = new Set([
@@ -108,7 +90,7 @@ export function isLightRequest(props: Record<string, unknown>): boolean {
 	)
 		return false;
 	for (const key of Object.keys(props)) {
-		if (LAYOUT_PROPS.has(key) && hasValue(props[key])) return false;
+		if (isLayoutProp(key) && hasValue(props[key])) return false;
 	}
 	return true;
 }
@@ -133,7 +115,7 @@ export function toPlainProps(props: object): Record<PropertyKey, unknown> {
 export function toLightRootProps(props: Record<PropertyKey, unknown>): ComponentRenderProps {
 	const rest: Record<PropertyKey, unknown> = {};
 	for (const key of Reflect.ownKeys(props)) {
-		if (typeof key === 'string' && (OWN_PROPS.has(key) || LAYOUT_PROPS.has(key))) continue;
+		if (typeof key === 'string' && (OWN_PROPS.has(key) || isLayoutProp(key))) continue;
 		rest[key] = props[key];
 	}
 	// Read by key, symbols (attachments) too, which ComponentReturn's type leaves out.

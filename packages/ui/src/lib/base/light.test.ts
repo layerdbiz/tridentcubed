@@ -45,6 +45,19 @@ describe('isLightRequest', () => {
 	});
 });
 
+// #681: every spelling of a position is layout, not only its plain name; one given nothing to draw is not.
+describe('isLightRequest with layout snippets', () => {
+	it('is not light with a placed, ranged or short spelling of a position', () => {
+		for (const spelling of ['leftCC', 'a1c3', 'tl', 'row', 'b2LC', 'centerCC']) {
+			expect(isLightRequest({ [spelling]: () => {} }), spelling).toBe(false);
+		}
+	});
+
+	it('is light when a spelling of a position is given nothing', () => {
+		expect(isLightRequest({ tl: undefined, leftCC: '', a1c3: false, label: 'x' })).toBe(true);
+	});
+});
+
 describe('toLightRootProps', () => {
 	it("turns the styling props into theme classes, the caller's class last, and keeps the attributes", () => {
 		const props = toLightRootProps({

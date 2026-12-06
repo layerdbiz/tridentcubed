@@ -160,6 +160,16 @@ describe('Component', () => {
 		});
 	});
 
+	// #681: a position named with a place, a range or a short name is a layout snippet like `left`, and is drawn.
+	it('draws a layout snippet given by any spelling of its position', () => {
+		for (const spelling of ['leftCC', 'a1c3', 'tl', 'row', 'b2LC']) {
+			const { container, unmount } = render(Component, { props: { [spelling]: words } });
+
+			expect(container.querySelector('b')?.textContent, spelling).toBe('Words');
+			unmount();
+		}
+	});
+
 	it('still lays out through Root when asked for layout', () => {
 		const { container } = render(Component, {
 			props: { grid: 'rails', rails: 'content', children: words }

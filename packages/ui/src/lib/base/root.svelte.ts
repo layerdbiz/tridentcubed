@@ -341,71 +341,46 @@ export function getPlacementMode(
 	return isCanonical ? 'grid' : 'compact';
 }
 
-export function resolveSnippet(
-	base: string,
-	itemSources: RootItemSource,
-	mode: unknown,
-	ratio: unknown,
-	grid: unknown = 'full'
-): ResolvedItem | null {
-	const candidates = snippetLib.getSnippetCandidates(base);
-	const family = snippetLib.getFamily(base);
-	for (const candidate of candidates) {
-		const snippet = itemSources[candidate.key];
-		const key = candidate.place_modifier ? base + candidate.place_modifier : base;
-		const placeModifier = candidate.place_modifier;
-		const placementMode = getPlacementMode(candidate.is_canonical, family, mode, ratio, grid);
-
-		if (snippetLib.hasSnippet(snippet)) {
-			return {
-				base,
-				key,
-				label: candidate.key,
-				snippet,
-				className: snippetLib.toClassName(placeModifier, family, placementMode),
-				place_modifier: placeModifier,
-				placement_mode: placementMode,
-				is_canonical: candidate.is_canonical,
-				family
-			};
-		}
-
-		if (snippetLib.hasRenderableValue(snippet)) {
-			return {
-				base,
-				key,
-				label: candidate.key,
-				value: snippet,
-				className: snippetLib.toClassName(placeModifier, family, placementMode),
-				place_modifier: placeModifier,
-				placement_mode: placementMode,
-				is_canonical: candidate.is_canonical,
-				family
-			};
-		}
-	}
-	return null;
-}
-
+/**
+ * The layout snippets a piece was given, one per position, in the grid's order (`baseSnippetNames`). A position given
+ * more than one spelling takes its best-ranked spelling that has something to draw. Each name given is looked up
+ * once (#681); a name that is no spelling of a position is not drawn.
+ */
 export function resolveItems(
 	itemSources: RootItemSource,
 	mode: unknown,
 	ratio: unknown,
 	grid: unknown = 'full'
 ): ResolvedItem[] {
-	const resolved: ResolvedItem[] = [];
-	for (const group of [
-		snippetLib.cellNames,
-		snippetLib.rowNames,
-		snippetLib.colNames,
-		snippetLib.rangeNames,
-		snippetLib.halfNames,
-		snippetLib.specialNames
-	]) {
-		for (const name of group) {
-			const item = resolveSnippet(name, itemSources, mode, ratio, grid);
-			if (item) resolved.push(item);
+	type Winner = { spelling: snippetLib.SnippetSpelling; label: string; value: RootItemValue };
+	const winners: Winner[] = [];
+	for (const [label, value] of Object.entries(itemSources)) {
+		if (!snippetLib.hasSnippet(value) && !snippetLib.hasRenderableValue(value)) continue;
+		for (const spelling of snippetLib.snippetSpellings.get(label) ?? []) {
+			const best = winners[spelling.position];
+			if (!best || spelling.rank < best.spelling.rank) {
+				winners[spelling.position] = { spelling, label, value: value as RootItemValue };
+			}
 		}
+	}
+
+	const resolved: ResolvedItem[] = [];
+	for (const winner of winners) {
+		if (!winner) continue;
+		const { spelling, label, value } = winner;
+		const { base, family, place_modifier: placeModifier, is_canonical: isCanonical } = spelling;
+		const placementMode = getPlacementMode(isCanonical, family, mode, ratio, grid);
+		resolved.push({
+			base,
+			key: placeModifier ? base + placeModifier : base,
+			label,
+			...(snippetLib.hasSnippet(value) ? { snippet: value } : { value }),
+			className: snippetLib.toClassName(placeModifier, family, placementMode),
+			place_modifier: placeModifier,
+			placement_mode: placementMode,
+			is_canonical: isCanonical,
+			family
+		});
 	}
 	return resolved;
 }

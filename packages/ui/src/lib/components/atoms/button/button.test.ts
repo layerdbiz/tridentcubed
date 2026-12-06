@@ -1,4 +1,5 @@
 import { render, screen } from '@testing-library/svelte';
+import { createRawSnippet } from 'svelte';
 import { describe, expect, it } from 'vite-plus/test';
 import Button from './button.svelte';
 
@@ -83,5 +84,13 @@ describe('Button', () => {
 		expect(stacked.className).toContain('btn-variant-icon-text');
 		expect(row.className).not.toContain('btn-direction-vertical');
 		expect(stacked.hasAttribute('direction')).toBe(false);
+	});
+	// #681 (Justin, 2026-12-06): what is inside a Button is placed with layout snippets, as in any base component.
+	it('draws the layout snippets it is given, in its own element', () => {
+		const words = createRawSnippet(() => ({ render: () => '<b>Words</b>' }));
+		render(Button, { props: { label: 'Open', left: words, 'aria-label': 'Open' } });
+
+		const button = screen.getByRole('button', { name: 'Open' });
+		expect(button.querySelector('b')?.textContent).toBe('Words');
 	});
 });

@@ -310,19 +310,46 @@ export function getSnippetCandidates(base: string) {
 	return candidates;
 }
 
-export function createResolvableSourceKeySet(): Set<string> {
-	const keys = new Set<string>();
+/** One spelling of a position: which position (`base`, and its place in `baseSnippetNames`), how highly the spelling
+ * ranks among the position's own (its place in `getSnippetCandidates`, first wins), and what it says. */
+export type SnippetSpelling = {
+	base: string;
+	position: number;
+	rank: number;
+	family: ItemFamily;
+	place_modifier: string;
+	is_canonical: boolean;
+};
 
-	for (const name of baseSnippetNames) {
-		for (const candidate of getSnippetCandidates(name)) {
-			keys.add(candidate.key);
+/**
+ * Every spelling of every position, written out once (#681), so a piece looks up only the names it was given
+ * rather than trying every spelling of every position each time it draws. A spelling one position lists twice keeps its first
+ * rank, as trying them in turn would.
+ */
+function createSnippetSpellings(): Map<string, SnippetSpelling[]> {
+	const spellings = new Map<string, SnippetSpelling[]>();
+	for (const [position, base] of baseSnippetNames.entries()) {
+		const family = getFamily(base);
+		for (const [rank, candidate] of getSnippetCandidates(base).entries()) {
+			const listed = spellings.get(candidate.key) ?? [];
+			if (listed.some((spelling) => spelling.base === base)) continue;
+			listed.push({
+				base,
+				position,
+				rank,
+				family,
+				place_modifier: candidate.place_modifier,
+				is_canonical: candidate.is_canonical
+			});
+			spellings.set(candidate.key, listed);
 		}
 	}
-
-	return keys;
+	return spellings;
 }
 
-export const resolvableSourceKeys = createResolvableSourceKeySet();
+export const snippetSpellings = createSnippetSpellings();
+
+export const resolvableSourceKeys: ReadonlySet<string> = new Set(snippetSpellings.keys());
 
 export function pickItemSources(source: Record<string, unknown>): RootItemSource {
 	const picked: RootItemSource = {};
