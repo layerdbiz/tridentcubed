@@ -1,4 +1,9 @@
 /* COMPONENTS */
+// atoms
+export { default as Button, type ButtonProps } from "./components/atoms/button/button.svelte";
+export { default as ButtonA } from "./components/atoms/button/button-a.svelte";
+export { default as ButtonExample } from "./components/atoms/button/button.example.svelte";
+
 // organisms
 export { default as AppBar } from "./components/organisms/app-bar/app-bar.svelte";
 export { default as AppBarA } from "./components/organisms/app-bar/app-bar-a.svelte";
