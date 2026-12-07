@@ -95,7 +95,7 @@ A message that starts with `/<name>` runs that skill, even in a project
 thread, where it reaches you as plain text rather than a command. If the
 skill is in your list, invoke it. If it is not, which is always the case for
 skills marked `disable-model-invocation` (`/wayfinder`, `/grill-me`,
-`/to-tickets`, `/oneezy-merge` and others), Read
+`/to-tickets`, `/oneezy-git` and others), Read
 `~/.claude/skills/<name>/SKILL.md` and follow it, with the rest of the
 message as its arguments.
 
@@ -130,8 +130,8 @@ See docs/agents/domain.md.
 
 ### Branch status and landing
 `/oneezy-status` renders the read-only status report for the branch, its PR
-and its builds. `/oneezy-merge` commits, pushes and opens the PR;
-`/oneezy-merge into dev` also merges on green builds and cleans up,
+and its builds. `/oneezy-git merge` commits, pushes and opens the PR;
+`/oneezy-git merge into dev` also merges on green builds and cleans up,
 and runs only on Justin's word; dev takes next by fast-forward, never the
 skill's squash (Where work lands); both end with that report, which briefs the next agent when a wayfinder map
 is in play. Skills prefixed `oneezy-` are Justin's; the rest are
@@ -189,7 +189,7 @@ beside each holds only `@AGENTS.md`, so Claude Code loads the same rules
   `/codebase-design` (Justin, 2026-11-29).
 - **Plans before building.** Before any component, utility, route or other
   set of files is created or changed, show Justin the plan as a chat reply,
-  never a file, with `/oneezy-component`, and wait for his yes (A).
+  never a file, with `/oneezy-code`, and wait for his yes (A).
 - **Work from the monorepo root.** Never `cd` into an app or a package;
   reach a workspace with `pnpm --filter <name>` (Justin, 2026-11-28). The
   glossaries, standards and AGENTS files are read from the root.

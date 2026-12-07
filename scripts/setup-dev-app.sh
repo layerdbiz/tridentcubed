@@ -569,8 +569,8 @@ stage_vercel() {
 stage_merge() {
   stage "Land the work in dev"
   say "In the build thread (the chat where Claude built this), type this line:"
-  printf '\n      %s/oneezy-merge into dev%s\n\n' "$BOLD" "$RESET"
-  if _copy "/oneezy-merge into dev" 2>/dev/null; then note "(it's on your clipboard)"; fi
+  printf '\n      %s/oneezy-git merge into dev%s\n\n' "$BOLD" "$RESET"
+  if _copy "/oneezy-git merge into dev" 2>/dev/null; then note "(it's on your clipboard)"; fi
   say "Claude checks everything, then merges. The old prototype stays live meanwhile."
   pause "Press Enter once the build thread says it merged into dev."
 }
