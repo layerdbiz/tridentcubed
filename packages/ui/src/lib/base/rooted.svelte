@@ -265,26 +265,26 @@
 	const componentTotals = $derived(createTotalIndexes(total));
 	const componentTotal = $derived(componentTotals.length);
 
-	// Create utility instances for each component instance
+	// The helpers each instance asked for, and only those: a piece without debug, observe or scroll makes none.
 	const debugInstances = $derived(
-		Array.from(
-			{ length: componentTotal },
-			(_, i) => new DebugClass(() => elementRefs[i], { enabled: shouldShowBoxDebug })
-		)
+		shouldShowBoxDebug
+			? Array.from({ length: componentTotal }, (_, i) => new DebugClass(() => elementRefs[i]))
+			: []
 	);
 
 	const observeInstances = $derived(
-		Array.from({ length: componentTotal }, (_, i) => {
-			// Handle both boolean and ObserveOptions
-			return new ObserveClass(() => elementRefs[i], toObserveOptions(observe));
-		})
+		observe
+			? Array.from(
+					{ length: componentTotal },
+					(_, i) => new ObserveClass(() => elementRefs[i], toObserveOptions(observe))
+				)
+			: []
 	);
 
 	const scrollInstances = $derived(
-		Array.from(
-			{ length: componentTotal },
-			(_, i) => new ScrollClass(() => elementRefs[i], { enabled: scroll })
-		)
+		scroll
+			? Array.from({ length: componentTotal }, (_, i) => new ScrollClass(() => elementRefs[i]))
+			: []
 	);
 	let persistAutoSaveSignature = $state<string | null>(null);
 
