@@ -1,4 +1,4 @@
-<!-- How Play draws a Button prototype (#684): one version of the Button (`piece`: Main or A, both in this folder) in
+<!-- How Play draws a Button prototype (#684): one version of the Button (`piece`: Main, A or B, all in this folder) in
      every variant, size and look the apps use, so the versions can be flipped and compared. Every word is made up;
      Play is public. -->
 <script lang="ts">
