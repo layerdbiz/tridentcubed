@@ -19,7 +19,11 @@
 	// it out and the base props work.
 	import {
 		isLightRequest,
+		isQuickRequest,
+		mergeStyles,
 		normalizeComponentTag,
+		pickItemSources,
+		toQuickLayout,
 		ObserveTrackClass,
 		toLightRootProps,
 		toPlainProps,
@@ -36,6 +40,24 @@
 	// they came.
 	const handed = $derived(toPlainProps(props));
 	const isLight = $derived(isLightRequest(handed));
+	// The quick path (#681): layout snippets and nothing else of Root's, placed without Root.
+	const quick = $derived.by(() => {
+		if (isLight || !isQuickRequest(handed)) return undefined;
+		const sources = pickItemSources(handed);
+		if (!Object.keys(sources).length) return undefined;
+		const tag = String(normalizeComponentTag(handed.tag as ComponentProps['tag']));
+		const layout = toQuickLayout(sources, handed.mode, tag);
+		const element = toLightRootProps(handed);
+		return {
+			tag,
+			items: layout.items,
+			props: {
+				...element,
+				class: `${layout.className} ${element.class}`.trim(),
+				style: mergeStyles(element.style as string | undefined, layout.style)
+			}
+		};
+	});
 	// The light path's watch, only for a piece that asks for one, made again only when `observe` itself changes.
 	const watching = $derived(
 		isLight && props.observe ? new ObserveTrackClass(props.observe) : undefined
@@ -91,6 +113,27 @@
 		onchange={ignore}
 	>
 		{@render layout()}
+	</svelte:element>
+{:else if quick}
+	<svelte:element
+		this={quick.tag}
+		{...quick.props}
+		oninput={ignore}
+		onchange={ignore}
+	>
+		{#each quick.items as item (item.key)}
+			<svelte:element
+				this={item.tag}
+				class={item.className}
+				style={item.style}
+			>
+				{#if item.snippet}
+					{@render item.snippet()}
+				{:else}
+					{item.value}
+				{/if}
+			</svelte:element>
+		{/each}
 	</svelte:element>
 {:else}
 	<Rooted

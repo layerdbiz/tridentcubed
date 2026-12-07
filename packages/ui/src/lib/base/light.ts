@@ -96,6 +96,33 @@ export function isLightRequest(props: Record<string, unknown>): boolean {
 }
 
 /**
+ * Whether a component asking for layout snippets can take the quick path (#681): it gives layout snippets and, of
+ * Root's own props, only `mode`, and none of the base props that need the full path (debug, observe, scroll, persist,
+ * total, snippet settings, a root override, a bound value). Root's own work is then only placing the snippets.
+ */
+export function isQuickRequest(props: Record<string, unknown>): boolean {
+	if (props.debug || props.scroll || props.persist || props.observe || props.component)
+		return false;
+	if (props.total !== undefined) return false;
+	if (props.snippets && Object.keys(props.snippets).length) return false;
+	if (
+		BOUND_TAGS.has(
+			String(props.tag ?? '')
+				.trim()
+				.toLowerCase()
+		)
+	)
+		return false;
+	let hasSnippet = false;
+	for (const key of Object.keys(props)) {
+		if (!hasValue(props[key])) continue;
+		if (resolvableSourceKeys.has(key)) hasSnippet = true;
+		else if (key !== 'mode' && GRID_PROPS.has(key)) return false;
+	}
+	return hasSnippet;
+}
+
+/**
  * What a component was handed, as one plain object read once. Props reach a library piece through Svelte's proxies,
  * one inside another for each piece that hands them on (a Chip's to the base component's), and every read walks all
  * of them; the light path asks twice (is it light, what does the element get), so it reads a plain copy (#381: a

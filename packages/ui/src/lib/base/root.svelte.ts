@@ -1126,3 +1126,79 @@ export function createItemDebugAttributes(
 		'data-grid-row-end': item.placement?.row_end
 	};
 }
+
+/** One layout snippet on the quick path, ready to draw. */
+export type QuickItem = {
+	key: string;
+	tag: string;
+	className: string;
+	style: string | undefined;
+	snippet?: ItemSnippet;
+	value?: RootItemValue;
+};
+
+/**
+ * Where the layout snippets go when a piece asks for nothing else of Root: no grid, rails, ratio, tracks, gap,
+ * placement, debug or snippet settings, only a mode at most. The same placement Root works out for that piece,
+ * read once without Root's machinery (the quick path, #681), so a piece built from layout snippets draws as quickly
+ * as it can. Anything more goes through Root.
+ */
+export function toQuickLayout(
+	itemSources: RootItemSource,
+	mode: unknown,
+	tag: string
+): { className: string; style: string | undefined; items: QuickItem[] } {
+	const rootGrid: GridValue = 'full';
+	const resolved = resolveItems(itemSources, mode, '', rootGrid);
+	const tracks = getUsageEnvelope(resolved);
+	const usesGrid = hasGridPlacement(resolved);
+	const usesCompact = hasCompactPlacement(resolved);
+	const usesFit = hasFitPlacement(resolved);
+	const usesFill = hasFillPlacement(resolved);
+	const colTracks = getDefaultColTracks(
+		tracks.cols,
+		usesGrid,
+		usesCompact,
+		usesFit,
+		usesFill,
+		false
+	);
+	const rowTracks = getDefaultRowTracks(
+		tracks.rows,
+		usesGrid,
+		usesCompact,
+		usesFit,
+		usesFill,
+		false
+	);
+	const colConfig: TrackConfig = { tracks: colTracks, is_pruned: true, kind: 'default' };
+	const rowConfig: TrackConfig = { tracks: rowTracks, is_pruned: true, kind: 'default' };
+	const content = getAutoRootContent(tracks.cols, false);
+	const itemTag = getItemTag(tag);
+	const items: QuickItem[] = [];
+	for (const item of addPlacement(resolved, rowConfig, colConfig, tracks, rootGrid)) {
+		items.push({
+			key: item.key,
+			tag: itemTag,
+			className: item.className,
+			style: mergeStyles(
+				`--grid-column: ${item.grid_column}`,
+				`--grid-row: ${item.grid_row}`,
+				item.place_self ? `--grid-place-self: ${item.place_self}` : undefined
+			),
+			snippet: item.snippet,
+			value: item.value
+		});
+	}
+	return {
+		className: 'root-grid',
+		style: mergeStyles(
+			`--grid-template-columns: ${(colTracks.length ? colTracks : ['auto']).join(' ')}`,
+			`--grid-template-rows: ${(rowTracks.length ? rowTracks : ['auto']).join(' ')}`,
+			'--grid-row-gap: 0px',
+			'--grid-col-gap: 0px',
+			content ? `--grid-place-content: ${content}` : undefined
+		),
+		items
+	};
+}
