@@ -121,7 +121,7 @@ Justin, 2026-12-05 (`apps/play/docs/adr/0001-*.md`):
 
 ### Pieces to copy
 
-What `/oneezy-component` copies in this repo, kind by kind:
+What `/oneezy-code` copies in this repo, kind by kind:
 
 | Kind | Copy | What it shows |
 | --- | --- | --- |
