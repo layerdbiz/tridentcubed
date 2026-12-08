@@ -776,6 +776,37 @@
 {@render (root ?? defaultRootRenderer)({ props: rootProps, layout })}
 
 <style lang="postcss">
+	/* Where the grid's tracks and its layout snippets go, in Tailwind's base layer (Justin, 2026-12-08): a class on the
+	 * piece or on a snippet's cell (`grid-cols-*`, `col-start-*`, `self-end`, and their `md:` and `@md:` forms) is a
+	 * utility, a later layer, so it re-arranges them at a screen or box size. The rest of the grid stays unlayered.
+	 * Tailwind's layer order is named first, because the first stylesheet to name a layer fixes its place. */
+	@layer theme, base, components, utilities;
+	@layer base {
+		:global {
+			.root-grid {
+				grid-template-columns: var(--grid-template-columns);
+				grid-template-rows: var(--grid-template-rows);
+			}
+
+			:where(.root-grid, .root-grid > .is-snippet-zone)
+				> :where(
+					.is-cell,
+					.is-row,
+					.is-col,
+					.is-range,
+					.is-half,
+					.is-full,
+					.is-bg,
+					.is-fg,
+					.is-debug
+				) {
+				grid-column: var(--grid-column, auto);
+				grid-row: var(--grid-row, auto);
+				place-self: var(--grid-place-self, auto);
+			}
+		}
+	}
+
 	:global {
 		.root-grid {
 			--tl: start start;
@@ -810,8 +841,6 @@
 			min-height: 0;
 			aspect-ratio: var(--grid-ratio);
 			grid-column: var(--grid-column);
-			grid-template-columns: var(--grid-template-columns);
-			grid-template-rows: var(--grid-template-rows);
 			place-items: var(--grid-place-items);
 			place-content: var(--grid-place-content);
 		}
@@ -939,9 +968,6 @@
 			position: relative;
 			min-width: 0;
 			min-height: 0;
-			grid-column: var(--grid-column, auto);
-			grid-row: var(--grid-row, auto);
-			place-self: var(--grid-place-self, auto);
 		}
 
 		.root-grid > .is-rail-fallback {
