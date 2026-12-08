@@ -4,6 +4,7 @@ export { default as Button, type ButtonProps } from "./components/atoms/button/b
 export { default as ButtonA } from "./components/atoms/button/button-a.svelte";
 export { default as ButtonB } from "./components/atoms/button/button-b.svelte";
 export { default as ButtonC } from "./components/atoms/button/button-c.svelte";
+export { default as ButtonD } from "./components/atoms/button/button-d.svelte";
 export { default as ButtonExample } from "./components/atoms/button/button.example.svelte";
 
 // organisms
