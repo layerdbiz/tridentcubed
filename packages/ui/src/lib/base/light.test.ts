@@ -26,10 +26,23 @@ describe('isLightRequest', () => {
 		}
 	});
 
+	// #707: a rail only places the piece, a class and a column Root would give it too.
+	it('is light when only placed on a rail', () => {
+		expect(isLightRequest({ rail: 'content', label: 'Words' })).toBe(true);
+		expect(
+			isLightRequest({ rail: 'gutter-lg', inset: 'md', primary: true, children: () => {} })
+		).toBe(true);
+	});
+
+	it("is not light on a rail with nothing in it, so Root shows the rail's name", () => {
+		expect(isLightRequest({ rail: 'content' })).toBe(false);
+	});
+
 	it('is not light with any layout, base prop or bound value', () => {
 		for (const props of [
 			{ grid: 'rails' },
-			{ rail: 'content' },
+			{ rails: 'content' },
+			{ rail: 'content', gap: '1rem' },
 			{ gap: '1rem' },
 			{ left: () => {} },
 			{ debug: true },

@@ -155,111 +155,27 @@ export const canonicalRails: Record<string, RailDefinition> = {
 	}
 };
 
+// The ladder's lines from the outside in, each with its short name: the start lines, the centre, then the end lines.
+const RAIL_LADDER = [
+	['full', 'full'],
+	['xxl', 'xxl'],
+	['xl', 'xl'],
+	['lg', 'lg'],
+	['md', 'content'],
+	['sm', 'sm'],
+	['xs', 'xs']
+] as const;
+
 const defaultRailDebugLines: RailDebugLine[] = [
-	{
-		key: 'content-full-start',
-		label: 'full',
-		kind: 'named',
-		side: 'start',
-		line: 'content-full-start'
-	},
-	{
-		key: 'content-xxl-start',
-		label: 'xxl',
-		kind: 'named',
-		side: 'start',
-		line: 'content-xxl-start'
-	},
-	{
-		key: 'content-xl-start',
-		label: 'xl',
-		kind: 'named',
-		side: 'start',
-		line: 'content-xl-start'
-	},
-	{
-		key: 'content-lg-start',
-		label: 'lg',
-		kind: 'named',
-		side: 'start',
-		line: 'content-lg-start'
-	},
-	{
-		key: 'content-md-start',
-		label: 'content',
-		kind: 'named',
-		side: 'start',
-		line: 'content-md-start'
-	},
-	{
-		key: 'content-sm-start',
-		label: 'sm',
-		kind: 'named',
-		side: 'start',
-		line: 'content-sm-start'
-	},
-	{
-		key: 'content-xs-start',
-		label: 'xs',
-		kind: 'named',
-		side: 'start',
-		line: 'content-xs-start'
-	},
-	{
-		key: 'content-center',
-		kind: 'named',
-		side: 'center',
-		line: 'content-center'
-	},
-	{
-		key: 'content-xs-end',
-		label: 'xs',
-		kind: 'named',
-		side: 'end',
-		line: 'content-xs-end'
-	},
-	{
-		key: 'content-sm-end',
-		label: 'sm',
-		kind: 'named',
-		side: 'end',
-		line: 'content-sm-end'
-	},
-	{
-		key: 'content-md-end',
-		label: 'content',
-		kind: 'named',
-		side: 'end',
-		line: 'content-md-end'
-	},
-	{
-		key: 'content-lg-end',
-		label: 'lg',
-		kind: 'named',
-		side: 'end',
-		line: 'content-lg-end'
-	},
-	{
-		key: 'content-xl-end',
-		label: 'xl',
-		kind: 'named',
-		side: 'end',
-		line: 'content-xl-end'
-	},
-	{
-		key: 'content-xxl-end',
-		label: 'xxl',
-		kind: 'named',
-		side: 'end',
-		line: 'content-xxl-end'
-	},
-	{
-		key: 'content-full-end',
-		label: 'full',
-		kind: 'named',
-		side: 'end',
-		line: 'content-full-end'
-	}
+	...RAIL_LADDER.map(([step, label]): RailDebugLine => {
+		const line = `content-${step}-start`;
+		return { key: line, label, kind: 'named', side: 'start', line };
+	}),
+	{ key: 'content-center', kind: 'named', side: 'center', line: 'content-center' },
+	...[...RAIL_LADDER].reverse().map(([step, label]): RailDebugLine => {
+		const line = `content-${step}-end`;
+		return { key: line, label, kind: 'named', side: 'end', line };
+	})
 ];
 
 function createRailAliasMap(): Record<string, string> {
@@ -361,18 +277,13 @@ export function getRailInset(value: unknown, inset?: unknown): string | undefine
 	return undefined;
 }
 
+/**
+ * The class that names a rail: its canonical name only, since every alias folds into it first (`popout` gives
+ * `is-rail-lg`), so the styles write each rail once.
+ */
 export function getRailClassNames(value: unknown, prefix = 'is-rail'): string {
 	const railKey = normalizeRail(value);
-	if (!railKey) return '';
-
-	const classNames = new Set<string>([railKey]);
-	for (const alias of canonicalRails[railKey]?.aliases ?? []) {
-		classNames.add(toRailKey(alias));
-	}
-
-	return Array.from(classNames)
-		.map((name) => `${prefix}-${name}`)
-		.join(' ');
+	return railKey ? `${prefix}-${railKey}` : '';
 }
 
 export function getRailClassName(value: unknown): string {
