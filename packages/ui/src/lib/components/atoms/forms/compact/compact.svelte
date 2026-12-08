@@ -50,9 +50,9 @@
 	{...props}
 	class={['field-compact', className].filter(Boolean).join(' ')}
 >
-	{#snippet component({ props: root }: ComponentRenderArgs)}
+	{#snippet component({ props: attrs }: ComponentRenderArgs)}
 		<input
-			{...root}
+			{...attrs}
 			bind:value
 			aria-labelledby={labelledby}
 			aria-label={labelledby ? undefined : label}

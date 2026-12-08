@@ -74,7 +74,7 @@
 		rel,
 		type = 'button',
 		name,
-		...rest
+		...props
 	}: ButtonProps = $props();
 
 	// The icon before the words: the toggled one while it is on.
@@ -86,7 +86,7 @@
 
 	// Everything the base component draws with: what the Button was given, plus its element, look and press.
 	const attrs = $derived({
-		...rest,
+		...props,
 		...(href
 			? {
 					tag: 'a',
@@ -96,9 +96,9 @@
 				}
 			: { tag: 'button', type, name }),
 		base: true,
-		class: rest.unstyled
-			? rest.class
-			: `button ${padding === 'none' ? 'p-0' : LAYOUTS[layout]} ${isFull ? 'w-full' : ''} ${isFull && align === 'center' ? 'justify-center' : ''} ${rest.class ?? ''}`,
+		class: props.unstyled
+			? props.class
+			: `button ${padding === 'none' ? 'p-0' : LAYOUTS[layout]} ${isFull ? 'w-full' : ''} ${isFull && align === 'center' ? 'justify-center' : ''} ${props.class ?? ''}`,
 		onclick: toggle
 	});
 
@@ -120,7 +120,7 @@
 			toggled = !toggled;
 			onToggle?.(toggled);
 		}
-		(rest.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
+		(props.onclick as ((event: MouseEvent) => void) | undefined)?.(event);
 	}
 </script>
 

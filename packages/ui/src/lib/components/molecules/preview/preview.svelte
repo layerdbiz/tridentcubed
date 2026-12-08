@@ -171,8 +171,8 @@
 	{...props}
 	class={props.class}
 >
-	{#snippet component({ props: componentProps })}
-		<div {...componentProps}>
+	{#snippet component({ props: attrs })}
+		<div {...attrs}>
 			<!-- View Toggle Buttons -->
 			<div class="preview-controls">
 				<div class="preview-controls-left">

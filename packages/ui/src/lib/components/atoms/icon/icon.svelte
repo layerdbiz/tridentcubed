@@ -201,9 +201,9 @@
 	{...props}
 	class={rootClass}
 >
-	{#snippet component({ props: root })}
+	{#snippet component({ props: attrs })}
 		{#if all}
-			<div {...root}>
+			<div {...attrs}>
 				{#each iconsToDisplay as iconName}
 					<i
 						class="icon icon-{iconName}"
@@ -224,7 +224,7 @@
 				{role}
 				aria-hidden={ariaHidden}
 				aria-label={ariaLabel}
-				{...root as unknown as SVGAttributes<SVGSVGElement>}
+				{...attrs as unknown as SVGAttributes<SVGSVGElement>}
 			>
 				<g stroke="currentColor">
 					<circle
@@ -269,7 +269,7 @@
 				{role}
 				aria-hidden={ariaHidden}
 				aria-label={ariaLabel}
-				{...root}
+				{...attrs}
 			></i>
 		{/if}
 	{/snippet}

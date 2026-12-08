@@ -57,7 +57,7 @@
 	// A colour or appearance given as a shorthand (`accent`, `lite`) wins over the defaults, as on any base component.
 	const COLORS = ['base', 'neutral', 'primary', 'secondary', 'accent', 'danger'] as const;
 	const APPEARANCES = ['heavy', 'lite', 'outline', 'ghost', 'glass', 'gradient'] as const;
-	const themed = $derived({
+	const attrs = $derived({
 		...props,
 		color: COLORS.find((each) => props[each] === true) ?? color,
 		appearance: APPEARANCES.find((each) => props[each] === true) ?? appearance
@@ -68,11 +68,11 @@
 		'flex h-[2.75em] w-[3em] shrink-0 items-center justify-center rounded-full text-current transition-colors hover:bg-current/15 active:bg-current/25 *:size-[1.75em]';
 </script>
 
-<Component {...themed}>
-	{#snippet component({ props: root }: { props: ComponentReturn })}
+<Component {...attrs}>
+	{#snippet component({ props: attrs }: { props: ComponentReturn })}
 		<nav
-			{...root}
-			class={['selection-bar flex h-[3.5em] items-center rounded-full px-[0.375em]', root.class]}
+			{...attrs}
+			class={['selection-bar flex h-[3.5em] items-center rounded-full px-[0.375em]', attrs.class]}
 			aria-label={label}
 		>
 			{#if hasCount}

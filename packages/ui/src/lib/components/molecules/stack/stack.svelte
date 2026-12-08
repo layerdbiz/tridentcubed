@@ -51,8 +51,8 @@
 	{...props}
 	tag="span"
 	class={`stack flex items-center ${className}`}
-	>{#snippet component({ props: root }: ComponentRenderArgs)}<span
-			{...root}
+	>{#snippet component({ props: attrs }: ComponentRenderArgs)}<span
+			{...attrs}
 			style="--size: {size}px; --tuck: {-size * overlap}px"
 			data-more={items.length > max ? `+${items.length - max}` : undefined}
 			>{#each shown as item, index (item.id)}<span

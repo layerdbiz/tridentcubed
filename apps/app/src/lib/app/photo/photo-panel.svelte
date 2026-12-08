@@ -73,7 +73,7 @@
 		ondelete = undefined,
 		onsave,
 		class: className = '',
-		...rest
+		...props
 	}: {
 		/** Its pictures, in order; the editor opens on them. */
 		group: GroupType;
@@ -211,7 +211,7 @@
 	{columns}
 	{cell}
 	class={className}
-	{...rest}
+	{...props}
 	{@attach sortable(sortKey, move, zones, selecting?.pick)}
 	{@attach (node) => {
 		grid = node;

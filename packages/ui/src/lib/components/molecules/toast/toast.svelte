@@ -89,27 +89,27 @@
 </script>
 
 <Component {...props}>
-	{#snippet component({ props: root }: { props: ComponentReturn })}
+	{#snippet component({ props: attrs }: { props: ComponentReturn })}
 		{#if onclick && !progress && !items}
 			<div
 				role="status"
 				aria-live="polite"
 			>
-				{@render box(root, false)}
+				{@render box(attrs, false)}
 			</div>
 		{:else}
-			{@render box(root, true)}
+			{@render box(attrs, true)}
 		{/if}
 	{/snippet}
 </Component>
 
 <!-- The box that shows: a button for a tap, its own status region otherwise. -->
-{#snippet box(root: ComponentReturn, isRegion: boolean)}
-	{@const look = root.class ?? ''}
+{#snippet box(attrs: ComponentReturn, isRegion: boolean)}
+	{@const look = attrs.class ?? ''}
 	{#if isShown}
 		<svelte:element
 			this={isRegion ? 'div' : 'button'}
-			{...root}
+			{...attrs}
 			type={isRegion ? undefined : 'button'}
 			class={`${look} ${/\btheme-/.test(look) ? '' : 'bg-secondary text-surface'} text-sm shadow-xl ${shape}`.trim()}
 			role={isRegion ? 'status' : undefined}

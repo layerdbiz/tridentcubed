@@ -161,10 +161,10 @@
 <!-- Container Variants
 ::::::::::::::::::::::::::::::::::::::::::::: -->
 <!-- Div Container (with children) -->
-{#snippet divContainer(containerProps: any)}
+{#snippet divContainer(attrs: any)}
 	<div
-		{...containerProps}
-		class="{bg ? 'absolute inset-0 -z-1 size-full' : 'relative w-full'} {containerProps.class}"
+		{...attrs}
+		class="{bg ? 'absolute inset-0 -z-1 size-full' : 'relative w-full'} {attrs.class}"
 		style={maskStyle}
 	>
 		{@render backgroundLayer()}
@@ -176,10 +176,10 @@
 {/snippet}
 
 <!-- Figure Container (image only) -->
-{#snippet figureContainer(containerProps: any)}
+{#snippet figureContainer(attrs: any)}
 	<figure
-		{...containerProps}
-		class="{bg ? 'absolute inset-0 -z-1 size-full' : 'relative w-full'} {containerProps.class}"
+		{...attrs}
+		class="{bg ? 'absolute inset-0 -z-1 size-full' : 'relative w-full'} {attrs.class}"
 		style={maskStyle}
 	>
 		{@render backgroundLayer()}

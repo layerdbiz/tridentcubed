@@ -229,10 +229,10 @@
 	{...props}
 	class={look}
 >
-	{#snippet component({ props: root }: ComponentRenderArgs)}
+	{#snippet component({ props: attrs }: ComponentRenderArgs)}
 		{#if isTable}
 			<table
-				{...root}
+				{...attrs}
 				style:--list-row="{rowHeight}px"
 				style:--list-columns={columns}
 				{@attach place}
@@ -244,7 +244,7 @@
 			</table>
 		{:else}
 			<div
-				{...root}
+				{...attrs}
 				style:--list-row="{rowHeight}px"
 				{@attach place}
 			>

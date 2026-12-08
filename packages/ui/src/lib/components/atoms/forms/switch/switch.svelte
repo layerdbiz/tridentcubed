@@ -47,7 +47,7 @@
 
 	// What it wears now: its colour while on and nothing of its own while off (or with a track colour), so the off
 	// grey and a track colour are not fought by a theme.
-	const worn = $derived.by(() => {
+	const attrs = $derived.by(() => {
 		const rest: Record<string, unknown> = { ...props };
 		for (const each of [...COLORS, ...APPEARANCES]) delete rest[each];
 		return checked && !track ? { ...rest, color: onColor, appearance: onAppearance } : rest;
@@ -62,10 +62,10 @@
 	}
 </script>
 
-<Component {...worn}>
-	{#snippet component({ props: root }: { props: ComponentReturn })}
+<Component {...attrs}>
+	{#snippet component({ props: attrs }: { props: ComponentReturn })}
 		<button
-			{...root}
+			{...attrs}
 			type="button"
 			role="switch"
 			aria-checked={checked}
@@ -74,7 +74,7 @@
 				'switch flex h-(--switch-h) w-[calc(var(--switch-h)_*_2_-_0.25rem)] shrink-0 items-center rounded-full p-0.5 transition-colors disabled:opacity-50',
 				checked ? 'justify-end' : 'justify-start',
 				track ?? (checked ? '' : 'bg-neutral-500'),
-				root.class
+				attrs.class
 			]}
 			onclick={press}
 			><span class="size-[calc(var(--switch-h)_-_0.25rem)] rounded-full bg-surface shadow"

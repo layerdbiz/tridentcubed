@@ -175,7 +175,7 @@
 		class: className = '',
 
 		children = undefined,
-		...snippets
+		...props
 	}: DemoProps = $props();
 
 	let panelRefs = $state<Record<string, HTMLDivElement | undefined>>({});
@@ -189,7 +189,7 @@
 	const debugViews = $derived(getDebugViews(normalizedDebugView));
 	const flatViews = $derived(createFlatViews(visibleModes, debugViews));
 	const resolvedViewCols = $derived(getResolvedViewCols(viewCols, visibleModes, debugViews));
-	const modifiedSnippets = $derived(createModifiedSnippets(snippets, placeModifier));
+	const modifiedSnippets = $derived(createModifiedSnippets(props, placeModifier));
 	const snippetsKey = $derived(Object.keys(modifiedSnippets).sort().join('|'));
 
 	const localProps = $derived(

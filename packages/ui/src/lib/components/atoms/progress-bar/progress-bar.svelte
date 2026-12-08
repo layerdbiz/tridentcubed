@@ -63,15 +63,15 @@
 	// The track takes everything but the look; the filled part takes the look, or nothing with a `fill` class. A
 	// colour or appearance given as a shorthand (`accent`, `lite`) wins over the defaults, as on any base component.
 	const look = $derived(toLook(props, { color, appearance }));
-	const rest = $derived(withoutLook(props));
+	const attrs = $derived(withoutLook(props));
 </script>
 
 <Component
-	{...rest}
+	{...attrs}
 	tag="span"
-	>{#snippet component({ props: root }: { props: ComponentReturn })}<span
-			{...root}
-			class="progress-bar block h-(--progress-h) overflow-hidden rounded-full {track} {root.class}"
+	>{#snippet component({ props: attrs }: { props: ComponentReturn })}<span
+			{...attrs}
+			class="progress-bar block h-(--progress-h) overflow-hidden rounded-full {track} {attrs.class}"
 			role="progressbar"
 			aria-label={label}
 			aria-valuemin={0}

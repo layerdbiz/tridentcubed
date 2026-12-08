@@ -18,10 +18,10 @@
 </script>
 
 <Component {...props}>
-	{#snippet component({ props: root }: { props: ComponentReturn })}
+	{#snippet component({ props: attrs }: { props: ComponentReturn })}
 		<img
-			{...root}
-			class="spinner {root.class ?? ''}"
+			{...attrs}
+			class="spinner {attrs.class ?? ''}"
 			src={spinner}
 			alt=""
 			aria-hidden="true"
