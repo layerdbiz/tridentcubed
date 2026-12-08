@@ -42,7 +42,8 @@ describe('the frame address', () => {
 			props: { label: 'Save & go', lg: true },
 			helpers: {},
 			background: 'grid',
-			isCard: false
+			isCard: false,
+			isDrawing: false
 		});
 	});
 
@@ -54,7 +55,8 @@ describe('the frame address', () => {
 			props: {},
 			helpers: {},
 			background: 'none',
-			isCard: false
+			isCard: false,
+			isDrawing: false
 		});
 		expect(fromRenderHash('#c=atoms/button&p=%7B%22label').props).toEqual({});
 		expect(fromRenderHash('#all=atoms&bg=grid')).toMatchObject({
@@ -71,7 +73,17 @@ describe('the frame address', () => {
 			slug: 'atoms/button',
 			story: 'main',
 			background: 'checker',
-			isCard: true
+			isCard: true,
+			isDrawing: false
+		});
+	});
+
+	it('lays a drawing’s own props over the panel’s', () => {
+		const with_ = encodeURIComponent(JSON.stringify({ size: 'lg' }));
+		const panel = encodeURIComponent(JSON.stringify({ size: 'sm', label: 'Go' }));
+		expect(fromRenderHash(`#c=atoms/button&with=${with_}&p=${panel}`).props).toEqual({
+			size: 'lg',
+			label: 'Go'
 		});
 	});
 });

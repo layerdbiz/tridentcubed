@@ -188,10 +188,17 @@
 		sizes.observe(doc.body);
 		const changes = new view.MutationObserver(later);
 		changes.observe(doc.body, { childList: true, subtree: true, characterData: true });
+		// Styles arriving change what is drawn without changing the page's own box: a style written into the head,
+		// or a sheet or picture that finishes loading (load does not bubble, so it is caught on its way down).
+		// Many frames loading at once (the Canvas view) are each measured before their styles came otherwise.
+		if (doc.head)
+			changes.observe(doc.head, { childList: true, subtree: true, characterData: true });
+		doc.addEventListener('load', later, true);
 		void doc.fonts?.ready.then(later);
 		stopSizing = () => {
 			clearTimeout(timer);
 			view.removeEventListener('resize', onEcho, true);
+			doc.removeEventListener('load', later, true);
 			sizes.disconnect();
 			changes.disconnect();
 		};

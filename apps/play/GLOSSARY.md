@@ -36,6 +36,11 @@ _Avoid_: a part named for an idea (`app-bar-group-a.svelte`)
 The version Justin picks. A Svelte winner replaces the real piece's file. Two winners both worth keeping become a
 `variant` prop on the real piece (`<AppBar variant="a" />`).
 
+**Canvas view**:
+The view that lays a component's every value straight onto the zoomable canvas, each in a bare frame at its own
+size, a row for each prop, or with Every combination each appearance in every colour (`view=canvas`).
+_Avoid_: Matrix, Grid view
+
 **Story**:
 One way to draw a component (Justin, 2026-12-08): as it is used, or once for each value of the props it names,
 read from the component's own types. `<Story>` (`lib/components/molecules/story/`) takes `base` for the base

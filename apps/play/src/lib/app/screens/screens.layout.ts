@@ -48,6 +48,44 @@ export function toLaid(
 	);
 }
 
+/**
+ * The Canvas view's layout (Justin, 2026-12-08): each group of boxes a row from the left, in order, and the rows one
+ * under the other, so a component's values read like its Stories. Unlike the screens, `gap` and `label` are the
+ * canvas's own pixels, so they shrink with everything else as it is fitted: dozens of rows each keeping a name line
+ * the same size on screen would leave no room for the drawings themselves. A row stands a gap and a half below the
+ * one before it.
+ */
+export function toLaidInRows(boxes: LaidBoxType[], room: SizeType, gap = 0, label = 0): PackedType {
+	const laid = toRowsOf(boxes, gap, label);
+	const scale = Math.min(
+		1,
+		room.width / Math.max(1, laid.width),
+		room.height / Math.max(1, laid.height)
+	);
+	return { scale, ...laid };
+}
+
+function toRowsOf(boxes: LaidBoxType[], gap: number, label: number): ArrangedType {
+	const places: PlaceType[] = [];
+	let y = 0;
+	let width = 0;
+	const groups = [...new Set(boxes.map((box) => box.group))];
+	for (const [at, group] of groups.entries()) {
+		if (at > 0) y += gap * 1.5;
+		let x = 0;
+		let tallest = 0;
+		for (const [index, box] of boxes.entries()) {
+			if (box.group !== group) continue;
+			places[index] = { x, y, width: box.width, height: box.height + label };
+			x += box.width + gap;
+			tallest = Math.max(tallest, box.height + label);
+		}
+		width = Math.max(width, x - gap);
+		y += tallest;
+	}
+	return { width, height: y, places };
+}
+
 /** Each group's screens in a pile, and the piles run the one way given. */
 function toPiles(
 	boxes: LaidBoxType[],

@@ -54,6 +54,13 @@ export type SettingsType = {
 	isPresenting: boolean;
 	/** Whether the strip shows each version's name beside its letter. */
 	hasSlideNames: boolean;
+	/**
+	 * The Canvas view (Justin, 2026-12-08): a component's every value laid straight onto the canvas, each in a bare
+	 * frame at its own size, a row for each prop (`screens/screens.drawings.ts`).
+	 */
+	isCanvas: boolean;
+	/** On the Canvas, every combination of the look (each appearance in each colour) instead of a row for each. */
+	isCombined: boolean;
 };
 
 export type FrameType = {
@@ -166,7 +173,9 @@ export function createSettings(options: OptionType[], kind: KindType): SettingsT
 		isContainerOn: false,
 		container: 360,
 		isPresenting: false,
-		hasSlideNames: false
+		hasSlideNames: false,
+		isCanvas: false,
+		isCombined: false
 	};
 }
 
@@ -185,13 +194,14 @@ export function pickScreen(screens: ScreenType[], screen: ScreenType): ScreenTyp
 }
 
 /**
- * The three ways a page is shown (Justin, 2026-12-05): Page, with the menu and the Controls and the thing filling the
- * room; Screens, on the devices; and Standalone, the thing alone, full screen, with nothing of play around it.
+ * The ways a page is shown (Justin, 2026-12-05): Page, with the menu and the Controls and the thing filling the
+ * room; Screens, on the devices; Canvas, a component's every value laid on the canvas (2026-12-08); and Standalone,
+ * the thing alone, full screen, with nothing of play around it.
  */
-export type ViewNameType = 'page' | 'screens' | 'standalone';
+export type ViewNameType = 'page' | 'screens' | 'canvas' | 'standalone';
 
 /** Where a link with no view in it opens: the Controls' Opens in (Standalone is only ever asked for by name). */
-export const OPENS: Record<Exclude<ViewNameType, 'standalone'>, string> = {
+export const OPENS: Record<Exclude<ViewNameType, 'standalone' | 'canvas'>, string> = {
 	page: 'Page',
 	screens: 'Screens'
 };
@@ -209,7 +219,8 @@ export type KeptType =
 	| 'height'
 	| 'container'
 	| 'present'
-	| 'names';
+	| 'names'
+	| 'combine';
 
 const KEPT: KeptType[] = [
 	'theme',
@@ -223,7 +234,8 @@ const KEPT: KeptType[] = [
 	'height',
 	'container',
 	'present',
-	'names'
+	'names',
+	'combine'
 ];
 
 /**
@@ -255,7 +267,8 @@ export function joinAddress(address: string, words: string): string {
  * Presentation, and its names while it is on, only on the page.
  */
 export function toWords(settings: SettingsType, view?: ViewNameType): string {
-	const shown = view ?? (settings.screens.length ? 'screens' : 'page');
+	const shown =
+		view ?? (settings.isCanvas ? 'canvas' : settings.screens.length ? 'screens' : 'page');
 	const words = [`view=${shown}`, `version=${settings.views.join(',')}`];
 	if (shown === 'screens') {
 		words.push(`screens=${settings.screens.join(',')}`);
@@ -264,6 +277,7 @@ export function toWords(settings: SettingsType, view?: ViewNameType): string {
 			words.push(`size=${settings.width}x${settings.height}`);
 		words.push(`width=${settings.across}`, `height=${settings.down}`);
 	}
+	if (shown === 'canvas') words.push(`combine=${toOnOff(settings.isCombined)}`);
 	if (shown === 'page') {
 		words.push(`present=${toOnOff(settings.isPresenting)}`);
 		if (settings.isPresenting) words.push(`names=${toOnOff(settings.hasSlideNames)}`);
@@ -282,7 +296,8 @@ export function toWords(settings: SettingsType, view?: ViewNameType): string {
 export function toView(address: string): ViewNameType | null {
 	const params = toParams(address);
 	const view = params.get('view');
-	if (view === 'page' || view === 'screens' || view === 'standalone') return view;
+	if (view === 'page' || view === 'screens' || view === 'canvas' || view === 'standalone')
+		return view;
 	const screens = params.get('screens');
 	if (screens === 'none') return 'page';
 	if (pickKnown(screens, SCREEN_KEYS).length) return 'screens';
@@ -307,7 +322,8 @@ export function toKept(settings: SettingsType, picked: Iterable<KeptType>): stri
 		height: settings.down,
 		container: settings.isContainerOn ? String(settings.container) : 'off',
 		present: toOnOff(settings.isPresenting),
-		names: toOnOff(settings.hasSlideNames)
+		names: toOnOff(settings.hasSlideNames),
+		combine: toOnOff(settings.isCombined)
 	};
 	const kept = new Set(picked);
 	return KEPT.filter((key) => kept.has(key))
@@ -345,8 +361,9 @@ export function fromAddress(
 
 	const named = inOrder(pickKnown(params.get('screens'), SCREEN_KEYS));
 	const view = toView(address);
-	if (view === 'page' || view === 'standalone') settings.screens = [];
+	if (view === 'page' || view === 'standalone' || view === 'canvas') settings.screens = [];
 	else if (view === 'screens') settings.screens = named.length ? named : [...settings.devices];
+	if (view !== null) settings.isCanvas = view === 'canvas';
 	if (settings.screens.length) settings.devices = [...settings.screens];
 
 	settings.mode = pickOne(params.get('theme'), MODES) ?? settings.mode;
@@ -356,6 +373,7 @@ export function fromAddress(
 	settings.isStacked = fromOnOff(params.get('stacked')) ?? settings.isStacked;
 	settings.isPresenting = fromOnOff(params.get('present')) ?? settings.isPresenting;
 	settings.hasSlideNames = fromOnOff(params.get('names')) ?? settings.hasSlideNames;
+	settings.isCombined = fromOnOff(params.get('combine')) ?? settings.isCombined;
 	settings.background = pickOne(params.get('background'), BACKGROUNDS) ?? settings.background;
 	settings.colour = pickOne(params.get('colour'), COLOURS) ?? settings.colour;
 

@@ -255,8 +255,9 @@
 			<p class="m-0 text-sm text-base-500-400">Loading {piece.name}…</p>
 		{:then module}
 			{@const Piece = module.default}
-			{@const told = stories.get(toFolder(piece.file))}
-			{@const made = examples.get(toFolder(piece.file))}
+			<!-- One drawing on the Canvas view is the piece alone, with the props its address gives. -->
+			{@const told = request.isDrawing ? undefined : stories.get(toFolder(piece.file))}
+			{@const made = request.isDrawing ? undefined : examples.get(toFolder(piece.file))}
 			{#if told}
 				{#await told() then shown}
 					{@render alone(shown.default, { component: Piece }, piece.name)}
