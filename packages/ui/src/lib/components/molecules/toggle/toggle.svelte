@@ -879,11 +879,6 @@
 	/* Panel toggle triggers should be full width with block labels */
 	:global(.toggle-trigger--panel) {
 		@apply block w-full;
-
-		/* Make the label block and full width for panel toggles */
-		:global(.btn-label) {
-			@apply block w-full;
-		}
 	}
 
 	/* Specifically target label elements with panel class */
@@ -894,10 +889,5 @@
 	/* Panel-specific button styling - allow text wrapping and top alignment */
 	:global(.toggle--panel .btn) {
 		@apply items-start rounded-none! py-4! leading-normal whitespace-normal;
-	}
-
-	:global(.toggle--panel .btn .btn-label),
-	:global(.toggle--panel .toggle-content) {
-		/* @apply pr-8 md:pr-12; */
 	}
 </style>

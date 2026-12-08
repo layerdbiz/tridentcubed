@@ -35,8 +35,9 @@ unfinished and stay unused.
   first (root `CODING_STANDARDS.md`).
 - Pieces to copy (Justin, 2026-11-29): a new atom is built the way the
   Chip is (`atoms/chip`), handing its props to the base component so it
-  draws the one element; it writes its own markup, as the Button does, only
-  when one element is not enough. A molecule is built the way the Accordion
+  draws the one element; when it holds more than one piece, it places them
+  with layout snippets written inside `<Component>`, as the Button does
+  (#697). A molecule is built the way the Accordion
   is (`molecules/accordion`), its inner pieces library pieces the caller
   sets through a prop (`deleteButton`). No organism is a reference yet; the
   shared page shell becomes one once Justin approves it.

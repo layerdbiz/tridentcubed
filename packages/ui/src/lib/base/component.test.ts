@@ -178,3 +178,19 @@ describe('Component', () => {
 		expect(container.innerHTML).toContain('is-rails');
 	});
 });
+
+// A submit button's value tells the server which one was pressed (the app's sign-in: Google or Microsoft, #697). The
+// base component binds `value` only on a field; on any other element it is an attribute, on every path.
+describe('value on an element that is not a field', () => {
+	it('reaches the element on the light, quick and full paths', () => {
+		for (const props of [
+			{ tag: 'button', value: 'google' },
+			{ tag: 'button', value: 'google', center: words },
+			{ tag: 'button', value: 'google', center: words, debug: true }
+		]) {
+			const { container, unmount } = render(Component, { props });
+			expect(container.querySelector('button')?.getAttribute('value')).toBe('google');
+			unmount();
+		}
+	});
+});

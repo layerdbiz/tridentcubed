@@ -328,7 +328,8 @@
 			return { value };
 		}
 
-		return {};
+		// anything else takes a value as an attribute: a submit button's says which was pressed (#697)
+		return value === undefined ? {} : { value };
 	}
 
 	function getPersistSetValue(): ((value: unknown) => void) | undefined {
