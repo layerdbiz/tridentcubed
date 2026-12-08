@@ -21,9 +21,9 @@ const prototypeFiles = import.meta.glob('/src/lib/prototypes/+html/**/*.html', {
 	eager: true
 }) as Record<string, string>;
 
-const docsPages = import.meta.glob('/src/routes/(app)/docs/*/+page.svelte');
+const docsPages = import.meta.glob('/src/routes/\\(app\\)/docs/*/+page.svelte');
 
-const demoPages = import.meta.glob('/src/routes/(app)/demos/**/+page.svelte');
+const demoPages = import.meta.glob('/src/routes/\\(app\\)/demos/**/+page.svelte');
 
 /** Every component in the UI library: its props, notes and stories. */
 export const library: ComponentInfoType[] = __LIBRARY__;
