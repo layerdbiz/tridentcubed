@@ -30,7 +30,7 @@
 		type ComponentProps,
 		type ComponentRenderProps
 	} from '@layerd/ui';
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import Rooted from './rooted.svelte';
 
 	let { value = $bindable(), checked = $bindable(false), ...props }: ComponentProps = $props();
@@ -48,9 +48,14 @@
 		const tag = String(normalizeComponentTag(handed.tag as ComponentProps['tag']));
 		const layout = toQuickLayout(sources, handed.mode, tag);
 		const element = toLightRootProps(handed);
+		// Each cell's name as the caller wrote it (`left`, not the grid's `a2`), found by what was handed under it.
+		const names = new Map(Object.entries(sources).map(([name, value]) => [value, name]));
 		return {
 			tag,
-			items: layout.items,
+			items: layout.items.map((item) => ({
+				...item,
+				name: names.get(item.snippet ?? item.value) ?? item.key
+			})),
 			props: {
 				...element,
 				class: `${layout.className} ${element.class}`.trim(),
@@ -58,6 +63,37 @@
 			}
 		};
 	});
+	// The quick path's cells whose snippet draws nothing: they show the snippet's name, so a piece can be tried before
+	// it has words (#693, Justin, 2026-12-08: the name straight in the cell).
+	let empty = $state<Record<string, boolean>>({});
+
+	/** Marks a cell empty while its snippet puts no element and no words in it, and watches it only while it is. */
+	function findEmpty(key: string, name: string): (cell: Element) => () => void {
+		return (cell) => {
+			const watch = new MutationObserver(check);
+			// read and written without tracking, so the attachment does not run again on its own change
+			let isShown = untrack(() => empty[key] ?? false);
+			function check(): void {
+				const isEmpty = ![...cell.childNodes].some(
+					(node) =>
+						node.nodeType === 1 ||
+						// the name this writes is not the snippet's
+						(node.nodeType === 3 &&
+							node.textContent?.trim() &&
+							!(isShown && node.textContent === name))
+				);
+				if (isShown !== isEmpty) {
+					isShown = isEmpty;
+					untrack(() => (empty[key] = isEmpty));
+				}
+				if (isEmpty) watch.observe(cell, { childList: true, characterData: true, subtree: true });
+				else watch.disconnect();
+			}
+			check();
+			return () => watch.disconnect();
+		};
+	}
+
 	// The light path's watch, only for a piece that asks for one, made again only when `observe` itself changes.
 	const watching = $derived(
 		isLight && props.observe ? new ObserveTrackClass(props.observe) : undefined
@@ -126,12 +162,13 @@
 				this={item.tag}
 				class={item.className}
 				style={item.style}
+				{@attach findEmpty(item.key, item.name)}
 			>
 				{#if item.snippet}
 					{@render item.snippet()}
 				{:else}
 					{item.value}
-				{/if}
+				{/if}{#if empty[item.key]}{item.name}{/if}
 			</svelte:element>
 		{/each}
 	</svelte:element>

@@ -2,7 +2,7 @@
 // that it draws exactly what Root draws, for every spelling of every position, and that anything more still goes
 // through Root.
 import { render } from '@testing-library/svelte';
-import { createRawSnippet } from 'svelte';
+import { createRawSnippet, flushSync } from 'svelte';
 import { describe, expect, it } from 'vite-plus/test';
 import { baseSnippetNames, getSnippetCandidates, isQuickRequest } from '@layerd/ui';
 import Component from './component.svelte';
@@ -57,6 +57,32 @@ describe('the quick path', () => {
 				drawn(props, Rooted)
 			);
 		}
+	});
+
+	// Justin, 2026-12-08 (#693): a piece can be tried before it has words, and the name goes straight into the cell.
+	it('writes the name of a snippet that draws nothing into its cell, and nothing over one that draws', () => {
+		const nothing = createRawSnippet(() => ({ render: () => '<!---->' }));
+		const { container } = render(Component, {
+			props: { tag: 'button', left: nothing, center: toWords('Save') }
+		});
+		const [left, center] = container.querySelectorAll('button > .is-cell');
+
+		expect(left.textContent).toBe('left');
+		expect(left.children).toHaveLength(0);
+		expect(center.textContent).toBe('Save');
+	});
+
+	it('takes the name away once the snippet draws something', async () => {
+		const nothing = createRawSnippet(() => ({ render: () => '<!---->' }));
+		const { container } = render(Component, { props: { center: nothing } });
+		const cell = container.querySelector('.is-cell')!;
+		expect(cell.textContent).toBe('center');
+
+		// what a snippet's words do when they arrive later, in the text it already drew
+		cell.prepend('Save');
+		await new Promise((resolve) => setTimeout(resolve));
+		flushSync();
+		expect(cell.textContent).toBe('Save');
 	});
 
 	it('is taken with layout snippets and a mode only', () => {
