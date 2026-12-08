@@ -23,6 +23,7 @@ export { default as ScreensStage } from "./screens/screens-stage.svelte";
 export * from "./screens/screens.canvas.svelte.ts";
 export * from "./screens/screens.devices.ts";
 export * from "./screens/screens.direction.ts";
+export * from "./screens/screens.drawings.ts";
 export * from "./screens/screens.layout.ts";
 export * from "./screens/screens.pinch.ts";
 export * from "./screens/screens.size.ts";

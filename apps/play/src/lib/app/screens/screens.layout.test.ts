@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vite-plus/test';
-import { toBounds, toLaid, type LaidBoxType } from './screens.layout';
+import { toBounds, toLaid, toLaidInRows, type LaidBoxType } from './screens.layout';
 import type { PlaceType } from './screens.direction';
 
 const LAPTOP = { width: 1700, height: 1060 };
@@ -107,5 +107,46 @@ describe('toBounds', () => {
 				{ x: 200, y: -20, width: 100, height: 100 }
 			])
 		).toEqual({ x: -50, y: -20, width: 350, height: 130 });
+	});
+});
+
+describe('toLaidInRows', () => {
+	const DRAWINGS: LaidBoxType[] = [
+		{ width: 80, height: 40, group: 'size' },
+		{ width: 120, height: 60, group: 'size' },
+		{ width: 90, height: 40, group: 'color' },
+		{ width: 90, height: 40, group: 'color' },
+		{ width: 90, height: 40, group: 'color' }
+	];
+
+	test('lays each group in a row from the left, rows one under the other, in order', () => {
+		const laid = toLaidInRows(DRAWINGS, COMPUTER, 0, 0);
+		expect(laid.scale).toBe(1);
+		expect(laid.places.map((place) => [place.x, place.y])).toEqual([
+			[0, 0],
+			[80, 0],
+			[0, 60],
+			[90, 60],
+			[180, 60]
+		]);
+		expect(laid.width).toBe(270);
+		expect(laid.height).toBe(100);
+	});
+
+	test('keeps a gap between drawings and more between rows, with room for each name', () => {
+		const laid = toLaidInRows(DRAWINGS, COMPUTER, 10, 20);
+		expect(isApart(laid.places)).toBe(true);
+		expect(laid.places[1].x).toBe(90);
+		expect(laid.places[2].y).toBe(80 + 15);
+		expect(laid.places[0].height).toBe(60);
+	});
+
+	test('fits a canvas too small by drawing everything smaller', () => {
+		const laid = toLaidInRows(DRAWINGS, { width: 135, height: 900 }, 0, 0);
+		expect(laid.scale).toBeCloseTo(0.5);
+	});
+
+	test('lays nothing out for no drawings', () => {
+		expect(toLaidInRows([], COMPUTER).places).toEqual([]);
 	});
 });

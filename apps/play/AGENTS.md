@@ -111,7 +111,7 @@ byte unless Justin asks.
 ### Views and addresses (#640, #641; Justin, 2026-12-05)
 
 Everything play shows (prototypes, components, demos and docs pages, an
-address opened from the menu) is shown in one of three views, named in its
+address opened from the menu) is shown in one of four views, named in its
 address after a `?`, with every control as a word and no `#`:
 `/prototype/permissions?view=screens&version=a,b&screens=laptop,phone&theme=both`.
 
@@ -135,6 +135,22 @@ address after a `?`, with every control as a word and no `#`:
   the Screens view is not changed by them. A group page such as
   `/component/atoms` has one version, so it shows no switch.
 - **Screens** (`view=screens`): the zoomable board with the devices.
+- **Canvas** (`view=canvas`, Justin, 2026-12-08: "I want to see all of the
+  possible combinations on the canvas itself"): a component's every value
+  laid straight onto the zoomable canvas, each in a bare frame of its own at
+  its own size (Fit by Fit), with no device and no box holding them all
+  (`app/screens/screens.drawings.ts`). Each version or story picked is cut
+  into its values with Story's `toRows`, a row for each prop, the rows one
+  under the other (`toLaidInRows` in `app/screens/screens.layout.ts`). Each
+  frame draws one value through `/render`, its props after `with=` laid over
+  the Props panel's, and a Svelte prototype's frame draws the piece alone,
+  never its Stories file. More's Show card has **Every combination on the
+  Canvas** (`combine=on`): each appearance in every colour, a row for each
+  appearance, in place of the two look rows. The first frame of a row says
+  the row's name; the rest say only their value. Canvas is dim on a page
+  that is not a component. Many frames load at once, so it is slow on a dev
+  server; a frame is measured again as its styles arrive (`watchSize` in
+  `app/frame/frame.svelte`).
 - **Standalone** (`view=standalone`): the first version alone, full screen,
   with nothing of play around it, not even the menu. This is the link to send
   people; "Client link" in the Controls copies it (with a component's props as
@@ -265,10 +281,11 @@ its last choices while it rests, and once took every press over the screens.
 The icons, in order: View, Versions, Theme, Colour theme, Background,
 Devices, Direction, More.
 
-- **View**: Page, Screens or Present, the same three everywhere (Justin,
-  2026-12-05: choices that came and went with the view confused him).
-  Present is dim on a page with one version, and a line under the
-  choices says why, on a phone too (a dim choice is the Button's `disabled`).
+- **View**: Page, Screens, Canvas or Present, the same four everywhere
+  (Justin, 2026-12-05: choices that came and went with the view confused
+  him). Present is dim on a page with one version, and Canvas on a page
+  that is not a component; a line under the choices says why, on a phone
+  too (a dim choice is the Button's `disabled`).
 
 - **Versions**: one, or several side by side; while presenting, the one shown.
 - **Theme**: System, Light, Dark or Both. Components open on Both.

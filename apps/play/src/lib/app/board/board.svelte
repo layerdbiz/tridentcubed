@@ -38,7 +38,8 @@
 	import { toLetters } from '../present/present.slides';
 	import { findComponent } from '../catalog/catalog.entries';
 	import { keep, readKept } from '../shell/shell.keep';
-	import { toBounds, toLaid } from '../screens/screens.layout';
+	import { toBounds, toLaid, toLaidInRows } from '../screens/screens.layout';
+	import { toDrawable, toDrawingFrames } from '../screens/screens.drawings';
 	import type { DirectionType } from '../screens/screens.direction';
 	import Page from '../frame/frame.svelte';
 	import Present from '../present/present.svelte';
@@ -92,6 +93,8 @@
 	const isOut = isAddress && isOutside(options[0]?.url ?? slug);
 	/** A library component's props and notes; nothing for the other kinds, or for a page of every component. */
 	const info = isComponent ? findComponent(slug) : undefined;
+	/** Whether the page draws a component (a library one or a Svelte prototype), so the Canvas view can cut it up. */
+	const isDrawable = options.some((option) => toDrawable(option.url) !== null);
 	// What the viewer sets is kept for every page, so a choice made on one page is still made on the next.
 	const KEY = 'play:v4:controls';
 	/** Where the canvas was left, so the next page opens on the same zoom and place. */
@@ -121,8 +124,6 @@
 	const OWN = '-';
 	/** On screen at the fitted zoom: each device's name line, and the space between devices (less on a phone). */
 	let isNamed = $state(readKept(NAMES_KEY) !== 'no');
-	/** The line above each screen for its name, in screen pixels; none while the names are hidden. */
-	const label = $derived(isNamed ? (isWide() ? 30 : 22) : 0);
 	const gap = $derived(isWide() ? 28 : 20);
 
 	const dark = new MediaQuery('prefers-color-scheme: dark');
@@ -191,7 +192,16 @@
 	const canvas = new Canvas();
 	canvas.top = FLOATS;
 	canvas.bottom = BAR;
-	const frames = $derived(toFrames(settings, shownOptions, system, own));
+	/**
+	 * The Canvas view (Justin, 2026-12-08): every value of the component, each straight on the canvas in a bare frame
+	 * of its own size, a row for each prop (`screens/screens.drawings.ts`).
+	 */
+	const isCanvas = $derived(settings.isCanvas && isDrawable);
+	const frames: (FrameType & { row?: string })[] = $derived(
+		isCanvas
+			? toDrawingFrames(settings, shownOptions, findComponent, system, own)
+			: toFrames(settings, shownOptions, system, own)
+	);
 	/** What Standalone shows: the first version, in the viewer's own theme unless one was picked. */
 	const aloneFrame = $derived(
 		isAlone
@@ -208,7 +218,12 @@
 			: undefined
 	);
 	const themes = $derived(toThemes(settings.mode, system));
-	const isNormal = $derived(settings.screens.length === 0);
+	/**
+	 * The line above each screen for its name, in screen pixels; none while the names are hidden. A drawing on the
+	 * Canvas always has its value's name.
+	 */
+	const label = $derived(isNamed || isCanvas ? (isWide() ? 30 : 22) : 0);
+	const isNormal = $derived(settings.screens.length === 0 && !isCanvas);
 	/**
 	 * Presentation (#642): on the page view, a page with more than one version shows them one at a time, the first one
 	 * picked filling the room, and a swipe, an arrow key or a drag turns to the next.
@@ -247,10 +262,11 @@
 		frames.map((frame) => {
 			if (!frame.kind || !frame.width || !frame.height) return null;
 			const page = toBody(frame.kind, frame.width, frame.height).page;
+			// A drawing on the Canvas is always its own size.
 			return {
 				device: { width: page.width, height: page.height },
-				across: settings.across,
-				down: settings.down
+				across: isCanvas ? ('fit' as const) : settings.across,
+				down: isCanvas ? ('fit' as const) : settings.down
 			};
 		})
 	);
@@ -278,6 +294,17 @@
 	let room: { width: number; height: number } | null = $state(null);
 	const packed = $derived.by(() => {
 		if (isNormal || !room) return null;
+		if (isCanvas)
+			return toLaidInRows(
+				frames.map((frame, index) => ({
+					width: bodies[index]?.width ?? 0,
+					height: bodies[index]?.height ?? 0,
+					group: frame.row ?? frame.key
+				})),
+				room,
+				gap,
+				label
+			);
 		return toLaid(
 			frames.map((frame, index) => ({
 				width: bodies[index]?.width ?? 0,
@@ -372,7 +399,16 @@
 
 	/** The quick way between the Page and Screens views, for this page; the Controls' Opens in stays as it is. */
 	function openOnScreens(isOn: boolean) {
+		settings.isCanvas = false;
 		settings.screens = isOn ? [...settings.devices] : [];
+	}
+
+	/** The Canvas view: every value of the component laid on the canvas, with no devices and no presenting. */
+	function openOnCanvas() {
+		if (!isDrawable) return;
+		settings.screens = [];
+		if (settings.isPresenting) setPresenting(false);
+		settings.isCanvas = true;
 	}
 
 	/** Every component's kept props, by its place in the library. */
@@ -762,12 +798,14 @@
 	const barButtons: AppBarButtonType[] = $derived([
 		{
 			id: 'view',
-			label: `View: ${isPresenting ? 'Present' : isNormal ? 'Page' : 'Screens'}`,
+			label: `View: ${isPresenting ? 'Present' : isCanvas ? 'Canvas' : isNormal ? 'Page' : 'Screens'}`,
 			icon: isPresenting
 				? 'icon-[mdi--presentation-play]'
-				: isNormal
-					? 'icon-[mdi--file-document-outline]'
-					: 'icon-[mdi--monitor-cellphone]'
+				: isCanvas
+					? 'icon-[mdi--view-grid-plus-outline]'
+					: isNormal
+						? 'icon-[mdi--file-document-outline]'
+						: 'icon-[mdi--monitor-cellphone]'
 		},
 		{
 			id: 'versions',
@@ -816,7 +854,22 @@
 			icon: 'icon-[mdi--file-document-outline]',
 			isOn: isNormal && !isPresenting
 		},
-		{ value: 'screens', label: 'Screens', icon: 'icon-[mdi--monitor-cellphone]', isOn: !isNormal },
+		{
+			value: 'screens',
+			label: 'Screens',
+			icon: 'icon-[mdi--monitor-cellphone]',
+			isOn: !isNormal && !isCanvas
+		},
+		{
+			value: 'canvas',
+			label: 'Canvas',
+			icon: 'icon-[mdi--view-grid-plus-outline]',
+			isOn: isCanvas,
+			isOff: !isDrawable,
+			title: isDrawable
+				? 'Every value of the component, each on the canvas at its own size'
+				: 'Canvas lays out a component; this page is not one'
+		},
 		{
 			value: 'present',
 			label: 'Present',
@@ -861,6 +914,7 @@
 	}
 
 	function pickInView(value: string) {
+		if (value === 'canvas') return openOnCanvas();
 		if (value === 'screens') return openOnScreens(true);
 		if (value === 'present' && options.length < 2) return;
 		openOnScreens(false);
@@ -1155,6 +1209,18 @@
 			</label>
 			<label
 				class="flex items-center justify-between gap-3 text-sm"
+				title="On the Canvas, each appearance in every colour, a row for each appearance"
+			>
+				<span>Every combination on the Canvas</span>
+				<Switch
+					label="Every combination"
+					bind:checked={
+						() => settings.isCombined, (isOn) => set('combine', () => (settings.isCombined = isOn))
+					}
+				/>
+			</label>
+			<label
+				class="flex items-center justify-between gap-3 text-sm"
 				title="Each version in each theme piled on each other, on the screens"
 			>
 				<span>Stacked screens</span>
@@ -1337,7 +1403,7 @@
 										{frame}
 										{body}
 										{place}
-										label={label / packed.scale}
+										label={isCanvas ? label : label / packed.scale}
 										fit={packed.scale}
 										{address}
 										{kind}

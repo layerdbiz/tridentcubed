@@ -89,6 +89,8 @@ export type RenderType = {
 	background: string;
 	/** True when the frame is one small card of a page that shows every component at once. */
 	isCard: boolean;
+	/** True for one drawing on the Canvas view (`with=`): the piece alone, never its Stories file. */
+	isDrawing: boolean;
 };
 
 /** What the Props panel adds to a component's frame address. */
@@ -112,7 +114,8 @@ export function fromRenderHash(hash: string): RenderType {
 		}
 		return {};
 	}
-	const props = read('p');
+	// A drawing on the Canvas view says its own props after `with=`, laid over the Props panel's.
+	const props = { ...read('p'), ...read('with') };
 	return {
 		slug: params.get('c') ?? '',
 		all: params.get('all') ?? '',
@@ -120,7 +123,8 @@ export function fromRenderHash(hash: string): RenderType {
 		props,
 		helpers: read('h'),
 		background: params.get('bg') ?? 'none',
-		isCard: params.get('card') === '1'
+		isCard: params.get('card') === '1',
+		isDrawing: params.has('with')
 	};
 }
 
