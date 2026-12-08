@@ -230,7 +230,7 @@
 			primary={here}
 			width="full"
 			align="start"
-			class="min-w-0 flex-1 [&_.btn-label]:text-start"
+			class="min-w-0 flex-1"
 			aria-current={here ? 'page' : undefined}
 			onclick={shutSide}
 		/>
@@ -308,7 +308,7 @@
 					width="full"
 					align="start"
 					primary={!rows.length && isHere(main)}
-					class="min-w-0 flex-1 font-semibold [&_.btn-label]:text-start"
+					class="min-w-0 flex-1 font-semibold"
 					title={isOpen ? `Close ${item.label}` : `Open ${item.label}`}
 					aria-current={!rows.length && isHere(main) ? 'page' : undefined}
 					onclick={(event: MouseEvent) => press(event, item.key)}
@@ -418,7 +418,7 @@
 								primary={here}
 								width="full"
 								align="start"
-								class="min-w-0 flex-1 [&_.btn-label]:truncate [&_.btn-label]:text-start"
+								class="min-w-0 flex-1 truncate"
 								aria-current={here ? 'page' : undefined}
 								onclick={shutSide}
 							/>

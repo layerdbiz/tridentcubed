@@ -48,7 +48,7 @@
 		if (!Object.keys(sources).length) return undefined;
 		const tag = String(normalizeComponentTag(handed.tag as ComponentProps['tag']));
 		const layout = toQuickLayout(sources, handed.mode, tag);
-		const element = toLightRootProps(handed);
+		const element = toElementProps(handed);
 		// Each cell's name as the caller wrote it (`left`, not the grid's `a2`), found by what was handed under it.
 		const names = new Map(Object.entries(sources).map(([name, value]) => [value, name]));
 		return {
@@ -79,6 +79,12 @@
 			);
 	}
 
+	/** The element's own props: a value is an attribute on what is not a field (a submit button's, #697). */
+	function toElementProps(given: Record<string, unknown>): ComponentRenderProps {
+		const element = toLightRootProps(given);
+		return value === undefined ? element : { ...element, value };
+	}
+
 	// The light path's watch, only for a piece that asks for one, made again only when `observe` itself changes.
 	const watching = $derived(
 		isLight && props.observe ? new ObserveTrackClass(props.observe) : undefined
@@ -86,7 +92,7 @@
 
 	/** The element's props on the light path, with the watch's attachment and `active` while in view, as Root gives. */
 	function toLightProps(): ComponentRenderProps {
-		const element = toLightRootProps(handed);
+		const element = toElementProps(handed);
 		if (!watching) return element;
 		const isActive = watching.observe.isIntersecting;
 		return {
