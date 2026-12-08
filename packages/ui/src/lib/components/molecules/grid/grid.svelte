@@ -210,11 +210,11 @@
 	{...props}
 	class={userClass}
 >
-	{#snippet component({ props: root })}
+	{#snippet component({ props: attrs })}
 		<div
-			{...root}
+			{...attrs}
 			class:invisible={!ready}
-			style={[root.style, gridStyle].filter(Boolean).join('; ')}
+			style={[attrs.style, gridStyle].filter(Boolean).join('; ')}
 		>
 			{#if debug}
 				{#each fauxRanges as r (r)}

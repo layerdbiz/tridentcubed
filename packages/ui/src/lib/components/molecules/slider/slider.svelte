@@ -374,7 +374,7 @@
 	class="slider embla overflow-hidden select-none {isAutoscroll ? '' : 'cursor-grab'} {props.class}"
 >
 	{#snippet component({
-		props: componentProps,
+		props: attrs,
 		observe: observeInstance
 	}: {
 		props: any;
@@ -383,7 +383,7 @@
 		{@const isIntersecting = observeInstance?.isIntersecting ?? true}
 		{@const _ = handleIntersectionChange(isIntersecting)}
 		<div
-			{...componentProps}
+			{...attrs}
 			use:emblaCarouselSvelte={emblaConfig}
 			onemblaInit={onInit}
 		>

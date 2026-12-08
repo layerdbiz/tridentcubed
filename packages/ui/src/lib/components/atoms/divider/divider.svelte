@@ -120,7 +120,7 @@
 	});
 
 	// Remove color props from being passed to Component to prevent theme application on outer container
-	let componentProps = $derived(() => {
+	let attrs = $derived(() => {
 		const {
 			primary: _,
 			secondary: __,
@@ -236,8 +236,8 @@
 
 <!-- Component -->
 <Component
-	{...componentProps()}
-	class={componentProps().class}
+	{...attrs()}
+	class={attrs().class}
 >
 	{#snippet component({ props })}
 		{#if children}

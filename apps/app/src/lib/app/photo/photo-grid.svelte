@@ -38,7 +38,7 @@
 		cell = undefined,
 		adds = undefined,
 		class: className = '',
-		...rest
+		...props
 	}: {
 		photos: PhotoType[];
 		/** The list its tiles drag in (look.sortable.ts). */
@@ -81,7 +81,7 @@
 	class="grid gap-2 {ratio === 'original' ? 'items-start' : ''} {className}"
 	style:grid-template-columns="repeat({columns}, minmax(0, 1fr))"
 	data-ratio={ratio}
-	{...rest}
+	{...props}
 >
 	{#each photos as photo, index (photo.id)}
 		{@const { class: cellClass = '', ...data } = cell?.(photo, index) ?? {}}

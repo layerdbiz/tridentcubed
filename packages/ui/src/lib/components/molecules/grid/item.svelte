@@ -152,10 +152,10 @@
 	{...props}
 	class="min-h-0 min-w-0 {sizeClass} {userClass}"
 >
-	{#snippet component({ props: root })}
+	{#snippet component({ props: attrs })}
 		<div
-			{...root}
-			style={[root.style, style].filter(Boolean).join('; ')}
+			{...attrs}
+			style={[attrs.style, style].filter(Boolean).join('; ')}
 		>
 			{@render children?.()}
 		</div>

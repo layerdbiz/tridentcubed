@@ -147,9 +147,9 @@
 	{...props}
 	class={`accordion ${className}`.trim()}
 >
-	{#snippet component({ props: root, layout }: ComponentRenderArgs)}
+	{#snippet component({ props: attrs, layout }: ComponentRenderArgs)}
 		<div
-			{...root}
+			{...attrs}
 			bind:this={section}
 		>
 			<div

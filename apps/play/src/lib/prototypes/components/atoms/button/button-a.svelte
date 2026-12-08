@@ -254,7 +254,7 @@
 		return classes.join(' ');
 	});
 	// What the Button is drawn as: a link with an href, a label round a hidden checkbox or radio, a button otherwise.
-	const element = $derived.by(() => {
+	const attrs = $derived.by(() => {
 		if (isFormControl) return { tag: 'label' };
 		if (href) return { tag: 'a', href, target: finalTarget, rel: finalRel };
 		return { tag: 'button', type, name, value };
@@ -331,7 +331,7 @@
 {#if effectiveVariant === 'icon'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 		{unstyled}
 		base={!unstyled}
 		class={buttonClasses}
@@ -343,7 +343,7 @@
 {:else if effectiveVariant === 'icon text' && direction === 'vertical'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 		{unstyled}
 		base={!unstyled}
 		class={buttonClasses}
@@ -356,7 +356,7 @@
 {:else if effectiveVariant === 'icon text'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 		{unstyled}
 		base={!unstyled}
 		class={buttonClasses}
@@ -369,7 +369,7 @@
 {:else if effectiveVariant === 'text icon'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 		{unstyled}
 		base={!unstyled}
 		class={buttonClasses}
@@ -382,7 +382,7 @@
 {:else if effectiveVariant === 'icon text icon'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 		{unstyled}
 		base={!unstyled}
 		class={buttonClasses}
@@ -396,7 +396,7 @@
 {:else}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 		{unstyled}
 		base={!unstyled}
 		class={buttonClasses}

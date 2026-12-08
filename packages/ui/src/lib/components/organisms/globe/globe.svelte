@@ -22,8 +22,8 @@ Interactive 3D globe visualization component with support for locations, arcs, r
 		startLocationId,
 		class: className = '',
 		autoplay, // Extract autoplay separately to ensure reactivity
-		// All other props are collected into restProps to be merged into the config
-		...restProps
+		// All other props are collected into props to be merged into the config
+		...props
 	}: GlobeProps = $props();
 
 	// Dynamic import type for Globe - will be loaded client-side only
@@ -78,8 +78,8 @@ Interactive 3D globe visualization component with support for locations, arcs, r
 	const mergedConfig = $derived(
 		mergeConfigs(
 			createDefaultConfig(windowWidth, windowHeight),
-			restProps.config, // The main config object prop
-			restProps, // Individual objects like `data`, `arcs`, etc.
+			props.config, // The main config object prop
+			props, // Individual objects like `data`, `arcs`, etc.
 			{ autoplay } // Ensure autoplay prop is merged last (highest precedence)
 		)
 	);
@@ -1753,9 +1753,9 @@ Interactive 3D globe visualization component with support for locations, arcs, r
 >
 	<!-- The globe's box is the base component: the caller's class lands on it. -->
 	<Component class="globe-wrapper absolute inset-0 h-svh w-svw overflow-clip {className}">
-		{#snippet component({ props: root })}
+		{#snippet component({ props: attrs })}
 			<div
-				{...root}
+				{...attrs}
 				class:fade-in={isGlobeReady}
 				class:opacity-0={!isGlobeReady}
 			>

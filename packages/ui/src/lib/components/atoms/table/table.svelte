@@ -57,9 +57,9 @@
 	{...props}
 	class="table-wrapper {props.class} mb-4"
 >
-	{#snippet component(componentProps)}
+	{#snippet component(attrs)}
 		<div
-			{...componentProps}
+			{...attrs}
 			class="h-full w-full overflow-y-auto"
 		>
 			{#if children}

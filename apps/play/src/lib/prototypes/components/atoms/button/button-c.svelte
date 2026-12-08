@@ -1,5 +1,5 @@
 <!-- Button, prototype C (#684; Justin, 2026-12-07): B trimmed. Each variant is one base component with its layout
-     snippets written inside it. `props` is what the Button was given and `element` what it adds: the tag, the look
+     snippets written inside it. `props` is what the Button was given and `attrs` what it adds: the tag, the look
      and the press. `variant` is found from the icons and words when not given, and the look rides on data
      attributes, so nothing builds a class list. -->
 <script lang="ts">
@@ -76,7 +76,7 @@
 	const start = $derived(toggled && iconToggle ? iconToggle : icon);
 
 	// What the Button adds to the base component: the element it is drawn as, its look and its press.
-	const element = $derived({
+	const attrs = $derived({
 		...(href
 			? {
 					tag: 'a',
@@ -121,7 +121,7 @@
 {#if variant === 'icon'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 	>
 		{#snippet center()}
 			<Icon
@@ -133,7 +133,7 @@
 {:else if variant === 'text'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 	>
 		{#snippet center()}
 			{label}{@render children?.()}
@@ -142,7 +142,7 @@
 {:else if variant === 'text icon'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 	>
 		{#snippet center()}
 			{label}{@render children?.()}
@@ -157,7 +157,7 @@
 {:else if variant === 'icon text icon'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 	>
 		{#snippet left()}
 			<Icon
@@ -178,7 +178,7 @@
 {:else if direction === 'vertical'}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 	>
 		{#snippet topCC()}
 			<Icon
@@ -193,7 +193,7 @@
 {:else}
 	<Component
 		{...props}
-		{...element}
+		{...attrs}
 	>
 		{#snippet left()}
 			<Icon

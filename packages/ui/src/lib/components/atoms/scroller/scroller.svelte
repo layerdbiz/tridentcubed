@@ -130,9 +130,9 @@
 <Component
 	{...props}
 	tag="div"
-	>{#snippet component({ props: root }: { props: ComponentReturn })}<div
-			{...root}
-			class="scroller {overflow} {mask} {root.class}"
+	>{#snippet component({ props: attrs }: { props: ComponentReturn })}<div
+			{...attrs}
+			class="scroller {overflow} {mask} {attrs.class}"
 			data-fade={edges.join(' ') || undefined}
 			style:--scroller-top="{shown.top}px"
 			style:--scroller-bottom="{shown.bottom}px"

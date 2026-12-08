@@ -49,8 +49,8 @@
 	{...props}
 	class="absolute top-4 right-4 left-4 z-10 flex flex-wrap gap-4 {props.class ?? ''}"
 >
-	{#snippet component({ props: root })}
-		<div {...root}>
+	{#snippet component({ props: attrs })}
+		<div {...attrs}>
 			<!-- Orientation -->
 			<div class="min-w-[200px] flex-1">
 				<div class="text-surface-content/60 mb-2 text-sm">Orientation</div>

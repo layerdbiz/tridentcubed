@@ -130,10 +130,10 @@
 
 {#if mode === 'pop'}
 	<Component {...pop}>
-		{#snippet component({ props: root }: { props: ComponentReturn })}
-			{@const look = root.class ?? ''}
+		{#snippet component({ props: attrs }: { props: ComponentReturn })}
+			{@const look = attrs.class ?? ''}
 			<div
-				{...root}
+				{...attrs}
 				bind:this={popBox}
 				popover="manual"
 				role="tooltip"

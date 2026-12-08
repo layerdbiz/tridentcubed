@@ -365,11 +365,7 @@
 		>
 	{/snippet}
 
-	{#snippet component({
-		props: componentProps,
-		content,
-		observe: observeInstance
-	}: ComponentRenderArgs)}
+	{#snippet component({ props: attrs, content, observe: observeInstance }: ComponentRenderArgs)}
 		{@const isIntersecting = observeInstance?.isIntersecting ?? true}
 		{@const enabledProp = typewriter?.enabled}
 		{@const enabled = enabledProp !== undefined ? enabledProp : isIntersecting}
@@ -379,52 +375,52 @@
 		{#if hasTypewriter}
 			<!-- Always use typewriter rendering when typewriter is defined (even if not enabled yet) -->
 			{#if finalType === 'h1'}
-				<h1 {...componentProps}>{@render typewriterContent()}</h1>
+				<h1 {...attrs}>{@render typewriterContent()}</h1>
 			{:else if finalType === 'h2'}
-				<h2 {...componentProps}>{@render typewriterContent()}</h2>
+				<h2 {...attrs}>{@render typewriterContent()}</h2>
 			{:else if finalType === 'h3'}
-				<h3 {...componentProps}>{@render typewriterContent()}</h3>
+				<h3 {...attrs}>{@render typewriterContent()}</h3>
 			{:else if finalType === 'h4'}
-				<h4 {...componentProps}>{@render typewriterContent()}</h4>
+				<h4 {...attrs}>{@render typewriterContent()}</h4>
 			{:else if finalType === 'h5'}
-				<h5 {...componentProps}>{@render typewriterContent()}</h5>
+				<h5 {...attrs}>{@render typewriterContent()}</h5>
 			{:else if finalType === 'h6'}
-				<h6 {...componentProps}>{@render typewriterContent()}</h6>
+				<h6 {...attrs}>{@render typewriterContent()}</h6>
 			{:else}
-				<p {...componentProps}>{@render typewriterContent()}</p>
+				<p {...attrs}>{@render typewriterContent()}</p>
 			{/if}
 		{:else if finalType === 'h1'}
-			<h1 {...componentProps}>{@render content(finalContent)}</h1>
+			<h1 {...attrs}>{@render content(finalContent)}</h1>
 		{:else if finalType === 'h2'}
-			<h2 {...componentProps}>{@render content(finalContent)}</h2>
+			<h2 {...attrs}>{@render content(finalContent)}</h2>
 		{:else if finalType === 'h3'}
-			<h3 {...componentProps}>{@render content(finalContent)}</h3>
+			<h3 {...attrs}>{@render content(finalContent)}</h3>
 		{:else if finalType === 'h4'}
-			<h4 {...componentProps}>{@render content(finalContent)}</h4>
+			<h4 {...attrs}>{@render content(finalContent)}</h4>
 		{:else if finalType === 'h5'}
-			<h5 {...componentProps}>{@render content(finalContent)}</h5>
+			<h5 {...attrs}>{@render content(finalContent)}</h5>
 		{:else if finalType === 'h6'}
-			<h6 {...componentProps}>{@render content(finalContent)}</h6>
+			<h6 {...attrs}>{@render content(finalContent)}</h6>
 		{:else if finalType === 'bold'}
-			<strong {...componentProps}>{@render content(finalContent)}</strong>
+			<strong {...attrs}>{@render content(finalContent)}</strong>
 		{:else if finalType === 'italic'}
-			<em {...componentProps}>{@render content(finalContent)}</em>
+			<em {...attrs}>{@render content(finalContent)}</em>
 		{:else if finalType === 'line'}
-			<s {...componentProps}>{@render content(finalContent)}</s>
+			<s {...attrs}>{@render content(finalContent)}</s>
 		{:else if finalType === 'underline'}
-			<u {...componentProps}>{@render content(finalContent)}</u>
+			<u {...attrs}>{@render content(finalContent)}</u>
 		{:else if finalType === 'quote'}
-			<blockquote {...componentProps}>{@render content(finalContent)}</blockquote>
+			<blockquote {...attrs}>{@render content(finalContent)}</blockquote>
 		{:else if finalType === 'key'}
-			<kbd {...componentProps}>{@render content(finalContent)}</kbd>
+			<kbd {...attrs}>{@render content(finalContent)}</kbd>
 		{:else if finalType === 'small'}
-			<small {...componentProps}>{@render content(finalContent)}</small>
+			<small {...attrs}>{@render content(finalContent)}</small>
 		{:else if finalType === 'code'}
-			<code {...componentProps}>{@render content(finalContent)}</code>
+			<code {...attrs}>{@render content(finalContent)}</code>
 		{:else if finalType === 'codeblock'}
-			<pre {...componentProps}><code>{@render content(finalContent)}</code></pre>
+			<pre {...attrs}><code>{@render content(finalContent)}</code></pre>
 		{:else}
-			<p {...componentProps}>{@render content(finalContent)}</p>
+			<p {...attrs}>{@render content(finalContent)}</p>
 		{/if}
 	{/snippet}
 </Component>

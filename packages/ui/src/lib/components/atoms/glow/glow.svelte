@@ -53,19 +53,19 @@
 
 	// A colour given as a shorthand (`accent`) wins over the default, as on any base component.
 	const main = $derived(toLook(props, { color }).color ?? 'primary');
-	const rest = $derived(withoutLook(props));
+	const attrs = $derived(withoutLook(props));
 	const lights = $derived(
 		`--glow-a: var(--color-${main}-500); --glow-b: var(--color-${blend ?? main}-400); --glow-c: var(--color-${main}-300);`
 	);
 </script>
 
 <Component
-	{...rest}
+	{...attrs}
 	tag="div"
-	>{#snippet component({ props: root }: { props: ComponentReturn })}<div
-			{...root}
-			class="glow relative isolate bg-shade text-on-shade {root.class}"
-			style="{lights} {root.style ?? ''}"
+	>{#snippet component({ props: attrs }: { props: ComponentReturn })}<div
+			{...attrs}
+			class="glow relative isolate bg-shade text-on-shade {attrs.class}"
+			style="{lights} {attrs.style ?? ''}"
 			data-moving={isMoving ? '' : undefined}
 		>
 			<span

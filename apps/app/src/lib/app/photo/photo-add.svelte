@@ -19,7 +19,7 @@
 		label,
 		isBusy = false,
 		class: className = 'aspect-square',
-		...input
+		...props
 	}: Omit<HTMLInputAttributes, 'type' | 'class'> & {
 		icon: string;
 		label: string;
@@ -38,6 +38,6 @@
 	<input
 		type="file"
 		class="sr-only"
-		{...input}
+		{...props}
 	/>
 </label>

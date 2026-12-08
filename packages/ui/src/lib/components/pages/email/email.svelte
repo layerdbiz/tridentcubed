@@ -342,8 +342,8 @@
 	{...props}
 	class="email {props.class}"
 >
-	{#snippet component({ props: componentProps })}
-		<div {...componentProps}>
+	{#snippet component({ props: attrs })}
+		<div {...attrs}>
 			{@html getHTML()}
 		</div>
 	{/snippet}

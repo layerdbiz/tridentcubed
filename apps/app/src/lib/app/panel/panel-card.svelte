@@ -43,7 +43,7 @@
 		onpercent,
 		children,
 		class: className = '',
-		...rest
+		...props
 	}: {
 		name: string;
 		icon: string;
@@ -111,7 +111,7 @@
 		: 'opacity-75'} {className}"
 	role="group"
 	aria-label={name}
-	{...rest}
+	{...props}
 >
 	{#if style === 'soft'}
 		<div class="absolute -top-2 -right-2 z-10">{@render control(true)}</div>

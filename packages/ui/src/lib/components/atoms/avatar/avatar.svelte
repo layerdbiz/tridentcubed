@@ -118,8 +118,8 @@
 	{...props}
 	tag="span"
 	class={`avatar relative inline-block shrink-0 ${className}`}
-	>{#snippet component({ props: root }: ComponentRenderArgs)}<span
-			{...root}
+	>{#snippet component({ props: attrs }: ComponentRenderArgs)}<span
+			{...attrs}
 			style={toBoxStyle(size, badge, badgeScale, Boolean(badgeIcon))}
 			data-presence={badge ? undefined : presence}
 			data-badge={badge ? '' : undefined}
