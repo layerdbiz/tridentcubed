@@ -30,3 +30,15 @@
 	/* disable built-in container utility */
 	/* --container: initial; */
 }
+
+/* Piece sizes (#699): the words' size at each step of a piece's `size`, next to the font sizes they come from, so
+ * every piece that takes a size grows the same way. md keeps the words it is in. A piece's padding in `em` grows
+ * with them. */
+:root {
+	--size-text-xxs: 10px;
+	--size-text-xs: var(--text-xs);
+	--size-text-sm: var(--text-sm);
+	--size-text-lg: var(--text-lg);
+	--size-text-xl: var(--text-2xl);
+	--size-text-xxl: var(--text-3xl);
+}
