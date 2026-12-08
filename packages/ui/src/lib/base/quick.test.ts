@@ -85,6 +85,44 @@ describe('the quick path', () => {
 		expect(cell.textContent).toBe('Save');
 	});
 
+	it('writes the name again once the words go', async () => {
+		const nothing = createRawSnippet(() => ({ render: () => '<!---->' }));
+		const { container } = render(Component, { props: { center: nothing } });
+		const cell = container.querySelector('.is-cell')!;
+		const words = document.createTextNode('Save');
+		cell.prepend(words);
+		await new Promise((resolve) => setTimeout(resolve));
+		flushSync();
+		expect(cell.textContent).toBe('Save');
+
+		// what an `{#if}` inside the snippet does when its words go away
+		words.remove();
+		await new Promise((resolve) => setTimeout(resolve));
+		flushSync();
+		expect(cell.textContent).toBe('center');
+	});
+
+	it('on the full path too, takes the name away when words arrive and writes it again when they go', async () => {
+		const nothing = createRawSnippet(() => ({ render: () => '<!---->' }));
+		const { container } = render(Rooted, { props: { center: nothing } });
+		const cell = container.querySelector('.is-cell')!;
+		const settle = async () => {
+			await new Promise((resolve) => setTimeout(resolve));
+			flushSync();
+		};
+		await settle();
+		expect(cell.textContent?.trim()).toBe('center');
+
+		const words = document.createTextNode('Save');
+		cell.prepend(words);
+		await settle();
+		expect(cell.textContent?.trim()).toBe('Save');
+
+		words.remove();
+		await settle();
+		expect(cell.textContent?.trim()).toBe('center');
+	});
+
 	it('is taken with layout snippets and a mode only', () => {
 		expect(isQuickRequest({ left: () => {}, center: () => {}, class: 'x', color: 'primary' })).toBe(
 			true

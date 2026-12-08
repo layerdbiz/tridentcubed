@@ -1,6 +1,6 @@
 <!-- Root.svelte -->
 <script lang="ts">
-	import type { Snippet } from 'svelte';
+	import { untrack, type Snippet } from 'svelte';
 	import { createAttachmentKey, type Attachment } from 'svelte/attachments';
 	import type { SvelteHTMLElements } from 'svelte/elements';
 	import {
@@ -105,7 +105,6 @@
 	}: RootProps = $props();
 
 	const persistAttachmentKey = createAttachmentKey();
-	let itemRefs = $state<Record<string, HTMLElement | undefined>>({});
 	let persistElement = $state<HTMLElement | null>(null);
 	let _overlayEl = $state<HTMLElement | null>(null);
 	let _debugLineEls = $state<Record<string, HTMLElement | null>>({});
@@ -463,18 +462,6 @@
 		...rootDebugAttributes
 	} satisfies engine.RootRendererProps);
 
-	function hasMeaningfulContent(element: HTMLElement | undefined): boolean {
-		if (!element) return false;
-		for (const node of element.childNodes) {
-			if (node.nodeType === 3 && node.textContent?.trim()) return true;
-			if (node.nodeType === 1) {
-				const isFallback = (node as HTMLElement).classList.contains('slot-fallback');
-				if (!isFallback) return true;
-			}
-		}
-		return false;
-	}
-
 	function getItemConfig(item: engine.PositionedItem): engine.RootSnippetConfig {
 		return snippets[item.key] ?? snippets[item.label] ?? snippets[item.base] ?? {};
 	}
@@ -531,19 +518,18 @@
 		return Object.keys(keys).sort();
 	}
 
-	function shouldShowItemFallback(item: engine.PositionedItem): boolean {
-		const itemElement = itemRefs[item.key];
-		if (!itemElement) return false;
+	// Cells whose snippet, or value made only of spaces, draws nothing: they show the snippet's name (#695).
+	let emptyItems = $state<Record<string, boolean>>({});
 
-		if (item.snippet) {
-			return !hasMeaningfulContent(itemElement);
-		}
-
-		if (!engine.hasRenderableValue(item.value)) {
-			return false;
-		}
-
-		return !hasMeaningfulContent(itemElement);
+	/** Marks a cell empty while it holds nothing but its own name, and again whenever its words go. */
+	function findEmptyItem(key: string): Attachment<HTMLElement> {
+		// written without tracking, so the attachment does not run again on its own change
+		return (cell) =>
+			engine.watchEmptyCell(
+				cell,
+				(node) => node.nodeType === 1 && (node as Element).classList.contains('slot-fallback'),
+				(isEmpty) => untrack(() => (emptyItems[key] = isEmpty))
+			);
 	}
 
 	function getPersistContext(): PersistContext | undefined {
@@ -657,7 +643,7 @@
 		this={getItemTagName(item)}
 		class={getItemClassName(item)}
 		style={getItemStyle(item)}
-		bind:this={itemRefs[item.key]}
+		{@attach findEmptyItem(item.key)}
 		{...engine.createItemDebugAttributes(isLayoutDebugEnabled, item, getItemDebugRole(item))}
 	>
 		{#if item.snippet}
@@ -666,7 +652,7 @@
 			{item.value}
 		{/if}
 
-		{#if shouldShowItemFallback(item)}
+		{#if emptyItems[item.key] && (item.snippet || engine.hasRenderableValue(item.value))}
 			<span class="slot-fallback">{item.label}</span>
 		{/if}
 	</svelte:element>

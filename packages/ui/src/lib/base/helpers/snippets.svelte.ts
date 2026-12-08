@@ -233,6 +233,33 @@ export function hasRenderableValue(value: unknown): value is Exclude<RootItemVal
 	);
 }
 
+/**
+ * Watches a layout cell and calls `onChange` each time it turns empty or full: empty while its snippet puts no element
+ * and no words in it. `isFallback` picks out what the caller writes into an empty cell itself (the snippet's name), so
+ * that never counts as the snippet's. Starts as full, so a cell that is never empty never calls. Returns the stop.
+ */
+export function watchEmptyCell(
+	cell: Element,
+	isFallback: (node: Node) => boolean,
+	onChange: (isEmpty: boolean) => void
+): () => void {
+	let isEmpty = false;
+	function check(): void {
+		const isNowEmpty = ![...cell.childNodes].some(
+			(node) =>
+				!isFallback(node) &&
+				(node.nodeType === 1 || (node.nodeType === 3 && !!node.textContent?.trim()))
+		);
+		if (isNowEmpty === isEmpty) return;
+		isEmpty = isNowEmpty;
+		onChange(isEmpty);
+	}
+	const watch = new MutationObserver(check);
+	check();
+	watch.observe(cell, { childList: true, characterData: true, subtree: true });
+	return () => watch.disconnect();
+}
+
 export function getFamily(base: string): ItemFamily {
 	if ((cellNames as readonly string[]).includes(base)) return 'cell';
 	if ((rowNames as readonly string[]).includes(base)) return 'row';
