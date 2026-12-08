@@ -9,6 +9,7 @@ Nothing in the base component, Root, rails or the layout snippets reads the view
 
 - **Swap the tree.** `{#if mq.sm}` one base component with a `full` layer and a `fg` layer, `{:else}` another with `cols` and cell ranges. Shared content is a snippet rendered inside whichever tree is active.
 - **Compute a prop.** One base component whose `rail`, `cols` or class is derived from the Bucket.
+- **Use a class** (2026-12-08). Tailwind's screen (`md:`) and box (`@md:`) classes on the piece (`md:grid-cols-3`) or on a snippet's cell, through `snippets={{ left: { class: 'md:col-start-2' } }}`, move tracks and spots, since Root writes those two in Tailwind's base layer and a class is a later layer. Nothing else of Root's grid can be changed by a class.
 
 Decided on "Confirm shared UI conventions and app exceptions" (layerdbiz/tridentcubed#4): responsive layout is done in the consumer by one of those two forms. `Mq` is hosted once in the top-most layout that needs it, and server-rendered routes branch on `mq.base` first so first paint is stable. MQ-aware snippets stay a parked idea, not a direction.
 
