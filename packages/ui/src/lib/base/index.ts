@@ -3,6 +3,7 @@ export * from "./helpers/address.ts";
 export * from "./helpers/classes.svelte.ts";
 export * from "./component.svelte.ts";
 export { default as Component } from "./component.svelte";
+export * from "./helpers/cq/cq.svelte.ts";
 export * from "./helpers/debug/debug.svelte.ts";
 export { default as Debug } from "./helpers/debug/debug.svelte";
 export * from "./helpers/draggable.svelte.ts";

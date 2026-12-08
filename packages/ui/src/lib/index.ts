@@ -8,6 +8,7 @@ export { default as Root } from "./base/root.svelte";
 export { default as Rooted } from "./base/rooted.svelte";
 export * from "./base/helpers/address.ts";
 export * from "./base/helpers/classes.svelte.ts";
+export * from "./base/helpers/cq/cq.svelte.ts";
 export * from "./base/helpers/debug/debug.svelte.ts";
 export { default as Debug } from "./base/helpers/debug/debug.svelte";
 export * from "./base/helpers/draggable.svelte.ts";
