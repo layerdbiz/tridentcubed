@@ -27,6 +27,7 @@
 		ObserveTrackClass,
 		toLightRootProps,
 		toPlainProps,
+		watchEmptyCell,
 		type ComponentProps,
 		type ComponentRenderProps
 	} from '@layerd/ui';
@@ -67,31 +68,15 @@
 	// it has words (#693, Justin, 2026-12-08: the name straight in the cell).
 	let empty = $state<Record<string, boolean>>({});
 
-	/** Marks a cell empty while its snippet puts no element and no words in it, and watches it only while it is. */
+	/** Marks a cell empty while its snippet draws nothing, and again whenever its words go. */
 	function findEmpty(key: string, name: string): (cell: Element) => () => void {
-		return (cell) => {
-			const watch = new MutationObserver(check);
-			// read and written without tracking, so the attachment does not run again on its own change
-			let isShown = untrack(() => empty[key] ?? false);
-			function check(): void {
-				const isEmpty = ![...cell.childNodes].some(
-					(node) =>
-						node.nodeType === 1 ||
-						// the name this writes is not the snippet's
-						(node.nodeType === 3 &&
-							node.textContent?.trim() &&
-							!(isShown && node.textContent === name))
-				);
-				if (isShown !== isEmpty) {
-					isShown = isEmpty;
-					untrack(() => (empty[key] = isEmpty));
-				}
-				if (isEmpty) watch.observe(cell, { childList: true, characterData: true, subtree: true });
-				else watch.disconnect();
-			}
-			check();
-			return () => watch.disconnect();
-		};
+		// read and written without tracking, so the attachment does not run again on its own change
+		return (cell) =>
+			watchEmptyCell(
+				cell,
+				(node) => node.nodeType === 3 && node.textContent === name && untrack(() => !!empty[key]),
+				(isEmpty) => untrack(() => (empty[key] = isEmpty))
+			);
 	}
 
 	// The light path's watch, only for a piece that asks for one, made again only when `observe` itself changes.
