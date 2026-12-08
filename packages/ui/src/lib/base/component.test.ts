@@ -62,7 +62,17 @@ const CASES: Record<string, Record<string, unknown>> = {
 		primary: true,
 		class: 'mine'
 	},
-	'observe override': { observe: true, component: own, class: 'mine', ghost: true }
+	'observe override': { observe: true, component: own, class: 'mine', ghost: true },
+	// #707: a child placed on a rail is drawn without Root, the rail its class and column.
+	rail: { rail: 'lg', label: 'On a rail' },
+	'rail alias': { rail: 'popout', class: 'mine', children: words },
+	'rail gutter': { rail: 'gutter-lg', primary: true, label: 'Pulled in' },
+	'rail inset': { rail: 'content', inset: 'md', label: 'Inset' },
+	'rail full inset': { rail: 'full', inset: '3rem', style: 'color: red', label: 'Bleed' },
+	'rail edge': { rail: 'left-xxl', tag: 'section', label: 'Edge' },
+	'rail unknown': { rail: 'nowhere', label: 'Plain' },
+	'rail empty': { rail: 'xl', class: 'mine' },
+	'inset alone': { inset: 'lg', label: 'Nothing to pull in' }
 };
 
 // Every colour in every appearance, as props and as shorthands: the light path builds its classes in one pass now

@@ -6,7 +6,12 @@
 // path does, without Root and the debug and scroll watchers it would build beside it.
 import {
 	createComponent,
+	getRailClassName,
+	getRailColumn,
+	getRailDefinition,
+	getRailInset,
 	mergeStyles,
+	normalizeRail,
 	resolvableSourceKeys,
 	type ComponentRenderProps
 } from '@layerd/ui';
@@ -33,6 +38,9 @@ const GRID_PROPS = new Set([
 function isLayoutProp(key: string): boolean {
 	return GRID_PROPS.has(key) || resolvableSourceKeys.has(key);
 }
+
+// What only places a piece on its parent's rails (#707): a class and a column, which the light path gives as Root does.
+const PLACING_PROPS = new Set(['rail', 'inset']);
 
 // The base component's own props, which never reach the element.
 const OWN_PROPS = new Set([
@@ -81,6 +89,8 @@ export function isLightRequest(props: Record<string, unknown>): boolean {
 	if (props.debug || props.scroll || props.persist) return false;
 	if (props.total !== undefined) return false;
 	if (props.snippets && Object.keys(props.snippets).length) return false;
+	// an empty piece on a rail shows the rail's name, which Root draws
+	if (hasValue(props.rail) && !props.children && !hasValue(props.label)) return false;
 	if (
 		BOUND_TAGS.has(
 			String(props.tag ?? '')
@@ -90,7 +100,7 @@ export function isLightRequest(props: Record<string, unknown>): boolean {
 	)
 		return false;
 	for (const key of Object.keys(props)) {
-		if (isLayoutProp(key) && hasValue(props[key])) return false;
+		if (isLayoutProp(key) && !PLACING_PROPS.has(key) && hasValue(props[key])) return false;
 	}
 	return true;
 }
@@ -156,5 +166,26 @@ export function toLightRootProps(props: Record<PropertyKey, unknown>): Component
 	const own = props.class;
 	element.class = (own ? (theme ? `${theme} ${own}` : `${own}`) : theme).trim();
 	element.style = mergeStyles(handed.style as string | undefined);
+	if (normalizeRail(props.rail)) placeOnRail(element, props.rail, props.inset);
 	return element as ComponentRenderProps;
+}
+
+// A piece on a rail: the rail's class, and its column and inset as Root writes them for a piece it draws no grid for.
+function placeOnRail(element: Record<PropertyKey, unknown>, rail: unknown, inset: unknown): void {
+	const railInset = getRailInset(rail, inset);
+	const isSafeInset =
+		railInset && normalizeRail(rail) !== 'full' && !getRailDefinition(rail)?.inset;
+	element.class = [
+		element.class,
+		getRailClassName(rail),
+		railInset && 'has-rail-inset',
+		isSafeInset && 'has-rail-safe-inset'
+	]
+		.filter(Boolean)
+		.join(' ');
+	element.style = mergeStyles(
+		element.style as string | undefined,
+		`grid-column: ${getRailColumn(rail)}`,
+		railInset && `--rail-inset: ${railInset}`
+	);
 }

@@ -188,20 +188,14 @@
 			itemSources
 		})
 	);
-	const hasRailsDebugImplementation = true;
 	const isAutoGridDebug = $derived(
 		resolvedDebug.auto && shouldUseRootRuntime && rootGrid !== 'rails'
 	);
 	const isAutoRailsDebug = $derived(
-		hasRailsDebugImplementation &&
-			resolvedDebug.auto &&
-			shouldUseRootRuntime &&
-			rootGrid === 'rails'
+		resolvedDebug.auto && shouldUseRootRuntime && rootGrid === 'rails'
 	);
 	const isGridDebugEnabled = $derived(resolvedDebug.grid || isAutoGridDebug);
-	const isRailsDebugEnabled = $derived(
-		hasRailsDebugImplementation && (resolvedDebug.rails || isAutoRailsDebug)
-	);
+	const isRailsDebugEnabled = $derived(resolvedDebug.rails || isAutoRailsDebug);
 	const isLayoutDebugEnabled = $derived(isGridDebugEnabled || isRailsDebugEnabled);
 	const railDebugLines = $derived(
 		isRailsDebugEnabled
@@ -954,8 +948,12 @@
 			place-self: start;
 		}
 
-		.root-grid.is-grid-rails
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
+		/* Rails (#707): a rails container lays its children on the rail it names, and a child placed with a rail of its
+		 * own sits on that one. Root gives each the canonical rail's class only (an alias such as `popout` or `bleed`
+		 * folds into its rail first), so each column below is written once. A child may also be placed by a plain
+		 * class (`popout`, `bleed`, `content-lg`...), as a hand-written element inside a rails container is. */
+		.root-grid.is-grid-rails > :where(:not(.is-debug, .is-debug-rail-line, .is-debug-rail-surface)),
+		.root-grid.is-grid-rails > .is-rail-zone > :where(:not(.is-debug)) {
 			grid-column: content-md-start / content-md-end;
 		}
 
@@ -972,156 +970,132 @@
 			column-gap: inherit;
 		}
 
-		.root-grid.is-grid-rails
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
-			grid-column: content-md-start / content-md-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-content-xs
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-content-xs
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
+		/* the rail a container names, for every child it has not placed otherwise */
+		.root-grid.is-grid-rails.is-rails-xs > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-xs > .is-rail-zone > :where(:not(.is-debug)) {
 			grid-column: content-xs-start / content-xs-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-content-sm
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-content-sm
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
+		.root-grid.is-grid-rails.is-rails-sm > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-sm > .is-rail-zone > :where(:not(.is-debug)) {
 			grid-column: content-sm-start / content-sm-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-content
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-content-md
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-content
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)),
-		.root-grid.is-grid-rails.is-rails-content-md
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
+		.root-grid.is-grid-rails.is-rails-content > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-content > .is-rail-zone > :where(:not(.is-debug)) {
 			grid-column: content-md-start / content-md-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-content-lg
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-popout
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-content-lg
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)),
-		.root-grid.is-grid-rails.is-rails-popout
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
+		.root-grid.is-grid-rails.is-rails-lg > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-lg > .is-rail-zone > :where(:not(.is-debug)) {
 			grid-column: content-lg-start / content-lg-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-content-xl
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-content-xl
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
+		.root-grid.is-grid-rails.is-rails-xl > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-xl > .is-rail-zone > :where(:not(.is-debug)) {
 			grid-column: content-xl-start / content-xl-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-xxl
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-content-xxl
-			> :where(
-				:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface):not(.is-rail-zone)
-			),
-		.root-grid.is-grid-rails.is-rails-xxl
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)),
-		.root-grid.is-grid-rails.is-rails-content-xxl
-			> .is-rail-zone
-			> :where(:not(.is-debug):not(.is-debug-rail-line):not(.is-debug-rail-surface)) {
+		.root-grid.is-grid-rails.is-rails-xxl > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-xxl > .is-rail-zone > :where(:not(.is-debug)) {
 			grid-column: content-xxl-start / content-xxl-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-content-full > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-full > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-gutter-xs > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-gutter-sm > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-gutter-md > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-gutter-lg > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-gutter-xl > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-gutter-xxl > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-full-inset-sm > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-full-inset-md > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-full-inset-lg > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-content-full > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-full > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-gutter-xs > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-gutter-sm > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-gutter-md > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-gutter-lg > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-gutter-xl > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-gutter-xxl > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-full-inset-sm > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-full-inset-md > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-full-inset-lg > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-bleed > .is-rail-zone > :where(:not(.is-debug)) {
+		.root-grid.is-grid-rails:is(
+				.is-rails-full,
+				.is-rails-gutter-xs,
+				.is-rails-gutter-sm,
+				.is-rails-gutter-md,
+				.is-rails-gutter-lg,
+				.is-rails-gutter-xl,
+				.is-rails-gutter-xxl
+			)
+			> :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails:is(
+				.is-rails-full,
+				.is-rails-gutter-xs,
+				.is-rails-gutter-sm,
+				.is-rails-gutter-md,
+				.is-rails-gutter-lg,
+				.is-rails-gutter-xl,
+				.is-rails-gutter-xxl
+			)
+			> .is-rail-zone
+			> :where(:not(.is-debug)) {
 			grid-column: content-full-start / content-full-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-gutter-xs {
-			--rails-inset: var(--rail-inset-xs);
+		.root-grid.is-grid-rails.is-rails-left > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-left > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-full-start / content-center;
 		}
 
-		.root-grid.is-grid-rails.is-rails-gutter-sm {
-			--rails-inset: var(--rail-inset-sm);
+		.root-grid.is-grid-rails.is-rails-right > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-right > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-center / content-full-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-gutter-md {
-			--rails-inset: var(--rail-inset-md);
+		.root-grid.is-grid-rails.is-rails-left-xs > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-left-xs > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-full-start / content-xs-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-gutter-lg {
-			--rails-inset: var(--rail-inset-lg);
+		.root-grid.is-grid-rails.is-rails-left-sm > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-left-sm > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-full-start / content-sm-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-gutter-xl {
-			--rails-inset: var(--rail-inset-xl);
+		.root-grid.is-grid-rails.is-rails-left-content > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-left-content > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-full-start / content-md-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-gutter-xxl {
-			--rails-inset: var(--rail-inset-xxl);
+		.root-grid.is-grid-rails.is-rails-left-lg > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-left-lg > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-full-start / content-lg-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-full-inset-sm {
-			--rails-inset: var(--rail-inset-sm);
+		.root-grid.is-grid-rails.is-rails-left-xl > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-left-xl > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-full-start / content-xl-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-full-inset-md {
-			--rails-inset: var(--rail-inset-md);
+		.root-grid.is-grid-rails.is-rails-left-xxl > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-left-xxl > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-full-start / content-xxl-end;
 		}
 
-		.root-grid.is-grid-rails.is-rails-full-inset-lg {
-			--rails-inset: var(--rail-inset-lg);
+		.root-grid.is-grid-rails.is-rails-right-xs > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-right-xs > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-xs-start / content-full-end;
 		}
 
+		.root-grid.is-grid-rails.is-rails-right-sm > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-right-sm > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-sm-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails.is-rails-right-content > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-right-content > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-md-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails.is-rails-right-lg > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-right-lg > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-lg-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails.is-rails-right-xl > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-right-xl > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-xl-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails.is-rails-right-xxl > :where(:not(.is-debug, .is-rail-zone)),
+		.root-grid.is-grid-rails.is-rails-right-xxl > .is-rail-zone > :where(:not(.is-debug)) {
+			grid-column: content-xxl-start / content-full-end;
+		}
+
+		/* every child of a container on a gutter rail is pulled in from both edges; Root gives the container its inset */
 		.root-grid.is-grid-rails:is(
 				.is-rails-full.has-rails-inset,
 				.is-rails-gutter-xs,
@@ -1129,12 +1103,9 @@
 				.is-rails-gutter-md,
 				.is-rails-gutter-lg,
 				.is-rails-gutter-xl,
-				.is-rails-gutter-xxl,
-				.is-rails-full-inset-sm,
-				.is-rails-full-inset-md,
-				.is-rails-full-inset-lg
+				.is-rails-gutter-xxl
 			)
-			> :where(:not(.is-debug):not(.is-rail-zone)),
+			> :where(:not(.is-debug, .is-rail-zone)),
 		.root-grid.is-grid-rails:is(
 				.is-rails-full.has-rails-inset,
 				.is-rails-gutter-xs,
@@ -1142,10 +1113,7 @@
 				.is-rails-gutter-md,
 				.is-rails-gutter-lg,
 				.is-rails-gutter-xl,
-				.is-rails-gutter-xxl,
-				.is-rails-full-inset-sm,
-				.is-rails-full-inset-md,
-				.is-rails-full-inset-lg
+				.is-rails-gutter-xxl
 			)
 			> .is-rail-zone
 			> :where(:not(.is-debug)) {
@@ -1154,114 +1122,46 @@
 			max-width: calc(100% - (var(--rails-inset) * 2));
 		}
 
-		.root-grid.is-grid-rails.is-rails-bleed-left > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-center
-			> :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-half > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-center > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-half > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-full-start / content-center;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-right > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-center
-			> :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-half > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-center > .is-rail-zone > :where(:not(.is-debug)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-half > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-center / content-full-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-left-xs > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-xs > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-full-start / content-xs-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-left-sm > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-sm > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-full-start / content-sm-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-left-md > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-md > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-full-start / content-md-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-left-lg > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-lg > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-full-start / content-lg-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-left-xl > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-left-xl > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-full-start / content-xl-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-right-xs > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-xs > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-xs-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-right-sm > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-sm > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-sm-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-right-md > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-md > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-md-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-right-lg > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-lg > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-lg-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails.is-rails-bleed-right-xl > :where(:not(.is-debug):not(.is-rail-zone)),
-		.root-grid.is-grid-rails.is-rails-bleed-right-xl > .is-rail-zone > :where(:not(.is-debug)) {
-			grid-column: content-xl-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.content-xs, .is-rail-content-xs),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.content-xs, .is-rail-content-xs) {
+		/* the rail a child names */
+		.root-grid.is-grid-rails > :is(.is-rail-xs, .content-xs),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-xs, .content-xs) {
 			grid-column: content-xs-start / content-xs-end;
 		}
 
-		.root-grid.is-grid-rails > :is(.content-sm, .is-rail-content-sm),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.content-sm, .is-rail-content-sm) {
+		.root-grid.is-grid-rails > :is(.is-rail-sm, .content-sm),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-sm, .content-sm) {
 			grid-column: content-sm-start / content-sm-end;
 		}
 
-		.root-grid.is-grid-rails > :is(.content, .content-md, .is-rail-content, .is-rail-content-md),
-		.root-grid.is-grid-rails
-			> .is-rail-zone
-			> :is(.content, .content-md, .is-rail-content, .is-rail-content-md) {
+		.root-grid.is-grid-rails > :is(.is-rail-content, .content, .content-md),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-content, .content, .content-md) {
 			grid-column: content-md-start / content-md-end;
 		}
 
-		.root-grid.is-grid-rails > :is(.content-lg, .popout, .is-rail-content-lg, .is-rail-popout),
-		.root-grid.is-grid-rails
-			> .is-rail-zone
-			> :is(.content-lg, .popout, .is-rail-content-lg, .is-rail-popout) {
+		.root-grid.is-grid-rails > :is(.is-rail-lg, .content-lg, .popout),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-lg, .content-lg, .popout) {
 			grid-column: content-lg-start / content-lg-end;
 		}
 
-		.root-grid.is-grid-rails > :is(.content-xl, .is-rail-content-xl),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.content-xl, .is-rail-content-xl) {
+		.root-grid.is-grid-rails > :is(.is-rail-xl, .content-xl),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-xl, .content-xl) {
 			grid-column: content-xl-start / content-xl-end;
 		}
 
-		.root-grid.is-grid-rails > :is(.xxl, .content-xxl, .is-rail-xxl, .is-rail-content-xxl),
-		.root-grid.is-grid-rails
-			> .is-rail-zone
-			> :is(.xxl, .content-xxl, .is-rail-xxl, .is-rail-content-xxl) {
+		.root-grid.is-grid-rails > :is(.is-rail-xxl, .xxl, .content-xxl),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-xxl, .xxl, .content-xxl) {
 			grid-column: content-xxl-start / content-xxl-end;
 		}
 
 		.root-grid.is-grid-rails
 			> :is(
+				.is-rail-full,
+				.is-rail-gutter-xs,
+				.is-rail-gutter-sm,
+				.is-rail-gutter-md,
+				.is-rail-gutter-lg,
+				.is-rail-gutter-xl,
+				.is-rail-gutter-xxl,
 				.content-full,
 				.full,
 				.gutter-xs,
@@ -1275,25 +1175,18 @@
 				.full-inset-lg,
 				.full-inset-xl,
 				.full-inset-xxl,
-				.bleed,
-				.is-rail-content-full,
-				.is-rail-full,
-				.is-rail-gutter-xs,
-				.is-rail-gutter-sm,
-				.is-rail-gutter-md,
-				.is-rail-gutter-lg,
-				.is-rail-gutter-xl,
-				.is-rail-gutter-xxl,
-				.is-rail-full-inset-sm,
-				.is-rail-full-inset-md,
-				.is-rail-full-inset-lg,
-				.is-rail-full-inset-xl,
-				.is-rail-full-inset-xxl,
-				.is-rail-bleed
+				.bleed
 			),
 		.root-grid.is-grid-rails
 			> .is-rail-zone
 			> :is(
+				.is-rail-full,
+				.is-rail-gutter-xs,
+				.is-rail-gutter-sm,
+				.is-rail-gutter-md,
+				.is-rail-gutter-lg,
+				.is-rail-gutter-xl,
+				.is-rail-gutter-xxl,
 				.content-full,
 				.full,
 				.gutter-xs,
@@ -1307,77 +1200,117 @@
 				.full-inset-lg,
 				.full-inset-xl,
 				.full-inset-xxl,
-				.bleed,
-				.is-rail-content-full,
-				.is-rail-full,
-				.is-rail-gutter-xs,
-				.is-rail-gutter-sm,
-				.is-rail-gutter-md,
-				.is-rail-gutter-lg,
-				.is-rail-gutter-xl,
-				.is-rail-gutter-xxl,
-				.is-rail-full-inset-sm,
-				.is-rail-full-inset-md,
-				.is-rail-full-inset-lg,
-				.is-rail-full-inset-xl,
-				.is-rail-full-inset-xxl,
-				.is-rail-bleed
+				.bleed
 			) {
 			grid-column: content-full-start / content-full-end;
 		}
 
+		.root-grid.is-grid-rails
+			> :is(.is-rail-left, .bleed-left, .bleed-left-center, .bleed-left-half),
+		.root-grid.is-grid-rails
+			> .is-rail-zone
+			> :is(.is-rail-left, .bleed-left, .bleed-left-center, .bleed-left-half) {
+			grid-column: content-full-start / content-center;
+		}
+
+		.root-grid.is-grid-rails
+			> :is(.is-rail-right, .bleed-right, .bleed-right-center, .bleed-right-half),
+		.root-grid.is-grid-rails
+			> .is-rail-zone
+			> :is(.is-rail-right, .bleed-right, .bleed-right-center, .bleed-right-half) {
+			grid-column: content-center / content-full-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-left-xs, .bleed-left-xs),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-left-xs, .bleed-left-xs) {
+			grid-column: content-full-start / content-xs-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-left-sm, .bleed-left-sm),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-left-sm, .bleed-left-sm) {
+			grid-column: content-full-start / content-sm-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-left-content, .bleed-left-md),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-left-content, .bleed-left-md) {
+			grid-column: content-full-start / content-md-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-left-lg, .bleed-left-lg),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-left-lg, .bleed-left-lg) {
+			grid-column: content-full-start / content-lg-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-left-xl, .bleed-left-xl),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-left-xl, .bleed-left-xl) {
+			grid-column: content-full-start / content-xl-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-left-xxl),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-left-xxl) {
+			grid-column: content-full-start / content-xxl-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-right-xs, .bleed-right-xs),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-right-xs, .bleed-right-xs) {
+			grid-column: content-xs-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-right-sm, .bleed-right-sm),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-right-sm, .bleed-right-sm) {
+			grid-column: content-sm-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-right-content, .bleed-right-md),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-right-content, .bleed-right-md) {
+			grid-column: content-md-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-right-lg, .bleed-right-lg),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-right-lg, .bleed-right-lg) {
+			grid-column: content-lg-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-right-xl, .bleed-right-xl),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-right-xl, .bleed-right-xl) {
+			grid-column: content-xl-start / content-full-end;
+		}
+
+		.root-grid.is-grid-rails > :is(.is-rail-right-xxl),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.is-rail-right-xxl) {
+			grid-column: content-xxl-start / content-full-end;
+		}
+
+		/* a gutter rail pulls its child in from both edges (a full rail with an inset given does the same); after the container's, so a child's own inset wins */
 		.root-grid.is-grid-rails > :is(.gutter-xs, .is-rail-gutter-xs),
 		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-xs, .is-rail-gutter-xs) {
 			--rail-inset: var(--rail-inset-xs);
 		}
 
-		.root-grid.is-grid-rails > :is(.gutter-sm, .is-rail-gutter-sm),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-sm, .is-rail-gutter-sm) {
+		.root-grid.is-grid-rails > :is(.gutter-sm, .is-rail-gutter-sm, .full-inset-sm),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-sm, .is-rail-gutter-sm, .full-inset-sm) {
 			--rail-inset: var(--rail-inset-sm);
 		}
 
-		.root-grid.is-grid-rails > :is(.gutter-md, .is-rail-gutter-md),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-md, .is-rail-gutter-md) {
+		.root-grid.is-grid-rails > :is(.gutter-md, .is-rail-gutter-md, .full-inset-md),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-md, .is-rail-gutter-md, .full-inset-md) {
 			--rail-inset: var(--rail-inset-md);
 		}
 
-		.root-grid.is-grid-rails > :is(.gutter-lg, .is-rail-gutter-lg),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-lg, .is-rail-gutter-lg) {
+		.root-grid.is-grid-rails > :is(.gutter-lg, .is-rail-gutter-lg, .full-inset-lg),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-lg, .is-rail-gutter-lg, .full-inset-lg) {
 			--rail-inset: var(--rail-inset-lg);
 		}
 
-		.root-grid.is-grid-rails > :is(.gutter-xl, .is-rail-gutter-xl),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-xl, .is-rail-gutter-xl) {
+		.root-grid.is-grid-rails > :is(.gutter-xl, .is-rail-gutter-xl, .full-inset-xl),
+		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-xl, .is-rail-gutter-xl, .full-inset-xl) {
 			--rail-inset: var(--rail-inset-xl);
 		}
 
-		.root-grid.is-grid-rails > :is(.gutter-xxl, .is-rail-gutter-xxl),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.gutter-xxl, .is-rail-gutter-xxl) {
-			--rail-inset: var(--rail-inset-xxl);
-		}
-
-		.root-grid.is-grid-rails > :is(.full-inset-sm, .is-rail-full-inset-sm),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.full-inset-sm, .is-rail-full-inset-sm) {
-			--rail-inset: var(--rail-inset-sm);
-		}
-
-		.root-grid.is-grid-rails > :is(.full-inset-md, .is-rail-full-inset-md),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.full-inset-md, .is-rail-full-inset-md) {
-			--rail-inset: var(--rail-inset-md);
-		}
-
-		.root-grid.is-grid-rails > :is(.full-inset-lg, .is-rail-full-inset-lg),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.full-inset-lg, .is-rail-full-inset-lg) {
-			--rail-inset: var(--rail-inset-lg);
-		}
-
-		.root-grid.is-grid-rails > :is(.full-inset-xl, .is-rail-full-inset-xl),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.full-inset-xl, .is-rail-full-inset-xl) {
-			--rail-inset: var(--rail-inset-xl);
-		}
-
-		.root-grid.is-grid-rails > :is(.full-inset-xxl, .is-rail-full-inset-xxl),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.full-inset-xxl, .is-rail-full-inset-xxl) {
+		.root-grid.is-grid-rails > :is(.gutter-xxl, .is-rail-gutter-xxl, .full-inset-xxl),
+		.root-grid.is-grid-rails
+			> .is-rail-zone
+			> :is(.gutter-xxl, .is-rail-gutter-xxl, .full-inset-xxl) {
 			--rail-inset: var(--rail-inset-xxl);
 		}
 
@@ -1401,12 +1334,7 @@
 				.is-rail-gutter-md,
 				.is-rail-gutter-lg,
 				.is-rail-gutter-xl,
-				.is-rail-gutter-xxl,
-				.is-rail-full-inset-sm,
-				.is-rail-full-inset-md,
-				.is-rail-full-inset-lg,
-				.is-rail-full-inset-xl,
-				.is-rail-full-inset-xxl
+				.is-rail-gutter-xxl
 			),
 		.root-grid.is-grid-rails
 			> .is-rail-zone
@@ -1429,110 +1357,11 @@
 				.is-rail-gutter-md,
 				.is-rail-gutter-lg,
 				.is-rail-gutter-xl,
-				.is-rail-gutter-xxl,
-				.is-rail-full-inset-sm,
-				.is-rail-full-inset-md,
-				.is-rail-full-inset-lg,
-				.is-rail-full-inset-xl,
-				.is-rail-full-inset-xxl
+				.is-rail-gutter-xxl
 			) {
 			justify-self: center;
 			width: calc(100% - (var(--rail-inset) * 2));
 			max-width: calc(100% - (var(--rail-inset) * 2));
-		}
-
-		.root-grid.is-grid-rails
-			> :is(
-				.bleed-left,
-				.bleed-left-center,
-				.bleed-left-half,
-				.is-rail-bleed-left,
-				.is-rail-bleed-left-center,
-				.is-rail-bleed-left-half
-			),
-		.root-grid.is-grid-rails
-			> .is-rail-zone
-			> :is(
-				.bleed-left,
-				.bleed-left-center,
-				.bleed-left-half,
-				.is-rail-bleed-left,
-				.is-rail-bleed-left-center,
-				.is-rail-bleed-left-half
-			) {
-			grid-column: content-full-start / content-center;
-		}
-
-		.root-grid.is-grid-rails
-			> :is(
-				.bleed-right,
-				.bleed-right-center,
-				.bleed-right-half,
-				.is-rail-bleed-right,
-				.is-rail-bleed-right-center,
-				.is-rail-bleed-right-half
-			),
-		.root-grid.is-grid-rails
-			> .is-rail-zone
-			> :is(
-				.bleed-right,
-				.bleed-right-center,
-				.bleed-right-half,
-				.is-rail-bleed-right,
-				.is-rail-bleed-right-center,
-				.is-rail-bleed-right-half
-			) {
-			grid-column: content-center / content-full-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-left-xs, .is-rail-bleed-left-xs),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-left-xs, .is-rail-bleed-left-xs) {
-			grid-column: content-full-start / content-xs-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-left-sm, .is-rail-bleed-left-sm),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-left-sm, .is-rail-bleed-left-sm) {
-			grid-column: content-full-start / content-sm-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-left-md, .is-rail-bleed-left-md),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-left-md, .is-rail-bleed-left-md) {
-			grid-column: content-full-start / content-md-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-left-lg, .is-rail-bleed-left-lg),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-left-lg, .is-rail-bleed-left-lg) {
-			grid-column: content-full-start / content-lg-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-left-xl, .is-rail-bleed-left-xl),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-left-xl, .is-rail-bleed-left-xl) {
-			grid-column: content-full-start / content-xl-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-right-xs, .is-rail-bleed-right-xs),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-right-xs, .is-rail-bleed-right-xs) {
-			grid-column: content-xs-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-right-sm, .is-rail-bleed-right-sm),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-right-sm, .is-rail-bleed-right-sm) {
-			grid-column: content-sm-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-right-md, .is-rail-bleed-right-md),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-right-md, .is-rail-bleed-right-md) {
-			grid-column: content-md-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-right-lg, .is-rail-bleed-right-lg),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-right-lg, .is-rail-bleed-right-lg) {
-			grid-column: content-lg-start / content-full-end;
-		}
-
-		.root-grid.is-grid-rails > :is(.bleed-right-xl, .is-rail-bleed-right-xl),
-		.root-grid.is-grid-rails > .is-rail-zone > :is(.bleed-right-xl, .is-rail-bleed-right-xl) {
-			grid-column: content-xl-start / content-full-end;
 		}
 
 		.root-grid.is-grid-rails > .is-debug-rail-overlay {
