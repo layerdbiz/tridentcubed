@@ -246,6 +246,23 @@ describe('toLibrary', () => {
 		});
 	});
 
+	it('reads a choice written as a type named in the same file', () => {
+		const source = BUTTON.replace(
+			"variant?: 'text' | 'icon' | 'icon text';",
+			'variant?: ButtonVariantType;'
+		).replace(
+			'export interface ButtonProps',
+			"type ButtonVariantType = 'text' | 'icon' | 'icon text';\n\texport interface ButtonProps"
+		);
+		const [button] = read({ 'components/atoms/button/button.svelte': source });
+
+		expect(button.props.find((prop) => prop.name === 'variant')).toMatchObject({
+			control: 'choice',
+			options: ['text', 'icon', 'icon text']
+		});
+		expect(button.stories.map((story) => story.slug)).toContain('variant');
+	});
+
 	it('lists a file with no props with Main alone', () => {
 		const [line] = read({ 'components/molecules/chart/line/line.svelte': '<svg></svg>' });
 

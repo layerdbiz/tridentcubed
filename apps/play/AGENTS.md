@@ -36,8 +36,10 @@ src/lib/
 │  ├─ render/     drawing library components: render, examples
 │  └─ site/       a page on another site passed through play (#653)
 ├─ components/
+│  ├─ molecules/story/     Story: one way to draw a component, in every value of its props
 │  └─ organisms/app-bar/   the App Bar, its App Bar Group and its sheet
 └─ prototypes/
+   ├─ components/atoms/button/        Button Main (a copy), A to D, and its Stories
    ├─ components/organisms/app-bar/   App Bar Main (a copy), A and B, and its example
    └─ +html/      hand-written HTML prototypes, until each becomes Svelte
 ```
@@ -67,8 +69,11 @@ Four kinds, each found from files at build time (`app/catalog/catalog.ts`,
   (Justin, 2026-12-05), named for the prototype even when the change is to
   one of its parts (never `app-bar-group-a.svelte`). It is read from its file
   like a library component (`readFiles` in `packages/tools/src/files.ts`),
-  drawn by `/render`, and a folder's `<name>.example.svelte` draws it on a
-  made-up page with what it needs. A winner replaces the real file; two
+  drawn by `/render`, and a folder's `<name>.story.svelte` draws whichever
+  version is shown (handed to it as `component`) in `<Story>`s: as the apps
+  use it, and in every value of the props each Story names (the App Bar
+  still has the older `app-bar.example.svelte`, handed the version as
+  `piece`). A winner replaces the real file; two
   winners become a `variant` prop. Only `lib/prototypes` imports a prototype.
   An **HTML prototype**, written by hand, is one file per version at
   `src/lib/prototypes/+html/<topic>/<version>.html` until it becomes Svelte. The versions work like the branches (Justin,
@@ -479,7 +484,17 @@ and the monorepo pull it in.
   a component that breaks while drawing shows words: its own error.
 - **Stories** are a component's menu files: Main, then his `@story` notes,
   or else one for each prop that takes a short list of values (Color,
-  Appearance, Size...), each value drawn side by side.
+  Appearance, Size...), each value drawn one under the other. `/render`
+  draws each with Play's `<Story>` (`lib/components/molecules/story/`,
+  Justin, 2026-12-08), the same piece a `<name>.story.svelte` file uses:
+  `base={['size', 'color']}` draws every value of the base component's props
+  named, `props={['variant']}` the component's own, either alone every one
+  with a short list of values, a row each, or with `combine` every
+  combination. The values come from the reader (`toRows` in `story.ts`), and
+  the page drawing it says which component's they are (`setStoryInfo`). A
+  type named in the file (`type ButtonVariantType = 'text' | 'icon'`) is read
+  as its choices, and a prototype gets the base component's props as the
+  library does (`with` in `vite.config.ts`).
 - **Props panel** is kept per component (`play:v4:props`), and Reset
   clears it (Justin, 2026-12-04). Play keeps it itself until the library's
   `persist` reaches its Switch and Select; then it moves over to `persist`.

@@ -19,10 +19,10 @@
 		fromRenderHash,
 		library,
 		toCardUrl,
-		toDrawn,
 		toHelperProps,
 		toStartProps
 	} from '#lib/app';
+	import { setStoryInfo, Story } from '#lib/components';
 	import type { ComponentInfoType } from '@layerd/tools/files.component';
 	import { toExample } from '#lib/app/render/render-examples.svelte';
 
@@ -45,9 +45,15 @@
 		...Object.entries(prototypeFiles).map(([path, load]) => [path.replace('/src/lib/', ''), load])
 	] as [string, () => Promise<ModuleType>][]);
 	/**
-	 * How a prototype is drawn, when its folder says (`app-bar.example.svelte` beside `app-bar.svelte`): a page made up
-	 * around it that hands it what it needs (Justin, 2026-12-05: "pretend screens are fine"), by its folder.
+	 * How a prototype is drawn, when its folder says: its Stories (`button.story.svelte` beside `button.svelte`, handed
+	 * the version shown as `component`), or a page made up around it (`app-bar.example.svelte`, handed it as `piece`;
+	 * Justin, 2026-12-05: "pretend screens are fine"), by its folder.
 	 */
+	const stories = new Map(
+		Object.entries(
+			import.meta.glob<ModuleType>('/src/lib/prototypes/components/**/*.story.svelte')
+		).map(([path, load]) => [toFolder(path.replace('/src/lib/', '')), load])
+	);
 	const examples = new Map(
 		Object.entries(
 			import.meta.glob<ModuleType>('/src/lib/prototypes/components/**/*.example.svelte')
@@ -81,7 +87,8 @@
 	/** What is drawn: the component, or the one it is a part of when it only shows inside another. */
 	const shown = $derived(own.within ? findComponent(own.within) : info);
 	const example = $derived(own.within ? toExample(own.within, request.story) : own);
-	const drawn = $derived(info ? toDrawn(info, request.story, request.props) : []);
+	// Every Story on the page reads the props of the component the address names.
+	setStoryInfo(() => info);
 	/** The helpers the Controls set for the whole page, as props every drawing is handed. */
 	const helpers = $derived(toHelperProps(request.helpers));
 	const isCard = $derived(request.isCard && parent !== window);
@@ -248,8 +255,13 @@
 			<p class="m-0 text-sm text-base-500-400">Loading {piece.name}…</p>
 		{:then module}
 			{@const Piece = module.default}
+			{@const told = stories.get(toFolder(piece.file))}
 			{@const made = examples.get(toFolder(piece.file))}
-			{#if made}
+			{#if told}
+				{#await told() then shown}
+					{@render alone(shown.default, { component: Piece }, piece.name)}
+				{/await}
+			{:else if made}
 				{#await made() then shown}
 					{@render alone(shown.default, { piece: Piece }, piece.name)}
 				{/await}
@@ -316,21 +328,15 @@
 	>
 		{#if info && shown}
 			<div {@attach measure}>
-				{#if drawn.length === 1 && !drawn[0].caption}
-					{@render drawing(shown, drawn[0].caption, drawn[0].props)}
-				{:else}
-					<!-- Several values of one story, one under the other, each named under it. -->
-					<div class="grid grid-cols-[minmax(0,1fr)] gap-6">
-						{#each drawn as item (item.caption)}
-							<figure class="m-0 grid grid-cols-[minmax(0,1fr)] gap-1">
-								<div>{@render drawing(shown, item.caption, item.props)}</div>
-								{#if item.caption}
-									<figcaption class="text-xs text-base-500-400">{item.caption}</figcaption>
-								{/if}
-							</figure>
-						{/each}
-					</div>
-				{/if}
+				<!-- The story the address names; several values stack one under the other, each named under it. -->
+				<Story
+					story={request.story}
+					direction="vertical"
+				>
+					{#snippet children(props, caption)}
+						{@render drawing(shown, caption, { ...request.props, ...props })}
+					{/snippet}
+				</Story>
 			</div>
 		{:else}
 			<p class="m-0 text-sm text-base-500-400">No component here.</p>

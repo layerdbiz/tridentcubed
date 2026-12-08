@@ -91,9 +91,6 @@ export type RenderType = {
 	isCard: boolean;
 };
 
-/** One drawing of the component: the props it is given, and the words under it when a story shows several. */
-export type DrawnType = { caption: string; props: Record<string, unknown> };
-
 /** What the Props panel adds to a component's frame address. */
 export function toRenderExtra(
 	props: Record<string, unknown>,
@@ -130,28 +127,6 @@ export function fromRenderHash(hash: string): RenderType {
 /** The props a component starts with: its own name as its words, so something shows. */
 export function toStartProps(info: ComponentInfoType): Record<string, unknown> {
 	return info.takes.label ? { label: info.name } : {};
-}
-
-/**
- * What a story draws. Main draws the component once with the panel's props. A story for a prop draws it once for
- * each value the prop may take; one his notes name draws each switch it lists, or everything it sets at once.
- */
-export function toDrawn(
-	info: ComponentInfoType,
-	slug: string,
-	props: Record<string, unknown>
-): DrawnType[] {
-	const story = info.stories.find((each) => each.slug === slug);
-	if (!story) return [{ caption: '', props }];
-
-	if (story.prop) {
-		const name = story.prop;
-		const options = info.props.find((prop) => prop.name === name)?.options ?? [];
-		return options.map((value) => ({ caption: value, props: { ...props, [name]: value } }));
-	}
-	if (story.values)
-		return story.values.map((value) => ({ caption: value, props: { ...props, [value]: true } }));
-	return [{ caption: '', props: { ...props, ...story.props } }];
 }
 
 /** A prop's value after the panel changes it: emptied text and numbers fall back to the component's own. */
