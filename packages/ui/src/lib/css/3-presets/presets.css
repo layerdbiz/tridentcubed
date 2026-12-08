@@ -88,6 +88,26 @@
 	@apply border-sm border-danger-500-500 text-danger-500-500;
 }
 
+/* ghost: no shade on hover; a piece that darkens when pressed or pointed at reads this (#699) */
+:is(
+	.theme-ghost,
+	.theme-ghost-invert,
+	.theme-ghost-base,
+	.theme-ghost-base-invert,
+	.theme-ghost-neutral,
+	.theme-ghost-neutral-invert,
+	.theme-ghost-primary,
+	.theme-ghost-primary-invert,
+	.theme-ghost-secondary,
+	.theme-ghost-secondary-invert,
+	.theme-ghost-accent,
+	.theme-ghost-accent-invert,
+	.theme-ghost-danger,
+	.theme-ghost-danger-invert
+) {
+	--theme-hover-opacity: 0;
+}
+
 /* ghost */
 .theme-ghost {
 	@apply bg-[unset] text-base-950-50;

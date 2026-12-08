@@ -233,6 +233,7 @@
 			/* as plain CSS, not leading-none and ease-in-out: those register theme properties on every element, which
 			 * a piece drawing no element of its own has nothing to put them on */
 			line-height: 1;
+			--tw-leading: 1;
 			transition-timing-function: var(--ease-in-out);
 			column-gap: var(--btn-gap);
 			font-weight: var(--theme-button-weight, var(--font-weight-medium));
@@ -242,12 +243,9 @@
 				content: '';
 			}
 
+			/* the look says how dark: a ghost look sets none */
 			&:is(:hover, :focus-visible, :active)::before {
-				@apply opacity-20;
-			}
-
-			&:where(.theme-ghost, .theme-ghost-invert):is(:hover, :focus-visible, :active)::before {
-				@apply opacity-0;
+				opacity: var(--theme-hover-opacity, 0.2);
 			}
 
 			/* as wide as its icons and words, never squeezed below them; a full-width one may be narrower */
@@ -273,10 +271,10 @@
 				text-align: center;
 			}
 
-			/* sizes: the words' size, and each value above as the theme sets it for the size (md's words only when the
-			 * theme gives them a size) */
+			/* sizes: the words' size from size.css, and each value above as the theme sets it for the size (md's words
+			 * only when the theme gives them a size) */
 			&:where(.xxs) {
-				@apply text-[10px];
+				font-size: var(--size-text-xxs);
 				--btn-gap: var(--theme-button-gap-xxs, var(--theme-button-gap, 0.625em));
 				--btn-p: var(--theme-button-p-xxs, var(--theme-button-p, 0.75em));
 				--btn-px: var(--theme-button-px-xxs, var(--theme-button-px, 1em));
@@ -294,7 +292,7 @@
 				);
 			}
 			&:where(.xs) {
-				@apply text-xs;
+				font-size: var(--size-text-xs);
 				--btn-gap: var(--theme-button-gap-xs, var(--theme-button-gap, 0.625em));
 				--btn-p: var(--theme-button-p-xs, var(--theme-button-p, 0.75em));
 				--btn-px: var(--theme-button-px-xs, var(--theme-button-px, 1em));
@@ -312,7 +310,7 @@
 				);
 			}
 			&:where(.sm) {
-				@apply text-sm;
+				font-size: var(--size-text-sm);
 				--btn-gap: var(--theme-button-gap-sm, var(--theme-button-gap, 0.625em));
 				--btn-p: var(--theme-button-p-sm, var(--theme-button-p, 0.75em));
 				--btn-px: var(--theme-button-px-sm, var(--theme-button-px, 1em));
@@ -348,7 +346,7 @@
 				);
 			}
 			&:where(.lg) {
-				@apply text-lg;
+				font-size: var(--size-text-lg);
 				--btn-gap: var(--theme-button-gap-lg, var(--theme-button-gap, 0.625em));
 				--btn-p: var(--theme-button-p-lg, var(--theme-button-p, 0.75em));
 				--btn-px: var(--theme-button-px-lg, var(--theme-button-px, 1em));
@@ -366,7 +364,7 @@
 				);
 			}
 			&:where(.xl) {
-				@apply text-2xl;
+				font-size: var(--size-text-xl);
 				--btn-gap: var(--theme-button-gap-xl, var(--theme-button-gap, 0.625em));
 				--btn-p: var(--theme-button-p-xl, var(--theme-button-p, 0.75em));
 				--btn-px: var(--theme-button-px-xl, var(--theme-button-px, 1em));
@@ -384,7 +382,7 @@
 				);
 			}
 			&:where(.xxl) {
-				@apply text-3xl;
+				font-size: var(--size-text-xxl);
 				--btn-gap: var(--theme-button-gap-xxl, var(--theme-button-gap, 0.625em));
 				--btn-p: var(--theme-button-p-xxl, var(--theme-button-p, 0.75em));
 				--btn-px: var(--theme-button-px-xxl, var(--theme-button-px, 1em));
