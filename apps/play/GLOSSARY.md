@@ -36,9 +36,18 @@ _Avoid_: a part named for an idea (`app-bar-group-a.svelte`)
 The version Justin picks. A Svelte winner replaces the real piece's file. Two winners both worth keeping become a
 `variant` prop on the real piece (`<AppBar variant="a" />`).
 
-**Example**:
-A file beside a Svelte prototype (`app-bar.example.svelte`) that draws one of its versions on a made-up page with
-what it needs, the way a page that used it would.
+**Story**:
+One way to draw a component (Justin, 2026-12-08): as it is used, or once for each value of the props it names,
+read from the component's own types. `<Story>` (`lib/components/molecules/story/`) takes `base` for the base
+component's props (`['size', 'color']`) and `props` for the component's own (`['variant']`), either alone meaning
+every prop with a short list of values; each prop is a row of its values, or with `combine` every combination. A
+component's menu entries (Main, Color, Size…) are its stories, and `/render` draws each with `<Story>`.
+
+**Stories file**:
+A file beside a Svelte prototype (`button.story.svelte`) of `<Story>`s that draw whichever version is shown, handed
+to it as `component`. It replaces the older example file (`app-bar.example.svelte`, handed the version as `piece`),
+which the App Bar keeps until it moves over.
+_Avoid_: Example, Piece
 
 **Component**:
 A piece of the UI library, read from the library itself and drawn live, with its Props panel.

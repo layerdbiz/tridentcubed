@@ -5,7 +5,7 @@ export { default as ButtonA } from "./components/atoms/button/button-a.svelte";
 export { default as ButtonB } from "./components/atoms/button/button-b.svelte";
 export { default as ButtonC } from "./components/atoms/button/button-c.svelte";
 export { default as ButtonD } from "./components/atoms/button/button-d.svelte";
-export { default as ButtonExample } from "./components/atoms/button/button.example.svelte";
+export { default as ButtonStory } from "./components/atoms/button/button.story.svelte";
 
 // organisms
 export { default as AppBar } from "./components/organisms/app-bar/app-bar.svelte";

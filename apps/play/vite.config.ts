@@ -21,7 +21,9 @@ const prototypes = (
 	await readFiles(resolve(import.meta.dirname, 'src/lib/prototypes/components'), {
 		folders: TIERS,
 		type: 'svelte',
-		as: 'component'
+		as: 'component',
+		// A prototype builds on the same base component, so it gets the same words and look in its Props and Story.
+		with: ['../../../../../../packages/ui/src/lib/base/component.svelte.ts']
 	})
 ).map((piece) => ({
 	...piece,

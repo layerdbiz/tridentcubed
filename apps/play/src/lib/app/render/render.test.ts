@@ -5,7 +5,6 @@ import {
 	toCardUrl,
 	toHelperExtra,
 	toHelperProps,
-	toDrawn,
 	toPropValue,
 	toRenderExtra,
 	toStartProps
@@ -81,32 +80,6 @@ describe('toStartProps', () => {
 	it('gives a component its own name as its words, when it takes words', () => {
 		expect(toStartProps(BUTTON)).toEqual({ label: 'Button' });
 		expect(toStartProps({ ...BUTTON, takes: { label: false, children: false } })).toEqual({});
-	});
-});
-
-describe('toDrawn', () => {
-	const props = { label: 'Save' };
-
-	it('draws Main once, with the panel’s props', () => {
-		expect(toDrawn(BUTTON, 'main', props)).toEqual([{ caption: '', props }]);
-		expect(toDrawn(BUTTON, 'nope', props)).toEqual([{ caption: '', props }]);
-	});
-
-	it('draws a prop’s story once for each value it may take', () => {
-		expect(toDrawn(BUTTON, 'color', props)).toEqual([
-			{ caption: 'base', props: { label: 'Save', color: 'base' } },
-			{ caption: 'primary', props: { label: 'Save', color: 'primary' } }
-		]);
-	});
-
-	it('draws a noted story’s switches one by one, or all it sets at once', () => {
-		expect(toDrawn(BUTTON, 'looks', props)).toEqual([
-			{ caption: 'primary', props: { label: 'Save', primary: true } },
-			{ caption: 'ghost', props: { label: 'Save', ghost: true } }
-		]);
-		expect(toDrawn(BUTTON, 'off', props)).toEqual([
-			{ caption: '', props: { label: 'Save', primary: true, disabled: true } }
-		]);
 	});
 });
 

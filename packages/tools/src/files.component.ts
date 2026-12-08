@@ -61,7 +61,7 @@ type NotesType = {
 const COMPONENT = /(?:^|\/)((?:atoms|molecules|organisms)\/(?:[a-z0-9-]+\/)*)([a-z0-9-]+)\.svelte$/;
 
 /** The base component's props every component shares that are worth a control: its words and its look. */
-const BASE_SHOWN = ['label', 'color', 'appearance', 'size', 'position', 'invert', 'disabled'];
+export const BASE_SHOWN = ['label', 'color', 'appearance', 'size', 'position', 'invert', 'disabled'];
 const BASE = 'ComponentProps';
 
 /** One-word switches for a value a choice already sets (`primary` for `color="primary"`), `class` and what is put inside. */
@@ -119,6 +119,8 @@ export function toLibrary(
 	types: Record<string, string> = {}
 ): ComponentInfoType[] {
 	const shapes = new Map<string, ShapeType>();
+	const shared = new Map<string, string>();
+	for (const source of Object.values(types)) for (const [name, type] of toAliases(source)) shared.set(name, type);
 	for (const source of [...Object.values(types), ...Object.values(components)]) {
 		for (const shape of toShapes(source))
 			if (!shapes.has(shape.name)) shapes.set(shape.name, shape);
@@ -140,7 +142,11 @@ export function toLibrary(
 		const own = toShapes(source);
 		const shape = own.find((each) => each.name === `${name}Props`) ?? own.find(isProps);
 		const members = shape ? toMembers(shape, shapes, notes.enable) : [];
-		const props = toProps(members, notes);
+		const aliases = new Map([...shared, ...toAliases(source)]);
+		const props = toProps(
+			members.map((member) => ({ ...member, type: toExpanded(member.type, aliases) })),
+			notes
+		);
 
 		found.push({
 			slug,
@@ -371,6 +377,33 @@ function toStory(line: string): StoryType | null {
 	const values = toList(words);
 	if (values.length === 1) return { slug: toSlug(label), label, props: { [values[0]]: true } };
 	return { slug: toSlug(label), label, values };
+}
+
+/**
+ * The plain choices a file names as types of their own (`type ButtonVariantType = 'text' | 'icon'`), by name, so a
+ * prop typed with one is read as the choice it stands for.
+ */
+function toAliases(source: string): Map<string, string> {
+	const code = toCode(source);
+	const aliases = new Map<string, string>();
+	for (const match of code.matchAll(/\btype\s+([A-Z]\w*)\s*=/g)) {
+		const start = match.index + match[0].length;
+		const text = code.slice(start, toEnd(code, start)).replace(/\s+/g, ' ').trim();
+		if (/^\|?\s*('[^']*'|"[^"]*"|[A-Z]\w*)(\s*\|\s*('[^']*'|"[^"]*"|[A-Z]\w*))*$/.test(text))
+			aliases.set(match[1], text.replace(/^\|\s*/, ''));
+	}
+	return aliases;
+}
+
+/** A prop's type with each named choice written out, so `ButtonVariantType | undefined` reads as its values. */
+function toExpanded(type: string, aliases: Map<string, string>, depth = 0): string {
+	if (!aliases.size || depth > 4) return type;
+	return toSplit(type, '|')
+		.map((kind) => {
+			const found = aliases.get(kind.trim());
+			return found ? toExpanded(found, aliases, depth + 1) : kind.trim();
+		})
+		.join(' | ');
 }
 
 /** Every `interface` and object `type` a file declares, with what each builds on. */
