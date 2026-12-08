@@ -16,4 +16,4 @@ Decided on "Confirm shared UI conventions and app exceptions" (layerdbiz/trident
 ## Consequences
 
 - `Mq` seeds the Bucket from a blocking script in the document head to avoid a flash of the wrong layout. That script is render-blocking by design; the theme atom's mode handling relies on the same trade. A lighter way to get a stable first paint may exist and is open to exploration.
-- Container queries are a separate tool for component-level responsiveness and are unexplored here; they come after Report Generator V1.
+- Container queries work the same two ways, plus classes (2026-12-08, #711): a `Cq` attached to a query container (`{@attach cq.container}`) reports that box's Bucket as `mq` reports the window's, so the consumer swaps the tree or computes a prop on `cq.sm`; or the box carries Tailwind's `@container` class and its pieces take `@md:` classes. Both draw their lines at Tailwind's container sizes, so they agree. Play's `/demos/layout-sizes` shows all three side by side.

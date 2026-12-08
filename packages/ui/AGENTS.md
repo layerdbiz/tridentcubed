@@ -52,8 +52,9 @@ unfinished and stay unused.
   out, white and black too: colours are the theme's (base, neutral, primary,
   secondary, accent, the status colours, surface, scrim, grab, shade,
   on-shade, and the label colours such as `label-red`).
-- Responsive layout branches on `mq` in the consumer (ADR 0002); the base
-  component system is breakpoint-blind.
+- Responsive layout branches on `mq`, or `cq` for one box, in the consumer,
+  or uses `md:` and `@md:` classes (ADR 0002); the base component system is
+  breakpoint-blind.
 - The empty placeholders (`checkbox`, `navbar`, `about`,
   `contact`, `home`) and the `*.data.ts` sample files stay until the
   database work decides them.

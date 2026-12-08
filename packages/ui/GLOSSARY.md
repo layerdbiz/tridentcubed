@@ -43,7 +43,13 @@ What fills a component: its children, else its label, else a default text. Bare 
 The shared breakpoint state the whole library reads instead of each component asking the browser. Not part of layout snippets.
 
 **Bucket**:
-The breakpoint the viewport falls in right now, as MQ reports it: sm, md, lg, xl or xxl. Below sm is still sm; there is no xs bucket.
+The breakpoint the viewport (MQ) or a query container (CQ) falls in right now: sm, md, lg, xl or xxl. Below md is still sm; there is no xs bucket.
+
+**CQ**:
+MQ for one element instead of the viewport: a `Cq` follows the width of the query container it is attached to (`{@attach cq.container}`) and reports its Bucket, with the lines where Tailwind's container classes draw them (`@md:` at 28rem), so `cq.md` and `@md:` change at the same width. One per query container.
+
+**Query container**:
+The element a CQ or a `@md:` class measures, as CSS's `@container` names it. Not the Container.
 
 **Wrapper component**:
 Relative, not a category: the component that wraps the one being worked on, such as a section around a header.
