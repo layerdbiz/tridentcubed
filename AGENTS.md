@@ -1,3 +1,7 @@
+Load Justin's global rules first: run the `oneezy:agents` skill once per session
+(`/oneezy:agents` in Claude, `$oneezy:agents` in Codex, `@Oneezy` with its
+`agents` skill in ChatGPT).
+
 ## Working rules
 
 Justin set these on 2026-11-25. They win over his global rules file, his
