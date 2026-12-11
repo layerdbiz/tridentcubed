@@ -23,6 +23,11 @@
  *   that generator was archived on #100)
  *   build = vp run --filter <app> workspace:build (barrels first, cached)
  *   preview = vp run --parallel --filter <app> workspace:preview
+ * - dev and watch also start `skills-sync dev` beside the task runner (#715):
+ *   on Justin's PC it links the plugins picked with `skills-sync on` and
+ *   rebuilds one when he saves a skill; in the cloud, on Vercel or without
+ *   the tools folder beside the repo it does nothing and exits 0. It never
+ *   fails the dev run, and it stops when this process goes away.
  * - The map is a developer convenience. It never limits which barrels or
  *   symlinks the generators produce, and Vercel does not use it:
  *   Vercel runs `pnpm build` inside apps/site and apps/app directly.
@@ -67,6 +72,25 @@ async function getVitePlusSpawnConfig(args: string[]): Promise<{
 		command: process.execPath,
 		args: [join(dirname(packagePath), packageJson.bin.vp), ...args],
 	};
+}
+
+// Runs the `skills-sync` bin with the current Node, like Vite+, so no shell
+// is needed on Windows (#369). A failure to start is one warning, never an error.
+function startSkillsSync(): void {
+	try {
+		const packagePath = require.resolve("@oneezy/skills-sync/package.json");
+		const packageJson = require(packagePath) as { bin: { "skills-sync": string } };
+		const child = spawn(
+			process.execPath,
+			[join(dirname(packagePath), packageJson.bin["skills-sync"]), "dev"],
+			{ cwd: resolvePath(), stdio: "inherit" },
+		);
+		child.on("error", (error) => {
+			console.warn(`skills-sync dev did not start: ${error.message}`);
+		});
+	} catch (error) {
+		console.warn(`skills-sync dev did not start: ${(error as Error).message}`);
+	}
 }
 
 async function readRootPackageJson(): Promise<RootPackageJson> {
@@ -285,6 +309,10 @@ export async function run(
 		throw new Error(
 			"Root package.json needs a name: the dev command runs its barrels watcher by it.",
 		);
+	}
+
+	if (command === "dev" || command === "watch") {
+		startSkillsSync();
 	}
 
 	await runVitePlus(buildRunArgs(command, apps, rootName, passthroughArgs));
